@@ -110,7 +110,7 @@ def write_decision(scratch: Any, run_id: str, title: str) -> None:
     being quarantined as a pre-tracking drop."""
     scratch.run([sys.executable, str(DECISION_TOOL), "--project-root", str(scratch.repo), "--run-id", run_id,
                  "--section", "demo", "--title", title, "--context", "why", "--decision", "what",
-                 "--consequences", "so"], check=True)
+                 "--consequences", "so", "--supersedes", "none", "--kind", "decision"], check=True)
 
 
 def ready_release(make_project: Any, *, autonomy: str | None = None, branch: str | None = "release/next", pushed: bool = True,

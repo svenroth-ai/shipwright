@@ -875,5 +875,19 @@
       "kind": "iterate",
       "ref": "iterate-2026-12-07-compliance-release-hygiene"
     }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/scenario_support.py",
+    "field": "sha256",
+    "before": "084709b6837be5c4409b38bf13647546bd64bcd3c2af5714ec704047707766fd",
+    "after": "db168104e64e469a796111fbfd6c484f2847cdcd9cac2924adcd07862eea1628",
+    "approver": "operator, in chat: \"gebe es dir frei\"",
+    "date": "2026-12-08",
+    "source": "campaign agent-docs unit A5",
+    "authority": {
+      "kind": "chat",
+      "reason": "gebe es dir frei",
+      "ref": "chat 2026-12-08, campaign agent-docs unit A5, run iterate-2026-12-08-a5-supersede-answer"
+    }
   }
 ]

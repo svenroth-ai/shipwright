@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- **Category: edge-case \u2014 Severity: medium**\n  **Finding:** Step 2 says a reader error returns \"undecided\" and \"the coarse check decides\" \u2014 this is fail-open. A payload crafted to make `shell_commands.split` error (deep nesting, unbalanced quotes) falls back to the exact reader that is known to miss quoted substitutions, reintroducing the AC-1 bypass by construction.\n  **Suggestion:** Confirm the split reader raises on genuinely malformed input (where the coarse reader also fails, so behavior is unchanged) versus on *valid* shell it can't parse. If the latter is reachable, fail toward the more conservative verdict, or at least add a test pinning that malformed-but-valid-quoting input is still caught by the coarse reader.\n\n- **Category: dependency \u2014 Severity: medium**\n  **Finding:** `shell_commands.split` is described as descending into substitutions, but the change requires it to correctly parse **PowerShell** command substitutions inside double quotes (`$(...)`, backticks) for AC-1's PowerShell payload. The plan doesn't state whether `split` is PowerShell-aware or Bash-only; the existing git checks using it may only exercise Bash.\n  **Suggestion:** Verify `shell_commands.split` handles PowerShell quoting/substitution semantics before relying on it for the PowerShell side; if it's Bash-only, the PowerShell fix needs a different mechanism (e.g., the rewrite path in `powershell_guard.py`) and the plan should say so.\n\n- **Category: risk \u2014 Severity: medium**\n  **Finding:** Removing exit 3 from `powershell_guard.py` changes the meaning of that exit code contract at the `validate_command.sh` boundary. Any other consumer (or future hook) branching on exit 3, or tests asserting \"unknown exit\" behavior, will silently shift.\n  **Suggestion:** Grep for `exit 3` / `$? == 3` consumers across the hook scripts and tests before deleting; ensure the rewritten-command/stdout contract (AC boundary table) is explicitly asserted in the integration test rewrite (step 4 already gestures at this \u2014 make it concrete: assert both exit code and stdout content).\n\n- **Category: security \u2014 Severity: low**\n  **Finding:** AC-3 removes the only in-plugin stop for recursive deletes below home (e.g., `~/.ssh`). The operator accepted this, and it's honestly registered, but the session-permission-mode coverage is conditional (bypass mode off, harness supported) \u2014 the register should not imply coverage that is conditional.\n  **Suggestion:** In AC-5's register entry, state the conditionality explicitly (\"covered only when platform check is active\") rather than just naming the platform check as the cover.\n\n- **Category: edge-case \u2014 Severity: low**\n  **Finding:** The union semantics in step 2 (\"can add a block, never remove one\") are good, but `-c`/`eval` recursion is applied to the new word lists. Recursing over parser output could duplicate work or recurse on words that themselves contain nested `-c`, with no stated depth cap.\n  **Suggestion:** Reuse the existing recursion depth limit (if one exists for the coarse path) for the new path; a shared cap avoids unbounded recursion on adversarial nesting.\n\n- **Category: approach \u2014 Severity: low**\n  **Finding:** The rejected alternative (parsed delete rule) reasoning is sound \u2014 reimplementing the platform check with a narrower list is genuinely worse. No over-production concerns; the change is appropriately scoped.\n  **Suggestion:** None.\n\n## Overall assessment\n\nThe approach is sound and well-scoped: the union-only fix for the forced-push reader is the right shape, and retiring the delete rule in favor of the platform check is a defensible operator decision honestly registered. The two things to nail down before implementation are the PowerShell-awareness of `shell_commands.split` and the fail-open path on reader errors.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category \u2014 edge-case \u00b7 Severity \u2014 medium**  \n   **Finding.** AC-1 and AC-2 use Bash heredoc terminology for both shells. PowerShell uses expandable and literal here-strings, and its rewrite must preserve that distinction before the shared parser sees the command. A test that sends Bash syntax under the PowerShell tool name could pass while missing the PowerShell bug.  \n   **Suggestion.** Exercise native syntax through each tool\u2019s real hook entry point. Cover double-quoted strings and expanding multiline forms, paired with single-quoted strings and literal multiline forms. Assert exit 2 with a forced-push reason for expanding cases and exit 0 for literal cases.\n\n2. **Category \u2014 risk \u00b7 Severity \u2014 medium**  \n   **Finding.** The plan conflates failure in the new parsing pass with the existing `undecided` result. If the old reader would allow a command and the new pass raises an error, routing that command through the coarse check can change its verdict and violate AC-4.  \n   **Suggestion.** Preserve the legacy result when the added pass fails. Reuse the existing command evaluator for words returned by `shell_commands.split`, and test the distinction between a legacy `undecided` result and a legacy allow followed by a parser error.\n\n3. **Category \u2014 risk \u00b7 Severity \u2014 medium**  \n   **Finding.** One recursive-delete pass case leaves three independent removal points under-tested. The Bash text matcher, parsed PowerShell check, and PowerShell fallback can each regress independently.  \n   **Suggestion.** Parameterize the existing hook tests with inputs that previously hit each branch. Assert exit 0 and no delete diagnostic, including when the PowerShell helper is unavailable. Pass the payloads to the validator as data.\n\n4. **Category \u2014 security \u00b7 Severity \u2014 medium**  \n   **Finding.** Claude Code\u2019s coverage differs by tool and permission mode. Recognized Bash removals can proceed after approval, and some commands escape recognition. Native PowerShell denies recognized system-path `Remove-Item` calls in every mode, while its working-directory check behaves differently. A single entry saying Claude Code enforces \u201cnever delete root or home\u201d would overstate coverage.  \n   **Suggestion.** Record the Bash and native PowerShell behavior separately in the constitution register, including the supported Claude Code version, approval and bypass behavior, and gaps in other harnesses. State explicitly where the constitution rule depends on operator policy. [Claude Code critical-path checks](https://code.claude.com/docs/en/permission-modes#critical-paths) \u00b7 [PowerShell removal checks](https://code.claude.com/docs/en/permission-modes#remove-item-in-powershell)\n\nReusing the shared parser and retiring the delete rule are sound for this change once the fallback contract and shell-specific verification are explicit. This review is based on the supplied plan and Claude Code documentation because workspace shell access was blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-08-guard-substitution-delete-scope",
+    "at": "2026-12-08T19:59:09.235728+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

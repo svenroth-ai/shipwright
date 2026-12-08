@@ -1,0 +1,1 @@
+The command guard no longer blocks recursive deletes. Claude Code checks removals of critical paths itself; folders below the home folder are not covered by that check, and other agents may have no such check.

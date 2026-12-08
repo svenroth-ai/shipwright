@@ -229,7 +229,7 @@ def test_phase_quality_block_re_emits_after_ttl(monkeypatch, tmp_path):
     assert _PQ_MARKER in _ctx(_run(json.dumps({"session_id": "ttl-sess"})))
 
 
-@pytest.mark.covers("FR-01.11/AC138")
+@pytest.mark.covers("FR-01.11/AC140")
 @pytest.mark.parametrize("root,name", [
     ("/cache/shipwright/shipwright-design/0.2.1", "shipwright-design"),
     ("/repo/plugins/shipwright-compliance", "shipwright-compliance"),
@@ -245,7 +245,7 @@ def test_plugin_root_line_names_its_plugin(monkeypatch, root, name):
     assert f"SHIPWRIGHT_PLUGIN_ROOT={root} (install folder of {name})" in context.splitlines()
 
 
-@pytest.mark.covers("FR-01.11/AC138")
+@pytest.mark.covers("FR-01.11/AC140")
 def test_plugin_root_line_without_a_plugin_folder_stays_unlabelled(monkeypatch):
     monkeypatch.delenv("SHIPWRIGHT_SESSION_ID", raising=False)
     monkeypatch.delenv("SHIPWRIGHT_PLUGIN_ROOT", raising=False)

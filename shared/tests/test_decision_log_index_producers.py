@@ -125,6 +125,7 @@ def test_aggregate_folding_a_drop_refreshes_the_index(tmp_path):
     write_decision_drop(
         tmp_path, run_id="iterate-2026-08-07-z", section="Iterate — change: z",
         title="Folded", context="c", decision="d", consequences="q",
+        supersedes="none", kind="decision",
     )
     aggregate(tmp_path)
     text = _index_path(tmp_path).read_text(encoding="utf-8")

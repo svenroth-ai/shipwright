@@ -1,0 +1,10 @@
+{"items": [
+  {"name": "Spec compliance", "verdict": "pass", "note": "AC-1 to AC-5 each have a test or a document change; no scope beyond them."},
+  {"name": "Error handling", "verdict": "pass", "note": "A reader error returns undecided and the coarse check decides."},
+  {"name": "Security basics", "verdict": "pass", "note": "Removing the delete rule is an operator decision; the register states where nothing enforces it."},
+  {"name": "Test quality", "verdict": "pass", "note": "Real hook process, both tool names, allowed and blocked cases."},
+  {"name": "Performance basics", "verdict": "pass", "note": "A second linear read of one command; recursion only into nested shell strings."},
+  {"name": "Naming and structure", "verdict": "pass", "note": "One new generator in the push guard; the PowerShell reader shrank to the rewrite."},
+  {"name": "Affected boundaries", "verdict": "pass", "note": "Rewrite stdout and exit code asserted by the integration test."},
+  {"name": "Docs", "verdict": "pass", "note": "Guide, hooks reference, README, constitution table, register, release note updated."}
+]}

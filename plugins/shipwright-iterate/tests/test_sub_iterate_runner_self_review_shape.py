@@ -23,7 +23,7 @@ def _find(node, key):
     return None
 
 
-@pytest.mark.covers("FR-01.11/AC140")
+@pytest.mark.covers("FR-01.11/AC142")
 def test_schema_accepts_the_medium_self_review_shape():
     """A medium+ runner reports no self-review of its own (Step 3.6)."""
     schema = json.loads(SCHEMA_FILE.read_text(encoding="utf-8"))

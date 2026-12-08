@@ -1,0 +1,1 @@
+Recording a decision now needs two answers: which earlier decision it replaces (or none), and whether it is a decision or only finished work, which stays out of the list of decisions in force. A script of your own that writes decision drops must pass both.

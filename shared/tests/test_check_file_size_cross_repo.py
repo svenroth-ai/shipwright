@@ -104,7 +104,7 @@ def test_in_project_oversize_edit_still_records_and_nudges(tmp_path):
     assert result.stdout.strip(), "in-project crossing must still emit a nudge"
 
 
-@pytest.mark.covers("FR-01.11/AC139")
+@pytest.mark.covers("FR-01.11/AC141")
 def test_nudge_states_that_the_stop_gate_blocks_a_new_crossing(tmp_path):
     proj = tmp_path / "proj"
     proj.mkdir()

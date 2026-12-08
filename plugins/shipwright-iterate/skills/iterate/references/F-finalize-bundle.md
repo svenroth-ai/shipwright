@@ -58,6 +58,7 @@ none — no precedence ambiguity). It is the iterate **worktree** root.
   "decision": {
     "section": "Iterate — <type>: <desc>",
     "title": "…", "context": "…", "decision": "…", "consequences": "…",
+    "supersedes": "none | ADR-NNN,ADR-NNN", "kind": "decision | finished-work",
     "rationale": "…", "rejected": "…",
     "architecture_impact": "component|data-flow|convention|none",
     "spec_ref": ".shipwright/planning/adr/<run_id_sanitized>-<slug>.md"
@@ -78,8 +79,9 @@ none — no precedence ambiguity). It is the iterate **worktree** root.
 - **`changelog[].breaking`** — optional boolean, default `false`. `true` marks the drop breaking on purpose (`--breaking`,
   file `<run_id>_NNN.breaking.md`): the release raises the major version and lists it under Breaking Changes. Set it
   only when an operator-visible contract breaks; never because the text says "breaking".
-- **`decision`** — required. `section/title/context/decision/consequences` are
-  required; `rationale/rejected/architecture_impact/spec_ref` are optional and
+- **`decision`** — required. `section/title/context/decision/consequences/supersedes/kind`
+  are required (`supersedes` and `kind` have no default; how to answer them: [F3](F3.md);
+  a missing or contradicting answer stops the bundle before any tool runs); `rationale/rejected/architecture_impact/spec_ref` are optional and
   omitted from the F3 argv when absent. Field-length budgets (≤500 chars) are
   enforced by the tool itself.
 - **`changelog`** — required, non-empty list; one `write_changelog_drop` call per

@@ -63,7 +63,7 @@ class TestBuildSessionPlan:
             assert set(sk) == {"id", "group", "reason"}
             assert sk["reason"]  # non-empty explanation
 
-    @pytest.mark.covers("FR-01.11/AC140")
+    @pytest.mark.covers("FR-01.11/AC142")
     def test_medium_with_risk_plans_all_reviews(self):
         plan = build_session_plan(
             {"estimate": "medium", "risk_flags": ["touches_auth"]}, "r"

@@ -185,7 +185,7 @@ class TestCheckFileSize:
             "tool_input": {"file_path": file_path, "content": content},
         })
 
-    @pytest.mark.covers("FR-01.11/AC139")
+    @pytest.mark.covers("FR-01.11/AC141")
     def test_never_blocks_even_when_over_limit(self, tmp_path):
         """Crossing the limit emits a nudge but must never exit 2 / block."""
         f = tmp_path / "big.py"

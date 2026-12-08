@@ -58,7 +58,7 @@ def _write(root: Path, *, reviewed: tuple[str, ...] = ("spec", "code"),
     write_record(root, RUN, record)
 
 
-@pytest.mark.covers("FR-01.11/AC140")
+@pytest.mark.covers("FR-01.11/AC142")
 @pytest.mark.parametrize("complexity", ["medium", "large"])
 def test_medium_and_up_need_no_self_review(tmp_path, complexity):
     _iterate_entry(tmp_path, complexity)
@@ -67,7 +67,7 @@ def test_medium_and_up_need_no_self_review(tmp_path, complexity):
     assert result.ok, result.detail
 
 
-@pytest.mark.covers("FR-01.11/AC140")
+@pytest.mark.covers("FR-01.11/AC142")
 @pytest.mark.parametrize("complexity", ["trivial", "small"])
 def test_trivial_and_small_still_require_it(tmp_path, complexity):
     _iterate_entry(tmp_path, complexity)
@@ -77,7 +77,7 @@ def test_trivial_and_small_still_require_it(tmp_path, complexity):
     assert "`self`" in result.detail
 
 
-@pytest.mark.covers("FR-01.11/AC140")
+@pytest.mark.covers("FR-01.11/AC142")
 def test_the_exemption_needs_an_independent_code_review(tmp_path):
     _iterate_entry(tmp_path, "medium")
     _write(tmp_path, reviewed=())
@@ -86,7 +86,7 @@ def test_the_exemption_needs_an_independent_code_review(tmp_path):
     assert "did not happen" in result.detail
 
 
-@pytest.mark.covers("FR-01.11/AC140")
+@pytest.mark.covers("FR-01.11/AC142")
 def test_an_external_code_review_carries_the_exemption(tmp_path):
     _iterate_entry(tmp_path, "medium")
     _write(tmp_path, reviewed=("external_code",))
@@ -94,7 +94,7 @@ def test_an_external_code_review_carries_the_exemption(tmp_path):
     assert result.ok, result.detail
 
 
-@pytest.mark.covers("FR-01.11/AC140")
+@pytest.mark.covers("FR-01.11/AC142")
 @pytest.mark.parametrize("branch,accepted", [("iterate/campaign-demo--U1", True), ("iterate/x", False)])
 def test_a_delegated_code_review_carries_it_in_a_campaign_only(branch, accepted):
     record = new_record(RUN)
@@ -108,7 +108,7 @@ def test_a_delegated_code_review_carries_it_in_a_campaign_only(branch, accepted)
     assert (result is None) is accepted
 
 
-@pytest.mark.covers("FR-01.11/AC140")
+@pytest.mark.covers("FR-01.11/AC142")
 def test_the_code_closes_no_other_review(tmp_path):
     _iterate_entry(tmp_path, "medium")
     _write(tmp_path, overrides=(_skipped("doubt", CODE),))
@@ -117,20 +117,20 @@ def test_the_code_closes_no_other_review(tmp_path):
     assert "`self` only" in result.detail
 
 
-@pytest.mark.covers("FR-01.11/AC140")
+@pytest.mark.covers("FR-01.11/AC142")
 def test_another_skip_reason_does_not_pass_for_self(tmp_path):
     _iterate_entry(tmp_path, "medium")
     _write(tmp_path, overrides=(_skipped("self", "user-opt-out", "not_run"),))
     assert not check_review_record(tmp_path, RUN).ok
 
 
-@pytest.mark.covers("FR-01.11/AC140")
+@pytest.mark.covers("FR-01.11/AC142")
 def test_stop_guard_reads_the_closed_self_row_as_build_done(tmp_path):
     _write(tmp_path)
     assert "Step 7" not in next_phase_hint(tmp_path, RUN, "iterate/x")
 
 
-@pytest.mark.covers("FR-01.11/AC140")
+@pytest.mark.covers("FR-01.11/AC142")
 @pytest.mark.parametrize("tail,expected", [
     (f"--status not_applicable --reason-code {CODE}", True),
     (f"--status=not_applicable --reason-code={CODE}", True),

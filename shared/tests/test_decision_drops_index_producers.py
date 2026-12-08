@@ -146,6 +146,7 @@ def _run_drop(root: Path, run_id: str, title: str) -> int:
         "--project-root", str(root), "--run-id", run_id,
         "--section", "Iterate — change: x", "--title", title,
         "--context", "c", "--decision", "d", "--consequences", "q",
+        "--supersedes", "none", "--kind", "decision",
     ])
 
 

@@ -614,12 +614,9 @@
           "id": "never-recursive-delete-root",
           "tier": "never",
           "text_hash": "68f65e5d64ed",
-          "enforcement": "hook",
-          "mechanism": [
-            "plugins/shipwright-build/scripts/hooks/powershell_guard.py",
-            "plugins/shipwright-build/scripts/hooks/validate_command.sh"
-          ],
-          "note": "Matches the literal form rm -rf followed by / ~ or $HOME only; other flag spellings and orders pass, and any absolute path is over-blocked. PowerShell: a recursive Remove-Item (and aliases) of a drive, root or home folder, in powershell_guard.py; paths held in variables pass."
+          "enforcement": "unimplemented",
+          "mechanism": [],
+          "note": "No Shipwright mechanism. Claude Code checks removals itself (permission-modes page, Critical paths, read 2026-12-08): Bash rm and rmdir on root, drives, their direct children, home and the working folder and its parents ask for approval or are denied, can miss some commands, and the prompt can be switched off in bypass mode; PowerShell Remove-Item on system and home paths is denied in every mode. Folders below home are not covered, and other agents may have no such check."
         },
         {
           "id": "never-force-push-main",

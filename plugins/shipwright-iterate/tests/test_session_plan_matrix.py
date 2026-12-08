@@ -57,7 +57,7 @@ _SIX_MATRIX = {
 
 
 class TestSixPhaseMatrixPinning:
-    @pytest.mark.covers("FR-01.11/AC140")
+    @pytest.mark.covers("FR-01.11/AC142")
     @pytest.mark.parametrize(("complexity", "kind"), list(_SIX_MATRIX))
     def test_gated_phases_match_phase_matrix(self, complexity, kind):
         plan = build_session_plan(

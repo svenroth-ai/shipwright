@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-08-guard-substitution-delete-scope",
+  "date": "2026-12-08",
+  "section": "Iterate - bug: command guard substitutions and delete rule",
+  "title": "The command guard keeps no recursive-delete rule of its own",
+  "context": "The forced-push check missed a push run by a quoted command substitution. The delete rule blocked harmless folders, missed other spellings, and repeated Claude Code's own critical-path check.",
+  "decision": "Read substitutions in a second pass after the line reader. Remove the delete rule in both shells and record never-recursive-delete-root as unimplemented.",
+  "consequences": "Folders below home are no longer blocked. Claude Code's check covers root, drives, their children, home and the working folder; other agents may have none.",
+  "rationale": "A narrower copy of the host's check costs friction and upkeep without adding real protection.",
+  "rejected": "One parsed delete rule for both shells; keeping the text match.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

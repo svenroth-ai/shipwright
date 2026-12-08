@@ -223,7 +223,7 @@ def test_cli_reports_unreadable_inputs_when_changed_paths_file_is_missing(tmp_pa
     assert "tier inputs unreadable" in out
 
 
-@pytest.mark.covers("FR-01.11/AC140")
+@pytest.mark.covers("FR-01.11/AC142")
 def test_waiver_accepts_the_medium_self_closure_only_beside_the_independent_passes():
     record = completed_record()
     closed = make_entry("self", "not_applicable", disposition="medium run, no self-review required")
@@ -240,7 +240,7 @@ def test_waiver_accepts_the_medium_self_closure_only_beside_the_independent_pass
     assert tier.decide([PATH], ["skip-pr-review"], other, True)[0] is True
 
 
-@pytest.mark.covers("FR-01.11/AC140")
+@pytest.mark.covers("FR-01.11/AC142")
 def test_self_closure_code_matches_the_shared_vocabulary():
     """Plugins never import across the boundary, so the two literals are compared as text."""
     source = (ROOT / "shared" / "scripts" / "lib" / "reason_codes.py").read_text(encoding="utf-8")

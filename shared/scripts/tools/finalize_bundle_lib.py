@@ -19,6 +19,10 @@ from typing import Callable
 
 _TOOLS_DIR = Path(__file__).resolve().parent          # shared/scripts/tools
 _SCRIPTS_DIR = _TOOLS_DIR.parent                       # shared/scripts
+if str(_SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS_DIR))
+
+from lib.adr_answers import check_answers  # noqa: E402
 
 # Absolute sub-tool paths — cwd-independent (external-review MED).
 _ARTIFACT_SYNC = _SCRIPTS_DIR / "artifact_sync.py"
@@ -30,7 +34,8 @@ _FINALIZE_ITERATE = _TOOLS_DIR / "finalize_iterate.py"
 _ALLOWED_TOP_KEYS = frozenset(
     {"run_id", "artifact_sync", "decision", "changelog", "iterate_entry", "finalize"}
 )
-_DECISION_REQUIRED = ("section", "title", "context", "decision", "consequences")
+_DECISION_ANSWERS = ("supersedes", "kind")  # no default: lib/adr_answers
+_DECISION_REQUIRED = ("section", "title", "context", "decision", "consequences") + _DECISION_ANSWERS
 _DECISION_OPTIONAL = ("rationale", "rejected", "architecture_impact", "spec_ref")
 _DECISION_ALLOWED = frozenset(_DECISION_REQUIRED + _DECISION_OPTIONAL)
 _ARTIFACT_SYNC_ALLOWED = frozenset({"ref", "skip"})
@@ -142,6 +147,10 @@ def validate(payload: object) -> str:
     if not isinstance(decision, dict):
         raise BundleValidationError("'decision' (object) is required")
     _reject_unknown(decision, _DECISION_ALLOWED, "decision")  # catch a misspelled optional flag
+    try:  # before F1/F3 run: a missing answer says here how to give it
+        check_answers(*(decision.get(key) for key in _DECISION_ANSWERS), decision.get("title"))
+    except ValueError as exc:
+        raise BundleValidationError(f"decision (keys supersedes, kind): {exc}") from exc
     for key in _DECISION_REQUIRED:
         _require_str(decision, key, "decision")
     impact = decision.get("architecture_impact")

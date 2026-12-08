@@ -1,0 +1,71 @@
+{
+  "run_id": "iterate-2026-12-08-a5-supersede-answer",
+  "date": "2026-12-08T20:21:12.545945Z",
+  "event_at": "2026-12-08T17:39:01.895816+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "branch": "iterate/campaign-agent-docs--A5-a1",
+  "spec": ".shipwright/planning/adr/iterate-2026-12-08-a5-supersede-answer-required-answers.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-08-a5-supersede-answer",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "a drop without a usable supersede answer or kind is refused, nothing is written, and the function refuses an empty list",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_decision_drop_answers.py::test_a_drop_without_a_usable_answer_is_refused_and_nothing_is_written PASSED; ::test_the_function_refuses_an_empty_list_as_no_answer PASSED"
+      },
+      {
+        "behavior": "a finalize payload without usable answers runs no tool, and a complete one hands both answers to the writer",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_decision_drop_answers.py::test_a_finalize_payload_without_usable_answers_runs_no_tool PASSED; ::test_the_finalize_bundle_hands_both_answers_to_the_writer PASSED"
+      },
+      {
+        "behavior": "'none' and a valid target are accepted and recorded",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_decision_drop_answers.py::test_none_is_accepted_and_recorded PASSED; ::test_a_valid_target_is_accepted_and_recorded PASSED"
+      },
+      {
+        "behavior": "a retry returns the same drop, also for a drop written before the questions",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_decision_drop_answers.py::test_a_retry_returns_the_same_drop_also_for_a_drop_written_before_the_questions PASSED"
+      },
+      {
+        "behavior": "finished work is published with its full text and stays out of the in-force index; a decision stays in force",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_decision_drop_answers.py::test_finished_work_keeps_its_text_and_stays_out_of_the_in_force_index PASSED; ::test_a_decision_stays_in_force_and_carries_no_status_line PASSED"
+      },
+      {
+        "behavior": "a drop written before the questions still folds as a decision; unusable stored answers keep the drop and are reported",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_decision_drop_answers.py::test_a_drop_written_before_the_questions_still_folds_as_a_decision PASSED; ::test_a_drop_with_unusable_stored_answers_is_kept_and_reported PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 6,
+      "tested": 6,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 2,
+      "covered_acs": 2
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --extra dev python -m pytest shared/tests/test_decision_drop_answers.py shared/tests/test_finalize_bundle_integration.py shared/tests/test_adr_supersede.py -q",
+    "exit_code": 0,
+    "tests_run": 62,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-agent-docs--A5-a1\\.shipwright\\runs\\iterate-2026-12-08-a5-supersede-answer\\surface_verification.log",
+    "timestamp": "2026-12-08T19:51:53.675Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

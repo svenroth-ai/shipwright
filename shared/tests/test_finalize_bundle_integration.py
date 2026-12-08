@@ -62,6 +62,8 @@ def _payload(run_id: str = _RUN_ID) -> dict:
             "decision": "one orchestrator invokes the five tools unchanged",
             "consequences": "~6 turns collapse to ~2",
             "architecture_impact": "none",
+            "supersedes": "none",
+            "kind": "decision",
         },
         "changelog": [{"category": "Changed", "bullet": "Finalize runs as one bundled call"}],
         "iterate_entry": {
@@ -220,7 +222,8 @@ def _run_manual_sequence(root: Path, payload: dict) -> None:
          "--project-root", str(root), "--run-id", run_id,
          "--section", d["section"], "--title", d["title"], "--context", d["context"],
          "--decision", d["decision"], "--consequences", d["consequences"],
-         "--architecture-impact", d["architecture_impact"]])
+         "--architecture-impact", d["architecture_impact"],
+         "--supersedes", d["supersedes"], "--kind", d["kind"]])
     for item in payload["changelog"]:
         _sh([sys.executable, str(tools / "write_changelog_drop.py"),
              "--project-root", str(root), "--run-id", run_id,

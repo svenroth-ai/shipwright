@@ -73,6 +73,7 @@ def _run_f3_f5c(root: Path, run_id: str) -> None:
     write_decision_drop(
         root, run_id=run_id, section="Iterate — change: x", title="x",
         context="c", decision="Chose the decision-drop path.", consequences="k",
+        supersedes="none", kind="decision",
     )
     (root / "shipwright_test_results.json").write_text(
         json.dumps({"iterate_latest": {"run_id": run_id}}), encoding="utf-8"

@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "Yes, choose option 4 and require both answers at the existing write step, where the caller has the context to classify the entry and identify any decisions it replaces.\n\nThe smallest change is to require an explicit replacement list or `none` and a decision or finished-work classification, then use that classification to keep finished work in the log and out of the in-force index.\n\nMaintainers must keep callers passing both answers, and reviewers must still judge their accuracy.\n\nWhat it forecloses \u2014 consumer callers can no longer record new entries while leaving either answer implicit.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "**The question, answered in one sentence.** Yes, mostly \u2014 this hardens an existing gate (`write_decision_drop.py`) rather than adding a new standing mechanism, and refusing (option 4) is the right strength: option 3 (warn) is exactly the soft signal that already failed as the optional `--supersedes` flag, and option 2 (instruction text) is weaker still.\n\n**The smallest thing that would do.** One required answer (`--supersedes ...|none`) enforced by the existing tool, with the second distinction (decision vs finished work) derived at index-generation time rather than asked of the caller.\n\n**What it costs to keep.** Two answers every caller must supply forever, two keys in the record schema, and refusal-message maintenance whenever agents hit the gate. Modest, but the second key doubles the instruction surface across F3, finalize bundle, and every consumer project.\n\n**What it forecloses.** none identified.\n\n**Findings**\n\n- Category: simpler-alternative\n- Severity: medium\n- Finding: The decision-vs-finished-work distinction is the second required answer, but A4's rule text already defines which is which \u2014 the classification is derivable where the index is built, not something the caller needs to be asked. Asking it makes every caller state a fact the repo can infer, and a misclassification at write time is baked into the append-only log permanently.\n- Suggestion: Keep the `--supersedes` refusal. For finished work, either have the index generator classify (using the A4 rule text) or keep the key optional as metadata, rather than a second blocking requirement. That halves the standing obligation on every future caller.\n\n- Category: proportionality\n- Severity: low\n- Finding: The gate enforces presence of an answer, not correctness, and correctness is explicitly out of scope. Refusal therefore guarantees the field is filled, not that the index stays clean \u2014 a lazy `none` passes the gate. This does not argue against building it, only against expecting more than friction-reallocation.\n- Suggestion: Accept it as a friction gate; put a periodic correctness check in C2's report rather than adding option 5's release-time model pass now.\n\nThe index-ceiling assertion removal is correct \u2014 it was a tripwire enforcing C2's concern from the wrong file.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-08-a5-supersede-answer",
+    "at": "2026-12-08T18:01:44.690275+00:00"
+  },
+  "verdicts": {
+    "openai": "approve",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

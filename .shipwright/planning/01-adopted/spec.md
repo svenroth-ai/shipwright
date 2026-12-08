@@ -444,10 +444,6 @@ _Where the work detail lives_ at the end of this document.
   the checks git runs, then the shipwright-build plugin stops it just as it does in the other shell,
   and tells the assistant why.
   (iterate-2026-12-08-shell-guards-both-shells)
-- (E) [AC15] Given an assistant works in PowerShell, when it is about to delete a drive, the file
-  system root or the user's home folder with all its content, then the shipwright-build plugin stops
-  it; deleting a folder inside a project runs untouched.
-  (iterate-2026-12-08-shell-guards-both-shells)
 - (E) [AC16] Given a project that Shipwright sets up with its database migration rules, when an
   assistant follows those rules to write the file that undoes a Supabase migration, then the rules
   put that file in the separate rollback folder inside the migrations folder, never beside the
@@ -1370,13 +1366,17 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-08-k3-register-backlog)
 - (E) [AC137] Given a fix-wave unit of a plugin conversion campaign that changes what the converted plugin promises, when the wave checker runs, then it accepts the rewritten export of that plugin's own promise list among the first unit's results as long as the committed export is exactly what the committed promise list produces, and it still refuses an export that differs, an export registered for another plugin and every other file there that it refused before.
   (iterate-2026-12-08-wave-export-refresh)
-- (E) [AC138] Given a session in which several Shipwright plugins each announce their own install folder, when the session reads those lines, then every line says which plugin it is meant for.
+- (E) [AC138] Given a project that records its decisions with Shipwright, when a change records its decision without saying both whether it replaces an earlier decision and whether it is a decision or only finished work, then nothing is recorded and the message says where the decisions in force are listed, that replacing none is a valid answer and what counts as finished work.
+  (iterate-2026-12-08-a5-supersede-answer)
+- (E) [AC139] Given a change recorded as finished work only, when a release publishes it, then the decision log holds its full text and the list of decisions in force does not name it, while a record written before this question existed is still published as a decision.
+  (iterate-2026-12-08-a5-supersede-answer)
+- (E) [AC140] Given a session in which several Shipwright plugins each announce their own install folder, when the session reads those lines, then every line says which plugin it is meant for.
   (iterate-2026-12-08-audit-hook-texts-mechanics)
-- (E) [AC139] Given an edit makes a file longer than the size limit for the first time, when the note about it appears, then it says that the edit itself is not blocked but that, where the project keeps a size baseline, finishing the turn is blocked unless the file is split or the exception is recorded.
+- (E) [AC141] Given an edit makes a file longer than the size limit for the first time, when the note about it appears, then it says that the edit itself is not blocked but that, where the project keeps a size baseline, finishing the turn is blocked unless the file is split or the exception is recorded.
   (iterate-2026-12-08-audit-hook-texts-mechanics)
-- (E) [AC140] Given a change of trivial or small size, when the shipwright-iterate skill finishes it, then finishing is refused unless the author's own review of the change is on record; given a change of medium size or larger, then no such review by the author is required, because independent reviewers check the change.
+- (E) [AC142] Given a change of trivial or small size, when the shipwright-iterate skill finishes it, then finishing is refused unless the author's own review of the change is on record; given a change of medium size or larger, then no such review by the author is required, because independent reviewers check the change.
   (iterate-2026-12-08-audit-hook-texts-mechanics)
-- (E) [AC141] Given a change is handed to one of the five Claude reviewer agents that Shipwright ships, when that reviewer runs without an effort level being asked for, then it works at medium effort whatever level the session itself uses.
+- (E) [AC143] Given a change is handed to one of the five Claude reviewer agents that Shipwright ships, when that reviewer runs without an effort level being asked for, then it works at medium effort whatever level the session itself uses.
   (iterate-2026-12-08-audit-hook-texts-mechanics)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing

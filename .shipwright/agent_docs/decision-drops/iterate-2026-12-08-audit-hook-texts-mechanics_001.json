@@ -10,5 +10,7 @@
   "rejected": "Dropping the self row entirely (readers expect it); removing the self-review at all sizes (trivial and small have no other review).",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
 }
