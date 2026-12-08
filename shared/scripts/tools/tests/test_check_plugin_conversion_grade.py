@@ -81,8 +81,8 @@ def test_a_same_named_command_at_another_path_does_not_count():
         REPO, entry(), build=moved, run=OK)
 
 
-@pytest.mark.parametrize("outcome", ["<skipped/>", "<failure/>"])
-def test_a_required_trace_comparison_that_did_not_pass_is_caught(tmp_path, outcome):
+@pytest.mark.parametrize("outcome, word", [("", None), ("<skipped/>", "skipped"), ("<failure/>", "failed")])
+def test_a_required_trace_comparison_must_have_run_and_passed(tmp_path, outcome, word):
     ent = entry()
     wanted = ent["required"][0]
     assert wanted.endswith("test_scenarios.py::test_replay_equals_the_committed_trace")
@@ -90,4 +90,15 @@ def test_a_required_trace_comparison_that_did_not_pass_is_caught(tmp_path, outco
     report.write_text(f'<testsuite><testcase classname="tests.golden.test_scenarios" '
                       f'name="test_replay_equals_the_committed_trace[S1]">{outcome}</testcase></testsuite>',
                       encoding="utf-8")
-    assert any(p.startswith(f"required test: {wanted}") for p in cpc.check_report(REPO, ent, report))
+    found = [p for p in cpc.check_report(REPO, ent, report) if p.startswith(f"required test: {wanted}")]
+    if word is None:
+        assert found == []  # the control: the report is read, and a pass is a pass
+    else:
+        assert len(found) == 1 and word in found[0]
+
+
+def test_every_test_the_registry_names_exists():
+    ent = entry()
+    for node in ent["required"] + ent["seeded"]:
+        file, name = node.split("::")
+        assert f"def {name}(" in (REPO / file).read_text(encoding="utf-8"), node

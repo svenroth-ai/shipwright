@@ -136,7 +136,7 @@ Disposition: F-17: later (found by unit Tw, not yet put to the operator)
 
 - **F-18: In the Codex bundle the skill's own command line does not point at the command**
   - Today: `skills/grade/SKILL.md` calls `uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/grade.py"`. The bundle holds the command at `origin/shipwright-grade/scripts/tools/grade.py`, carries no `pyproject.toml` for the plugin, and `shared/scripts/tools/build_codex_plugin.py` states that it does not rewrite paths in skill prose.
-  - Evidence: the bundle built at unit Tz holds the command, it starts there and grades a repository when called by its bundle path with its two packages supplied. The literal line of the skill was not run inside Codex. The prose before the conversion used the same two paths.
+  - Evidence: the bundle built at unit Tz holds the command, it starts there and grades a repository when called by its bundle path with its two packages supplied. The literal line of the skill was not run inside Codex. The prose before the conversion already used the same two paths (introduced by change #1254), so the conversion did not create this.
   - Expected: the Codex skill runs the grade as written.
   - Severity: gap. It is a property of the bundle builder and not specific to this plugin.
   - Proposed fix: rewrite skill paths in the bundle builder, or give the bundled skills a Codex-specific line; its own change.
