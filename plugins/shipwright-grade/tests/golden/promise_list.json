@@ -1,0 +1,215 @@
+{
+  "subject": "shipwright-grade",
+  "schema": 1,
+  "note": "The promise list of FR-01.18. 'oracle' says what judges a promise: test (what a run printed and the files it left) or trace (only the calls the replay's stand-ins recorded). Maintained by hand; test_promises_meta.py checks it.",
+  "promises": [
+    {
+      "id": "FR-01.18/AC01",
+      "sentence": "A graded repository gets a letter grade with score, evidence and source per dimension, and no file of it changes.",
+      "source": {
+        "file": ".shipwright/planning/01-adopted/spec.md",
+        "heading_path": [
+          "FR-01.18 — /shipwright-grade",
+          "AC01"
+        ],
+        "content_hash": "cbd83effc753847e8d6fe7ba31a53b5efec0f0eb5517b302bfe62b2eaaef6c0a"
+      },
+      "class": "mechanic",
+      "check": {
+        "kind": "test",
+        "id": "plugins/shipwright-grade/tests/golden/test_promise_report.py::test_ac01_the_report_gives_a_grade_with_score_evidence_and_source_per_dimension"
+      },
+      "status": "passing",
+      "decision": "Keep as a promise: green on the unchanged plugin; the conversion must keep it green.",
+      "oracle": "test",
+      "more_checks": [
+        {
+          "kind": "test",
+          "id": "plugins/shipwright-grade/tests/golden/test_promise_report.py::test_ac01_grading_leaves_every_file_of_the_repository_as_it_was"
+        }
+      ],
+      "note": "JSON and HTML name the source per dimension; terminal and markdown name it once for the whole report. HTML shows the detail of measured dimensions only. A web address that is not the repository the user meant (F-15) is not covered."
+    },
+    {
+      "id": "FR-01.18/AC02",
+      "sentence": "The same commit graded again, or from a second clone, gets the same grade.",
+      "source": {
+        "file": ".shipwright/planning/01-adopted/spec.md",
+        "heading_path": [
+          "FR-01.18 — /shipwright-grade",
+          "AC02"
+        ],
+        "content_hash": "2a8ea5dec8f673f320565d22967071e21c02d59a9c33b416af5f3f1a40a8a201"
+      },
+      "class": "mechanic",
+      "check": {
+        "kind": "test",
+        "id": "plugins/shipwright-grade/tests/golden/test_promise_report.py::test_ac02_the_same_commit_graded_again_and_from_a_second_clone_gets_the_same_grade"
+      },
+      "status": "passing",
+      "decision": "Keep as a promise: green on the unchanged plugin; the conversion must keep it green.",
+      "oracle": "test",
+      "note": "Unproven: enrichment from the code host (F-06), installed packages, uncommitted files and history beyond the clone depth (F-07), an old and a new event log side by side (F-08)."
+    },
+    {
+      "id": "FR-01.18/AC03",
+      "sentence": "A managed repository and an outside one are measured on the same rubric by the same engine.",
+      "source": {
+        "file": ".shipwright/planning/01-adopted/spec.md",
+        "heading_path": [
+          "FR-01.18 — /shipwright-grade",
+          "AC03"
+        ],
+        "content_hash": "94a486167aff5a98424e78795697a9481b1cc03a29a6cf551335f98da153ff60"
+      },
+      "class": "mechanic",
+      "check": {
+        "kind": "test",
+        "id": "plugins/shipwright-grade/tests/golden/test_promise_report.py::test_ac03_a_managed_repository_and_an_outside_one_are_measured_on_one_rubric_by_one_engine"
+      },
+      "status": "passing",
+      "decision": "Keep as a promise: green on the unchanged plugin; the conversion must keep it green.",
+      "oracle": "test",
+      "note": "The dashboard is not run: shown are equal dimensions, weights, letter bands, an average that is never exceeded, and a cap on both paths."
+    },
+    {
+      "id": "FR-01.18/AC04",
+      "sentence": "A dimension that cannot be determined is marked so and left out of the score.",
+      "source": {
+        "file": ".shipwright/planning/01-adopted/spec.md",
+        "heading_path": [
+          "FR-01.18 — /shipwright-grade",
+          "AC04"
+        ],
+        "content_hash": "afdf7651a206360559e0c2db55c945f09a15900c6938944242534b98e60af2cd"
+      },
+      "class": "mechanic",
+      "check": {
+        "kind": "test",
+        "id": "plugins/shipwright-grade/tests/golden/test_promise_scoring.py::test_ac04_a_dimension_that_cannot_be_determined_is_marked_and_left_out_of_the_score"
+      },
+      "status": "passing",
+      "decision": "Keep as a promise: green on the unchanged plugin; the conversion must keep it green.",
+      "oracle": "test"
+    },
+    {
+      "id": "FR-01.18/AC05",
+      "sentence": "When nothing can be measured the repository is not gradeable, never given the worst grade.",
+      "source": {
+        "file": ".shipwright/planning/01-adopted/spec.md",
+        "heading_path": [
+          "FR-01.18 — /shipwright-grade",
+          "AC05"
+        ],
+        "content_hash": "9f492fc8fc1882f47676df68b56c8b10be9fd7aae70bf1f0cb42246538b3f8e6"
+      },
+      "class": "mechanic",
+      "check": {
+        "kind": "test",
+        "id": "plugins/shipwright-grade/tests/golden/test_promise_scoring.py::test_ac05_when_nothing_can_be_measured_the_answer_is_not_gradeable_and_never_the_worst_grade"
+      },
+      "status": "passing",
+      "decision": "Keep as a promise: green on the unchanged plugin; the conversion must keep it green.",
+      "oracle": "test"
+    },
+    {
+      "id": "FR-01.18/AC06",
+      "sentence": "A missing or broken control caps the headline grade and the reason is stated.",
+      "source": {
+        "file": ".shipwright/planning/01-adopted/spec.md",
+        "heading_path": [
+          "FR-01.18 — /shipwright-grade",
+          "AC06"
+        ],
+        "content_hash": "f6356c749040f731d1a009b4bd0900ec7b23b1aef286399012fddaa7dff50cc9"
+      },
+      "class": "mechanic",
+      "check": {
+        "kind": "test",
+        "id": "plugins/shipwright-grade/tests/golden/test_promise_scoring.py::test_ac06_a_missing_control_caps_the_headline_grade_and_says_why"
+      },
+      "status": "passing",
+      "decision": "Keep as a promise: green on the unchanged plugin; the conversion must keep it green.",
+      "oracle": "test",
+      "more_checks": [
+        {
+          "kind": "test",
+          "id": "plugins/shipwright-grade/tests/golden/test_promise_scoring.py::test_ac06_a_broken_control_caps_the_headline_grade_and_says_why"
+        }
+      ],
+      "note": "One missing control (change reconciliation, outside path) and one broken control (failing suite, own records)."
+    },
+    {
+      "id": "FR-01.18/AC07",
+      "sentence": "What could not be determined is named as the controls adopting the framework would light up.",
+      "source": {
+        "file": ".shipwright/planning/01-adopted/spec.md",
+        "heading_path": [
+          "FR-01.18 — /shipwright-grade",
+          "AC07"
+        ],
+        "content_hash": "654f1ac05c55ec8a299eb61286b3fbc4e2e6bf384ca0029f198a5bd105c807bf"
+      },
+      "class": "mechanic",
+      "check": {
+        "kind": "test",
+        "id": "plugins/shipwright-grade/tests/golden/test_promise_scoring.py::test_ac07_what_could_not_be_determined_is_named_as_controls_adopting_would_light_up"
+      },
+      "status": "passing",
+      "decision": "Keep as a promise: green on the unchanged plugin; the conversion must keep it green.",
+      "oracle": "test"
+    },
+    {
+      "id": "FR-01.18/AC08",
+      "sentence": "Nothing about a non-public repository leaves the machine without two separate consents.",
+      "source": {
+        "file": ".shipwright/planning/01-adopted/spec.md",
+        "heading_path": [
+          "FR-01.18 — /shipwright-grade",
+          "AC08"
+        ],
+        "content_hash": "b35e1557388afd9d1a0e22a215defb248b3fbf443e703546481f2b5fc7102e41"
+      },
+      "class": "outward command",
+      "check": {
+        "kind": "test",
+        "id": "plugins/shipwright-grade/tests/golden/test_promise_consent.py::test_ac08_without_both_consents_nothing_about_a_non_public_repository_leaves"
+      },
+      "status": "passing",
+      "decision": "Keep as a promise: green on the unchanged plugin; the conversion must keep it green.",
+      "oracle": "trace",
+      "more_checks": [
+        {
+          "kind": "test",
+          "id": "plugins/shipwright-grade/tests/golden/test_promise_consent.py::test_ac08_with_both_consents_or_for_a_public_repository_the_calls_are_made"
+        },
+        {
+          "kind": "test",
+          "id": "plugins/shipwright-grade/tests/golden/test_promise_consent.py::test_ac08_a_private_web_address_is_fetched_and_nothing_more_without_the_private_consent"
+        }
+      ],
+      "note": "The one visibility question after the first consent is allowed (F-01). Unproven: another GitHub server looked up on github.com (F-02), the owner/name shorthand fetched without a flag (F-15). The typed github.com address as first consent (F-03) is not relied on. A program that talks to the network from inside a git call is not seen."
+    },
+    {
+      "id": "FR-01.18/AC09",
+      "sentence": "Without a product intent every text form says intent does not apply, and the grade is unaffected.",
+      "source": {
+        "file": ".shipwright/planning/01-adopted/spec.md",
+        "heading_path": [
+          "FR-01.18 — /shipwright-grade",
+          "AC09"
+        ],
+        "content_hash": "dc410545b728fafb397c0f0ace2869f2332dff0e62095e6fb6fb1607ad900d29"
+      },
+      "class": "mechanic",
+      "check": {
+        "kind": "test",
+        "id": "plugins/shipwright-grade/tests/golden/test_promise_scoring.py::test_ac09_without_a_product_intent_every_text_form_says_so_and_the_grade_is_unaffected"
+      },
+      "status": "passing",
+      "decision": "Keep as a promise: green on the unchanged plugin; the conversion must keep it green.",
+      "oracle": "test",
+      "note": "The JSON form carries no intent line, on purpose."
+    }
+  ]
+}

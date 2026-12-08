@@ -3,17 +3,19 @@
 ``grade.main()`` passes neither test seam, so a scenario cannot run the command line as it is
 without reaching GitHub. This launcher calls ``grade.run`` with a stand-in ``gh`` and a stand-in
 for the one network clone, and writes both argument lists to the log named in the spec. A real
-``gh`` process is logged and refused and a networked ``git`` command outside the seam is logged, so a call that
-bypasses the seams shows up instead of staying invisible.
+``gh`` process is logged and refused, a networked ``git`` command outside the seam and any program that is not
+``git`` are logged, and a socket is logged and refused, so a call that bypasses the seams shows up instead of
+staying invisible.
 
-The spec: ``{"log": path, "gh": "public"|"private"|"absent", "junit": bool,
-"clones": {url: bare repository path}}``.
+The spec: ``{"log": path, "gh": "public"|"private"|"internal"|"absent"|..., "junit": bool,
+"clones": {url: bare repository path}}``. Any ``gh`` value but ``absent`` is what the visibility question answers.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import socket
 import subprocess
 import sys
 from pathlib import Path
@@ -21,7 +23,7 @@ from pathlib import Path
 _TOOLS = Path(__file__).resolve().parents[2] / "scripts" / "tools"
 _REAL_POPEN = subprocess.Popen
 UNANSWERED = 99  # exit code logged for a gh call the stand-in does not know
-UNSEAMED = 98  # exit code logged for a real gh or a networked git call past the seams
+UNSEAMED = 98  # exit code logged for any call past the seams: a real gh, networked git, another program, a socket
 _GIT_NETWORK = frozenset({"clone", "fetch", "ls-remote", "pull", "push"})
 
 _JUNIT = ('<testsuite tests="4" failures="1" errors="0" skipped="0">'
@@ -104,11 +106,24 @@ def _guard(log: dict) -> type:
                 if program == "gh":
                     _record(log, ["gh", *words[1:]], UNSEAMED)  # logged first: the command may swallow the error
                     raise AssertionError(f"a real gh call left the seam: {words}")
-                if program == "git" and _networked_git(words):
-                    _record(log, ["git", *words[1:]], UNSEAMED)
+                if program != "git" or _networked_git(words):
+                    _record(log, [program, *words[1:]], UNSEAMED)
+            else:
+                _record(log, ["shell", str(cmd)], UNSEAMED)
             super().__init__(cmd, *args, **kwargs)
 
     return Guarded
+
+
+def _no_sockets(log: dict):
+    """What replaces name lookup and connect: the attempt is logged first, because it may be swallowed."""
+
+    def refuse(*args, **_kwargs):
+        target = args[1] if isinstance(args[0], socket.socket) else args[0]
+        _record(log, ["socket", str(target)], UNSEAMED)
+        raise OSError(f"a golden run has no network: {target}")
+
+    return refuse
 
 
 def main(argv: list[str]) -> int:
@@ -144,6 +159,7 @@ def main(argv: list[str]) -> int:
         return 0, ""
 
     subprocess.Popen = _guard(spec)
+    socket.getaddrinfo = socket.socket.connect = socket.socket.connect_ex = _no_sockets(spec)
     return grade.run(argv[1:], gh=gh, clone_git=clone_git)
 
 
