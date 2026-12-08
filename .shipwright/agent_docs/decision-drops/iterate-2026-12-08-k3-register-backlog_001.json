@@ -7,7 +7,7 @@
   "decision": "Hard reset and skipped hooks are declared as hook; commit format and env files as validator marked monorepo-only; the rollback-file rule stays prompt-only because its check has no migrations folder to guard.",
   "consequences": "A test fails when a repository-only check is listed without the monorepo-only marker. The remaining mechanisable rules are backlog cards, one per behaviour; the browser check rule points at the card already open for it.",
   "rationale": "A register that claims more than is enforced is worse than one that says prompt-only.",
-  "rejected": "Listing the rollback-file check as validator with a note; putting card ids into the shipped register.",
+  "rejected": "Listing the rollback-file check as validator with a note; putting card ids into the shipped register. CI workflow not listed as mechanism: it would make the conversion baseline cite the rule on every CI job; the CI step is named in the note.",
   "commit": "",
   "architecture_impact": "none",
   "spec_ref": ""
