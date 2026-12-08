@@ -1,6 +1,6 @@
 {
   "run_id": "iterate-2026-12-07-c1-stale-snapshots",
-  "date": "2026-12-08T00:29:28.206447Z",
+  "date": "2026-12-08T01:35:21.561206Z",
   "event_at": "2026-12-08T00:12:06.010054+00:00",
   "type": "change",
   "complexity": "medium",
@@ -52,7 +52,7 @@
       {
         "behavior": "the release commit carries the dashboard",
         "disposition": "tested",
-        "evidence": "changelog golden traces (S13 and 28 others), 1203 changelog tests PASSED",
+        "evidence": "changelog golden traces (S13 and 28 others), changelog unit PASSED",
         "category": "integration"
       },
       {
@@ -69,11 +69,38 @@
         "behavior": "staleness audit no longer lists the two views",
         "disposition": "tested",
         "evidence": "test_audit_staleness_agent_docs.py PASSED"
+      },
+      {
+        "behavior": "a refused or crashed release leaves the dashboard as it was",
+        "disposition": "tested",
+        "evidence": "test_release_dashboard.py::test_a_release_that_is_not_delivered_leaves_the_dashboard_as_it_was (4 cases) PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "sync reports a dashboard it could not rebuild, and only then",
+        "disposition": "tested",
+        "evidence": "test_release_p4_cli.py::test_sync_says_when_the_release_ships_the_old_dashboard (2 cases) PASSED"
+      },
+      {
+        "behavior": "the Stop hooks rebuild an untracked view and never write over a tracked one",
+        "disposition": "tested",
+        "evidence": "test_local_views_rebuild.py::test_stop_hooks_rebuild_a_view_git_neither_tracks_nor_sees and ::test_stop_hooks_never_write_over_a_tracked_view PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "an uncommitted ignore rule stages nothing, a committed negation keeps a view tracked, other snapshots get no exemption",
+        "disposition": "tested",
+        "evidence": "test_local_views_rebuild.py (3 tests) PASSED"
+      },
+      {
+        "behavior": "the held bytes are on disk before the checkout replaces them",
+        "disposition": "tested",
+        "evidence": "test_local_views_rebuild.py::test_the_held_bytes_are_on_disk_before_the_checkout_replaces_them PASSED"
       }
     ],
     "counts": {
-      "testable": 11,
-      "tested": 11,
+      "testable": 16,
+      "tested": 16,
       "untestable": 0,
       "untested_testable": 0
     },
@@ -85,11 +112,11 @@
   "surface_verification": {
     "run_id": "iterate-2026-12-07-c1-stale-snapshots",
     "surface": "cli",
-    "runner": "uv run pytest shared/tests/test_local_views.py shared/tests/test_local_views_merge.py shared/tests/test_release_dashboard.py -q -p no:cacheprovider",
+    "runner": "uv run pytest shared/tests/test_local_views.py shared/tests/test_local_views_merge.py shared/tests/test_local_views_rebuild.py shared/tests/test_release_dashboard.py -q -p no:cacheprovider",
     "exit_code": 0,
-    "tests_run": 23,
+    "tests_run": 34,
     "evidence_path": ".shipwright/runs/iterate-2026-12-07-c1-stale-snapshots/surface_verification.log",
-    "timestamp": "2026-12-08T00:29:09.982Z",
+    "timestamp": "2026-12-08T01:35:05.537Z",
     "attempts": 1
   },
   "declared_removals": [
