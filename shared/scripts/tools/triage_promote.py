@@ -222,8 +222,9 @@ def _transition(
     by: str,
     revisit_at: str | None = None,
     include_item: bool = False,
+    fix_ref: str | None = None,
 ) -> dict:
-    """The one body ``dismiss``, ``defer`` and ``unpark`` share.
+    """The one body ``dismiss``, ``defer``, ``unpark`` and ``resolve`` share.
 
     ``allowed`` is the set of EFFECTIVE statuses the transition may start from,
     and it is checked twice on purpose: once against this unlocked read (so the
@@ -251,7 +252,7 @@ def _transition(
         previous, item_result, to_outbox = mark_status(  # return_route: the CLI reports the write target
             project_root, item_id, new_status=new_status, by=by,
             reason=reason_clean, expected_status=allowed,
-            revisit_at=revisit_at,
+            revisit_at=revisit_at, fix_ref=fix_ref,
             return_item=True, return_route=True,
         )
     except StatusPreconditionError as exc:

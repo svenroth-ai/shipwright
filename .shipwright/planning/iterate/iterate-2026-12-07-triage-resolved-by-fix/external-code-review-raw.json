@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- Category: edge-case\n- Severity: medium\n- File: `shared/scripts/triage.py` (~line 897 in the new diff, `item[\"fixRef\"] = raw.get(\"fixRef\") if new_status == \"dismissed\" else None`)\n- Finding: The spec says \"a later **status** event clears it.\" The line was added in the pass-2 handler that applies status AND amend events together. If `amend` events flow through the same assignment block (the neighboring `statusBy`/`statusReason` lines suggest they may share the branch), then merely amending a resolved card's title would silently clear its `fixRef` \u2014 an operator running `amend --title \"typo fix\"` would lose the recorded fixing change, violating the \"amend corrects content, disposition unchanged\" contract.\n- Suggestion: Verify whether the assignment runs for amend events; if it does, guard with `if raw.get(\"event\") == \"status\"` (or equivalent) so only a genuine status flip clears `fixRef`, and add a test: resolve \u2192 amend \u2192 `fixRef` still set.\n\n- Category: test\n- Severity: low\n- File: `shared/tests/test_triage_resolve.py` (whole file)\n- Finding: No test covers the reopen-then-reclose path (`resolve` \u2192 reopen to `triage` \u2192 `resolve` again) or resolving a card whose park date has already passed (spec: a passed-date park is \"open again anyway\"). Both are realistic sequences the effective-status resolution must get right.\n- Suggestion: Add one test that resolves a card whose revisit date has lapsed (still allowed, since effective status is open) and one that re-resolves after a reopen.\n\n- Category: spec\n- Severity: low\n- File: `shared/scripts/lib/triage_resolve.py:41`\n- Finding: The optional note is appended to the reason as free text after `fixed by <ref>: `. If a note itself contains a colon or \"fixed by\" wording, downstream naive parsing of `statusReason` could misattribute, but more concretely: `_optional_reason` normalizes the note but there's no visible check that the combined reason respects the store's reason length cap \u2014 an over-long note plus ref could exceed it and fail inside `_transition` with an unclear error rather than a clean exit-2 message.\n- Suggestion: Confirm `_transition`'s reason sanitization produces a clean exit 2 for an over-long combined reason; if it raises unhandled, pre-check the length in `resolve`.\n\nEverything else checks out against the spec: stored event is `dismissed` + `fixRef` (byte-identical for other statuses via `stamp_fix_ref` early-return), refusal with exit 3 and no writes for non-open/deferred, `--fixed-by` required and sanitized (whitespace-trimmed, single-line, 200-char cap \u2014 tested), deferred entries allowed and `revisitAt` cleared (tested), `show` prints the real state via `_CLOSED_MARKS` with the `fixed by:` line, the g4 audit hint names the new command, and the docs (guide, glossary, requirement entry) are all updated. The tests assert persisted bytes, JSON payloads, and stdout \u2014 a broken implementation would fail them. No security issues: the ref is sanitized and length-capped before storage, and rendering goes through `safe_display`/`strip_control_chars`.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- Category: spec\n- Severity: low\n- File:line \u2014 `.shipwright/planning/01-adopted/spec.md:1536`\n- Finding: The requirement catalog places FR-01.14\u2019s AC30 after the `fr-0115` anchor. A link to FR-01.15 now lands on the preceding requirement\u2019s new criterion.\n- Suggestion: Move AC30 above the `fr-0115` anchor so the anchor leads directly into FR-01.15.\n\n- Category: test\n- Severity: medium\n- File:line \u2014 `shared/tests/test_triage_resolve.py:127`\n- Finding: The compaction test checks only the `is_machine_churn` predicate. It would pass if compaction retained the dismissal but stripped `fixRef` from the stored event.\n- Suggestion: Run compaction against an eligible fixture, then assert that the retained status event and the reloaded item both carry the original `fixRef`.\n\n- Category: test\n- Severity: low\n- File:line \u2014 `shared/tests/test_triage_resolve.py:72`\n- Finding: The deferred-card test checks the resolved record\u2019s status and revisit date, but never checks either list. A regression in list filtering could leave a resolved card visible while the test still passes.\n- Suggestion: Assert that the card appears in the deferred list before resolution and is absent from both the open and deferred lists afterward.\n\n**Ship-with-fixes.** The diff implements the requested transition and persisted fix reference. The review was limited to the supplied diff because workspace commands were blocked, so the tests were not run.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-07-triage-resolved-by-fix",
+    "at": "2026-12-07T22:56:47.568860+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

@@ -138,7 +138,7 @@ def _check(project_root: Path, config: dict[str, Any]) -> Finding:
     ids = list(dict.fromkeys(cid for _, cid, _ in findings))
     shown = ", ".join(ids[:5]) + (f" (+{len(ids) - 5} more)" if len(ids) > 5 else "")
     detail = (f"{len(findings)} closing token(s) on cards still open ({scope}): {shown}; "
-              "record the status with triage_cli dismiss/promote")
+              "record the status with triage_cli resolve --fixed-by (or dismiss/promote)")
     return finding("fail", detail, evidence)
 
 

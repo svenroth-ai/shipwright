@@ -58,7 +58,7 @@ OPTIONAL_APPEND_KEYS = {
 }
 
 REQUIRED_STATUS_KEYS = {"event", "id", "ts", "newStatus", "by"}
-OPTIONAL_STATUS_KEYS = {"reason", "promotedTaskId"}
+OPTIONAL_STATUS_KEYS = {"reason", "promotedTaskId", "fixRef"}
 
 
 ID_PATTERN = re.compile(r"^trg-[0-9a-f]{8}$")

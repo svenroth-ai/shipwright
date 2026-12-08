@@ -1,0 +1,1 @@
+- (2026-12-08) iterate — A new way to close a triage card must be checked against every reader that decides suppression or reopening: is_durable_decision, mark_status block_matching_terminal and the origin dedup fold. [→ iterate-2026-12-07-triage-resolved-by-fix]
