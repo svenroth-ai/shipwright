@@ -1,0 +1,68 @@
+{
+  "run_id": "iterate-2026-12-08-tz-grade-conversion-check",
+  "date": "2026-12-08T15:30:00.072260Z",
+  "event_at": "2026-12-08T15:29:39.310735+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "branch": "iterate/campaign-dfp-grade--Tz",
+  "spec": ".shipwright/planning/iterate/campaigns/dfp-grade/sub-iterates/Tz-conversion-check.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-08-tz-grade-conversion-check",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "the nine FR-01.18 promises behave as before and scenarios S1 to S5 replay equal to their traces",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/golden/test_scenarios.py and the promise tests PASSED in F0"
+      },
+      {
+        "behavior": "four seeded faults are each caught by the intended oracle check; the seeding launcher alone changes nothing",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/test_seeded_regressions.py PASSED (6 cases)",
+        "category": "integration"
+      },
+      {
+        "behavior": "the real grade tree passes the conversion checker and a returned mechanic is caught",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_check_plugin_conversion_grade.py::test_the_real_grade_tree_is_converted PASSED; ::test_a_mechanic_that_returns_to_the_prose_is_caught PASSED"
+      },
+      {
+        "behavior": "the bundle check follows the nested command and refuses it missing or moved",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_check_plugin_conversion_grade.py::test_the_codex_bundle_resolves_the_nested_cli PASSED; ::test_a_bundle_without_the_nested_cli_is_caught PASSED; ::test_a_same_named_command_at_another_path_does_not_count PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "a required test must have run and passed, and every test the registry names exists",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_check_plugin_conversion_grade.py::test_a_required_trace_comparison_must_have_run_and_passed PASSED; ::test_every_test_the_registry_names_exists PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 5,
+      "tested": 5,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 9,
+      "covered_acs": 9
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --with pytest python -m pytest shared/scripts/tools/tests/test_check_plugin_conversion_grade.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 14,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-08-tz-grade-conversion-check/surface_verification.log",
+    "timestamp": "2026-12-08T15:28:51.926Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

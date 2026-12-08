@@ -1,0 +1,12 @@
+{
+  "items": [
+    {"name": "Spec Compliance", "verdict": "pass", "note": "Conversion checker entry, post-conversion inventory, seeded regressions, saving record, orphan list and Codex bundle check are covered; nothing is removed and no golden file changes."},
+    {"name": "Error Handling", "verdict": "pass", "note": "The checker keeps its exit codes; a seed whose patch target is gone does not count as caught (probed)."},
+    {"name": "Security Basics", "verdict": "pass", "note": "Test and tooling code only; the seeded launcher runs in a temporary world with the replay's stand-ins for gh and clone."},
+    {"name": "Test Quality", "verdict": "pass", "note": "Each seed names the oracle check that must fire, an unseeded control passes through the same launcher, and checker cases fail for each returned mechanic."},
+    {"name": "Performance Basics", "verdict": "pass", "note": "The seeded tests add about one minute to the grade test root; the checker tests build one bundle."},
+    {"name": "Naming & Structure", "verdict": "pass", "note": "All changed source and test files stay under 300 lines; the grade checker cases have their own file."},
+    {"name": "Affected Boundaries", "verdict": "pass", "note": "The registry gained an optional required list read by check_report; savings.json and orphans.json are validated against the final report reader."},
+    {"name": "Test Hygiene Probe", "verdict": "pass", "note": "No skip or xfail added; tests write only under tmp_path."}
+  ]
+}
