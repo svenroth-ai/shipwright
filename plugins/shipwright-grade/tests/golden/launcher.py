@@ -93,7 +93,11 @@ def _networked_git(cmd: list[str]) -> bool:
     """A git command that talks to a remote. The seam's own copy of a ``file://`` source does not."""
     if any(a.startswith("file://") for a in cmd):
         return False
-    return bool(_GIT_NETWORK & set(cmd[1:])) or ("remote" in cmd and "update" in cmd)
+    if _GIT_NETWORK & set(cmd[1:]) or "submodule" in cmd:
+        return True
+    if any(a == "--remote" or a.startswith("--remote=") for a in cmd):
+        return True
+    return "remote" in cmd and bool({"show", "prune", "update"} & set(cmd))
 
 
 def _guard(log: dict) -> type:
@@ -119,8 +123,11 @@ def _guard(log: dict) -> type:
 def _no_sockets(log: dict):
     """What replaces name lookup, connect and sendto: logged first, because the refusal may be swallowed."""
 
-    def refuse(*args, **_kwargs):
-        target = args[-1] if isinstance(args[0], socket.socket) else args[0]  # the address comes last
+    def refuse(*args, **kwargs):
+        if args and isinstance(args[0], socket.socket):
+            target = args[-1]  # a socket method: the address comes last
+        else:
+            target = args[0] if args else kwargs
         _record(log, ["socket", str(target)], UNSEAMED)
         raise OSError(f"a golden run has no network: {target}")
 
@@ -129,6 +136,11 @@ def _no_sockets(log: dict):
 
 def main(argv: list[str]) -> int:
     spec = json.loads(Path(argv[0]).read_text(encoding="utf-8"))
+    # before the command is imported: a name bound at import time (`from subprocess import Popen`) is guarded too
+    subprocess.Popen = _guard(spec)
+    refuse = _no_sockets(spec)
+    socket.getaddrinfo = socket.gethostbyname = socket.gethostbyname_ex = refuse
+    socket.socket.connect = socket.socket.connect_ex = socket.socket.sendto = refuse
     sys.path.insert(0, str(_TOOLS))
     import grade
     from gh_bridge import GhResult
@@ -159,9 +171,6 @@ def main(argv: list[str]) -> int:
             subprocess.run(command, check=True, capture_output=True, timeout=timeout)
         return 0, ""
 
-    subprocess.Popen = _guard(spec)
-    refuse = _no_sockets(spec)
-    socket.getaddrinfo = socket.socket.connect = socket.socket.connect_ex = socket.socket.sendto = refuse
     return grade.run(argv[1:], gh=gh, clone_git=clone_git)
 
 

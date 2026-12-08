@@ -97,6 +97,14 @@ def test_the_promise_lock_holds_and_names_every_promise_test():
     assert set(lock) == set(_promise_tests())
 
 
+def test_a_git_command_that_contacts_a_remote_is_told_apart_from_a_local_one():
+    for words in ("fetch origin", "remote show origin", "remote prune origin", "submodule update",
+                  "archive --remote=https://example.invalid/r HEAD"):
+        assert launcher._networked_git(["git", *words.split()]), words
+    for words in ("log -1", "remote get-url origin", "remote set-url origin x", "branch --remotes"):
+        assert not launcher._networked_git(["git", *words.split()]), words
+
+
 def test_a_program_or_a_socket_past_the_seams_is_recorded(tmp_path):
     log = {"log": str(tmp_path / "calls.jsonl")}
     with pytest.raises(OSError):
