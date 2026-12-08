@@ -107,6 +107,7 @@ class TestGradeCli:
         src = Path(grade.__file__).read_text(encoding="utf-8")
         assert "input(" not in src and "stdin.read" not in src
 
+    @pytest.mark.covers("FR-01.18")
     def test_engine_unavailable_exits_3(self, well_run_repo: Path, monkeypatch, capsys):
         def no_engine(*args, **kwargs):
             raise grade.EngineUnavailableError("scorer not importable")
@@ -117,12 +118,14 @@ class TestGradeCli:
         assert "engine unavailable: scorer not importable" in out.err
         assert out.out == ""
 
+    @pytest.mark.covers("FR-01.18")
     def test_usage_error_exits_2(self, well_run_repo: Path, capsys):
         with pytest.raises(SystemExit) as exc:
             run([str(well_run_repo), "--format", "yaml"])
         assert exc.value.code == 2
         assert "invalid choice" in capsys.readouterr().err
 
+    @pytest.mark.covers("FR-01.18")
     def test_main_exits_with_the_code_of_run(self, non_git_dir: Path, monkeypatch):
         monkeypatch.setattr("sys.argv", ["grade.py", str(non_git_dir)])
         with pytest.raises(SystemExit) as exc:
@@ -203,6 +206,7 @@ class TestPublicUrlDefaultsNetworkOn:
         assert run([str(well_run_repo), "--format", "json"]) == 0
         assert captured["allow_network"] is False    # local path → privacy-first
 
+    @pytest.mark.covers("FR-01.18")
     @pytest.mark.parametrize(("flags", "network", "private"), [
         (["--allow-network"], True, False),
         # Today: for a local path the private flag alone switches nothing on.
