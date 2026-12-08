@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-08-tp-grade-promise-tests",
+  "date": "2026-12-08",
+  "section": "Iterate — change: grade promise tests",
+  "title": "Grade promises are judged only through the replay driver",
+  "context": "The grade plugin is to be restructured with unchanged behaviour; its unit tests call internals and some pass although a criterion is not kept.",
+  "decision": "Every FR-01.18 criterion gets black-box tests through the golden driver, a promise list and a promise lock; consent is judged from recorded calls. Findings stay unfixed and unproven parts are named.",
+  "consequences": "A change in what a criterion promises needs a lock re-write. The trace freeze is not written yet. Review findings and recorder limits are in the ADR file.",
+  "rationale": "Tests that only see printed output, files and outgoing calls survive the restructure.",
+  "rejected": "Locking the existing unit tests; relying on the recorded traces alone.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-tp-grade-promise-tests-grade-promise-tests.md"
+}

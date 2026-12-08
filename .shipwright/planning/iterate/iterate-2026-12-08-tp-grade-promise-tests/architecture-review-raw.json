@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 the lock and test list are the standing mechanism, and they already exist in this project; option A reuses them rather than inventing anything new.\n\n2. **The smallest thing that would do.** Option A as proposed: black-box tests per approved promise, a promise list, and the existing hash-lock pattern applied to those tests. Option B (locking existing unit tests) is smaller in writing but fails the purpose \u2014 the point is that current unit tests pass while criteria are broken, so locking them locks in the wrong oracle. Option C leaves nothing to pin the restructure against, which is the whole reason this campaign exists.\n\n3. **What it costs to keep.** Every future change to a criterion's promised behaviour requires editing a promise test and obtaining a recorded lock approval. That is one deliberate speed bump per genuine behaviour change \u2014 proportionate to a restructure whose entire premise is \"behaviour does not change.\"\n\n4. **What it forecloses.** none identified.\n\n5. **Findings**\n\n- Category: ownership\n- Severity: low\n- Finding: The canary repository \"stays until the operator deletes it; remind the operator to delete it\" relies on a human noticing a reminder \u2014 that artifact will likely outlive its usefulness.\n- Suggestion: Fold the deletion reminder into the existing acceptance flow (e.g., the final criterion's pass message) rather than a standing obligation someone must remember.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "**Yes. Choose option A because criterion-level black-box tests can hold the CLI to its approved promises while its internals change.**\n\n**Smallest thing that would do.** Keep one approved promise list and cover each promise with a focused assertion through the existing offline driver. Reuse the recorded scenarios for inputs and replay evidence, mark P19 `oracle: trace`, and use the shared lock writer for the test hashes.\n\n**What it costs to keep.** Maintainers must keep the promise list, assertions, and replay evidence aligned, and record approval when a promise changes.\n\n**What it forecloses.** Intentional changes to covered CLI behavior can no longer land as routine refactors. They require an explicit promise update and recorded approval.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-08-tp-grade-promise-tests",
+    "at": "2026-12-08T10:18:41.696705+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

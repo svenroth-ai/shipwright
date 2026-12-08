@@ -3,17 +3,20 @@
 ``grade.main()`` passes neither test seam, so a scenario cannot run the command line as it is
 without reaching GitHub. This launcher calls ``grade.run`` with a stand-in ``gh`` and a stand-in
 for the one network clone, and writes both argument lists to the log named in the spec. A real
-``gh`` process is logged and refused and a networked ``git`` command outside the seam is logged, so a call that
-bypasses the seams shows up instead of staying invisible.
+``gh`` process is logged and refused, a networked ``git`` command outside the seam and any program that is not
+``git`` are logged, and a socket is logged and refused, so a call that bypasses the seams shows up instead of
+staying invisible. Loopback is refused too: a change that starts an event loop on Windows (``socketpair`` connects
+to localhost) would show up as a socket record although nothing left the machine.
 
-The spec: ``{"log": path, "gh": "public"|"private"|"absent", "junit": bool,
-"clones": {url: bare repository path}}``.
+The spec: ``{"log": path, "gh": "public"|"private"|"internal"|"absent"|..., "junit": bool,
+"clones": {url: bare repository path}}``. Any ``gh`` value but ``absent`` is what the visibility question answers.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import socket
 import subprocess
 import sys
 from pathlib import Path
@@ -21,7 +24,7 @@ from pathlib import Path
 _TOOLS = Path(__file__).resolve().parents[2] / "scripts" / "tools"
 _REAL_POPEN = subprocess.Popen
 UNANSWERED = 99  # exit code logged for a gh call the stand-in does not know
-UNSEAMED = 98  # exit code logged for a real gh or a networked git call past the seams
+UNSEAMED = 98  # exit code logged for any call past the seams: a real gh, networked git, another program, a socket
 _GIT_NETWORK = frozenset({"clone", "fetch", "ls-remote", "pull", "push"})
 
 _JUNIT = ('<testsuite tests="4" failures="1" errors="0" skipped="0">'
@@ -90,7 +93,11 @@ def _networked_git(cmd: list[str]) -> bool:
     """A git command that talks to a remote. The seam's own copy of a ``file://`` source does not."""
     if any(a.startswith("file://") for a in cmd):
         return False
-    return bool(_GIT_NETWORK & set(cmd[1:])) or ("remote" in cmd and "update" in cmd)
+    if _GIT_NETWORK & set(cmd[1:]) or "submodule" in cmd:
+        return True
+    if any(a == "--remote" or a.startswith("--remote=") for a in cmd):
+        return True
+    return "remote" in cmd and bool({"show", "prune", "update"} & set(cmd))
 
 
 def _guard(log: dict) -> type:
@@ -104,15 +111,36 @@ def _guard(log: dict) -> type:
                 if program == "gh":
                     _record(log, ["gh", *words[1:]], UNSEAMED)  # logged first: the command may swallow the error
                     raise AssertionError(f"a real gh call left the seam: {words}")
-                if program == "git" and _networked_git(words):
-                    _record(log, ["git", *words[1:]], UNSEAMED)
+                if program != "git" or _networked_git(words):
+                    _record(log, [program, *words[1:]], UNSEAMED)
+            else:
+                _record(log, ["shell", str(cmd)], UNSEAMED)
             super().__init__(cmd, *args, **kwargs)
 
     return Guarded
 
 
+def _no_sockets(log: dict):
+    """What replaces name lookup, connect and sendto: logged first, because the refusal may be swallowed."""
+
+    def refuse(*args, **kwargs):
+        if args and isinstance(args[0], socket.socket):
+            target = args[-1]  # a socket method: the address comes last
+        else:
+            target = args[0] if args else kwargs
+        _record(log, ["socket", str(target)], UNSEAMED)
+        raise OSError(f"a golden run has no network: {target}")
+
+    return refuse
+
+
 def main(argv: list[str]) -> int:
     spec = json.loads(Path(argv[0]).read_text(encoding="utf-8"))
+    # before the command is imported: a name bound at import time (`from subprocess import Popen`) is guarded too
+    subprocess.Popen = _guard(spec)
+    refuse = _no_sockets(spec)
+    socket.getaddrinfo = socket.gethostbyname = socket.gethostbyname_ex = refuse
+    socket.socket.connect = socket.socket.connect_ex = socket.socket.sendto = refuse
     sys.path.insert(0, str(_TOOLS))
     import grade
     from gh_bridge import GhResult
@@ -143,7 +171,6 @@ def main(argv: list[str]) -> int:
             subprocess.run(command, check=True, capture_output=True, timeout=timeout)
         return 0, ""
 
-    subprocess.Popen = _guard(spec)
     return grade.run(argv[1:], gh=gh, clone_git=clone_git)
 
 

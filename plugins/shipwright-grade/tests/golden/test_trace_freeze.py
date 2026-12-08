@@ -40,6 +40,14 @@ REQUIRED = (
     "plugins/shipwright-grade/tests/golden/test_coverage_map.py",
     "plugins/shipwright-grade/tests/golden/test_trace_freeze.py",
     "plugins/shipwright-grade/tests/golden/pinned_prose/SKILL.md.pin",
+    # unit Tp: the promise tests, their set-up, the promise list and the lock over the tests
+    "plugins/shipwright-grade/tests/golden/promise_support.py",
+    "plugins/shipwright-grade/tests/golden/test_promise_report.py",
+    "plugins/shipwright-grade/tests/golden/test_promise_scoring.py",
+    "plugins/shipwright-grade/tests/golden/test_promise_consent.py",
+    "plugins/shipwright-grade/tests/golden/test_promises_meta.py",
+    "plugins/shipwright-grade/tests/golden/promise_list.json",
+    "plugins/shipwright-grade/tests/golden/promise.lock.json",
 )
 
 

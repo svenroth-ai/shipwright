@@ -1,0 +1,44 @@
+{
+  "items": [
+    {
+      "note": "All nine criteria have a green test through the driver, a list entry and a lock entry; AC08 is marked oracle trace; no file the plugin runs changed.",
+      "verdict": "pass",
+      "name": "Spec Compliance"
+    },
+    {
+      "note": "A failed run asserts with its stderr; set-up git calls raise; every subprocess keeps the driver timeouts.",
+      "verdict": "pass",
+      "name": "Error Handling"
+    },
+    {
+      "note": "Invented repository names, explicit environment without tokens, sockets refused, no real GitHub.",
+      "verdict": "pass",
+      "name": "Security Basics"
+    },
+    {
+      "note": "Five seeded regressions (consent twice, socket, write into the target, missing cap) were each caught; positive controls prevent vacuous passes.",
+      "verdict": "pass",
+      "name": "Test Quality"
+    },
+    {
+      "note": "The new tests add about two and a half minutes on native Windows because each builds its own repositories.",
+      "verdict": "pass",
+      "name": "Performance Basics"
+    },
+    {
+      "note": "Layout follows the changelog golden folder; every file is under 300 lines.",
+      "verdict": "pass",
+      "name": "Naming & Structure"
+    },
+    {
+      "note": "Only new test data; the lock is written by the shared writer and read by the shared check in the same diff.",
+      "verdict": "n/a",
+      "name": "Affected Boundaries"
+    },
+    {
+      "note": "scan_test_hygiene.py over the new files reports no finding.",
+      "verdict": "pass",
+      "name": "Test Hygiene Probe"
+    }
+  ]
+}
