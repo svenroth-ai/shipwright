@@ -1,0 +1,10 @@
+{"items": [
+  {"name": "Spec Compliance", "verdict": "pass", "note": "All nine outward calls of the T0 inventory are seamed and each has a default-unchanged test; nothing else added."},
+  {"name": "Error Handling", "verdict": "pass", "note": "A failing injected clone ends in the same exit 2 message as a failing real one; the gh runner keeps its never-raises contract."},
+  {"name": "Security Basics", "verdict": "pass", "note": "Seams are keyword parameters of run(); the command-line entry point passes none, so no argument, environment variable or repository file can set one."},
+  {"name": "Test Quality", "verdict": "pass", "note": "Tests pin the literal command lines and timeouts at the process boundary, then require the same calls and report through the seam."},
+  {"name": "Performance Basics", "verdict": "pass", "note": "One attribute lookup added per call; no new I/O."},
+  {"name": "Naming & Structure", "verdict": "pass", "note": "GitRunner mirrors the existing GhRunner alias; touched files stay under 300 lines."},
+  {"name": "Affected Boundaries", "verdict": "n/a", "note": "No serialized format changes; the report JSON was compared equal before and after."},
+  {"name": "Test Hygiene Probe", "verdict": "pass", "note": "scan_test_hygiene.py --diff run on the changed tests."}
+]}

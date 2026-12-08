@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- **Category: approach** \u2014 **Severity: low** \u2014 The plan injects per-call runners (`gh`, `clone_git`) via keyword-only params on `run(argv)`, which is the right minimal shape for this. One clarification worth pinning down: \"defaulting to unset (the real runners, looked up at call time)\" \u2014 specify *where* they're looked up (e.g., the same module-level constants the entry function uses today). If the real runner is created inside `run()`, tests asserting \"no real process starts\" become harder to reason about; if it's resolved as `params.get(\"gh\") or real_gh`, that's clean. Just make the resolution explicit in the implementation.\n\n- **Category: edge-case** \u2014 **Severity: medium** \u2014 Verify the inventory of nine outward calls is complete and *direct*. If any of the eight `gh` commands shells out through a shared helper that also, say, writes temp files or spawns other subprocesses (e.g., `git` used elsewhere than the clone), a single `clone_git` seam won't cover it, and \"no real process of that kind starts\" will silently fail. The acceptance criterion says \"traces of the unchanged plugin stay equal\" \u2014 add an assertion in the seam tests that the trace *with no seam set* is byte-identical to the current trace, so any missed outward call shows up as drift.\n\n- **Category: edge-case** \u2014 **Severity: low** \u2014 `clone_git` threading: confirm the size cap and hardening args wrap the *injected* runner, not the real one only. The plan says they \"still run around it,\" which is correct intent, but the test should prove the cap fires even when the seam is set (a seam that bypasses the size cap would let a scenario differ from production behaviour).\n\n- **Category: risk** \u2014 **Severity: low** \u2014 \"The command-line entry point passes the argument list alone.\" Good \u2014 but make sure `run(argv, *, gh=None, clone_git=None)` is truly keyword-only (the plan says so; enforce it) and that the CLI wrapper doesn't accidentally forward `**kwargs` from a general dispatcher. A regression test that the CLI path passes no seam is already planned; keep it.\n\n- **Category: dependency** \u2014 **Severity: low** \u2014 The seams are only useful once the launcher/scenario unit (next unit) exists. That's explicitly out of scope and fine, but note that this unit's tests exercise the seams by calling `run()` directly \u2014 acceptable and self-contained.\n\n- **Category: security** \u2014 **Severity: low (positive confirmation)** \u2014 Rejecting the environment-variable seam is the right call for a tool that grades untrusted repos; the keyword-only, in-process-only injection is the safe shape. No exposure path to untrusted input.\n\n- **Category: over-production** \u2014 **Severity: low** \u2014 None. Two parameters, no new abstraction, no new dependency. This is the minimal professional version.\n\n## Overall assessment\n\nSound, minimal, and security-conscious; the only real gap is proving the nine-call inventory is complete and that hardening (size cap, allowlist) still wraps injected runners \u2014 both cheap to cover in the planned tests.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category:** approach \u00b7 **Severity:** medium  \n   **Finding:** Comparing default and injected runs can miss a regression if both paths build the same changed command or produce the same changed report.  \n   **Suggestion:** At each call site, intercept the existing process boundary and assert the pre-change command and any relevant execution options when `run(argv)` is called without overrides. Use the same fixture response for the injected run, assert that it bypasses that process boundary, and compare the observable report and exit status. Use the campaign\u2019s trace comparison to verify the trace acceptance criterion when the harness is available.\n\n2. **Category:** edge-case \u00b7 **Severity:** medium  \n   **Finding:** The plan leaves the `clone_git` contract undefined. If the callback takes over checkout orchestration, it can change how clone failures are handled or skip checks that depend on the cloned files.  \n   **Suggestion:** Substitute only the existing clone process call. Preserve its inputs and its return or exception behavior, and keep URL validation, hardening arguments, and the size cap on the shared path. Exercise one clone failure through both paths and verify that URL rejection prevents the callback from running.\n\nKeyword-only runner injection is a sound, small change that keeps seam selection in the Python caller and out of CLI configuration. The plan needs a concrete clone contract and pre-change test expectations before implementation. Local shell access was blocked, so this review is based on the supplied specification and mini-plan.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-08-ts-grade-test-seams",
+    "at": "2026-12-08T07:58:21.903245+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}
