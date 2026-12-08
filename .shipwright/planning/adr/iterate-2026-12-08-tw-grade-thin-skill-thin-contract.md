@@ -62,6 +62,16 @@ External, both reviewers: approve, no findings. Nothing permanent is added.
 |---|---|
 | medium: the conversion check reads only `SKILL.md` and the old headings, so the split could be misread as lost sections or saved lines | accepted: the handover is written into the findings file under "Notes for later units", where that unit reads |
 
+## Pull request review (blocked, then fixed)
+
+| Finding | Answer |
+|---|---|
+| the untrusted-input and clone rules are no longer always in the skill's context | accepted: `SKILL.md` has a short "Safety" section again (read-only, no shell, stripping, clone allowlist), each line checked against the code; the full text stays in `references/safety.md` |
+| no test run is shown for the diff | run on the tree with that section: 55 passed (`shared/tests`: cross-repo contract, events reference guard, documented script environment, shipwright paths); 71 passed (grade golden and promise suites, report model contract). CI runs every test on the head |
+
+Two sentences of the moved safety text claim more than the code does (finding F-17); the new section states only
+what holds, and the reference is not reworded here.
+
 ## Self-Review
 
 All items pass or do not apply; payload in the run folder.

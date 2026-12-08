@@ -127,6 +127,13 @@ Disposition: F-15: later (awaiting the gate answer)
   - Proposed fix: the operator chooses at the gate: promise tests alone carry FR-01.18/AC08 (they must record every outgoing call, see F-09), or the definition gets a consent axis before the conversion starts and the table is produced again.
 Disposition: F-16: later (awaiting the gate answer)
 
+- **F-17: The safety text claims more than the code does in two places**
+  - Today: `skills/grade/references/safety.md` says all `git` calls go through one hardened runner and repo-derived strings are stripped before printing. (a) In authoritative mode the reused compliance reader runs its own `git log` (`plugins/shipwright-compliance/scripts/lib/collectors/change_history.py`, `collect_git_history`): argument list and no shell, but without the hardening flags or the output cap. (b) `--format json` prints the report model without stripping (`scripts/tools/grade.py`, `json.dumps`).
+  - Expected: text and code agree.
+  - Severity: contradiction. The summary in `SKILL.md` states only what holds (unit Tw); the reference keeps the older wording.
+  - Proposed fix: route that `git log` through a hardened call and decide whether JSON strings are stripped, or narrow the two sentences.
+Disposition: F-17: later (found by unit Tw, not yet put to the operator)
+
 ## Proposed promise list (the acceptance criteria in scope, in plain words)
 
 Nine criteria of FR-01.18. "Test today" says that a test names the criterion, not that it proves it.

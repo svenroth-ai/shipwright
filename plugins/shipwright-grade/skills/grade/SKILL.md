@@ -152,9 +152,21 @@ Exit codes: `0` report printed; `2` wrong arguments, or the target cannot be use
   back to the honest local projection — never a false `F`. Without enrichment the
   network-only dimensions render `n/a`.
 
-Repo-derived strings are untrusted input: they are ANSI/control-stripped before
-printing. Cloning is limited to the URL forms above; other schemes are rejected.
-Hardening and caps in full: [references/safety.md](references/safety.md).
+## Safety
+
+These hold on every run. Hardening and caps in full:
+[references/safety.md](references/safety.md).
+
+- **Read-only.** The graded repository is not changed.
+- **No shell.** `git` and `gh` are called with argument lists (`shell=False`), never
+  with a command string.
+- **Repo-derived strings are untrusted input.** Terminal, Markdown and HTML output
+  strip ANSI and control characters from them; `--format json` carries them
+  unstripped.
+- **Clones are scheme-allowlisted:** `https://`, `git@host:owner/repo` (also as
+  `ssh://git@…`) and `owner/repo`; anything else is refused. A clone fetches no
+  submodules, has the `ext` and `file` git transports disabled, and goes into a
+  throwaway tempdir.
 
 ## Interactive vs standalone
 
@@ -175,6 +187,6 @@ Hardening and caps in full: [references/safety.md](references/safety.md).
 - [references/how-it-grades.md](references/how-it-grades.md): when a result needs
   explaining (authoritative vs heuristic, which dimensions are scored with and
   without the network, determinism and sampling).
-- [references/safety.md](references/safety.md): when the target is untrusted or the
-  user asks what a run can execute, read or send (git and `gh` hardening, clone
-  limits, caps).
+- [references/safety.md](references/safety.md): the detail behind *Safety*, for
+  what a run can execute, read or send (git and `gh` hardening, clone limits,
+  caps).
