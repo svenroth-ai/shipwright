@@ -88,19 +88,26 @@ def run_gh(args: list[str], *, timeout: int = 30, input_text: str | None = None)
     return GhResult(ok=True, stdout=proc.stdout or "", returncode=0)
 
 
+def _github_com_path(url: str) -> str | None:
+    """The part after the host of a literal **github.com** remote, else ``None``."""
+    if not isinstance(url, str):
+        return None
+    url = url.strip()
+    host = _GITHUB_COM_RE.match(url)
+    return url[host.end():] if host else None
+
+
 def is_github_com_remote(url: str) -> bool:
     """True only when ``url`` is a literal **github.com** remote (not a GHE host)."""
-    if not isinstance(url, str) or not url.strip():
-        return False
-    return bool(_GITHUB_COM_RE.match(url.strip()))
+    return _github_com_path(url) is not None
 
 
 def owner_repo_from_remote(url: str) -> tuple[str, str] | None:
     """Extract ``(owner, repo)`` from a **github.com** remote URL, or ``None``."""
-    if not is_github_com_remote(url):
+    path = _github_com_path(url)
+    if path is None:
         return None
-    url = url.strip()
-    match = _PATH_RE.fullmatch(url[_GITHUB_COM_RE.match(url).end():])
+    match = _PATH_RE.fullmatch(path)
     if not match:
         return None
     owner, repo = match.group("owner"), match.group("repo")

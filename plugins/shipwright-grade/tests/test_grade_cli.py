@@ -156,8 +156,8 @@ class TestPublicUrlDefaultsNetworkOn:
     """Part 3: a **github.com** URL / owner-repo target defaults to network
     enrichment — its identity is already sent to github.com to clone it — while a
     LOCAL path stays local-only (privacy-first) and a GitHub Enterprise / other
-    host is excluded from the default (its slug must not leak to github.com without
-    a flag). resolve_network_policy still auto-disables on a private/unverifiable
+    host is never enriched, with or without a flag (its slug must not leak to
+    github.com). resolve_network_policy still auto-disables on a private/unverifiable
     remote (--allow-network-private stays opt-in) and falls back to a local grade
     when gh is unavailable, so a URL grade is never F."""
 
@@ -193,10 +193,11 @@ class TestPublicUrlDefaultsNetworkOn:
         assert captured["allow_network"] is True     # github.com URL → network on by default
         assert captured["allow_private"] is False    # --allow-network-private stays opt-in
 
+    @pytest.mark.covers("FR-01.18/AC08")
     def test_github_enterprise_url_does_not_default_network_on(self, well_run_repo: Path, monkeypatch):
         # A GHE host: gh enrichment would query github.com — a host the clone never
-        # contacted — so the org/repo slug must NOT leak by default. Requires an
-        # explicit --allow-network.
+        # contacted — so the org/repo slug must NOT leak. The network default stays
+        # off, and resolve_network_policy refuses the host even with the flag.
         self._clone_with_origin(monkeypatch, well_run_repo, "https://github.example.com/o/r")
         captured = self._spy_policy(monkeypatch)
         assert run(["https://github.example.com/o/r", "--format", "json"]) == 0
