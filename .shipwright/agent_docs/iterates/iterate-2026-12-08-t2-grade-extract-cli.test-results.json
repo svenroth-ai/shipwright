@@ -1,0 +1,100 @@
+{
+ "iterate_latest": {
+  "run_id": "iterate-2026-12-08-t2-grade-extract-cli",
+  "date": "2026-12-08",
+  "unit": {
+   "status": "passed",
+   "passed": 30749,
+   "skipped": 94,
+   "total": 30843
+  },
+  "integration": {
+   "status": "passed",
+   "passed": 714,
+   "skipped": 1,
+   "total": 715
+  },
+  "pgtap": {
+   "status": "not_run"
+  },
+  "e2e": {
+   "status": "not_run"
+  },
+  "design_fidelity": {
+   "status": "not_run"
+  },
+  "smoke": {
+   "status": "not_run"
+  },
+  "degraded": [],
+  "test_completeness": {
+   "status": "complete",
+   "behaviors": [
+    {
+     "behavior": "an unavailable scoring engine ends with exit 3 and prints no report",
+     "disposition": "tested",
+     "evidence": "plugins/shipwright-grade/tests/test_grade_cli.py::TestGradeCli::test_engine_unavailable_exits_3 PASSED"
+    },
+    {
+     "behavior": "wrong arguments end with exit 2",
+     "disposition": "tested",
+     "evidence": "plugins/shipwright-grade/tests/test_grade_cli.py::TestGradeCli::test_usage_error_exits_2 PASSED"
+    },
+    {
+     "behavior": "the script entry point exits with the code of the run",
+     "disposition": "tested",
+     "evidence": "plugins/shipwright-grade/tests/test_grade_cli.py::TestGradeCli::test_main_exits_with_the_code_of_run PASSED"
+    },
+    {
+     "behavior": "the consent flags of a local path reach the network policy unchanged",
+     "disposition": "tested",
+     "evidence": "plugins/shipwright-grade/tests/test_grade_cli.py::TestPublicUrlDefaultsNetworkOn::test_local_path_flags_reach_the_policy_unchanged (3 cases) PASSED"
+    },
+    {
+     "behavior": "the documented call still brings the plugin's own packages",
+     "disposition": "tested",
+     "evidence": "shared/tests/test_documented_script_environment.py PASSED"
+    },
+    {
+     "behavior": "what the command does is unchanged: traces equal and promise tests green",
+     "disposition": "tested",
+     "evidence": "plugins/shipwright-grade/tests/golden/test_scenarios.py and test_promise_*.py PASSED"
+    }
+   ],
+   "counts": {
+    "testable": 6,
+    "tested": 6,
+    "untestable": 0,
+    "untested_testable": 0
+   },
+   "enumeration_basis": {
+    "acs": 9,
+    "covered_acs": 9
+   }
+  },
+  "surface_verification": {
+   "surface": "none",
+   "runner": "",
+   "exit_code": 0,
+   "tests_run": 0,
+   "evidence_path": "",
+   "timestamp": "2026-12-08T11:38:44.088Z",
+   "attempts": 0,
+   "justification": "No behaviour changed: skill wording and command tests only; the command itself is run by the golden and command tests in F0",
+   "reason_code": "no-behavior-change"
+  }
+ },
+ "coverage": {
+  "total": 87.2,
+  "measured_tier": "repo",
+  "source": "combined coverage.xml (all plugins + shared + integration)",
+  "measured_at": "2026-09-02T15:32:00Z"
+ },
+ "source_state": {
+  "run_id": "iterate-2026-09-24-r5b-merge-lane",
+  "commit": "032d1ebbf0ef9c99eb98f240c8f1110e981a32a5",
+  "dirty": true,
+  "base": null,
+  "release": null
+ }
+}

@@ -133,16 +133,17 @@ is free"* — so keep that behaviour stable, or tell the WebUI. Pinned by
 
 ## Usage
 
+One call does the whole run (resolve or clone the target, read it, grade it,
+render the report); no step of it is done by hand:
+
 ```bash
 # Thin CLI wrapper over the core library; --project brings the plugin's own packages:
-uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/grade.py" <path-or-url> [--format terminal|markdown|json|html]
-                                            [--allow-network] [--allow-network-private]
-                                            [--no-clone]
-# Examples:
-uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/grade.py" .   # a local repo
-uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/grade.py" https://github.com/o/r   # clone-and-grade a remote
-uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/grade.py" octocat/Hello-World   # GitHub owner/repo shorthand
+uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/grade.py" <path-or-url> [--format terminal|markdown|json|html] [--allow-network] [--allow-network-private] [--no-clone]
 ```
+
+Exit codes: `0` report printed; `2` wrong arguments, or the target cannot be used
+(missing path, not a git repository, address refused, clone failed or too large);
+`3` scoring engine unavailable. The reason is on stderr; any other code is a crash.
 
 - `--format terminal` (default) prints a compact A–F card with the top reasons.
 - `--format markdown` emits the same view-model as Markdown.
@@ -166,27 +167,6 @@ a footer depends on wall-clock time or randomness. For very large repos that
 exceed the reused detectors' internal scan caps, feature inference is a
 *labelled sample* (the requirement-traceability provenance is stamped
 `sampled/truncated`) — so the sampling is surfaced, never hidden.
-
-## What it does, step by step
-
-1. **Resolve** the target with `open_target` — a local git directory in place, or a
-   remote shallow-cloned into a purged tempdir (`resolve_target` is the low-level
-   local validator behind the seam).
-2. **Snapshot** it once into a memoized `RepoContext` (file list, git metadata,
-   detector outputs) under deterministic caps — no repeated filesystem/git
-   traversal.
-3. **Route** authoritative-vs-heuristic: a healthy, current `.shipwright/` event
-   log + RTM is graded from the target's own records (authoritative); everything
-   else — and any corrupt/partial/stale/degenerate case — falls back to a labelled
-   heuristic projection.
-4. **Project** the git history into synthetic work-events; compute the G2 signals
-   (size, deps, and — with `--allow-network` — test-health tiers + security) and
-   map them + detector outputs onto `GradeInputs`.
-5. **Grade** with the shared engine, unchanged (the size proxy uses one additive
-   optional field, byte-identical for every existing caller).
-6. **Render** the typed report view-model to a terminal / markdown / json / html
-   card — each renderer consumes the view-model directly (no markdown-as-IR) and
-   escapes/strips every repo-derived string for its output context.
 
 ## Interactive vs standalone
 
