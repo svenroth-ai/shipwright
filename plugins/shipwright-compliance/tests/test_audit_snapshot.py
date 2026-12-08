@@ -16,6 +16,7 @@ against.
 
 from __future__ import annotations
 
+import pytest
 import subprocess
 import sys
 from pathlib import Path
@@ -206,6 +207,7 @@ def test_find_snapshot_commit_returns_none_when_not_a_git_repo(tmp_path):
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.covers("FR-01.10")
 def test_check_staleness_green_when_on_disk_matches_snapshot(tmp_path):
     """Right after iterate-finalize commit, all 5 docs match snapshot."""
     from scripts.audit.audit_staleness import check_staleness
@@ -219,12 +221,10 @@ def test_check_staleness_green_when_on_disk_matches_snapshot(tmp_path):
     report = check_staleness(tmp_path)
     assert report.snapshot_unavailable is False
     assert report.any_stale is False
-    # iterate-2026-05-27 added 3 agent-doc MDs to the registry. The
-    # baseline fixture only seeds the 5 compliance MDs — the 3 agent-doc
-    # entries are absent on both sides (test fixture didn't seed them,
-    # snapshot didn't contain them), so compare_doc returns
-    # ``stale=False, error="not-in-snapshot"`` for those.
-    assert len(report.docs) == 8
+    # The registry holds the 5 compliance MDs and one agent doc, the dashboard
+    # (the two local views left it with agent-docs C1). The fixture seeds only the
+    # compliance MDs, so compare_doc reports ``error="not-in-snapshot"`` for it.
+    assert len(report.docs) == 6
     assert all(d.stale is False for d in report.docs)
 
 

@@ -12,9 +12,9 @@ import warnings
 from datetime import datetime
 from pathlib import Path
 
-# Where the triage inbox lives relative to the RTM's own output directory
-# (.shipwright/compliance/). The aggregator stamps stable `<a id="trg-XXX">` anchors.
-_TRIAGE_INBOX_REL = "../agent_docs/triage_inbox.md"
+# The tracked backlog file, relative to the RTM's own output directory (.shipwright/compliance/).
+# Not the inbox view: that one is a gitignored local render (agent-docs C1).
+_TRIAGE_LOG_REL = "../triage.jsonl"
 
 # Triage ids follow `trg-<hex>` (see `shared/scripts/triage.py:_generate_id`); validated
 # before interpolating into a markdown link so a malformed wire value cannot break the href.
@@ -48,7 +48,7 @@ def render_triage_links(items: list[dict]) -> str:
     for item in sorted(items, key=lambda i: i.get("id", "")):
         item_id = item.get("id", "")
         if isinstance(item_id, str) and _TRIAGE_ID_RE.match(item_id):
-            parts.append(f"[{item_id}]({_TRIAGE_INBOX_REL}#{item_id})")
+            parts.append(f"[{item_id}]({_TRIAGE_LOG_REL})")
     return ", ".join(parts)
 
 

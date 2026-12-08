@@ -76,20 +76,16 @@ COMPLIANCE_DIR = ".shipwright/compliance"
 AGENT_DOCS_DIR = ".shipwright/agent_docs"
 LEGACY_COMPLIANCE_DIRNAME = "compliance"
 
-# Single source of truth for the doc set Group E audits. Extended in
-# iterate-2026-05-27-tracked-artifacts-single-producer-and-finalize-sandbox
-# to cover the 3 agent-doc MDs that also follow the single-producer
-# pattern (Stop hooks now write to runtime/, finalize is the sole writer
-# of the tracked variants).
+# Single source of truth for the doc set Group E audits. Of the agent docs only the
+# activity dashboard is committed (agent-docs C1): session_handoff.md and
+# triage_inbox.md are gitignored local views, so there is no snapshot to compare.
 DOC_REGISTRY: tuple[DocInfo, ...] = (
     DocInfo("rtm", f"{COMPLIANCE_DIR}/traceability-matrix.md"),
     DocInfo("test_evidence", f"{COMPLIANCE_DIR}/test-evidence.md"),
     DocInfo("change_history", f"{COMPLIANCE_DIR}/change-history.md"),
     DocInfo("sbom", f"{COMPLIANCE_DIR}/sbom.md"),
     DocInfo("dashboard", f"{COMPLIANCE_DIR}/dashboard.md"),
-    DocInfo("session_handoff", f"{AGENT_DOCS_DIR}/session_handoff.md"),
     DocInfo("build_dashboard", f"{AGENT_DOCS_DIR}/build_dashboard.md"),
-    DocInfo("triage_inbox", f"{AGENT_DOCS_DIR}/triage_inbox.md"),
 )
 
 # Paths that qualify as a single-producer snapshot when modified in a

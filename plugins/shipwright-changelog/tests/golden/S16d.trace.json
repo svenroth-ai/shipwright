@@ -284,6 +284,7 @@
   },
   "schema": 1,
   "status": [
+    "M  .shipwright/agent_docs/build_dashboard.md",
     "A  .shipwright/agent_docs/decision_log_index.md",
     "A  .shipwright/compliance/change-history.md",
     "A  .shipwright/compliance/dashboard.md",
@@ -366,7 +367,8 @@
           ".shipwright/compliance/test-evidence.md",
           ".shipwright/compliance/test-traceability.json",
           ".shipwright/compliance/traceability-matrix.md",
-          ".shipwright/compliance/release-audit.json"
+          ".shipwright/compliance/release-audit.json",
+          ".shipwright/agent_docs/build_dashboard.md"
         ],
         "status": "ok"
       },

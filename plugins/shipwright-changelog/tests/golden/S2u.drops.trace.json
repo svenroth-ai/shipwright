@@ -1,9 +1,9 @@
 {
   "all_commits": {
     "origin": [
-      "Merge pull request #1 from release/next@5#9144bc08",
+      "Merge pull request #1 from release/next@5#01267f74",
       "chore(release): record changelog event for v1.3.0@11#2430c749",
-      "chore(release): v1.3.0@10#4460dbaa",
+      "chore(release): v1.3.0@10#577630f2",
       "chore: autonomy unattended@6#a2a61e53",
       "chore: initial project@1#53eb193e",
       "chore: no events file yet@5#015168f9",
@@ -15,9 +15,9 @@
       "release 0.1.0@2#2f90492d"
     ],
     "repo": [
-      "Merge pull request #1 from release/next@5#9144bc08",
+      "Merge pull request #1 from release/next@5#01267f74",
       "chore(release): record changelog event for v1.3.0@11#2430c749",
-      "chore(release): v1.3.0@10#4460dbaa",
+      "chore(release): v1.3.0@10#577630f2",
       "chore: autonomy unattended@6#a2a61e53",
       "chore: initial project@1#53eb193e",
       "chore: no events file yet@5#015168f9",
@@ -204,6 +204,7 @@
     },
     {
       "blobs": {
+        ".shipwright/agent_docs/build_dashboard.md": "<masked:judgement>",
         ".shipwright/agent_docs/decision_log_index.md": "<masked:judgement>",
         ".shipwright/compliance/change-history.md": "<masked:judgement>",
         ".shipwright/compliance/dashboard.md": "<masked:judgement>",
@@ -273,6 +274,10 @@
           "status": "D"
         },
         {
+          "path": ".shipwright/agent_docs/build_dashboard.md",
+          "status": "M"
+        },
+        {
           "path": "CHANGELOG.md",
           "status": "M"
         },
@@ -290,7 +295,7 @@
   },
   "origin": {
     "branches": {
-      "main": "Merge pull request #1 from release/next@5#9144bc08"
+      "main": "Merge pull request #1 from release/next@5#01267f74"
     },
     "tags": {
       "v0.1.0": {
@@ -305,14 +310,14 @@
       },
       "v1.3.0": {
         "message": "Release v1.3.0",
-        "target": "chore(release): v1.3.0@10#4460dbaa",
+        "target": "chore(release): v1.3.0@10#577630f2",
         "type": "tag"
       }
     }
   },
   "refs": {
     "branches": {
-      "main": "Merge pull request #1 from release/next@5#9144bc08"
+      "main": "Merge pull request #1 from release/next@5#01267f74"
     },
     "tags": {
       "v0.1.0": {
@@ -327,7 +332,7 @@
       },
       "v1.3.0": {
         "message": "Release v1.3.0",
-        "target": "chore(release): v1.3.0@10#4460dbaa",
+        "target": "chore(release): v1.3.0@10#577630f2",
         "type": "tag"
       }
     }
@@ -399,7 +404,8 @@
           ".shipwright/compliance/test-evidence.md",
           ".shipwright/compliance/test-traceability.json",
           ".shipwright/compliance/traceability-matrix.md",
-          ".shipwright/compliance/release-audit.json"
+          ".shipwright/compliance/release-audit.json",
+          ".shipwright/agent_docs/build_dashboard.md"
         ],
         "status": "ok"
       },

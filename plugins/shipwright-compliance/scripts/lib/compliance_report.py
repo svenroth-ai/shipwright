@@ -302,7 +302,7 @@ def _quality_indicators_events(data: ComplianceData) -> list[str]:
         triage_value += f" ({triage_info} info)"
     triage_ok = triage_signal == 0
     triage_why = (
-        f"{triage_signal} actionable item(s) — see ../agent_docs/triage_inbox.md"
+        f"{triage_signal} actionable item(s) — see ../triage.jsonl"
         if not triage_ok else ""
     )
     lines.append(

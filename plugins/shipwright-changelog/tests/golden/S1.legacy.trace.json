@@ -2,7 +2,7 @@
   "all_commits": {
     "origin": [
       "chore(release): record changelog event for v0.1.0@7#f15f34e3",
-      "chore(release): v0.1.0@6#c9200d64",
+      "chore(release): v0.1.0@6#c4470b91",
       "chore: initial project@1#53eb193e",
       "chore: no events file yet@3#015168f9",
       "chore: project scaffolding@2#ed53eaf0",
@@ -11,7 +11,7 @@
     ],
     "repo": [
       "chore(release): record changelog event for v0.1.0@7#f15f34e3",
-      "chore(release): v0.1.0@6#c9200d64",
+      "chore(release): v0.1.0@6#c4470b91",
       "chore: initial project@1#53eb193e",
       "chore: no events file yet@3#015168f9",
       "chore: project scaffolding@2#ed53eaf0",
@@ -195,6 +195,7 @@
     },
     {
       "blobs": {
+        ".shipwright/agent_docs/build_dashboard.md": "<masked:judgement>",
         ".shipwright/agent_docs/decision_log_index.md": "<masked:judgement>",
         ".shipwright/compliance/change-history.md": "<masked:judgement>",
         ".shipwright/compliance/dashboard.md": "<masked:judgement>",
@@ -241,6 +242,10 @@
         {
           "path": "CHANGELOG.md",
           "status": "A"
+        },
+        {
+          "path": ".shipwright/agent_docs/build_dashboard.md",
+          "status": "M"
         }
       ],
       "parents": 1,
@@ -278,7 +283,7 @@
     "tags": {
       "v0.1.0": {
         "message": "Release v0.1.0",
-        "target": "chore(release): v0.1.0@6#c9200d64",
+        "target": "chore(release): v0.1.0@6#c4470b91",
         "type": "tag"
       }
     }
@@ -357,7 +362,8 @@
           ".shipwright/compliance/test-evidence.md",
           ".shipwright/compliance/test-traceability.json",
           ".shipwright/compliance/traceability-matrix.md",
-          ".shipwright/compliance/release-audit.json"
+          ".shipwright/compliance/release-audit.json",
+          ".shipwright/agent_docs/build_dashboard.md"
         ],
         "status": "ok"
       },

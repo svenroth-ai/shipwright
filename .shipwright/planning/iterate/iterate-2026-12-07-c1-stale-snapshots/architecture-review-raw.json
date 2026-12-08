@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "**Decision.** Revise A so existing ignore-rule reconciliation stages the two legacy removals when it installs the new rules or encounters a project that still tracks the files.\n\n**Smallest thing.** Use `git rm --cached` for the two paths once the ignore rules cover them, preserve the working copies, and tell the operator to review and commit the staged removals. Rebuild the capped dashboard in the existing release commit. This reaches existing projects without requiring each operator to discover and run a separate command.\n\n**Ongoing cost.** Framework maintainers own the tracked-to-ignored transition while legacy projects remain supported, and the release process owns dashboard freshness.\n\n**What it forecloses.** `none identified`\n\nCategory: simpler-alternative  \nSeverity: medium  \nFinding: A separate branch-setup step and spare-copy location add ongoing obligations for a transition that preserves the working files.  \nSuggestion: Fold the two-path untrack into existing ignore-rule reconciliation and use `git rm --cached` to leave the working copies in place.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** The outcome should exist \u2014 the two files should stop being committed \u2014 but the proposed standing mechanism (a permanent work-branch-setup step that stages untracks) is bigger than the job, which is a one-time-per-repo migration; a warning plus a one-shot command (Option B) is the smallest thing that would do.\n\n2. **The smallest thing that would do.** Land the `.gitignore` entries through the canon template (already a standing mechanism that exists), and add a warning to the existing freshness/status checks that fires when the two files are still tracked and names the exact command: `git rm --cached session_handoff.md triage_inbox.md`. The operator runs it once per repository, commits it themselves (it's their commit, which is the right person to hold it), and the warning stops firing. No new setup-step code, no spare-copy logic, no auto-staging.\n\n3. **What it costs to keep (Option A as proposed).** A step that runs at every work-branch setup in every project forever, kept correct by framework maintainers: staging semantics, the ignored-spare-copy behavior, the \"stage and tell\" notification path, and the permanent F11 gate exemption (\"deletions of ignored paths are allowed\") that must stay distinguishable from someone actually committing a derived file. That exemption in particular is a lasting weakening of an existing gate to serve a migration that happens once per repo.\n\n4. **What it forecloses.** The permanent deletion-acceptance in the F11 gate makes future accidental commits of deleted-and-ignored paths invisible; the auto-staging step makes \"what's in my index?\" something the tool did rather than the operator, which every future index-touching change has to reason around.\n\nFindings:\n\n- Category: proportionality\n- Severity: medium\n- Finding: Option A is a perpetual standing mechanism doing a one-time job. Each repository needs the untrack exactly once; the setup step will run forever, and the F11 deletion exemption must exist forever, to serve migrations that mostly complete and stop.\n- Suggestion: Take Option B: warning (which already exists as a warn in F11's handoff check \u2014 extend it) plus a named command. Delete the auto-staging step.\n\n- Category: simpler-alternative\n- Severity: medium\n- Finding: The stage-but-never-commit behavior of Option A leaves repositories indefinitely in a half-migrated state (staged deletions the operator didn't ask for), which is exactly the kind of state the \"never commit silently\" constraint is trying to avoid; the operator still has to act, just without understanding why.\n- Suggestion: Operator-staged-and-committed via one command, announced by the warning. The commit is theirs, the repo reaches a clean state immediately, and no per-setup logic is needed.\n\n- Category: existence\n- Severity: low\n- Finding: The release-side changes (dashboard producer moving into `release.py`, pathspec, CLASSIFICATION) are modifications of existing mechanisms, not new standing ones \u2014 they should exist roughly as proposed regardless of which migration option is chosen.\n- Suggestion: Keep that portion of the change as planned; it is not the concern here.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-07-c1-stale-snapshots",
+    "at": "2026-12-07T23:02:31.297470+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "revise"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

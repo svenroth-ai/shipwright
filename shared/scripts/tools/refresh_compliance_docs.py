@@ -53,7 +53,7 @@ from tools.compliance_git import (  # noqa: E402
 from tools.compliance_adopt_stamp import deliver_stamp_adopted  # noqa: E402
 from tools.compliance_refresh_produce import git, produce  # noqa: E402
 from tools import release_audit_flow as audit_flow  # noqa: E402
-from tools import release_audit_candidate as candidate  # noqa: E402
+from tools import release_audit_candidate as candidate, release_dashboard  # noqa: E402
 
 __all__ = ["deliver_stage", "main", "verify_commit"]
 
@@ -203,22 +203,15 @@ def main(argv: list[str] | None = None) -> int:
         }, indent=2))
         return 0 if not unresolved else 1
 
-    # Onboarding's delivery. Returns HERE, before the `rev-parse HEAD` below:
-    # this mode must never resolve HEAD, and the surest way to guarantee that is
-    # for the code that does it to be unreachable from this path.
+    # Onboarding's delivery returns HERE, before the `rev-parse HEAD` below: it must never resolve HEAD.
     if args.stamp_adopted:
         report = deliver_stamp_adopted(root, args.base)
         print(json.dumps(report, indent=2))
-        # `no_base` is a success: a repository with no commits is a legitimate
-        # thing to onboard, and an unstamped banner is the honest outcome.
-        # `partial` (present but unstampable) and `no_documents` (Step F produced
-        # nothing) are errors, and must be non-zero ones — a wrapper that checks
-        # the exit code would otherwise commit a half-stamped or empty set.
+        # `no_base` is a success (a repository with no commits can be onboarded). `partial` and
+        # `no_documents` must exit non-zero, or a wrapper commits a half-stamped or empty set.
         return 0 if report["status"] in ("ok", "no_base") else 1
 
-    # A documents-only branch off the default branch did not ship with any
-    # release. Stamping the latest tag would claim it did; choosing silently would
-    # give one producer two meanings. Refuse, and let the operator say which.
+    # A documents-only branch shipped with no release: refuse rather than claim one.
     if args.pr and args.release:
         parser.error("--release belongs to the release delivery; a documents-only "
                      "PR ships with no release and must not claim one")
@@ -244,6 +237,7 @@ def main(argv: list[str] | None = None) -> int:
     # exception — would hand the operator a dirty index and a traceback, and the
     # NEXT run would then refuse preflight over changes they never made (Stage-2
     # code review, medium).
+    dashboard_before = None  # C1: set once the release writes the dashboard
     index_before = index_entries(root)  # F8: what the index held, so a refusal can unstage what this run staged
     slot_before = audit_flow.promote(root)[1]  # the documents render the record the commit carries
     try:
@@ -268,12 +262,16 @@ def main(argv: list[str] | None = None) -> int:
         if not args.pr:
             audit_flow.stage_record(root, delivered)
             if release and delivered.get("status") == "ok":   # A1b: the audit runs BEFORE the commit and the documents name it
+                dashboard_before = release_dashboard.snapshot(root, git)
+                dashboard = release_dashboard.stage(root, release, git)   # C1: written before the audit and the commit
                 delivered = candidate.run(root, delivered, release=release, run_id=args.run_id, base_sha=base_sha, paths=args.release_path,
                                           allow_shrink=args.allow_shrink, deliver=deliver_stage, spawn=spawn_compliance_audit,
                                           lifecycle=Path(__file__).resolve().parent / "audit_compliance_lifecycle.py")
+                delivered = release_dashboard.report(delivered, dashboard)   # after: the audit pass rebuilds the pathspec
         if delivered.get("status") != ("pr_opened" if args.pr else "ok"):
             if not args.pr:   # the seven are staged by deliver_stage: unstage them; the tree still holds the regenerated documents
                 delivered["unstaged"], delivered["unstage_failed"] = restore_index(root, index_before)
+                release_dashboard.rewind(root, dashboard_before, git, delivered)
             audit_flow.unpromote(root, slot_before)
     except Exception as exc:  # noqa: BLE001 — a crash must still leave a clean tree
         # HEAD-resetting, and deliberately, even though `produce` argues the
@@ -285,11 +283,11 @@ def main(argv: list[str] | None = None) -> int:
         # The cost is stated rather than hidden: an uncommitted operator edit to
         # one of the seven does not survive a crash here.
         moved, unresolved = restore_to_head(root)
+        crashed = {"status": "crashed", "error": f"{type(exc).__name__}: {exc}"[:400],
+                   "restored": moved, "unresolved": unresolved}
+        release_dashboard.rewind(root, dashboard_before, git, crashed)
         audit_flow.unpromote(root, slot_before)
-        print(json.dumps({
-            "status": "crashed", "error": f"{type(exc).__name__}: {exc}"[:400],
-            "restored": moved, "unresolved": unresolved,
-        }, indent=2))
+        print(json.dumps(crashed, indent=2))
         return 1
     print(json.dumps(delivered, indent=2))
     return 0 if delivered["status"] in ("ok", "noop", "pr_opened") else 1

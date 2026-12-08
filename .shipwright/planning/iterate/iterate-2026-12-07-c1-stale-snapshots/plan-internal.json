@@ -1,0 +1,10 @@
+{"reviewer":"opus-plan-reviewer","severity":"medium","findings":[
+{"severity":"high","finding":"integrate_main set-aside order, byte preservation and conflict/abort cases under-specified","disposition":"accepted-and-fixed: bytes held before the checkout, restage in finally with --ignore-unmatch; real-git tests for main moved, main removed them too, modify/delete conflict"},
+{"severity":"medium","finding":"a release with a staged untrack present would refuse with unrelated_changes","disposition":"rejected-with-reason: local_views runs only in iterate worktree setup, never in a release checkout; a refusal naming the paths is the safe answer there"},
+{"severity":"medium","finding":"pull refuses on a dirty view instead of deleting it","disposition":"accepted-and-fixed: warning and guide name git checkout -- <path>"},
+{"severity":"medium","finding":"ignore check must use --no-index and committed rules","disposition":"accepted-and-fixed: --no-index; the gate requires a line of a .gitignore held by the commit"},
+{"severity":"medium","finding":"the removal reaches the customer repository through the iterate commit","disposition":"accepted-and-fixed: stated in warning and docs; setup-to-F11 test"},
+{"severity":"low","finding":"spare copies can overwrite each other or show up in git","disposition":"accepted-and-fixed: never overwritten, written only where ignored"},
+{"severity":"low","finding":"release dashboard ordering and restore hazard","disposition":"accepted-and-fixed: written in the evidence step and named in the evidence pathspec the commit reads"},
+{"severity":"low","finding":"second gitignore writer, WebUI e2e, handoff warn, known_issues","disposition":"handoff warn tested; WebUI reads only the dashboard, e2e not run (reported); known_issues deleted per brief"}],
+"summary":"direction sound; integrate set-aside and two git edge cases tightened"}

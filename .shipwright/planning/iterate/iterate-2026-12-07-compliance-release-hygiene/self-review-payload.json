@@ -1,5 +1,5 @@
 {"items":[
-{"name":"Spec Compliance","verdict":"pass","note":"AC19, AC26, AC27, AC129, AC130 and the description limit are implemented; nothing beyond the card."},
+{"name":"Spec Compliance","verdict":"pass","note":"AC19, AC26, AC27, AC129, AC133 and the description limit are implemented; nothing beyond the card."},
 {"name":"Error Handling","verdict":"pass","note":"Unreadable or malformed F0 manifests give no marker and a stderr line; the refresh refusal rewinds before returning."},
 {"name":"Security Basics","verdict":"pass","note":"No new external input, secrets or commands; marker match is a whole-line comparison."},
 {"name":"Test Quality","verdict":"pass","note":"Behaviour tests with success and refusal paths, through the real retention writer, the refresh entry point and a fresh finalize process."},

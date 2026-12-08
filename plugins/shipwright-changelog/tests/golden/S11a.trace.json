@@ -2,7 +2,7 @@
   "all_commits": {
     "origin": [
       "chore(release): record changelog event for v1.3.0@13#f15f34e3",
-      "chore(release): v1.3.0@12#5bc22f51",
+      "chore(release): v1.3.0@12#d3375adb",
       "chore: declare manifests@11#4caf4c18",
       "chore: initial project@1#53eb193e",
       "chore: manifest .claude-plugin/marketplace.json@10#d7395776",
@@ -17,7 +17,7 @@
     ],
     "repo": [
       "chore(release): record changelog event for v1.3.0@13#f15f34e3",
-      "chore(release): v1.3.0@12#5bc22f51",
+      "chore(release): v1.3.0@12#d3375adb",
       "chore: declare manifests@11#4caf4c18",
       "chore: initial project@1#53eb193e",
       "chore: manifest .claude-plugin/marketplace.json@10#d7395776",
@@ -296,6 +296,7 @@
     {
       "blobs": {
         ".claude-plugin/marketplace.json": "{\n  \"name\": \"shop\",\n  \"version\": \"1.3.0\",\n  \"plugins\": [\n    {\n      \"name\": \"one\",\n      \"version\": \"1.3.0\"\n    },\n    {\n      \"name\": \"two\",\n      \"version\": \"1.3.0\"\n    }\n  ]\n}\n",
+        ".shipwright/agent_docs/build_dashboard.md": "<masked:judgement>",
         ".shipwright/agent_docs/decision_log_index.md": "<masked:judgement>",
         ".shipwright/compliance/change-history.md": "<masked:judgement>",
         ".shipwright/compliance/dashboard.md": "<masked:judgement>",
@@ -342,6 +343,10 @@
         },
         {
           "path": ".claude-plugin/marketplace.json",
+          "status": "M"
+        },
+        {
+          "path": ".shipwright/agent_docs/build_dashboard.md",
           "status": "M"
         },
         {
@@ -409,7 +414,7 @@
       },
       "v1.3.0": {
         "message": "Release v1.3.0",
-        "target": "chore(release): v1.3.0@12#5bc22f51",
+        "target": "chore(release): v1.3.0@12#d3375adb",
         "type": "tag"
       }
     }
@@ -491,7 +496,8 @@
           ".shipwright/compliance/test-evidence.md",
           ".shipwright/compliance/test-traceability.json",
           ".shipwright/compliance/traceability-matrix.md",
-          ".shipwright/compliance/release-audit.json"
+          ".shipwright/compliance/release-audit.json",
+          ".shipwright/agent_docs/build_dashboard.md"
         ],
         "status": "ok"
       },

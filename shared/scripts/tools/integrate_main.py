@@ -51,6 +51,7 @@ _SCRIPTS_DIR = Path(__file__).resolve().parent.parent  # shared/scripts
 sys.path.insert(0, str(_SCRIPTS_DIR))
 
 from lib.derived_snapshots import restore_derived_to_head  # noqa: E402
+from lib.local_views import hold_staged_untracks, restage_untracks  # noqa: E402
 from lib.run_written_ledger import (  # noqa: E402
     BEST_EFFORT_CARRY,
     stash_run_written,
@@ -131,6 +132,7 @@ def integrate(
     # ...and the run's OWN ledger is carried in memory across it rather than restored,
     # because no producer can put its content back (trg-ad29a709). Both halves serve
     # the same merge: the path has to be clean, and the bytes have to survive.
+    untracks: dict = {}
     stashed, not_carried = stash_run_written(project_root)
     # The `try` opens HERE, one line after the stash, and not at the merge below. Once
     # the stash has run, `stashed` is the ONLY copy of the run's evidence — the path on
@@ -153,6 +155,7 @@ def integrate(
     # the dict holds a reference to this same list, not a copy.
     outcome: dict | None = None
     try:
+        untracks = hold_staged_untracks(project_root)  # git refuses a real merge while a removal is staged (C1)
         if not_carried:
             # Could not be taken, so it stays dirty and the merge below may refuse.
             # Named here because the merge error would otherwise be about a file
@@ -197,6 +200,8 @@ def integrate(
         blocking_writeback = [p for p in writeback_failed if p not in BEST_EFFORT_CARRY]
         if writeback_failed and not blocking_writeback:
             steps.append("writeback-degraded")
+        if untracks:
+            steps.append("untrack-restage-failed" if restage_untracks(project_root, untracks) else "untrack-restaged")
 
     # AFTER the try/finally, not inside it. An earlier draft returned from the `finally`
     # — which does override the pending return, but also SWALLOWS a propagating

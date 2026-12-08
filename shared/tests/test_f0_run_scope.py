@@ -1,4 +1,4 @@
-"""A completed change says whether every test group ran (FR-01.11 AC130).
+"""A completed change says whether every test group ran (FR-01.11 AC133).
 
 Composes the real F0 retention writer with the reader finalization uses, then
 the event overlay and write guards around the resulting ``tests.scope``.
@@ -46,7 +46,7 @@ def _publish(root: Path, *, skip: bool = False, extra: dict | None = None, run_i
     assert retention.publish() is not None
 
 
-@pytest.mark.covers("FR-01.11/AC130")
+@pytest.mark.covers("FR-01.11/AC133")
 @pytest.mark.parametrize("kwargs,expected", [
     ({}, "full"),
     ({"extra": {"diff_gated_markers": [{"marker": "slow", "skipped": False}]}}, "full"),
@@ -59,7 +59,7 @@ def test_scope_comes_from_the_runners_own_record(tmp_path, kwargs, expected):
     assert published_scope(tmp_path, RUN) == expected
 
 
-@pytest.mark.covers("FR-01.11/AC130")
+@pytest.mark.covers("FR-01.11/AC133")
 def test_finalization_overrides_a_typed_value(tmp_path):
     _publish(tmp_path, skip=True)
     event = {"tests": {"passed": 1, "total": 1, "scope": "full"}}
@@ -67,7 +67,7 @@ def test_finalization_overrides_a_typed_value(tmp_path):
     assert event["tests"]["scope"] == "diff"
 
 
-@pytest.mark.covers("FR-01.11/AC130")
+@pytest.mark.covers("FR-01.11/AC133")
 def test_no_record_means_no_claim_and_says_so(tmp_path, capsys):
     _publish(tmp_path, run_id="iterate-2026-12-07-other")
     event = {"tests": {"passed": 1, "total": 1, "scope": "full"}}
@@ -79,7 +79,7 @@ def test_no_record_means_no_claim_and_says_so(tmp_path, capsys):
     assert untouched == {}
 
 
-@pytest.mark.covers("FR-01.11/AC130")
+@pytest.mark.covers("FR-01.11/AC133")
 def test_write_guards_and_amendment_overlay():
     validate_tests_block({"passed": 1, "total": 1, "scope": "diff"})
     with pytest.raises(ValueError, match="scope"):
@@ -96,7 +96,7 @@ def test_write_guards_and_amendment_overlay():
         assert apply_amendments(events, deep=deep)[0]["tests"] == {"passed": 2, "total": 2, "scope": "diff"}
 
 
-@pytest.mark.covers("FR-01.11/AC130")
+@pytest.mark.covers("FR-01.11/AC133")
 def test_the_newest_attempt_of_a_run_wins(tmp_path):
     for age, kwargs, expected in ((200, {}, "full"), (100, {"extra": {"resumed": {}}}, "diff")):
         before = set(_published(tmp_path))
@@ -107,7 +107,7 @@ def test_the_newest_attempt_of_a_run_wins(tmp_path):
         assert published_scope(tmp_path, RUN) == expected
 
 
-@pytest.mark.covers("FR-01.11/AC130")
+@pytest.mark.covers("FR-01.11/AC133")
 def test_an_unclear_record_makes_no_claim(tmp_path):
     _publish(tmp_path)
     (run_dir,) = _published(tmp_path)
@@ -118,7 +118,7 @@ def test_an_unclear_record_makes_no_claim(tmp_path):
         assert published_scope(tmp_path, RUN) is None
 
 
-@pytest.mark.covers("FR-01.11/AC130")
+@pytest.mark.covers("FR-01.11/AC133")
 def test_record_event_refuses_a_typed_scope_in_an_amendment(tmp_path, monkeypatch, capsys):
     from tools import record_event
 
@@ -135,7 +135,7 @@ def test_record_event_refuses_a_typed_scope_in_an_amendment(tmp_path, monkeypatc
     assert not [e for e in read_events_assembled(tmp_path).records if e.get("type") == "event_amended"]
 
 
-@pytest.mark.covers("FR-01.11/AC130")
+@pytest.mark.covers("FR-01.11/AC133")
 def test_a_fresh_finalize_process_stamps_the_marker_on_the_event(tmp_path):
     """The real CLI in its own interpreter: F0 record on disk -> finalize -> event log."""
     _publish(tmp_path, skip=True)
@@ -150,7 +150,7 @@ def test_a_fresh_finalize_process_stamps_the_marker_on_the_event(tmp_path):
     assert recorded["tests"]["scope"] == "diff", done.stderr[-2000:]
 
 
-@pytest.mark.covers("FR-01.11/AC130")
+@pytest.mark.covers("FR-01.11/AC133")
 def test_a_record_pruned_while_read_costs_the_marker_only(tmp_path, monkeypatch, capsys):
     from scripts.tools import f0_run_scope
 
