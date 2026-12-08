@@ -1,10 +1,10 @@
 name: Bloat Check
 
 # Runs the anti-ratchet gate on every PR.  Posts an idempotent PR comment
-# with the allowlist diff vs the base ref.  Exit 1 ONLY when the script
-# reports a ratchet — new crossings outside the baseline are reported in
-# the PR comment but do NOT fail CI (the Group H detective audit and the
-# local pre-commit hook handle those).
+# with the allowlist diff vs the base ref.  Fails when a listed file grew
+# past its `current`, or when the change newly pushes a file over its limit
+# without a baseline entry.  Files that were already over and unlisted are
+# reported in the comment but do NOT fail CI (Group H audits those).
 
 on:
   pull_request:
@@ -24,8 +24,10 @@ on:
 permissions:
   contents: read
 
+# One group per push to `main`: the check judges the files of that push, so a
+# quick second merge must not cancel the first one's run.
 concurrency:
-  group: bloat-check-${{ github.ref }}
+  group: bloat-check-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -98,10 +100,23 @@ jobs:
 
       - name: Run anti-ratchet check (worktree mode)
         id: ratchet
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           set +e
+          # A named base that does not resolve is passed on and fails the check. Only a
+          # first push (all zeros) or a manual run has none: it cannot tell new from old.
+          base_args=()
+          if [ "$EVENT_NAME" = "pull_request" ] || { [ -n "$EVENT_BASE_SHA" ] \
+               && [ "$EVENT_BASE_SHA" != "0000000000000000000000000000000000000000" ]; }; then
+            base_args=(--base "$EVENT_BASE_SHA")
+          else
+            echo "::notice::no resolvable base — files newly over the limit were NOT checked in this run"
+          fi
           uv run shared/scripts/hooks/anti_ratchet_check.py \
-              --project-root . --require-baseline \
+              --project-root . --require-baseline "${base_args[@]}" \
               --worktree --json > /tmp/ratchet.json 2> /tmp/ratchet.stderr
           echo "exit_code=$?" >> "$GITHUB_OUTPUT"
           cat /tmp/ratchet.json

@@ -63,14 +63,23 @@ def _render(diff: dict[str, list], ratchet: dict) -> str:
     if status == "block":
         lines.append("**Status:** :no_entry: ANTI-RATCHET BLOCK")
         lines.append("")
-        lines.append("| Path | Baseline `current` | Measured |")
-        lines.append("|---|---:|---:|")
-        for r in ratchet.get("ratchets", []):
-            lines.append(
-                f"| `{r.get('path')}` | {r.get('baseline_current')} | "
-                f"{r.get('measured')} |"
-            )
-        lines.append("")
+        if ratchet.get("ratchets"):
+            lines.append("| Path | Baseline `current` | Measured |")
+            lines.append("|---|---:|---:|")
+            for r in ratchet["ratchets"]:
+                lines.append(
+                    f"| `{r.get('path')}` | {r.get('baseline_current')} | "
+                    f"{r.get('measured')} |"
+                )
+            lines.append("")
+        if ratchet.get("unlisted"):
+            lines.append("### Newly over the limit, not in the baseline (blocking)")
+            lines.append("")
+            lines.append("| Path | Limit | Measured |")
+            lines.append("|---|---:|---:|")
+            for u in ratchet["unlisted"]:
+                lines.append(f"| `{u.get('path')}` | {u.get('limit')} | {u.get('measured')} |")
+            lines.append("")
     elif status == "skipped":
         lines.append("**Status:** :information_source: baseline missing — check skipped")
     elif status == "error":   # missing/malformed baseline: the job fails, the comment must not say green
@@ -112,7 +121,7 @@ def _render(diff: dict[str, list], ratchet: dict) -> str:
 
     new_crossings = ratchet.get("new_crossings", []) or []
     if new_crossings:
-        lines.append("### New crossings (advisory — NOT blocking CI)")
+        lines.append("### Over the limit and unlisted before this change (advisory — NOT blocking CI)")
         lines.append("")
         lines.append("| Path | Limit | Measured |")
         lines.append("|---|---:|---:|")

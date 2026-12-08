@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "### Findings\n\n- **Category: edge-case / Severity: medium** \u2014 Line-count semantics are unspecified. The mini-plan says \"line counts read from git\" but doesn't say which definition (trailing newline, CRLF, blank lines). This must match exactly what `lib/bloat_baseline.py` / `limit_for` uses, or you'll get files that pass the baseline scanner but fail the new gate (or vice versa). **Suggestion:** state explicitly that the new module reuses the existing counting function from `bloat_baseline.py` rather than reimplementing it.\n\n- **Category: edge-case / Severity: low** \u2014 Octopus merges. `--staged` reads `HEAD` + `MERGE_HEAD`; `MERGE_HEAD` can contain multiple SHAs (one per line) in an octopus merge. Reading it as a single ref would silently treat the second/third parents as non-parents, potentially refusing a file one of them legitimately carried. **Suggestion:** split `MERGE_HEAD` on newlines and treat all as parents.\n\n- **Category: edge-case / Severity: medium** \u2014 Rename detection flags on the diff side only. `git diff --name-status -z -M` between new state and *which* parent? In a merge (`--staged` with two parents), a file can be \"new\" vs one parent and unchanged vs the other. The plan implies per-parent comparison (\"in some parent\u2026 old debt\"), but \"changed files with rename detection\" reads as a single diff. If the implementation diffs only against `HEAD`, a merge-conflict resolution that brings a parent's oversized file in would be judged against `HEAD` and could be wrongly refused/allowed. **Suggestion:** specify that candidates and old-debt checks are computed per-parent and unioned.\n\n- **Category: risk / Severity: medium** \u2014 Workflow base resolution on push to main. The spec says \"previous tip of main,\" but on a push event, `github.event.before` can be all-zeros (e.g., after a force push or the first push) \u2014 the arch review flagged this as fixed, yet the mini-plan's workflow section doesn't say how it's handled (\"previous tip\" isn't directly available in the workflow env). **Suggestion:** explicitly use `github.event.before` for push events with the all-zero case falling back to \"no base, say so\" behavior (per the unborn-HEAD rule), and document it.\n\n- **Category: edge-case / Severity: low** \u2014 Baseline entry that *is* a rename of a path. If a developer \"fixes\" the laundering concern by editing the baseline entry's path rather than moving the file, the candidate set (dropped paths) catches it, but only if old-path and new-path line counts are read with the right limits. The plan covers this (\"judged with the OLD path's limit\"), so this is just a reminder to keep that in the tests \u2014 a rename *into a stricter limit class* is where this is easy to get wrong.\n\n- **Category: dependency / Severity: low** \u2014 JSON compatibility: `unlisted` is a new key in the `--json` document consumed by `build_bloat_diff.py`. Both are edited together here, so fine \u2014 but note the vendored shipwright-webui copy is out of scope, so it will simply ignore the key. Confirm that's intended (it is per spec) and that the checker's JSON remains additive-only.\n\n- **Category: edge-case / Severity: low** \u2014 `--worktree` without `--base` silently loses the new-file check. The plan documents this in the workflow message, but a human running `--worktree` manually gets no indication that only half the gate ran. **Suggestion:** a one-line stderr note (\"no base given; newly-oversize files not checked\") in that mode.\n\n### Overall assessment\n\nThe approach is sound and proportionate: it reuses the existing entry point and limit rules, the \"dropped entry\" laundering hole is closed by construction, and the alternative (blocking whole-tree scan) is rightly rejected. The findings above are refinements \u2014 chiefly pinning down multi-parent and line-count semantics before the failing tests are written, since those are where a first implementation would most plausibly diverge from the acceptance criteria.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** security \u00b7 **Severity** high  \n   **Finding** Deleting the last baseline file can bypass the staged check. The plan says the whole gate skips when the current baseline is absent, which can prevent it from checking entries dropped from the parent baseline. That lets a commit remove the baseline while leaving its listed oversized files in place.  \n   **Suggestion** Apply the absent-baseline skip only when both the current state and all relevant parents lack a baseline. If a parent had one, treat current absence as removal of its entries and run the dropped-entry check.\n\n2. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding** The plan leaves multi-parent rename handling ambiguous. If a merge keeps the incoming parent's filename, a diff against `HEAD` can report an addition even though the incoming parent already carried the file as unlisted debt. A single rename map can lose that parent-specific history and incorrectly block the merge.  \n   **Suggestion** Resolve the candidate's prior path independently for each parent, using the same path when it exists there. Add a merge test where only the incoming parent carries the oversized unlisted file under the final name.\n\n3. **Category** risk \u00b7 **Severity** medium  \n   **Finding** The previous-tip fallback lets a push to `main` pass without checking newly oversized files when a nonzero previous tip cannot be resolved. A history rewrite or checkout problem can therefore turn the gate into a baseline-only check.  \n   **Suggestion** Pass any supplied nonzero previous tip to the checker and let resolution failure fail the job. Handle an all-zero initial-push SHA and manual runs without a base explicitly.\n\n4. **Category** dependency \u00b7 **Severity** low  \n   **Finding** The PR comment's green condition is specified only for a nonempty `unlisted` list. A Git or base failure can produce `status: error` with an empty list, so the comment could still report success if it renders that result.  \n   **Suggestion** Require a successful checker status before rendering the green line, and show a short failure message for `status: error`.\n\nThe change-scoped comparison is a sound fit for enforcing the size limit while preserving existing unlisted debt. Baseline removal, parent-specific merge history, and unresolved push bases need explicit handling before implementation.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-08-anti-ratchet-new-oversize",
+    "at": "2026-12-08T10:53:14.082017+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

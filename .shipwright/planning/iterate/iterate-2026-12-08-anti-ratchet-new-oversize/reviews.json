@@ -1,0 +1,271 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-08-anti-ratchet-new-oversize",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T10:58:37.899735+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": "openrouter",
+      "completed_at": "2026-12-08T10:55:47.666484+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "unstructured",
+      "raw_excerpt": "[glm] ### Findings\n\n- **Category: edge-case / Severity: medium** — Line-count semantics are unspecified. The mini-plan says \"line counts read from git\" but doesn't say which definition (trailing newline, CRLF, blank lines). This must match exactly what `lib/bloat_baseline.py` / `limit_for` uses, or you'll get files that pass the baseline scanner but fail the new gate (or vice versa). **Suggestion:** state explicitly that the new module reuses the existing counting function from `bloat_baseline.py` rather than reimplementing it.\n\n- **Category: edge-case / Severity: low** — Octopus merges. `--staged` reads `HEAD` + `MERGE_HEAD`; `MERGE_HEAD` can contain multiple SHAs (one per line) in an octopus merge. Reading it as a single ref would silently treat the second/third parents as non-parents, potentially refusing a file one of them legitimately carried. **Suggestion:** split `MERGE_HEAD` on newlines and treat all as parents.\n\n- **Category: edge-case / Severity: medium** — Rename detection flags on the diff side only. `git diff --name-status -z -M` between new state and *which* parent? In a merge (`--staged` with two parents), a file can be \"new\" vs one parent and unchanged vs the other. The plan implies per-parent comparison (\"in some parent… old debt\"), but \"changed files with rename detection\" reads as a single diff. If the implementation diffs only against `HEAD`, a merge-conflict resolution that brings a parent's oversized file in would be judged against `HEAD` and could be wrongly refused/allowed. **Suggestion:** specify that candidates and old-debt checks are computed per-parent and unioned.\n\n- **Category: risk / Severity: medium** — Workflow base resolution on push to main. The spec says \"previous tip of main,\" but on a push event, `github.event.before` can be all-zeros (e.g., after a force push or the first push) — the arch review flagged this as fixed, yet the mini-plan's workflow section doesn't say how it's handled (\"previous tip\" isn't directly availab […truncated]\n\n[openai] 1. **Category** security · **Severity** high  \n   **Finding** Deleting the last baseline file can bypass the staged check. The plan says the whole gate skips when the current baseline is absent, which can prevent it from checking entries dropped from the parent baseline. That lets a commit remove the baseline while leaving its listed oversized files in place.  \n   **Suggestion** Apply the absent-baseline skip only when both the current state and all relevant parents lack a baseline. If a parent had one, treat current absence as removal of its entries and run the dropped-entry check.\n\n2. **Category** edge-case · **Severity** medium  \n   **Finding** The plan leaves multi-parent rename handling ambiguous. If a merge keeps the incoming parent's filename, a diff against `HEAD` can report an addition even though the incoming parent already carried the file as unlisted debt. A single rename map can lose that parent-specific history and incorrectly block the merge.  \n   **Suggestion** Resolve the candidate's prior path independently for each parent, using the same path when it exists there. Add a merge test where only the incoming parent carries the oversized unlisted file under the final name.\n\n3. **Category** risk · **Severity** medium  \n   **Finding** The previous-tip fallback lets a push to `main` pass without checking newly oversized files when a nonzero previous tip cannot be resolved. A history rewrite or checkout problem can therefore turn the gate into a baseline-only check.  \n   **Suggestion** Pass any supplied nonzero previous tip to the checker and let resolution failure fail the job. Handle an all-zero initial-push SHA and manual runs without a base explicitly.\n\n4. **Category** dependency · **Severity** low  \n   **Finding** The PR comment's green condition is specified only for a nonempty `unlisted` list. A Git or base failure can produce `status: error` with an empty list, so the comment could still report success if it renders that result.  \n   * […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "architecture",
+          "file": ".shipwright/profiles/shipwright-monorepo.json",
+          "line": null,
+          "finding": "Three architecture-rule notes in the stack profile, and the block rendered into conventions.md, still say a new crossing is only reported.",
+          "suggestion": "Update the three notes and re-render the block.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/hooks/anti_ratchet_check.py",
+          "line": 265,
+          "finding": "A git failure with --require-baseline, and the warn-only path without it, have no test.",
+          "suggestion": "Add one test with a project root that is not a git repository.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/lib/anti_ratchet_diff.py",
+          "line": 491,
+          "finding": "The set named dropped holds every parent-listed path until the later subtraction.",
+          "suggestion": "Rename to listed_before.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/glossary.md",
+          "line": 190,
+          "finding": "The new sentence makes the Stop hook and Group H read as enforcing the new refusal.",
+          "suggestion": "Move it after the enforcement sentence and name only hook and CI.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-08T11:01:13.963325+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "blast radius",
+          "file": "shared/tests/test_shipwright_paths_silent_gates.py:171",
+          "line": null,
+          "finding": "Claim under doubt: the workflow change is local — A test in shared/tests pins the exact old command text of the bloat check workflow and goes red.",
+          "suggestion": "update the pinned text and run the root",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary",
+          "file": "shared/scripts/lib/bloat_baseline.py:61",
+          "line": null,
+          "finding": "Claim under doubt: no unlisted file newly over its limit gets through — The unanchored build/ skip segment also matches plugins/shipwright-build/, so that plugin is never judged.",
+          "suggestion": "anchor the segments to whole path components, with a test",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "reversibility",
+          "file": "shared/scripts/lib/anti_ratchet_diff.py",
+          "line": null,
+          "finding": "Claim under doubt: old debt is never held against a change — A revert that re-adds a deleted unlisted over-limit file is refused.",
+          "suggestion": "document it, or show no such file exists",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "ordering",
+          "file": ".github/workflows/bloat-check.yml",
+          "line": null,
+          "finding": "Claim under doubt: push runs always have a usable base — An unreachable previous tip after a force push turns main red.",
+          "suggestion": "confirm force pushes are forbidden",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary",
+          "file": "shared/scripts/lib/anti_ratchet_diff.py",
+          "line": null,
+          "finding": "Claim under doubt: the local hook judges each commit's own files — An amend of a commit made without the hook is exempt locally.",
+          "suggestion": "state that CI is the real gate",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-08T11:05:34.121995+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "spec / edge-case",
+          "file": "shared/scripts/lib/anti_ratchet_diff.py:124–140 (`_parents` / `scan_unlisted`)",
+          "line": null,
+          "finding": "The AC \"a merge commit is not refused for a file that one parent already carried over the limit and unlisted\" is only honored in `--staged` mode (HEAD + MERGE_HEAD). In `--worktree --base` mode, `_parents` returns a single parent — the merge-base — so any intermediate merge commit on the branch is invisible: if the branch merged in another branch (or a main update) that carried unlisted oversize debt, the diff merge-base→HEAD includes that file, the merge-base didn't carry it, and the PR is falsely refused even though a parent commit of the merge did carry it. The \"merge exemption\" test only exercises the staged path (`test_every_parent_of_an_octopus_merge_counts`, `test_merging_main_does_not_refuse_debt_that_main_already_carries`); no worktree+base test covers a mid-branch merge.",
+          "suggestion": "In worktree mode, also treat the second parent(s) of merge commits reachable from merge-base..HEAD as exempting parents (e.g. union the \"before\" sets over `git rev-list --merges` second parents, or at least HEAD's extra parents), and add a worktree+base test with a mid-branch merge carrying unlisted debt.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": ".github/workflows/bloat-check.yml:103–113",
+          "line": null,
+          "finding": "github.event.pull_request.base.sha` is a well-known stale/racy value in GitHub PR events (it lags when the base branch moves). The checker mitigates it via merge-base — a stale base only makes the check stricter (more files judged), which can combine with the medium finding above to false-block a PR that merged a recently-updated main carrying unlisted debt. Not a hole (never weaker), but worth a comment at minimum.",
+          "suggestion": "Use `github.event.pull_request.base.sha` as-is (current behavior is safe-direction) and note the staleness in the workflow, or fetch the true base tip (`git fetch origin $BASE_REF`) before running.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/anti_ratchet_diff.py:60–68 (`_changes`) — Diff line: `changes[new] = old if status[0] == \"R\" else new",
+          "line": null,
+          "finding": "Copy statuses (`C`, only with copy detection enabled) and type-change (`T`) are folded into \"modified\": a `C` candidate keeps `old == new`, so the parent-limit/parent-size exemption is evaluated against the new path rather than the source path — the mirror of the rename-into-stricter-class case the spec explicitly decided (old path's limit). Currently unreachable because `-C` is not passed, but `status[0] in \"RC\"` shows the author anticipated it; if copies are ever enabled, `C` should map to its source path like `R` does.",
+          "suggestion": "Map `C` to its old path (`old if status[0] in \"RC\" else new`), or drop \"C\" from the condition until copies are detected.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/anti_racket_diff.py:137 / `_blobs` — `:./{p}` index reads",
+          "line": null,
+          "finding": "In staged mode during an unresolved merge, a conflicted path exists only at index stages 1–3; `:./path` resolves to stage 0, so `cat-file` reports missing and the file is measured as 0 lines and escapes the check. Harmless in practice (a merge commit requires staging a resolution first, which restores stage 0), so informational.",
+          "suggestion": "None required; a one-line comment that resolution re-enters stage 0 would suffice.  Non-findings I checked and cleared: the `--base`-with-`--staged` guard (exit 2), fail-closed on unresolvable base and on git failure with `--require-baseline`/`--base`, the dropped-entry laundering rule (`dropped` includes unchanged files whose entry disappeared), per-parent exemption logic (a file is exempt if any parent carried it over and unlisted — correct merge semantics), `-l0` rename detection, surrogateescape round-trip for non-ASCII paths, empty-`base_args` under bash, `--json` contract (`unlisted` key consumed by `build_bloat_diff.py`), and the PR-comment round-trip test. Tests are real-git, would fail against a broken implementation, and cover error paths (unresolvable base, malformed parent baseline, first commit, unborn HEAD).  Overall: the implementation is sound and broadly spec-compliant with unusually good test depth; the worktree-mode merge-parent exemption gap is the one item I'd want addressed (or explicitly recorded as a declined limitation) before merge.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "bug ·",
+          "file": "line `shared/scripts/lib/anti_ratchet_diff.py",
+          "line": 76,
+          "finding": "Git permits line feeds in filenames, and `_changes()` preserves them, but `_blobs()` sends one request per line. A staged 301-line file named `new\\nfile.py` is split into two object requests, so the checker can treat the blob as missing and let the file through. Extra responses can also shift the results for subsequent files.",
+          "suggestion": "Use NUL-delimited batch input and output with `git cat-file -Z`, or batch by object ID if older Git versions must be supported. Add a regression test on a platform that permits line feeds in filenames.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec ·",
+          "file": "line `shared/scripts/hooks/anti_ratchet_check.py",
+          "line": 170,
+          "finding": "Base validation runs after baseline loading. When the baseline is absent and `--require-baseline` is omitted, the existing skip path exits 0 before resolving `--base`. The spec requires an unresolvable explicit base to exit 1.",
+          "suggestion": "Resolve an explicit base before the missing-baseline skip and reuse the resolved merge-base for the scan. Test an invalid base in a repository without a baseline.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test ·",
+          "file": "line `shared/tests/test_anti_ratchet_check_new_history.py",
+          "line": 82,
+          "finding": "The divergent-history test passes even if the checker compares directly to the supplied main tip. `debt.py` was already oversized on both sides, and the feature’s `small.py` remains within its limit.",
+          "suggestion": "Have both branches independently add the same oversized unlisted path after they diverge. Assert that the feature is refused, since the path was absent at the merge-base but present at the supplied main tip.  Overall assessment: ship-with-fixes. Fix the filename bypass and explicit-base validation before shipping, and make the history test distinguish the merge-base from the supplied tip. This was a static review of the supplied diff.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-08T10:59:46.743175+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] **Findings**\n\n- Category: spec / edge-case\n  Severity: medium\n  File: shared/scripts/lib/anti_ratchet_diff.py:124–140 (`_parents` / `scan_unlisted`)\n  Finding: The AC \"a merge commit is not refused for a file that one parent already carried over the limit and unlisted\" is only honored in `--staged` mode (HEAD + MERGE_HEAD). In `--worktree --base` mode, `_parents` returns a single parent — the merge-base — so any *intermediate* merge commit on the branch is invisible: if the branch merged in another branch (or a main update) that carried unlisted oversize debt, the diff merge-base→HEAD includes that file, the merge-base didn't carry it, and the PR is falsely refused even though a parent commit of the merge did carry it. The \"merge exemption\" test only exercises the staged path (`test_every_parent_of_an_octopus_merge_counts`, `test_merging_main_does_not_refuse_debt_that_main_already_carries`); no worktree+base test covers a mid-branch merge.\n  Suggestion: In worktree mode, also treat the second parent(s) of merge commits reachable from merge-base..HEAD as exempting parents (e.g. union the \"before\" sets over `git rev-list --merges` second parents, or at least HEAD's extra parents), and add a worktree+base test with a mid-branch merge carrying unlisted debt.\n\n- Category: edge-case\n  Severity: low\n  File: .github/workflows/bloat-check.yml:103–113\n  Finding: `github.event.pull_request.base.sha` is a well-known stale/racy value in GitHub PR events (it lags when the base branch moves). The checker mitigates it via merge-base — a *stale* base only makes the check stricter (more files judged), which can combine with the medium finding above to false-block a PR that merged a recently-updated main carrying unlisted debt. Not a hole (never weaker), but worth a comment at minimum.\n  Suggestion: Use `github.event.pull_request.base.sha` as-is (current behavior is safe-direction) and note the staleness in the workflow, or fetch the true base tip (`git fetch origin $BASE […truncated]\n\n[openai] - **Category: bug · Severity: high**\n  **File:line** `shared/scripts/lib/anti_ratchet_diff.py:76`  \n  **Finding:** Git permits line feeds in filenames, and `_changes()` preserves them, but `_blobs()` sends one request per line. A staged 301-line file named `new\\nfile.py` is split into two object requests, so the checker can treat the blob as missing and let the file through. Extra responses can also shift the results for subsequent files.  \n  **Suggestion:** Use NUL-delimited batch input and output with `git cat-file -Z`, or batch by object ID if older Git versions must be supported. Add a regression test on a platform that permits line feeds in filenames.\n\n- **Category: spec · Severity: medium**\n  **File:line** `shared/scripts/hooks/anti_ratchet_check.py:170`  \n  **Finding:** Base validation runs after baseline loading. When the baseline is absent and `--require-baseline` is omitted, the existing skip path exits 0 before resolving `--base`. The spec requires an unresolvable explicit base to exit 1.  \n  **Suggestion:** Resolve an explicit base before the missing-baseline skip and reuse the resolved merge-base for the scan. Test an invalid base in a repository without a baseline.\n\n- **Category: test · Severity: medium**\n  **File:line** `shared/tests/test_anti_ratchet_check_new_history.py:82`  \n  **Finding:** The divergent-history test passes even if the checker compares directly to the supplied main tip. `debt.py` was already oversized on both sides, and the feature’s `small.py` remains within its limit.  \n  **Suggestion:** Have both branches independently add the same oversized unlisted path after they diverge. Assert that the feature is refused, since the path was absent at the merge-base but present at the supplied main tip.\n\n**Overall assessment: ship-with-fixes.** Fix the filename bypass and explicit-base validation before shipping, and make the history test distinguish the merge-base from the supplied tip. This was a static review of the supplied d […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T10:59:30.444895+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "ac_verdicts": [
+        {
+          "ac": "item-1",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/anti_ratchet_diff.py:483",
+          "reason": "Both the commit check and the merge check refuse and name a file newly pushed over its limit without a baseline entry; the per-parent filter exempts a file already over and unlisted in a parent.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T10:53:08.234737+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T10:53:08.414493+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

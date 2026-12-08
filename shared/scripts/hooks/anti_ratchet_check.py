@@ -3,9 +3,11 @@
 
 Thin CLI shim over ``shared/scripts/lib/anti_ratchet.py`` (core logic).
 Two measurement modes: ``--staged`` (default, pre-commit use) and
-``--worktree`` (CI use). Block rule: for every entry in
-``shipwright_bloat_baseline.json``, if measured > entry.current → exit 1.
-New files outside the baseline are advisory. An ABSENT baseline →
+``--worktree`` (CI use). Block rules: (1) for every entry in
+``shipwright_bloat_baseline.json``, if measured > entry.current → exit 1;
+(2) a file the change newly pushes over its limit without an entry → exit 1
+(``lib/anti_ratchet_diff.py``; ``--staged`` always, ``--worktree`` only with
+``--base``). Other over-limit files outside the baseline are advisory. An ABSENT baseline →
 fail-open exit 0, unless ``--require-baseline`` (this repo's own hook and CI,
 R1d: a baseline missing from BOTH of its places must not pass green); a
 PRESENT-but-malformed baseline → fail-closed exit 1 (a corrupt baseline must
@@ -27,6 +29,7 @@ if str(_SHARED_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SHARED_SCRIPTS))
 
 from lib import anti_ratchet as _ar  # noqa: E402
+from lib import anti_ratchet_diff as _ard  # noqa: E402
 from lib import bloat_baseline as _bb  # noqa: E402
 
 
@@ -54,6 +57,8 @@ def _build_parser() -> argparse.ArgumentParser:
         "--worktree", dest="mode", action="store_const", const="worktree",
         help="Measure files on disk (CI use).",
     )
+    p.add_argument("--base", default=None,
+                   help="With --worktree: also refuse files newly over their limit since merge-base(BASE, HEAD).")
     p.add_argument("--json", action="store_true", help="Emit JSON on stdout.")
     p.add_argument("--require-baseline", action="store_true",
                    help="An absent baseline fails (exit 1) instead of skipping: for a repo that has one.")
@@ -81,7 +86,10 @@ def _fail_closed(reason: str, text: str, as_json: bool) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     """A Shipwright file in two places (or an unfinished move) is a fix text, never a traceback (R1e-3)."""
-    args = _build_parser().parse_args(argv)
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+    if args.base is not None and args.mode != "worktree":
+        parser.error("--base needs --worktree (--staged compares with HEAD)")
     try:
         return _check(args)
     except _ar.LayoutError as exc:
@@ -156,22 +164,38 @@ def _check(args: argparse.Namespace) -> int:
     if args.mode == "worktree":
         new_crossings = _ar.scan_new_crossings(project_root, entries)
 
+    unlisted: list[dict] = []
+    if args.mode == "staged" or args.base is not None:
+        try:
+            unlisted = _ard.scan_unlisted(project_root, entries, args.mode, args.base)
+        except _ard.DiffError as exc:
+            if args.require_baseline or args.base is not None:
+                return _fail_closed("diff-unreadable", str(exc), args.json)
+            print(f"anti_ratchet_check: new over-limit files NOT checked: {exc}", file=sys.stderr)
+        refused = {row["path"] for row in unlisted}
+        new_crossings = [row for row in new_crossings if row["path"] not in refused]
+
+    elif args.mode == "worktree":
+        print("anti_ratchet_check: no --base; files newly over their limit are not checked", file=sys.stderr)
+
     _print_advisory("stale baseline entries", stale)
     _print_advisory("new crossings outside baseline", new_crossings)
 
     if args.json:
         print(json.dumps({
-            "status": "block" if ratchets else "ok",
+            "status": "block" if ratchets or unlisted else "ok",
             "ratchets": ratchets,
             "stale": stale,
             "new_crossings": new_crossings,
+            "unlisted": unlisted,
             "mode": args.mode,
         }))
 
     if ratchets:
         _ar.emit_iron_law_block(ratchets, sys.stderr)
-        return 1
-    return 0
+    if unlisted:
+        _ard.emit_unlisted_block(unlisted, sys.stderr)
+    return 1 if ratchets or unlisted else 0
 
 
 if __name__ == "__main__":

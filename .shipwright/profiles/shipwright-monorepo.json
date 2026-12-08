@@ -97,7 +97,7 @@
         "scripts/hooks/pre-commit",
         "shared/scripts/hooks/anti_ratchet_check.py"
       ],
-      "note": "A git hook, so it runs only in a clone that installed it once with scripts/install-hooks.sh (core.hooksPath), and --no-verify skips it. It compares the measured size with the entry in the baseline file as it is in the working tree, so a commit that also edits the recorded size passes; only review catches that. It blocks growth of an existing baseline entry only; a new crossing is reported, not blocked."
+      "note": "A git hook, so it runs only in a clone that installed it once with scripts/install-hooks.sh (core.hooksPath), and --no-verify skips it. It compares the measured size with the entry in the baseline file as it is in the working tree, so a commit that also edits the recorded size passes; only review catches that. It blocks growth of an existing baseline entry, and a file the commit newly pushes over its limit without an entry; a file already over and unlisted is not held against the commit."
     },
     {
       "id": "bloat-no-growth-past-baseline-in-ci",
@@ -107,7 +107,7 @@
       "mechanism": [
         ".github/workflows/bloat-check.yml"
       ],
-      "note": "The Bloat Check workflow runs the anti-ratchet script on every pull request and on every push to main and fails when a file is larger than its committed entry. It reads the baseline from the change itself, so raising the entry in the same change passes and shows only as a changed row in the pull request comment; a new crossing missing from the baseline is only reported there too (the Group H compliance audit, H1, reports it after merge, without blocking)."
+      "note": "The Bloat Check workflow runs the anti-ratchet script on every pull request and on every push to main and fails when a file is larger than its committed entry. It reads the baseline from the change itself, so raising the entry in the same change passes and shows only as a changed row in the pull request comment; a file the change newly pushes over its limit without an entry fails the check as well; a file that was already over and unlisted is only reported (the Group H compliance audit, H1, reports it too, without blocking)."
     },
     {
       "id": "bloat-stop-gate-new-crossings",
@@ -125,7 +125,7 @@
       "text": "A file that crosses its size limit is listed in shipwright_bloat_baseline.json before its change merges, the current value of an existing entry is raised only with a bloat-exception ADR, and the pre-commit hook is never bypassed with --no-verify.",
       "why": "The baseline records files grandfathered at one moment; raising an entry hides growth instead of stopping it.",
       "enforcement": "prompt-only (mechanisable)",
-      "note": "Only partly mechanised: the Stop hook of the rule bloat-stop-gate-new-crossings blocks a session on a new crossing, the pull request comment lists new and changed entries for the reviewer, and the Group H compliance audit (H1) reports a new crossing after merge without blocking. Nothing checks the entry's current value against the base, which would mechanise the second half; a hook cannot enforce that it is not skipped."
+      "note": "Only partly mechanised: the pre-commit hook and the pull request check refuse a file a change newly pushes over its limit without an entry; the Stop hook of the rule bloat-stop-gate-new-crossings blocks a session on a new crossing, the pull request comment lists new and changed entries for the reviewer, and the Group H compliance audit (H1) reports a new crossing after merge without blocking. Nothing checks the entry's current value against the base, which would mechanise the second half; a hook cannot enforce that it is not skipped."
     },
     {
       "id": "hooks-json-quote-plugin-root",

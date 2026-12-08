@@ -394,15 +394,16 @@
         {
           "id": "file-size-caps",
           "tier": "always",
-          "text_hash": "3560e051b2cd",
+          "text_hash": "fec58ce45755",
           "enforcement": "hook",
           "mechanism": [
             "shared/scripts/hooks/check_file_size.py",
             "shared/scripts/hooks/bloat_gate_on_stop.py",
             "scripts/hooks/pre-commit",
-            "shared/scripts/lib/anti_ratchet.py"
+            "shared/scripts/lib/anti_ratchet.py",
+            "shared/scripts/lib/anti_ratchet_diff.py"
           ],
-          "note": "check_file_size.py is advisory; the hard block is the pre-commit anti-ratchet on allowlisted entries."
+          "note": "check_file_size.py is advisory; the hard block is the pre-commit anti-ratchet (growth of allowlisted entries, and files newly over the limit without one)."
         },
         {
           "id": "ac-at-falsifying-layer",
