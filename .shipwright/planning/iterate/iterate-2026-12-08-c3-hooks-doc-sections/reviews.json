@@ -29,29 +29,53 @@
     },
     "code": {
       "review_type": "code",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-08T06:40:03.923461+00:00",
-      "disposition": "The campaign orchestrator instructed this runner to leave the cascade to it (campaign mode).",
-      "recorded_by": "none",
+      "completed_at": "2026-12-08T07:46:58.099589+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "c65527a35680994c9f03315759f94a42e38166b7",
+      "reviewer_notes": "Three lows closed in the fix round; no findings at c65527a35."
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": null,
+          "file": "CLAUDE.md",
+          "line": 91,
+          "finding": "Claim under doubt: the four trigger trees cover every file the reference describes — Test config and root conftest are described there but sit outside the trees.",
+          "suggestion": "Accepted and recorded in the decision drop.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": "CLAUDE.md",
+          "line": 93,
+          "finding": "Claim under doubt: the update duty covers whatever the search finds — The duty stays the narrower enumerated list.",
+          "suggestion": "Accepted and recorded in the decision drop.",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-08T06:40:04.191353+00:00",
-      "disposition": "The campaign orchestrator instructed this runner to leave the cascade to it (campaign mode).",
-      "recorded_by": "none",
+      "completed_at": "2026-12-08T07:46:58.271735+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "c65527a35680994c9f03315759f94a42e38166b7"
     },
     "external_code": {
       "review_type": "external_code",
@@ -68,16 +92,27 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-08T06:40:03.645865+00:00",
-      "disposition": "The campaign orchestrator instructed this runner to leave the cascade to it (campaign mode).",
-      "recorded_by": "none",
+      "completed_at": "2026-12-08T07:46:57.948837+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "c65527a35680994c9f03315759f94a42e38166b7",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.11.AC135",
+          "verdict": "matches",
+          "diff_location": "CLAUDE.md:91-94",
+          "reason": "Both root files carry the trigger, the search steps and the same-diff update duty.",
+          "weakens": false
+        }
+      ]
     },
     "plan_internal": {
       "review_type": "plan_internal",
