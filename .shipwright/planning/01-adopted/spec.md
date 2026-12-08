@@ -1780,7 +1780,7 @@ A nested run uses its parent's grant.
   permission granted broadly never sweeps a private repository along with it.
   The one exception needs the first consent only: a single question to GitHub in
   a run, which names the repository's owner and name and asks only whether it is
-  public. Without the second consent nothing more is sent.
+  public. Without the second consent GitHub is asked nothing further.
 - (E) [AC09] Given a repository that does not declare a product intent, when it is graded, then every text form of the report says that intent is not applicable to it, no control is added or scored for intent and no failing mark is given for its absence, and the grade is the same as for the same repository with an intent declared.
 
 <a id="fr-0119"></a>
