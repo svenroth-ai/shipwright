@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Unit C1 built; two brief points cannot be met inside an iterate (committed compliance documents still hold the old inbox link until the next release; WebUI e2e not run) and are reported."},
+{"name":"Error Handling","verdict":"pass","note":"Untrack never raises and leaves a view tracked when it cannot keep a spare copy; a dashboard producer failure warns and keeps the committed file; the integration restages in a finally."},
+{"name":"Security Basics","verdict":"pass","note":"No new input surface; git is called with argument lists and -- before paths; the finishing-check exemption requires an ignore rule held by the commit."},
+{"name":"Test Quality","verdict":"pass","note":"Real-git tests for bytes preserved, nothing committed, idempotence, merge, conflict, injected failures and the refusal cases."},
+{"name":"Performance Basics","verdict":"pass","note":"Two fixed paths; a few git calls per iterate setup and integration."},
+{"name":"Naming & Structure","verdict":"pass","note":"New logic lives in small new modules; grandfathered files do not grow."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Dashboard header written and read back; porcelain status and check-ignore output parsed against real git."},
+{"name":"Test Hygiene Probe","verdict":"pass","note":"scan_test_hygiene --diff reports no findings."}
+]}

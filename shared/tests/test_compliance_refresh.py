@@ -33,6 +33,7 @@ from lib.compliance_refresh import (  # noqa: E402
     PRODUCER_TARGETS,
     REFRESH_SET,
     RUN_WRITTEN,
+    RELEASE_PRODUCED,
     SESSION_SCOPED,
     SUCCESS_OUTCOMES,
     TREE_DERIVED,
@@ -95,10 +96,11 @@ def test_every_non_refreshed_snapshot_is_excluded_by_name_with_a_reason():
         assert reason.strip(), f"{rel} is excluded with an empty reason"
 
 
+@pytest.mark.covers("FR-01.10")
 @pytest.mark.parametrize(
     "rel,expected",
     [
-        (".shipwright/agent_docs/build_dashboard.md", SESSION_SCOPED),
+        (".shipwright/agent_docs/build_dashboard.md", RELEASE_PRODUCED),
         (".shipwright/agent_docs/session_handoff.md", SESSION_SCOPED),
         (TEST_RESULTS, RUN_WRITTEN),
         (CI_SECURITY_SUMMARY, DERIVES_FROM_CI_HISTORY),
@@ -110,18 +112,18 @@ def test_the_load_bearing_classifications(rel, expected):
     assert CLASSIFICATION[rel] == expected
 
 
+@pytest.mark.covers("FR-01.10")
 def test_triage_inbox_is_tree_derived_yet_deliberately_out_of_the_set():
     """AC-2. The one exclusion its class does NOT explain.
 
-    It is genuinely tree-derived and genuinely refreshable — it is out because it
-    lives outside the compliance directory and the release phase does not
-    recompute it. Recorded as a scope pin so a later hand reads it as a decision
-    rather than as a classification mistake to 'fix'.
+    It is genuinely tree-derived — it is out because it is a gitignored local view
+    (agent-docs C1), so there is nothing to commit. Recorded so a later hand reads
+    it as a decision rather than as a classification mistake to 'fix'.
     """
     rel = ".shipwright/agent_docs/triage_inbox.md"
     assert CLASSIFICATION[rel] == DERIVES_FROM_TREE
     assert rel not in REFRESH_SET
-    assert "outside the compliance directory" in EXCLUDED[rel].lower()
+    assert "never committed" in EXCLUDED[rel]
 
 
 def test_no_session_scoped_or_run_written_path_can_reach_the_refresh_set():

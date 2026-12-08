@@ -54,7 +54,7 @@ def test_close_phase_waiting_writes_no_phase_history_returns_the_block_and_keeps
     fake = Fake(**WAITING, **_view("OPEN"), **{"tree-status": {"stdout": ""}})
     code, out = close(tmp_path, plugin_root, fake, release_status="waiting", release_url=None, release_note="waits for the PR merge")
     assert code == 0 and out["waiting"] == {"reason": "waiting_for_merge", "pr_url": PR}, out
-    assert out["written"] == ["dashboard", "handoff"] and "phase-history" not in fake.keys()
+    assert out["written"] == ["handoff"] and "phase-history" not in fake.keys()
     assert next(c for c in out["verify"] if c["name"] == "waiting_link")["ok"] is True
     stored = release_runstate.stored(tmp_path, VERSION)
     assert stored["waiting_for_merge"] is True and stored["run_id"] == "run-u6"

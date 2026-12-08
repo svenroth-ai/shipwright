@@ -234,6 +234,10 @@ Spec/
 # variants are produced only by iterate-finalize as the single producer.
 # See iterate-2026-05-27-tracked-artifacts-single-producer-and-finalize-sandbox.
 /.shipwright/agent_docs/runtime/
+# The handover note and the triage inbox view are rebuilt locally and not committed (agent-docs C1); a project
+# that still tracks them gets the removal staged at its next iterate (lib/local_views.py), files stay on disk.
+/.shipwright/agent_docs/session_handoff.md
+/.shipwright/agent_docs/triage_inbox.md
 # Iterate session-plan snapshots (<run_id>.plan.json) — written at classify time
 # by classify_complexity.py --run-id so the WebUI scoped Plan-Card reads the live
 # working copy's phases/skips/risk_flags. Transient run-scoped state (regenerated

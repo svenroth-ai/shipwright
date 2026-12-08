@@ -3,7 +3,7 @@
     "origin": [
       "Merge pull request #1 from release/next@3#37d546ab",
       "chore(release): record changelog event for v1.3.0@9#f15f34e3",
-      "chore(release): v1.3.0@8#97cc901e",
+      "chore(release): v1.3.0@8#03dec412",
       "chore: initial project@1#53eb193e",
       "chore: no events file yet@4#015168f9",
       "chore: project scaffolding@2#ed53eaf0",
@@ -14,7 +14,7 @@
     ],
     "repo": [
       "chore(release): record changelog event for v1.3.0@9#f15f34e3",
-      "chore(release): v1.3.0@8#97cc901e",
+      "chore(release): v1.3.0@8#03dec412",
       "chore: initial project@1#53eb193e",
       "chore: no events file yet@4#015168f9",
       "chore: project scaffolding@2#ed53eaf0",
@@ -256,6 +256,7 @@
     },
     {
       "blobs": {
+        ".shipwright/agent_docs/build_dashboard.md": "<masked:judgement>",
         ".shipwright/agent_docs/decision_log_index.md": "<masked:judgement>",
         ".shipwright/compliance/change-history.md": "<masked:judgement>",
         ".shipwright/compliance/dashboard.md": "<masked:judgement>",
@@ -300,6 +301,10 @@
           "status": "A"
         },
         {
+          "path": ".shipwright/agent_docs/build_dashboard.md",
+          "status": "M"
+        },
+        {
           "path": "CHANGELOG.md",
           "status": "M"
         }
@@ -337,7 +342,7 @@
       },
       "v1.3.0": {
         "message": "Release v1.3.0",
-        "target": "chore(release): v1.3.0@8#97cc901e",
+        "target": "chore(release): v1.3.0@8#03dec412",
         "type": "tag"
       }
     }
@@ -355,17 +360,15 @@
       },
       "v1.3.0": {
         "message": "Release v1.3.0",
-        "target": "chore(release): v1.3.0@8#97cc901e",
+        "target": "chore(release): v1.3.0@8#03dec412",
         "type": "tag"
       }
     }
   },
   "schema": 1,
   "status": [
-    " M .shipwright/agent_docs/build_dashboard.md",
     " M shipwright_events.jsonl",
-    " M shipwright_run_config.json",
-    "?? .shipwright/agent_docs/session_handoff.md"
+    " M shipwright_run_config.json"
   ],
   "steps": [
     {
@@ -432,7 +435,8 @@
           ".shipwright/compliance/test-evidence.md",
           ".shipwright/compliance/test-traceability.json",
           ".shipwright/compliance/traceability-matrix.md",
-          ".shipwright/compliance/release-audit.json"
+          ".shipwright/compliance/release-audit.json",
+          ".shipwright/agent_docs/build_dashboard.md"
         ],
         "status": "ok"
       },

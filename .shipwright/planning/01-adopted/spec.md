@@ -1313,6 +1313,12 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-07-panel-voices-codex)
 - (E) [AC128] Given a project whose conventions or architecture document still holds the old dated update or learnings lists, when a change is finished, then no finishing check fails because of an entry that was already there, however long or oddly written it is, nothing in those lists is removed or rewritten, and only the notes still waiting to be filed are held to the one-line length and form rules.
   (iterate-2026-12-07-b4-distil-learnings)
+- (E) [AC130] Given a project that still keeps the handover note or the triage inbox view in version control, when an iterate starts and the project's committed ignore rules already cover them, then Shipwright stages their removal from version control, tells the operator, keeps both files on disk with their content, puts a spare copy aside for the moment another copy of the project pulls the removal, and makes no commit of its own for it. A view no longer kept in version control is rebuilt at its usual place when a session turn ends, if the file is absent or is still that rebuild's own unedited output; a note anyone else wrote stays; one still kept in version control is never rewritten that way.
+  (iterate-2026-12-07-c1-stale-snapshots)
+- (E) [AC131] Given a change that removes an ignored, locally rebuilt view from version control, when it is finished, then the finishing check accepts the removal, and bringing the branch up to date with the main line neither re-adds the view nor deletes the operator's staged removal.
+  (iterate-2026-12-07-c1-stale-snapshots)
+- (E) [AC132] Given a release is made, when its release commit is written, then that commit carries the project's activity dashboard rebuilt for this release, naming the release version where a working session would name its run and listing at most the twenty newest changes, and nothing rewrites the dashboard after the commit. A release that is refused or broken off while its evidence is written leaves the dashboard as it found it, and one whose dashboard could not be rebuilt says so.
+  (iterate-2026-12-07-c1-stale-snapshots)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user

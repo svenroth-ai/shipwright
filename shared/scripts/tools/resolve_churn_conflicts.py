@@ -37,6 +37,7 @@ _SCRIPTS_DIR = Path(__file__).resolve().parent.parent  # shared/scripts
 sys.path.insert(0, str(_SCRIPTS_DIR))
 
 from lib.churn_events import has_event_folders, validate_event_folders  # noqa: E402
+from lib.local_views import is_untracked_view, keep_view_untracked  # noqa: E402
 from lib.churn_merge import (  # noqa: E402
     CHURN_ALLOWLIST,
     CI_SECURITY_SUMMARY,
@@ -219,7 +220,9 @@ def complete_merge(project_root: Path, *, run_id: str | None = None) -> ResolveR
 
     resolved = []
     for rel in resolvable:
-        if rel == TRIAGE_LOG:
+        if keep_view_untracked(project_root, rel):  # a view one side stopped tracking (agent-docs C1)
+            resolved.append(rel)
+        elif rel == TRIAGE_LOG:
             # A non-UTF-8 byte in a legacy triage.jsonl would crash the strict
             # decode (WP6/F22); translate to a structured triage_invalid instead.
             try:
@@ -235,8 +238,7 @@ def complete_merge(project_root: Path, *, run_id: str | None = None) -> ResolveR
         elif rel == EVENTS_LOG or rel in TEST_RESULTS_RELS:
             _take_side(project_root, rel, "--ours")
             resolved.append(rel)
-        else:  # a regenerated allowlisted snapshot or campaign status.json (S3): placeholder, regenerated later
-            # resolvable ⊆ allowlist ∪ campaign-status, so this catch-all never drops a path
+        else:  # a regenerated snapshot or campaign status.json (S3), regenerated later; resolvable ⊆ the allowlist
             _take_side(project_root, rel, "--theirs")
             resolved.append(rel)
 
@@ -301,7 +303,7 @@ def regenerate_tracked_snapshots(
 
     staged = [
         rel for rel, outcome in out.items()
-        if outcome != "error" and (project_root / rel).exists()
+        if outcome != "error" and (project_root / rel).exists() and not is_untracked_view(project_root, rel)
     ]
     if staged:
         _git(project_root, "add", "--", *staged)

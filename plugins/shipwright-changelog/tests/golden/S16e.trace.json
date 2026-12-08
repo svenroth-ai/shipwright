@@ -1,7 +1,7 @@
 {
   "all_commits": {
     "origin": [
-      "chore(release): v1.3.0@9#97cc901e",
+      "chore(release): v1.3.0@9#03dec412",
       "chore: initial project@1#53eb193e",
       "chore: no events file yet@5#015168f9",
       "chore: project scaffolding@4#ed53eaf0",
@@ -13,7 +13,7 @@
     ],
     "repo": [
       "chore(release): record changelog event for v1.3.0@10#f15f34e3",
-      "chore(release): v1.3.0@9#97cc901e",
+      "chore(release): v1.3.0@9#03dec412",
       "chore: initial project@1#53eb193e",
       "chore: no events file yet@5#015168f9",
       "chore: project scaffolding@4#ed53eaf0",
@@ -249,6 +249,7 @@
     },
     {
       "blobs": {
+        ".shipwright/agent_docs/build_dashboard.md": "<masked:judgement>",
         ".shipwright/agent_docs/decision_log_index.md": "<masked:judgement>",
         ".shipwright/compliance/change-history.md": "<masked:judgement>",
         ".shipwright/compliance/dashboard.md": "<masked:judgement>",
@@ -293,6 +294,10 @@
           "status": "A"
         },
         {
+          "path": ".shipwright/agent_docs/build_dashboard.md",
+          "status": "M"
+        },
+        {
           "path": "CHANGELOG.md",
           "status": "M"
         }
@@ -320,7 +325,7 @@
   "origin": {
     "branches": {
       "main": "chore: project scaffolding@4#ed53eaf0",
-      "release/next": "chore(release): v1.3.0@9#97cc901e"
+      "release/next": "chore(release): v1.3.0@9#03dec412"
     },
     "tags": {
       "v0.1.0": {
@@ -353,7 +358,7 @@
       },
       "v1.3.0": {
         "message": "Release v1.3.0",
-        "target": "chore(release): v1.3.0@9#97cc901e",
+        "target": "chore(release): v1.3.0@9#03dec412",
         "type": "tag"
       }
     }
@@ -432,7 +437,8 @@
           ".shipwright/compliance/test-evidence.md",
           ".shipwright/compliance/test-traceability.json",
           ".shipwright/compliance/traceability-matrix.md",
-          ".shipwright/compliance/release-audit.json"
+          ".shipwright/compliance/release-audit.json",
+          ".shipwright/agent_docs/build_dashboard.md"
         ],
         "status": "ok"
       },
