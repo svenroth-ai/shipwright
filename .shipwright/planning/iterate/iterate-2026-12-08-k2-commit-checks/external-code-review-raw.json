@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "Review of unit K2 against the spec.\n\n**Spec compliance** \u2014 both ACs are implemented: AC11 via the `commit-msg` hook + `landed` CI gate (with repair instructions in `_title_repair`/`_commit_repair`), AC12 via the `staged` checks (env files, forward-migration rollback pairing, rollback-file misplacement, deletions pass). The operator's amendment is honored: one PR-only step, no new trigger/permission/token/action, title flows as an env value, never through `run:`. The automated-committer AC is covered by the exempt list (merge subjects, `Revert`/`Reapply`/`Release`, dependabot author) with tests enumerating the repository's own real subjects. Installer non-clobbering behavior is tested.\n\nFindings:\n\n- Category: edge-case\n  Severity: low\n  File: scripts/commit_checks.py, `migrations_dir()` (~line 208)\n  Finding: When the stack profile cannot be read (missing `shared/`, `--no-project` environment lacking a third-party import used by `resolve_profile`, corrupt config), the check silently falls back to `supabase/migrations` and prints only a stderr note. A project declaring a different `migrations.dir` then gets its forward migrations unchecked \u2014 a fail-open on exactly the rule the hook exists to enforce.\n  Suggestion: acceptable as documented behavior, but consider keying the fallback to exit 2 (fail-closed) in the pre-commit context, or at least ensuring `resolve_profile`'s import graph is stdlib-only under `uv run --no-project` so the fallback is truly rare.\n\n- Category: edge-case\n  Severity: low\n  File: scripts/commit_checks.py, `check_landed()` / `pr_range()` local path\n  Finding: Locally, `landed` hard-fails (exit 2) when `origin/main` is absent or not fetched. Since `verify_local.py` now mirrors this gate, a fresh clone or a shallow clone without `origin/main` makes the *whole* pre-flight fail, blocking contributors for a reason unrelated to their change.\n  Suggestion: Either document `git fetch origin main` in the error (it does) and in CLAUDE.md's verify_local section, or treat a missing base as \"CI will judge it\" (pass-with-note) to match the existing no-`gh` leniency one branch above.\n\n- Category: test\n  Severity: low\n  File: shared/tests/test_commit_checks_staged.py, `test_the_migrations_folder_comes_from_the_stack_profile`\n  Finding: The test passes `SHIPWRIGHT_TEST_FLIPPED=1` in env but nothing in the diff consumes it; it looks like leftover scaffolding. Harmless, but a reader can't tell whether the flip is supposed to change behavior.\n  Suggestion: Remove the unused env var, or add the guard it was meant for.\n\nCorrectness spot-checks that came back clean: `.envrc` does not match (verified `startswith(\".env.\")` is False); rename-into-`.env` is caught because `--no-renames` decomposes it into delete+add; the staged rollback file is seen through `git ls-files` (index), so \"on disk but unstaged\" correctly fails; the `HEAD^1..HEAD^2` range fails closed (exit 2, not pass) when the checkout isn't a trial merge; `##[` log-command injection from a PR title is neutralized; `GIT_EDITOR==\":\"` correctly keeps `#`-lines from `-m`/`-F` so `git commit -m \"#12 ...\"` is judged as written (tested). The workflow-structure test asserts the exact step shape, env, `if`, fetch-depth and top-level permissions, so a future drift that reopens an injection or permission surface fails a test.\n\nTests are behavioral (real throwaway git repos, real merges, real hook installs with bash+uv), not mocks of the function under test; both happy and error paths are covered per check.\n\nOverall: solid, well-tested implementation that meets both acceptance criteria and the operator amendment; the findings are refinements, not blockers.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category** spec \u00b7 **Severity** high \u00b7 `.github/workflows/ci.yml:447`  \n  **Finding** A multi-commit PR can pass with a valid title, then be renamed to an invalid title without changing its head SHA. The green check still applies, and the squash merge uses the new title. The step validates the title in the event payload, so re-running the same event also checks the old title. [GitHub squash-merge defaults](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/configuring-commit-squashing-for-pull-requests)  \n  **Suggestion** If AC11 requires enforcement at merge time, validate the current title in the merge operation. That requires a scope change. Under the approved single-step design, record that AC11 covers the title at check time only.\n\n- **Category** spec \u00b7 **Severity** medium \u00b7 `scripts/commit_checks.py:193`  \n  **Finding** The migration check reads the stack configuration and profile from the working tree while it checks SQL paths from the index. If the committed profile uses `db/changes` and an unstaged edit points it elsewhere, a staged `db/changes/001_users.sql` passes without a rollback. The profile test writes its configuration only to the working tree, so it misses this mismatch.  \n  **Suggestion** Resolve the configuration and profile from the commit index. Add a regression test with different migration directories in the index and working tree, and assert that the indexed directory controls the check.\n\n- **Category** bug \u00b7 **Severity** medium \u00b7 `scripts/commit_checks.py:92`  \n  **Finding** `GIT_EDITOR` indicates whether Git opens an editor, but Git also applies `commit.cleanup` and `--cleanup`. With `git commit --cleanup=strip -m` and a message beginning with `# note` followed by `feat: add users`, the hook rejects the comment even though Git would remove it. Conversely, with an editor and `commit.cleanup=whitespace`, the hook strips a leading `# note` that Git would retain as the subject. [Git commit cleanup modes](https://git-scm.com/docs/git-commit#Documentation/git-commit.txt---cleanupltmodegt)  \n  **Suggestion** Account for the effective cleanup mode wherever it is available, and make any hook limitation around per-command overrides explicit. Cover both cases with real `git commit` invocations through the installed hook.\n\n**Ship-with-fixes.** The checks cover the ordinary paths, but the migration and message hooks can judge different content from what Git commits. The approved CI design also needs an explicit decision on whether checking the title at event time is sufficient for AC11.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-08-k2-commit-checks",
+    "at": "2026-12-08T13:14:28.857871+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

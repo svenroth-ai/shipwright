@@ -1,0 +1,22 @@
+{
+  "section": "Tr-ratchet",
+  "review": [
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "docs/guide.md",
+      "line": 2239,
+      "finding": "The '[-' stop rule of command_key was not named in the guide, module header or mini-plan. Settled in f784e1d17: the rule is removed.",
+      "suggestion": "Name the bracketed optional flag next to 'before its first flag'."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/scripts/tools/check_prompt_mechanics.py",
+      "line": 173,
+      "finding": "Only the exact form 'uv run --project <dir>' is read through; the '=' form fails closed but was not pinned. Test added in 7706f6c95.",
+      "suggestion": "Pin the refusal of 'uv run --project=x script'."
+    }
+  ],
+  "notes": "Re-checked on 7706f6c95 and on the final commit f784e1d17448bff403bd00aac5bc25018dc9dc6a: both findings settled (the bracket rule was removed again), nothing new."
+}

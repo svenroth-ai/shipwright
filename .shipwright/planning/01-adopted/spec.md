@@ -1731,6 +1731,15 @@ A nested run uses its parent's grant.
   listing it as an accepted exception, when the change is committed with the Shipwright commit check installed or
   is proposed for merge, then it is refused and the file is named; a file that was already too long and unlisted
   before the change is not held against it. (iterate-2026-12-08-anti-ratchet-new-oversize)
+- (E) [AC11] Given a change to the Shipwright repository itself, when a commit is made with its git hooks
+  installed, then a first line that is not a Conventional Commit is refused and named; merge commits, reverts,
+  fix-up markers and the release title pass. When the change is proposed for merge, then only the line that will
+  land on the main branch is checked, the proposal's title when it has several commits and else its single
+  commit's first line, and a refusal says how to repair it; reverts, the release title and the dependency bot
+  pass, fix-up markers do not.
+- (E) [AC12] Given the Shipwright repository's git hooks are installed, when a commit would add or change an
+  environment file other than an example, add a database migration without its rollback file, or place a rollback
+  file among the forward migrations, then the commit is refused and the file is named; removing such a file passes.
 
 <a id="fr-0118"></a>
 ### FR-01.18 — /shipwright-grade

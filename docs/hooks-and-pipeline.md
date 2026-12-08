@@ -3536,6 +3536,20 @@ Two surfaces (plan v7 Option Z, 2026-04-19):
 >   below-threshold commit in that worktree (override = attribution, not a human
 >   gate). **Stopping rule:** the PreToolUse command lexer gets no further shell
 >   shapes; a shape it misses is caught here.
+> - *Commit checks (this repository only, agent-docs K2)*: `scripts/commit_checks.py`
+>   holds the rules; consumer projects get none of them. `scripts/hooks/commit-msg`
+>   refuses a first line that is not `type(scope): summary` (types `feat fix docs style
+>   refactor perf test build ci chore revert`; scope and `!` optional). Exempt: a merge
+>   commit, `git revert`'s own subject, `fixup!`/`squash!`/`amend!`, `Release vX.Y.Z`.
+>   CI does not check these intermediate commits: it checks the one line the squash
+>   merge puts on `main` (below).
+>   `scripts/hooks/pre-commit` runs it as a third step on the staged files: no `.env`,
+>   `.env.*` or `*.env` (names with `example`, `sample`, `template` or `dist` pass); a new
+>   `.sql` file in the stack profile's `migrations.dir` (default `supabase/migrations`)
+>   needs `_rollback/<name>_down.sql` in the same index; a `*_down.sql` among the forward
+>   migrations is refused. Deletions pass. Both hooks fail closed (a missing `uv` blocks).
+>   On the host, `Conventional commit line on main (gate)` (below) checks the landed line;
+>   the staged-file checks have no CI twin.
 > - *Override*: a logged `check_rtm_coverage` entry in the measured repo's
 >   `compliance_overrides.log` lets the next blocked commit through once, within
 >   30 minutes of its timestamp; the hook appends `<ts> | check_rtm_coverage |
@@ -5083,8 +5097,8 @@ and GitHub counts a skipped required check as passing, so the step
 `success` (failure, cancelled, skipped) into a failure. `always()` rather than
 `!cancelled()` is deliberate: a manually cancelled or superseded run still ends with a red
 `Python (lint + test)` instead of a skipped one, at the price of a short red gather job on
-runs nobody will read. Besides lint, it runs nine guards — six
-tabulated here in full (four of those six mirrored locally, the other two not),
+runs nobody will read. Besides lint, it runs ten guards — seven
+tabulated here in full (five of those seven mirrored locally, the other two not),
 plus three more (also deliberately unmirrored) described just below the table:
 
 | Step | Script | What it proves |
@@ -5093,14 +5107,15 @@ plus three more (also deliberately unmirrored) described just below the table:
 | `Contract surface (gate)` | `scripts/verify_contract_surface.py` | the bytes `grade.py --format json` and `analyze_codebase.py` actually emit still match the cross-repo contract this repo publishes |
 | `Sweep delivery surface (gate)` | `scripts/verify_sweep_delivery_surface.py` | an operator's triage dismiss survives the outbox sweep to origin instead of being quarantined away |
 | `Converted-skill prompt mechanics (gate)` | `shared/scripts/tools/check_prompt_mechanics.py` | a skill registered in `shared/config/converted_skills.json` has not taken mechanics back into its `SKILL.md`: no chained or multi-command fenced shell block (beyond the registry's capped `escapes`) and no shell command the registry does not list (second-pass C5) |
+| `Conventional commit line on main (gate)` | `scripts/commit_checks.py landed` | the one line the squash merge puts on `main` (repository setting `COMMIT_OR_PR_TITLE`) is a Conventional Commit: the PR title when the PR has more than one commit (merge commits counted), else that commit's first line. Title, author and number come from the event payload as env values, no API read. `Revert "`, `Release vX.Y.Z` and `dependabot[bot]` pass; `fixup!`/`squash!`/`amend!` and merge subjects do not. Repair: `gh pr edit <n> --title`, then close and reopen (a re-run replays the old payload); for a one-commit PR set the title and push a second commit. Locally the title is read with `gh pr view`; with no open PR or no `gh` the title is not checked and the gate passes with a note. A title edited after the run is not re-checked |
 | `Coverage data set (gate)` | `shared/scripts/tools/check_ci_coverage_data_set.py` | every `.cov-data/.coverage.*` file the matrix legs produce (one per root, `.shard-K-of-N` per shard of a sharded root; a plugin without `scripts/` is not measured) arrived in the gather job, derived from the same `suite.ci_groups` map the matrix runs from, and every plugin label still resolves onto its plugin's `scripts/` in `combine_coverage` — without this step a lost file would leave that root's changed lines unmeasured while `Diff coverage (gate)` is skipped or passes |
 | `Verify test-root JUnit coverage (gate)` | `shared/scripts/tools/ci_junit_plan.py verify` | every one of the 18 test roots the earlier `Plan test-root JUnit outputs` step discovered actually produced its planned `--junit-xml` — a silently-dropped root would otherwise read as false structural drift (or a masked platform-selection difference) in the manifest-drift step that follows it |
 
-The first four are mirrored locally by `scripts/verify_local.py`, so a push
+The first five are mirrored locally by `scripts/verify_local.py`, so a push
 does not have to learn about them from a red CI run:
 
 ```bash
-uv run scripts/verify_local.py     # runs the four above, before you push
+uv run scripts/verify_local.py     # runs the five above, before you push
 ```
 
 It drives each gate as a **subprocess**, with the command `ci.yml` uses verbatim
@@ -5110,7 +5125,7 @@ importing it would bind `lib` for the whole interpreter and resolve differently
 under the plugin-vs-shared root split (ADR-045): green locally, red in CI. A
 lazy import only defers *which* `lib` binds; it does not make it safe.
 
-Five of `ci.yml`'s nine guards are deliberately **not** mirrored, each recorded
+Five of `ci.yml`'s ten guards are deliberately **not** mirrored, each recorded
 with its reason in `CI_ONLY_GATES`: `Coverage data set (gate)` checks the artifacts
 the parallel test jobs handed over, which only exist in CI, `Repair-PR safety (gate)` materialises its
 checker from the PR's *base* revision precisely so a branch cannot vouch for

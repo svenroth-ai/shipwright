@@ -1,5 +1,5 @@
 {
-  "_comment": "Registry of converted skills for shared/scripts/tools/check_prompt_mechanics.py (programme P12). A skill listed here has its mechanics in code; its SKILL.md may hold only the registered commands, one per fenced shell block. 'commands' are command keys (the words before the first flag); a command not listed is a new shell command (C5). 'escapes' name a block that may hold several commands, by its exact normalised command lines; each needs a reason, a stale one is a finding, and the count may never exceed 'escape_budget' - lower the budget when an escape goes, never raise it. Adding a skill here is the last step of its conversion.",
+  "_comment": "Registry of converted skills for shared/scripts/tools/check_prompt_mechanics.py (programme P12). A skill listed here has its mechanics in code; its SKILL.md may hold only the registered commands, one per fenced shell block. 'commands' are command keys (the words before the first flag; a leading 'uv run --project <dir>' is read through); a command not listed is a new shell command (C5). 'escapes' name a block that may hold several commands, by its exact normalised command lines; each needs a reason, a stale one is a finding, and the count may never exceed 'escape_budget' - lower the budget when an escape goes, never raise it. Adding a skill here is the last step of its conversion.",
   "schema_version": 1,
   "escape_budget": 0,
   "skills": [
@@ -22,6 +22,13 @@
         "uv run {plugin_root}/scripts/release.py close-phase"
       ],
       "substitutions": ["$(pwd)"],
+      "escapes": []
+    },
+    {
+      "path": "plugins/shipwright-grade/skills/grade/SKILL.md",
+      "commands": [
+        "uv run ${CLAUDE_PLUGIN_ROOT}/scripts/tools/grade.py <path-or-url> [--format <format>] [--allow-network] [--allow-network-private] [--no-clone]"
+      ],
       "escapes": []
     }
   ]

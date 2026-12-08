@@ -1,0 +1,9 @@
+{"items": [
+  {"name": "Spec Compliance", "verdict": "pass", "note": "Registration, guide, glossary and architecture rows are in one diff; no bloat entry exists for a grade file, so none is changed."},
+  {"name": "Error Handling", "verdict": "pass", "note": "command_key keeps raising ValueError on an unparseable line; a truncated 'uv run --project' falls back to an unregistered key."},
+  {"name": "Security Basics", "verdict": "pass", "note": "The change narrows what the gate accepts; no input is executed."},
+  {"name": "Test Quality", "verdict": "pass", "note": "Three new tests were red before the change; the registry pin test names both entries."},
+  {"name": "Performance Basics", "verdict": "pass", "note": "One list slice per command line."},
+  {"name": "Naming & Structure", "verdict": "pass", "note": "The gate stays at 300 lines; no new module."},
+  {"name": "Affected Boundaries", "verdict": "pass", "note": "converted_skills.json is read by the real gate in the tests (round trip registry to SKILL.md)."}
+]}

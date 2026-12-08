@@ -55,7 +55,7 @@ def test_blocks_below_threshold(repo):  # AC-1
 
 
 def test_allows_at_threshold_and_prints_figure(repo):  # AC-2
-    git(repo, "commit", "-q", "--allow-empty", "-m", "noop")  # hook runs, 2/2 in HEAD
+    git(repo, "commit", "-q", "--allow-empty", "-m", "test: noop")  # hook runs, 2/2 in HEAD
     stage_manifest(repo, 2, source_commit="b" * 40)
     result = commit(repo)
     assert result.returncode == 0, result.stderr
@@ -194,6 +194,8 @@ def _install_hook(hooks: Path) -> None:
     target = hooks / "pre-commit"
     target.write_bytes((HOOKS / "pre-commit").read_bytes().replace(b"\r\n", b"\n"))
     target.chmod(0o755)
+    # the staged-file step fails closed without its script, so the copy carries it
+    shutil.copy2(HOOKS.parent / "commit_checks.py", hooks.parent / "commit_checks.py")
 
 
 def _fake_framework(tmp_path: Path, body: str) -> Path:

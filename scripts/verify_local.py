@@ -6,8 +6,8 @@ for this token instead of testing that a file exists at this path; see below.
 
     uv run scripts/verify_local.py
 
-`ci.yml`'s required job runs four bespoke guards that nothing runs locally: the
-CI-gate guard, the two surface verifiers and the converted-skill prompt-mechanics gate. They fail for real — 2 of 22 CI failures
+`ci.yml`'s required job runs five bespoke guards that nothing runs locally: the
+CI-gate guard, the two surface verifiers, the converted-skill prompt-mechanics gate and the landed-commit-line check. They fail for real — 2 of 22 CI failures
 sampled over 3.4 days were `Sweep delivery surface (gate)`. The cost of learning that
 from CI is not the runtime; it is that the failure lands *after* the iterate reports
 done, so the PR hangs and someone re-enters the next day to diagnose, fix and re-push.
@@ -15,7 +15,9 @@ done, so the PR hangs and someone re-enters the next day to diagnose, fix and re
 **This does not replace CI, and a pass here is not a pass there** (FR-01.17). CI checks
 a clean checkout with a pinned interpreter, and one of its gates materialises its
 checker from the PR's *base* revision — none of which a branch can do to itself. This
-is a pre-flight that removes the common, boring reasons a push comes back red.
+is a pre-flight that removes the common, boring reasons a push comes back red. One gate,
+the landed commit line, reads no files at all: it judges the branch's commits against
+`origin/main` and, with several commits, the open pull request's title.
 
 Exit 0 = every mirrored gate passed. Non-zero = CI would reject this push, and the
 gate that would reject it is named.
@@ -65,7 +67,7 @@ _ROOT = Path(__file__).resolve().parent.parent
 _TIMEOUT_SECONDS = 1800
 
 #: ``(command, root) -> (exit_code, combined output)``. Injected by the tests so they can
-#: assert the aggregation contract without paying for four real gates.
+#: assert the aggregation contract without paying for five real gates.
 Runner = Callable[[list[str], Path], "tuple[int, str]"]
 
 
@@ -98,6 +100,7 @@ LOCAL_GATES = (
     Gate("Sweep delivery surface (gate)", "scripts/verify_sweep_delivery_surface.py"),
     Gate("Converted-skill prompt mechanics (gate)", "shared/scripts/tools/check_prompt_mechanics.py",
          ("--project-root", ".")),
+    Gate("Conventional commit line on main (gate)", "scripts/commit_checks.py", ("landed",)),
 )
 
 #: NOT mirrored, with the reason. Recorded rather than dropped so this tool cannot
