@@ -65,11 +65,11 @@
 
 | id | enforcement | mechanism | note |
 |---|---|---|---|
-| `never-recursive-delete-root` | hook | `plugins/shipwright-build/scripts/hooks/validate_command.sh` | Matches the literal form rm -rf followed by / ~ or $HOME only; other flag spellings and orders pass, and any absolute path is over-blocked. The copy under shared/scripts/hooks is registered nowhere. |
+| `never-recursive-delete-root` | hook | `plugins/shipwright-build/scripts/hooks/powershell_guard.py`<br>`plugins/shipwright-build/scripts/hooks/validate_command.sh` | Matches the literal form rm -rf followed by / ~ or $HOME only; other flag spellings and orders pass, and any absolute path is over-blocked. PowerShell: a recursive Remove-Item (and aliases) of a drive, root or home folder, in powershell_guard.py; paths held in variables pass. |
 | `never-force-push-main` | hook | `plugins/shipwright-build/scripts/hooks/force_push_guard.py`<br>`plugins/shipwright-build/scripts/hooks/validate_command.sh` |  |
 | `never-reset-hard` | prompt-only (mechanisable) | - | No hook found that blocks it. |
 | `never-no-verify` | prompt-only (mechanisable) | - | The pre-commit hook exists, but nothing stops bypassing it. |
-| `never-drop-database` | hook | `plugins/shipwright-build/scripts/hooks/validate_command.sh` | Reads Bash commands only; the statement inside a .sql file run by a tool is not seen. |
+| `never-drop-database` | hook | `plugins/shipwright-build/scripts/hooks/validate_command.sh` | Reads Bash and PowerShell commands only; the statement inside a .sql file run by a tool is not seen. |
 | `never-skip-or-weaken-tests` | prompt-only (judgement) | - |  |
 | `never-paper-over-flaky-tests` | prompt-only (judgement) | - | Whether a retry or sleep hides a root cause needs judgement; a mechanical check would flag legitimate waits. |
 | `never-yagni` | prompt-only (judgement) | - |  |
