@@ -32,7 +32,7 @@ import os
 import re
 from pathlib import Path
 
-from git_exec import run_git
+from git_exec import GitRunner, run_git
 from resolve_target import _SHORTHAND_RE, TargetError  # shared owner/repo pattern
 
 # Time + size caps (plan §6/§14 C). Deterministic bounds, not ad-hoc sampling.
@@ -95,7 +95,7 @@ def _dir_size_over(path: Path, cap: int) -> bool:
 
 def _run_clone(
     url: str, dest: Path, *, timeout: int = CLONE_TIMEOUT_SECONDS,
-    allow_local: bool = False,
+    allow_local: bool = False, git: GitRunner | None = None,
 ) -> None:
     """Shallow, hardened ``git clone`` of ``url`` into ``dest``.
 
@@ -112,7 +112,8 @@ def _run_clone(
         "clone", "--depth", str(_HISTORY_DEPTH), "--no-tags", "--single-branch",
         "--no-recurse-submodules", "--", url, str(dest),
     ]
-    rc, _out = run_git(args, cwd=dest.parent, timeout=timeout)
+    runner = run_git if git is None else git
+    rc, _out = runner(args, cwd=dest.parent, timeout=timeout)
     if rc != 0 or not (dest / ".git").exists():
         raise TargetError(
             f"clone failed (unreachable, private, or invalid remote): {url}")
@@ -121,15 +122,18 @@ def _run_clone(
 def clone_repo(
     raw: str, dest: Path, *, timeout: int = CLONE_TIMEOUT_SECONDS,
     max_bytes: int = MAX_CLONE_BYTES, allow_local: bool = False,
+    git: GitRunner | None = None,
 ) -> Path:
     """Validate ``raw``, shallow-clone it into ``dest``, enforce the size cap.
 
     Returns ``dest`` on success; raises :class:`TargetError` on a rejected URL, a
     clone failure, or a checkout that exceeds ``max_bytes``. ``dest`` must not yet
     exist (git creates it); the caller owns the throwaway parent directory.
+    ``git`` is a test seam: it replaces :func:`git_exec.run_git` for the clone
+    command only; the URL allowlist and the size cap still apply.
     """
     url = normalize_url(raw)
-    _run_clone(url, dest, timeout=timeout, allow_local=allow_local)
+    _run_clone(url, dest, timeout=timeout, allow_local=allow_local, git=git)
     if _dir_size_over(dest, max_bytes):
         raise TargetError(
             f"clone exceeds the {max_bytes // 1_000_000} MB size cap: {url}")

@@ -22,7 +22,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Iterator
 
-from git_exec import run_git
+from git_exec import GitRunner, run_git
 from normalize_input import strip_surrounding_quotes
 
 # A conservative URL/scheme sniff. Anything matching is treated as a *remote*
@@ -139,7 +139,9 @@ def is_remote_target(raw: str) -> bool:
 
 
 @contextmanager
-def open_target(raw: str, *, allow_clone: bool = True) -> Iterator[ResolvedTarget]:
+def open_target(
+    raw: str, *, allow_clone: bool = True, clone_git: GitRunner | None = None,
+) -> Iterator[ResolvedTarget]:
     """Yield a :class:`ResolvedTarget` for a local path OR a cloned remote.
 
     This is the input seam the grader drives. A local path resolves in place
@@ -147,6 +149,7 @@ def open_target(raw: str, *, allow_clone: bool = True) -> Iterator[ResolvedTarge
     ``tempfile.TemporaryDirectory`` that is **purged on exit — even on a crash**
     (the ``with`` block runs its cleanup during exception unwinding). Set
     ``allow_clone=False`` to forbid network cloning (a remote input then errors).
+    ``clone_git`` is the test seam for the clone itself (see ``clone.clone_repo``).
 
     As the boundary, this is also where a user-supplied target is *sanitised*:
     a balanced pair of surrounding quotes (a copy/paste artifact — Explorer
@@ -163,7 +166,7 @@ def open_target(raw: str, *, allow_clone: bool = True) -> Iterator[ResolvedTarge
         from clone import clone_repo
         with tempfile.TemporaryDirectory(prefix="shipwright-grade-") as tmp:
             dest = Path(tmp) / "repo"
-            clone_repo(raw, dest)
+            clone_repo(raw, dest, git=clone_git)
             # Tag the resolved target as a REMOTE input (populate the reserved
             # input_kind="url"). The grader keys its network default on this: a
             # cloned remote's identity was already sent to GitHub to fetch it, so

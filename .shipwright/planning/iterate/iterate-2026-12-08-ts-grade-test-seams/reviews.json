@@ -1,0 +1,206 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-08-ts-grade-test-seams",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T08:22:57.404867+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "approach ·",
+          "file": null,
+          "line": null,
+          "finding": "Comparing default and injected runs can miss a regression if both paths build the same changed command or produce the same changed report.",
+          "suggestion": "At each call site, intercept the existing process boundary and assert the pre-change command and any relevant execution options when `run(argv)` is called without overrides. Use the same fixture response for the injected run, assert that it bypasses that process boundary, and compare the observable report and exit status. Use the campaign’s trace comparison to verify the trace acceptance criterion when the harness is available.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case ·",
+          "file": null,
+          "line": null,
+          "finding": "The plan leaves the `clone_git` contract undefined. If the callback takes over checkout orchestration, it can change how clone failures are handled or skip checks that depend on the cloned files.",
+          "suggestion": "Substitute only the existing clone process call. Preserve its inputs and its return or exception behavior, and keep URL validation, hardening arguments, and the size cap on the shared path. Exercise one clone failure through both paths and verify that URL rejection prevents the callback from running.  Keyword-only runner injection is a sound, small change that keeps seam selection in the Python caller and out of CLI configuration. The plan needs a concrete clone contract and pre-change test expectations before implementation. Local shell access was blocked, so this review is based on the supplied specification and mini-plan.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-08T08:00:14.775251+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: approach** — **Severity: low** — The plan injects per-call runners (`gh`, `clone_git`) via keyword-only params on `run(argv)`, which is the right minimal shape for this. One clarification worth pinning down: \"defaulting to unset (the real runners, looked up at call time)\" — specify *where* they're looked up (e.g., the same module-level constants the entry function uses today). If the real runner is created inside `run()`, tests asserting \"no real process starts\" become harder to reason about; if it's resolved as `params.get(\"gh\") or real_gh`, that's clean. Just make the resolution explicit in the implementation.\n\n- **Category: edge-case** — **Severity: medium** — Verify the inventory of nine outward calls is complete and *direct*. If any of the eight `gh` commands shells out through a shared helper that also, say, writes temp files or spawns other subprocesses (e.g., `git` used elsewhere than the clone), a single `clone_git` seam won't cover it, and \"no real process of that kind starts\" will silently fail. The acceptance criterion says \"traces of the unchanged plugin stay equal\" — add an assertion in the seam tests that the trace *with no seam set* is byte-identical to the current trace, so any missed outward call shows up as drift.\n\n- **Category: edge-case** — **Severity: low** — `clone_git` threading: confirm the size cap and hardening args wrap the *injected* runner, not the real one only. The plan says they \"still run around it,\" which is correct intent, but the test should prove the cap fires even when the seam is set (a seam that bypasses the size cap would let a scenario differ from production behaviour).\n\n- **Category: risk** — **Severity: low** — \"The command-line entry point passes the argument list alone.\" Good — but make sure `run(argv, *, gh=None, clone_git=None)` is truly keyword-only (the plan says so; enforce it) and that the CLI wrapper doesn't accidentally forward `**kwargs` from a general dispatcher. A regre […truncated]\n\n[openai] 1. **Category:** approach · **Severity:** medium  \n   **Finding:** Comparing default and injected runs can miss a regression if both paths build the same changed command or produce the same changed report.  \n   **Suggestion:** At each call site, intercept the existing process boundary and assert the pre-change command and any relevant execution options when `run(argv)` is called without overrides. Use the same fixture response for the injected run, assert that it bypasses that process boundary, and compare the observable report and exit status. Use the campaign’s trace comparison to verify the trace acceptance criterion when the harness is available.\n\n2. **Category:** edge-case · **Severity:** medium  \n   **Finding:** The plan leaves the `clone_git` contract undefined. If the callback takes over checkout orchestration, it can change how clone failures are handled or skip checks that depend on the cloned files.  \n   **Suggestion:** Substitute only the existing clone process call. Preserve its inputs and its return or exception behavior, and keep URL validation, hardening arguments, and the size cap on the shared path. Exercise one clone failure through both paths and verify that URL rejection prevents the callback from running.\n\nKeyword-only runner injection is a sound, small change that keeps seam selection in the Python caller and out of CLI configuration. The plan needs a concrete clone contract and pre-change test expectations before implementation. Local shell access was blocked, so this review is based on the supplied specification and mini-plan.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "performance",
+          "file": "plugins/shipwright-grade/tests/test_outward_seams.py",
+          "line": 303,
+          "finding": "The parametrized gh seam test repeats the same two full grades for each of the 8 calls; suite runtime only.",
+          "suggestion": "Optional: run the grades once in a module-scoped fixture.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-08T08:30:11.471302+00:00",
+      "disposition": null,
+      "recorded_by": "orchestrator-3f-bis",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "24b7ff543b858a4e53e1586b8691a49022a30edc",
+      "reviewer_notes": "Behaviour unchanged when unset; seams reachable only from a Python caller; all nine seam ids covered."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T08:30:11.630908+00:00",
+      "disposition": null,
+      "recorded_by": "orchestrator-3f-bis",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "24b7ff543b858a4e53e1586b8691a49022a30edc"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "plugins/shipwright-grade/scripts/tools/grade.py — `from gh_bridge import GhRunner",
+          "line": null,
+          "finding": "GhRunner` is imported from `gh_bridge`, but the diff only adds the `GitRunner` alias in `git_exec.py`; the definition of `GhRunner` in `gh_bridge` is not shown in the diff. If it wasn't added (or has a different shape than `run_gh`), this import fails at module load and breaks the entire tool, not just tests. The tests also import `GhResult` from `gh_bridge` under the same assumption.",
+          "suggestion": "Confirm `GhRunner` (and the exact `run_gh` signature) exists in `gh_bridge`; if it was added in an earlier iteration, note that in the diff context so reviewers can verify.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "plugins/shipwright-grade/tests/test_outward_seams.py — `test_gh_call_is_unchanged_by_default_and_redirected_by_the_seam",
+          "line": null,
+          "finding": "The \"unchanged default\" half of each L1 test works only because `subprocess.run` is monkeypatched globally; if a production path bypassed the `gh` seam (e.g. a call site still hardcoding `run_gh` somewhere not routed through `compute policy`/`grade_context`), the test would still pass as long as some call site uses the seam — the assertion `_GH_CALLS[call] in default_calls` plus `boundary.gh == []` in the seamed run does cover \"no real gh process\" overall, so a fully bypassed call would surface as `boundary.gh == []` failing. However, coverage of the eight gh calls is contingent on the `well_run_repo` fixture actually triggering all of them (e.g. merged-pr-checks and pr-association may be conditional on repo state). If the fixture ever changes so a call stops firing, `_GH_CALLS[call] in default_calls` fails — that's a correct failure, but the reverse (fixture that never fires a call) would have been caught at authoring time only. This is acceptable; just verify all eight tuples actually match today.",
+          "suggestion": "None required if the suite passes for all nine; consider an explicit `assert len(default_calls) >= 8` sanity check.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-grade/tests/test_outward_seams.py — `_Boundary.__call__",
+          "line": null,
+          "finding": "The git interception keys on `\"clone\" in cmd`, so any non-clone `git ... clone ...` invocation from within the graded repo (or an adversarial repo's hooks are disabled by `_HARDENING`-style settings only for the grader's own git) would be misclassified and silently served by `_clone_from`. In practice the grader's own commands (`remote_url`, `intent_note`) are read-only `git` calls, so this is unlikely; still, the classifier is loose.",
+          "suggestion": "Match on `cmd[:2] == [\"git\", \"-c\"]` with `\"clone\" in cmd` and `cmd[-2] != \"-c\"`-style check, or compare against the exact clone argv prefix.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "plugins/shipwright-grade/scripts/lib/git_exec.py — `GitRunner = Callable[..., tuple[int, str]]",
+          "line": null,
+          "finding": "Callable[..., ...]` erases the keyword-only `timeout`, so a test seam with a wrong signature (e.g. positional-only, or missing `cwd`) type-checks but fails at runtime. Minor, but the alias documents less than it could.",
+          "suggestion": "Optional: use a `Protocol` with `__call__(self, args, cwd, , timeout)`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "plugins/shipwright-grade/tests/test_outward_seams.py",
+          "line": 39,
+          "finding": "The default-behavior checks for `gh-merged-pr-checks` and `gh-pr-association` build their expected arguments from imported query constants. A regression that changes either GraphQL query would change the command sent to GitHub and the expected command together. The canned responder ignores the query text, so the report comparison would still pass.",
+          "suggestion": "Pin both expected queries to the pre-change request text or a checked-in baseline trace, and compare the outgoing requests against that independent baseline.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "plugins/shipwright-grade/scripts/tools/grade.py:98` and `plugins/shipwright-grade/scripts/lib/clone.py",
+          "line": 115,
+          "finding": "Both runner selections use truthiness to detect an unset seam. A callable runner whose `__bool__` returns `False` is silently replaced by the real runner. A scenario that supplies such a runner can launch the real `gh` or network clone it intended to intercept.",
+          "suggestion": "Use an explicit `is None` check for each optional runner and verify that a falsey callable still intercepts the command.  Overall assessment: Ship-with-fixes. The diff wires all nine calls through the seams, but two default-request checks can miss query regressions, and a valid injected runner can fall through to a real command. This review was limited to the supplied diff because workspace command execution was blocked.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-08T08:01:15.915850+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: bug\n- Severity: low\n- File: plugins/shipwright-grade/scripts/tools/grade.py — `from gh_bridge import GhRunner`\n- Finding: `GhRunner` is imported from `gh_bridge`, but the diff only adds the `GitRunner` alias in `git_exec.py`; the definition of `GhRunner` in `gh_bridge` is not shown in the diff. If it wasn't added (or has a different shape than `run_gh`), this import fails at module load and breaks the entire tool, not just tests. The tests also import `GhResult` from `gh_bridge` under the same assumption.\n- Suggestion: Confirm `GhRunner` (and the exact `run_gh` signature) exists in `gh_bridge`; if it was added in an earlier iteration, note that in the diff context so reviewers can verify.\n\n- Category: test\n- Severity: medium\n- File: plugins/shipwright-grade/tests/test_outward_seams.py — `test_gh_call_is_unchanged_by_default_and_redirected_by_the_seam`\n- Finding: The \"unchanged default\" half of each L1 test works only because `subprocess.run` is monkeypatched globally; if a production path bypassed the `gh` seam (e.g. a call site still hardcoding `run_gh` somewhere not routed through `compute policy`/`grade_context`), the test would still pass as long as *some* call site uses the seam — the assertion `_GH_CALLS[call] in default_calls` plus `boundary.gh == []` in the seamed run does cover \"no real gh process\" overall, so a fully bypassed call would surface as `boundary.gh == []` failing. However, coverage of the eight gh calls is contingent on the `well_run_repo` fixture actually triggering all of them (e.g. merged-pr-checks and pr-association may be conditional on repo state). If the fixture ever changes so a call stops firing, `_GH_CALLS[call] in default_calls` fails — that's a correct failure, but the reverse (fixture that never fires a call) would have been caught at authoring time only. This is acceptable; just verify all eight tuples actually match today.\n- Suggestion: None required if the suite passes for all nine; consider […truncated]\n\n[openai] - **Category:** test  \n  **Severity:** medium  \n  **File:line:** `plugins/shipwright-grade/tests/test_outward_seams.py:39`  \n  **Finding:** The default-behavior checks for `gh-merged-pr-checks` and `gh-pr-association` build their expected arguments from imported query constants. A regression that changes either GraphQL query would change the command sent to GitHub and the expected command together. The canned responder ignores the query text, so the report comparison would still pass.  \n  **Suggestion:** Pin both expected queries to the pre-change request text or a checked-in baseline trace, and compare the outgoing requests against that independent baseline.\n\n- **Category:** bug  \n  **Severity:** low  \n  **File:line:** `plugins/shipwright-grade/scripts/tools/grade.py:98` and `plugins/shipwright-grade/scripts/lib/clone.py:115`  \n  **Finding:** Both runner selections use truthiness to detect an unset seam. A callable runner whose `__bool__` returns `False` is silently replaced by the real runner. A scenario that supplies such a runner can launch the real `gh` or network clone it intended to intercept.  \n  **Suggestion:** Use an explicit `is None` check for each optional runner and verify that a falsey callable still intercepts the command.\n\n**Overall assessment:** Ship-with-fixes. The diff wires all nine calls through the seams, but two default-request checks can miss query regressions, and a valid injected runner can fall through to a real command. This review was limited to the supplied diff because workspace command execution was blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T08:30:11.335206+00:00",
+      "disposition": null,
+      "recorded_by": "orchestrator-3f-bis",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "24b7ff543b858a4e53e1586b8691a49022a30edc"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T08:00:14.918580+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T08:00:15.086097+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

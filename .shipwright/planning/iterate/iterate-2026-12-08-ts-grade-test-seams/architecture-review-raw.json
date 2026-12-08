@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "**1. The question, answered in one sentence.** No new mechanism should exist in the product; option C \u2014 tests patching module attributes \u2014 gives the seam with zero standing surface.\n\n**2. The smallest thing that would do.** Nothing in the shipped tool. Each scenario test replaces the function/attribute that performs the gh call or the clone (import-time attribute on the module, or dependency passed at test construction), in the test file only. All nine seams are covered by the same single technique; there is no per-seam work in the product.\n\n**3. What it costs to keep.** Option C costs nothing standing \u2014 the obligation lives entirely in the tests, which already need maintaining. Option A costs two permanent parameters that every future refactor of the entry function must reason about, and that must be kept \"unset-safe\" forever. Option B costs an env var that, given the explicit constraint that a graded repo must not be able to redirect outward calls, becomes a permanent security question to re-answer on every change \u2014 the worst of the three.\n\n**4. What it forecloses.** None for C. Option B forecloses nothing but permanently weakens the \"untrusted repo cannot fake outward calls\" guarantee unless the env var is scrubbed everywhere; option A slightly bakes the seam shape into the public API, constraining future entry-function refactors.\n\n**5. Findings.**\n\n- Category: existence\n- Severity: high\n- Finding: The brief's own header answers its own question: \"What would newly, permanently exist \u2014 Nothing standing.\" Options A and B contradict that answer; only C is consistent with it.\n- Suggestion: Take option C. If the code shape makes attribute patching fragile (e.g. subprocess strings built inline), the acceptable fallback is option A applied narrowly \u2014 two parameters on the *internal* runner, not the public entry function \u2014 but C should be attempted first.\n\n- Category: simpler-alternative\n- Severity: medium\n- Finding: Nine named seams suggest nine product changes, but they reduce to the two runners already identified; any per-seam product scaffolding would be redundant.\n- Suggestion: One patching helper in the test utilities, applied nine times in tests. No product-side enumeration of the nine.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Yes, use explicit injection at the two existing runners to make the offline scenarios repeatable.\n\nChoose option A. Add two optional keyword-only runner parameters to the entry function, keep the current runners as defaults, and pass substitutes from the test launcher. This keeps control with the in-process caller and lets scenarios exercise the normal entry function without patching module state.\n\nThe ongoing obligation is to keep those two runner interfaces aligned with production calls as the tool evolves.\n\n**What it forecloses** \u2014 none identified.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-08-ts-grade-test-seams",
+    "at": "2026-12-08T07:58:40.208402+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=approve"
+  }
+}

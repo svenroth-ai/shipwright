@@ -1,0 +1,14 @@
+{
+  "notes": "Behaviour unchanged when unset; seams reachable only from a Python caller; all nine seam ids covered.",
+  "review": [
+    {
+      "file": "plugins/shipwright-grade/tests/test_outward_seams.py",
+      "line": 303,
+      "finding": "The parametrized gh seam test repeats the same two full grades for each of the 8 calls; suite runtime only.",
+      "suggestion": "Optional: run the grades once in a module-scoped fixture.",
+      "category": "performance",
+      "severity": "low"
+    }
+  ],
+  "section": "Ts-seams"
+}

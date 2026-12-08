@@ -18,6 +18,11 @@ from __future__ import annotations
 import os
 import subprocess
 from pathlib import Path
+from typing import Callable
+
+#: A git runner: ``(args, cwd, *, timeout) -> (returncode, stdout)``, the shape
+#: of :func:`run_git`. Injected in tests in place of the network clone.
+GitRunner = Callable[..., tuple[int, str]]
 
 _HARDENING = [
     "-c", "core.fsmonitor=false",

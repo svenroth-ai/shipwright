@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- Category: bug\n- Severity: low\n- File: plugins/shipwright-grade/scripts/tools/grade.py \u2014 `from gh_bridge import GhRunner`\n- Finding: `GhRunner` is imported from `gh_bridge`, but the diff only adds the `GitRunner` alias in `git_exec.py`; the definition of `GhRunner` in `gh_bridge` is not shown in the diff. If it wasn't added (or has a different shape than `run_gh`), this import fails at module load and breaks the entire tool, not just tests. The tests also import `GhResult` from `gh_bridge` under the same assumption.\n- Suggestion: Confirm `GhRunner` (and the exact `run_gh` signature) exists in `gh_bridge`; if it was added in an earlier iteration, note that in the diff context so reviewers can verify.\n\n- Category: test\n- Severity: medium\n- File: plugins/shipwright-grade/tests/test_outward_seams.py \u2014 `test_gh_call_is_unchanged_by_default_and_redirected_by_the_seam`\n- Finding: The \"unchanged default\" half of each L1 test works only because `subprocess.run` is monkeypatched globally; if a production path bypassed the `gh` seam (e.g. a call site still hardcoding `run_gh` somewhere not routed through `compute policy`/`grade_context`), the test would still pass as long as *some* call site uses the seam \u2014 the assertion `_GH_CALLS[call] in default_calls` plus `boundary.gh == []` in the seamed run does cover \"no real gh process\" overall, so a fully bypassed call would surface as `boundary.gh == []` failing. However, coverage of the eight gh calls is contingent on the `well_run_repo` fixture actually triggering all of them (e.g. merged-pr-checks and pr-association may be conditional on repo state). If the fixture ever changes so a call stops firing, `_GH_CALLS[call] in default_calls` fails \u2014 that's a correct failure, but the reverse (fixture that never fires a call) would have been caught at authoring time only. This is acceptable; just verify all eight tuples actually match today.\n- Suggestion: None required if the suite passes for all nine; consider an explicit `assert len(default_calls) >= 8` sanity check.\n\n- Category: edge-case\n- Severity: low\n- File: plugins/shipwright-grade/tests/test_outward_seams.py \u2014 `_Boundary.__call__`\n- Finding: The git interception keys on `\"clone\" in cmd`, so any non-clone `git ... clone ...` invocation from within the graded repo (or an adversarial repo's hooks are disabled by `_HARDENING`-style settings only for the grader's own git) would be misclassified and silently served by `_clone_from`. In practice the grader's own commands (`remote_url`, `intent_note`) are read-only `git` calls, so this is unlikely; still, the classifier is loose.\n- Suggestion: Match on `cmd[:2] == [\"git\", \"-c\"]` with `\"clone\" in cmd` and `cmd[-2] != \"-c\"`-style check, or compare against the exact clone argv prefix.\n\n- Category: bug\n- Severity: low\n- File: plugins/shipwright-grade/scripts/lib/git_exec.py \u2014 `GitRunner = Callable[..., tuple[int, str]]`\n- Finding: `Callable[..., ...]` erases the keyword-only `timeout`, so a test seam with a wrong signature (e.g. positional-only, or missing `cwd`) type-checks but fails at runtime. Minor, but the alias documents less than it could.\n- Suggestion: Optional: use a `Protocol` with `__call__(self, args, cwd, *, timeout)`.\n\n## Overall\n\nThe change is behaviour-neutral as specified: both seams default to the real runners, the seam is keyword-only and unreachable from argv/env, and the tests genuinely prove (a) default invocation produces identical subprocess arguments and identical reports, and (b) the seam receives the same arguments with no real process spawned. Error paths (rejected URL before the seam, failed clone, size cap) are covered. The only open risk is the unseen `GhRunner`/`GhResult` definitions in `gh_bridge`.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category:** test  \n  **Severity:** medium  \n  **File:line:** `plugins/shipwright-grade/tests/test_outward_seams.py:39`  \n  **Finding:** The default-behavior checks for `gh-merged-pr-checks` and `gh-pr-association` build their expected arguments from imported query constants. A regression that changes either GraphQL query would change the command sent to GitHub and the expected command together. The canned responder ignores the query text, so the report comparison would still pass.  \n  **Suggestion:** Pin both expected queries to the pre-change request text or a checked-in baseline trace, and compare the outgoing requests against that independent baseline.\n\n- **Category:** bug  \n  **Severity:** low  \n  **File:line:** `plugins/shipwright-grade/scripts/tools/grade.py:98` and `plugins/shipwright-grade/scripts/lib/clone.py:115`  \n  **Finding:** Both runner selections use truthiness to detect an unset seam. A callable runner whose `__bool__` returns `False` is silently replaced by the real runner. A scenario that supplies such a runner can launch the real `gh` or network clone it intended to intercept.  \n  **Suggestion:** Use an explicit `is None` check for each optional runner and verify that a falsey callable still intercepts the command.\n\n**Overall assessment:** Ship-with-fixes. The diff wires all nine calls through the seams, but two default-request checks can miss query regressions, and a valid injected runner can fall through to a real command. This review was limited to the supplied diff because workspace command execution was blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-08-ts-grade-test-seams",
+    "at": "2026-12-08T08:00:45.167932+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

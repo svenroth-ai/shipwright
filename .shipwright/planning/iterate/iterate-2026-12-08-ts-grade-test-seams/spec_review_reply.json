@@ -1,0 +1,6 @@
+{
+  "summary": "Both acceptance criteria met after merging newer main; nine seams reachable and tested; behaviour unchanged when unset; no flag, environment variable or file sets them.",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "stage": "spec-compliance"
+}

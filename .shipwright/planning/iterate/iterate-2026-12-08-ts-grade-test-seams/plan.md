@@ -1,0 +1,6 @@
+Goal: Give shipwright-grade test seams for its nine outward calls (eight gh calls and the git clone) so the conversion scenarios run offline; no behaviour change when unset.
+Reason: The deterministic-first conversion of shipwright-grade needs offline, repeatable scenarios before any prose or code moves.
+Reference: campaign dfp-grade, sub-iterate Ts
+AC item: {"ac": "FR-01.18.AC01", "confirmed": false, "decided_by": "code", "files": ["plugins/shipwright-grade/scripts/lib/clone.py", "plugins/shipwright-grade/scripts/lib/git_exec.py", "plugins/shipwright-grade/scripts/lib/resolve_target.py", "plugins/shipwright-grade/scripts/tools/grade.py"], "kind": "unchanged"}
+AC item: {"ac": "FR-01.18.AC08", "confirmed": false, "decided_by": "code", "files": ["plugins/shipwright-grade/scripts/lib/clone.py", "plugins/shipwright-grade/scripts/lib/git_exec.py", "plugins/shipwright-grade/scripts/lib/resolve_target.py", "plugins/shipwright-grade/scripts/tools/grade.py"], "kind": "unchanged"}
+AC decisions: [{"ac": "FR-01.18.AC01", "mode": "auto", "answer": "auto", "kind": "unchanged", "answered_via": "none", "decided_by": "code", "confirmed": false}, {"ac": "FR-01.18.AC08", "mode": "auto", "answer": "auto", "kind": "unchanged", "answered_via": "none", "decided_by": "code", "confirmed": false}]
