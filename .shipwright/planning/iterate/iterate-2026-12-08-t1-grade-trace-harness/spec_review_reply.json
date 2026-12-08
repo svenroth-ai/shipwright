@@ -1,0 +1,6 @@
+{
+  "spec_citations": [],
+  "stage": "spec-compliance",
+  "summary": "Fresh review on the final state: AC1 and AC2 met. Observation, not a divergence: the session-questions section is mapped to S1, which exercises the standalone half; covered by the operator decision on F-13.",
+  "verdict": "PASS"
+}

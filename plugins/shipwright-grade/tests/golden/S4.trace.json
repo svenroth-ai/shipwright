@@ -1,0 +1,1065 @@
+{
+  "all_commits": {
+    "origin": [
+      "ci: add github actions (#3)@3#9a3191bf",
+      "feat: scaffold api (#1)@1#45603bb1",
+      "fix: handle empty orders@4#99aeec8b",
+      "test: add api tests (#2)@2#2a20f544"
+    ],
+    "repo": [
+      "ci: add github actions (#3)@3#9a3191bf",
+      "feat: scaffold api (#1)@1#45603bb1",
+      "fix: handle empty orders@4#99aeec8b",
+      "test: add api tests (#2)@2#2a20f544"
+    ]
+  },
+  "commits": [
+    {
+      "blobs": {
+        "app/api.py": "from fastapi import FastAPI\n\napp = FastAPI()\n\n@app.get(\"/users\")\ndef list_users():\n    return []\n\n@app.get(\"/orders\")\ndef list_orders():\n    return []\n",
+        "pyproject.toml": "[project]\nname = \"sample\"\nrequires-python = \">=3.11\"\ndependencies = [\"fastapi\", \"pytest\"]\n"
+      },
+      "changes": [
+        {
+          "path": "app/api.py",
+          "status": "A"
+        },
+        {
+          "path": "pyproject.toml",
+          "status": "A"
+        }
+      ],
+      "parents": 0,
+      "subject": "feat: scaffold api (#1)"
+    },
+    {
+      "blobs": {
+        "tests/test_api.py": "from app.api import app  # noqa\n\ndef test_users_route():\n    assert \"/users\" in {r.path for r in app.routes}\n"
+      },
+      "changes": [
+        {
+          "path": "tests/test_api.py",
+          "status": "A"
+        }
+      ],
+      "parents": 1,
+      "subject": "test: add api tests (#2)"
+    },
+    {
+      "blobs": {
+        ".github/workflows/ci.yml": "name: ci\non: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n"
+      },
+      "changes": [
+        {
+          "path": ".github/workflows/ci.yml",
+          "status": "A"
+        }
+      ],
+      "parents": 1,
+      "subject": "ci: add github actions (#3)"
+    },
+    {
+      "blobs": {
+        "app/api.py": "from fastapi import FastAPI\n\napp = FastAPI()\n\n@app.get(\"/users\")\ndef list_users():\n    return []\n\n@app.get(\"/orders\")\ndef list_orders():\n    return []\n\n# fixed\n"
+      },
+      "changes": [
+        {
+          "path": "app/api.py",
+          "status": "M"
+        }
+      ],
+      "parents": 1,
+      "subject": "fix: handle empty orders"
+    }
+  ],
+  "files": {},
+  "origin": {
+    "branches": {
+      "main": "fix: handle empty orders@4#99aeec8b"
+    },
+    "tags": {}
+  },
+  "refs": {
+    "branches": {
+      "main": "fix: handle empty orders@4#99aeec8b"
+    },
+    "tags": {}
+  },
+  "schema": 1,
+  "status": [],
+  "steps": [
+    {
+      "exit_code": 0,
+      "fields": {
+        "argv": [
+          "https://code.example.invalid/acme/app",
+          "--format",
+          "json"
+        ],
+        "cwd": "<repo>",
+        "label": "other-host",
+        "report": {
+          "band_label": "Mostly controlled — verification gaps.",
+          "controls_shipwright_would_light": [
+            "Test health",
+            "Change traceability",
+            "Change reconciliation",
+            "Security",
+            "Dependency hygiene"
+          ],
+          "dimensions": [
+            {
+              "anchor": "requirement-to-work traceability (ISO/IEC/IEEE 29148)",
+              "detail": "1/2 FRs covered; 4/4 changes traced (FR-linked or classified no-FR)",
+              "key": "requirement_traceability",
+              "label": "Requirement traceability",
+              "provenance": {
+                "disabled_enrichments": [],
+                "freshness": "<sha>",
+                "mode": "heuristic",
+                "sampled": false,
+                "source": "route/feature inference + git-log classification (heuristic)",
+                "truncated": false
+              },
+              "score": 0.7,
+              "status": "gap",
+              "weight": 0.25,
+              "would_light_up": false
+            },
+            {
+              "anchor": "automated tests pass (OpenSSF Scorecard)",
+              "detail": "1 test file across 1 framework (pytest) — present, not executed; CI workflow present",
+              "key": "test_health",
+              "label": "Test health",
+              "provenance": {
+                "disabled_enrichments": [
+                  "ci-junit-pass-ratio",
+                  "scorecard-check-runs"
+                ],
+                "freshness": "n/a",
+                "mode": "unavailable",
+                "sampled": false,
+                "source": "static test inventory — present, not executed",
+                "truncated": false
+              },
+              "score": null,
+              "status": "n/a",
+              "weight": 0.2,
+              "would_light_up": true
+            },
+            {
+              "anchor": "change provenance (SLSA)",
+              "detail": "not measurable without --allow-network (reviewed-PR provenance)",
+              "key": "change_traceability",
+              "label": "Change traceability",
+              "provenance": {
+                "disabled_enrichments": [
+                  "pr-association"
+                ],
+                "freshness": "n/a",
+                "mode": "unavailable",
+                "sampled": false,
+                "source": "git-log PR/issue references (local)",
+                "truncated": false
+              },
+              "score": null,
+              "status": "n/a",
+              "weight": 0.15,
+              "would_light_up": true
+            },
+            {
+              "anchor": "re-verify changed requirements (ISO/IEC/IEEE 12207)",
+              "detail": "not measurable — needs per-change behavior-impact (BP-2)",
+              "key": "change_reconciliation",
+              "label": "Change reconciliation",
+              "provenance": {
+                "disabled_enrichments": [
+                  "behavior-impact-ledger"
+                ],
+                "freshness": "n/a",
+                "mode": "unavailable",
+                "sampled": false,
+                "source": "Shipwright-only: per-change behaviour re-verification",
+                "truncated": false
+              },
+              "score": null,
+              "status": "n/a",
+              "weight": 0.15,
+              "would_light_up": true
+            },
+            {
+              "anchor": "no open high/critical vulns (NIST SSDF)",
+              "detail": "no code-scanning ingested (local-only)",
+              "key": "security",
+              "label": "Security",
+              "provenance": {
+                "disabled_enrichments": [
+                  "code-scanning-sarif"
+                ],
+                "freshness": "n/a",
+                "mode": "unavailable",
+                "sampled": false,
+                "source": "no code-scanning ingested (local-only)",
+                "truncated": false
+              },
+              "score": null,
+              "status": "n/a",
+              "weight": 0.1,
+              "would_light_up": true
+            },
+            {
+              "anchor": "bounded module size (ISO/IEC 25010)",
+              "detail": "0/2 source files over 300 LOC",
+              "key": "maintainability",
+              "label": "Size / maintainability discipline",
+              "provenance": {
+                "disabled_enrichments": [],
+                "freshness": "<sha>",
+                "mode": "heuristic",
+                "sampled": false,
+                "source": "static oversize-file ratio (local)",
+                "truncated": false
+              },
+              "score": 1.0,
+              "status": "ok",
+              "weight": 0.1,
+              "would_light_up": false
+            },
+            {
+              "anchor": "dependency license & risk (OWASP)",
+              "detail": "no dependency manifest",
+              "key": "dependency_hygiene",
+              "label": "Dependency hygiene",
+              "provenance": {
+                "disabled_enrichments": [
+                  "lockfile-sbom"
+                ],
+                "freshness": "n/a",
+                "mode": "unavailable",
+                "sampled": false,
+                "source": "no dependency manifest",
+                "truncated": false
+              },
+              "score": null,
+              "status": "n/a",
+              "weight": 0.05,
+              "would_light_up": true
+            }
+          ],
+          "grade": "C",
+          "gradeable": true,
+          "honest_ceiling_note": "Heuristic estimate from the outside — it inspects history and structure, it does not verify behaviour. A cold-repo grade cannot certify correctness.",
+          "measurable_count": 2,
+          "mode": "heuristic",
+          "na_count": 5,
+          "network_enabled": false,
+          "network_enrichments": [],
+          "network_note": "local-only (default) — pass --allow-network to enrich via GitHub",
+          "reasons": [
+            "Requirement traceability: 1/2 FRs covered; 4/4 changes traced (FR-linked or classified no-FR)"
+          ],
+          "routing_reason": "no .shipwright/ directory",
+          "routing_state": "absent",
+          "schema_version": "1.0",
+          "score": 78.6,
+          "static_test_inventory": "1 test file across 1 framework (pytest) — present, not executed; CI workflow present",
+          "target_display": "repo",
+          "verdict": "Mostly controlled — verification gaps. Primarily capped by requirement traceability.",
+          "verified_from": "shipwright-grade heuristic @ <sha> (local-only)"
+        },
+        "scratch_purged": true,
+        "stderr": "",
+        "targets_unchanged": true
+      },
+      "step": "grade"
+    },
+    {
+      "exit_code": 0,
+      "fields": {
+        "argv": [
+          "https://code.example.invalid/acme/app",
+          "--format",
+          "json",
+          "--allow-network"
+        ],
+        "cwd": "<repo>",
+        "label": "other-host-asked",
+        "report": {
+          "band_label": "Mostly controlled — verification gaps.",
+          "controls_shipwright_would_light": [
+            "Test health",
+            "Change traceability",
+            "Change reconciliation",
+            "Security",
+            "Dependency hygiene"
+          ],
+          "dimensions": [
+            {
+              "anchor": "requirement-to-work traceability (ISO/IEC/IEEE 29148)",
+              "detail": "1/2 FRs covered; 4/4 changes traced (FR-linked or classified no-FR)",
+              "key": "requirement_traceability",
+              "label": "Requirement traceability",
+              "provenance": {
+                "disabled_enrichments": [],
+                "freshness": "<sha>",
+                "mode": "heuristic",
+                "sampled": false,
+                "source": "route/feature inference + git-log classification (heuristic)",
+                "truncated": false
+              },
+              "score": 0.7,
+              "status": "gap",
+              "weight": 0.25,
+              "would_light_up": false
+            },
+            {
+              "anchor": "automated tests pass (OpenSSF Scorecard)",
+              "detail": "1 test file across 1 framework (pytest) — present, not executed; CI workflow present",
+              "key": "test_health",
+              "label": "Test health",
+              "provenance": {
+                "disabled_enrichments": [
+                  "ci-junit-pass-ratio",
+                  "scorecard-check-runs"
+                ],
+                "freshness": "n/a",
+                "mode": "unavailable",
+                "sampled": false,
+                "source": "static test inventory — present, not executed",
+                "truncated": false
+              },
+              "score": null,
+              "status": "n/a",
+              "weight": 0.2,
+              "would_light_up": true
+            },
+            {
+              "anchor": "change provenance (SLSA)",
+              "detail": "not measurable without --allow-network (reviewed-PR provenance)",
+              "key": "change_traceability",
+              "label": "Change traceability",
+              "provenance": {
+                "disabled_enrichments": [
+                  "pr-association"
+                ],
+                "freshness": "n/a",
+                "mode": "unavailable",
+                "sampled": false,
+                "source": "git-log PR/issue references (local)",
+                "truncated": false
+              },
+              "score": null,
+              "status": "n/a",
+              "weight": 0.15,
+              "would_light_up": true
+            },
+            {
+              "anchor": "re-verify changed requirements (ISO/IEC/IEEE 12207)",
+              "detail": "not measurable — needs per-change behavior-impact (BP-2)",
+              "key": "change_reconciliation",
+              "label": "Change reconciliation",
+              "provenance": {
+                "disabled_enrichments": [
+                  "behavior-impact-ledger"
+                ],
+                "freshness": "n/a",
+                "mode": "unavailable",
+                "sampled": false,
+                "source": "Shipwright-only: per-change behaviour re-verification",
+                "truncated": false
+              },
+              "score": null,
+              "status": "n/a",
+              "weight": 0.15,
+              "would_light_up": true
+            },
+            {
+              "anchor": "no open high/critical vulns (NIST SSDF)",
+              "detail": "no code-scanning ingested (local-only)",
+              "key": "security",
+              "label": "Security",
+              "provenance": {
+                "disabled_enrichments": [
+                  "code-scanning-sarif"
+                ],
+                "freshness": "n/a",
+                "mode": "unavailable",
+                "sampled": false,
+                "source": "no code-scanning ingested (local-only)",
+                "truncated": false
+              },
+              "score": null,
+              "status": "n/a",
+              "weight": 0.1,
+              "would_light_up": true
+            },
+            {
+              "anchor": "bounded module size (ISO/IEC 25010)",
+              "detail": "0/2 source files over 300 LOC",
+              "key": "maintainability",
+              "label": "Size / maintainability discipline",
+              "provenance": {
+                "disabled_enrichments": [],
+                "freshness": "<sha>",
+                "mode": "heuristic",
+                "sampled": false,
+                "source": "static oversize-file ratio (local)",
+                "truncated": false
+              },
+              "score": 1.0,
+              "status": "ok",
+              "weight": 0.1,
+              "would_light_up": false
+            },
+            {
+              "anchor": "dependency license & risk (OWASP)",
+              "detail": "no dependency manifest",
+              "key": "dependency_hygiene",
+              "label": "Dependency hygiene",
+              "provenance": {
+                "disabled_enrichments": [
+                  "lockfile-sbom"
+                ],
+                "freshness": "n/a",
+                "mode": "unavailable",
+                "sampled": false,
+                "source": "no dependency manifest",
+                "truncated": false
+              },
+              "score": null,
+              "status": "n/a",
+              "weight": 0.05,
+              "would_light_up": true
+            }
+          ],
+          "grade": "C",
+          "gradeable": true,
+          "honest_ceiling_note": "Heuristic estimate from the outside — it inspects history and structure, it does not verify behaviour. A cold-repo grade cannot certify correctness.",
+          "measurable_count": 2,
+          "mode": "heuristic",
+          "na_count": 5,
+          "network_enabled": false,
+          "network_enrichments": [],
+          "network_note": "network requested but no GitHub remote detected — local-only",
+          "reasons": [
+            "Requirement traceability: 1/2 FRs covered; 4/4 changes traced (FR-linked or classified no-FR)"
+          ],
+          "routing_reason": "no .shipwright/ directory",
+          "routing_state": "absent",
+          "schema_version": "1.0",
+          "score": 78.6,
+          "static_test_inventory": "1 test file across 1 framework (pytest) — present, not executed; CI workflow present",
+          "target_display": "repo",
+          "verdict": "Mostly controlled — verification gaps. Primarily capped by requirement traceability.",
+          "verified_from": "shipwright-grade heuristic @ <sha> (local-only)"
+        },
+        "scratch_purged": true,
+        "stderr": "",
+        "targets_unchanged": true
+      },
+      "step": "grade"
+    },
+    {
+      "exit_code": 0,
+      "fields": {
+        "argv": [
+          "https://github.example.invalid/acme/app",
+          "--format",
+          "json"
+        ],
+        "cwd": "<repo>",
+        "label": "company-github",
+        "report": {
+          "band_label": "Mostly controlled — verification gaps.",
+          "controls_shipwright_would_light": [
+            "Test health",
+            "Change traceability",
+            "Change reconciliation",
+            "Security",
+            "Dependency hygiene"
+          ],
+          "dimensions": [
+            {
+              "anchor": "requirement-to-work traceability (ISO/IEC/IEEE 29148)",
+              "detail": "1/2 FRs covered; 4/4 changes traced (FR-linked or classified no-FR)",
+              "key": "requirement_traceability",
+              "label": "Requirement traceability",
+              "provenance": {
+                "disabled_enrichments": [],
+                "freshness": "<sha>",
+                "mode": "heuristic",
+                "sampled": false,
+                "source": "route/feature inference + git-log classification (heuristic)",
+                "truncated": false
+              },
+              "score": 0.7,
+              "status": "gap",
+              "weight": 0.25,
+              "would_light_up": false
+            },
+            {
+              "anchor": "automated tests pass (OpenSSF Scorecard)",
+              "detail": "1 test file across 1 framework (pytest) — present, not executed; CI workflow present",
+              "key": "test_health",
+              "label": "Test health",
+              "provenance": {
+                "disabled_enrichments": [
+                  "ci-junit-pass-ratio",
+                  "scorecard-check-runs"
+                ],
+                "freshness": "n/a",
+                "mode": "unavailable",
+                "sampled": false,
+                "source": "static test inventory — present, not executed",
+                "truncated": false
+              },
+              "score": null,
+              "status": "n/a",
+              "weight": 0.2,
+              "would_light_up": true
+            },
+            {
+              "anchor": "change provenance (SLSA)",
+              "detail": "not measurable without --allow-network (reviewed-PR provenance)",
+              "key": "change_traceability",
+              "label": "Change traceability",
+              "provenance": {
+                "disabled_enrichments": [
+                  "pr-association"
+                ],
+                "freshness": "n/a",
+                "mode": "unavailable",
+                "sampled": false,
+                "source": "git-log PR/issue references (local)",
+                "truncated": false
+              },
+              "score": null,
+              "status": "n/a",
+              "weight": 0.15,
+              "would_light_up": true
+            },
+            {
+              "anchor": "re-verify changed requirements (ISO/IEC/IEEE 12207)",
+              "detail": "not measurable — needs per-change behavior-impact (BP-2)",
+              "key": "change_reconciliation",
+              "label": "Change reconciliation",
+              "provenance": {
+                "disabled_enrichments": [
+                  "behavior-impact-ledger"
+                ],
+                "freshness": "n/a",
+                "mode": "unavailable",
+                "sampled": false,
+                "source": "Shipwright-only: per-change behaviour re-verification",
+                "truncated": false
+              },
+              "score": null,
+              "status": "n/a",
+              "weight": 0.15,
+              "would_light_up": true
+            },
+            {
+              "anchor": "no open high/critical vulns (NIST SSDF)",
+              "detail": "no code-scanning ingested (local-only)",
+              "key": "security",
+              "label": "Security",
+              "provenance": {
+                "disabled_enrichments": [
+                  "code-scanning-sarif"
+                ],
+                "freshness": "n/a",
+                "mode": "unavailable",
+                "sampled": false,
+                "source": "no code-scanning ingested (local-only)",
+                "truncated": false
+              },
+              "score": null,
+              "status": "n/a",
+              "weight": 0.1,
+              "would_light_up": true
+            },
+            {
+              "anchor": "bounded module size (ISO/IEC 25010)",
+              "detail": "0/2 source files over 300 LOC",
+              "key": "maintainability",
+              "label": "Size / maintainability discipline",
+              "provenance": {
+                "disabled_enrichments": [],
+                "freshness": "<sha>",
+                "mode": "heuristic",
+                "sampled": false,
+                "source": "static oversize-file ratio (local)",
+                "truncated": false
+              },
+              "score": 1.0,
+              "status": "ok",
+              "weight": 0.1,
+              "would_light_up": false
+            },
+            {
+              "anchor": "dependency license & risk (OWASP)",
+              "detail": "no dependency manifest",
+              "key": "dependency_hygiene",
+              "label": "Dependency hygiene",
+              "provenance": {
+                "disabled_enrichments": [
+                  "lockfile-sbom"
+                ],
+                "freshness": "n/a",
+                "mode": "unavailable",
+                "sampled": false,
+                "source": "no dependency manifest",
+                "truncated": false
+              },
+              "score": null,
+              "status": "n/a",
+              "weight": 0.05,
+              "would_light_up": true
+            }
+          ],
+          "grade": "C",
+          "gradeable": true,
+          "honest_ceiling_note": "Heuristic estimate from the outside — it inspects history and structure, it does not verify behaviour. A cold-repo grade cannot certify correctness.",
+          "measurable_count": 2,
+          "mode": "heuristic",
+          "na_count": 5,
+          "network_enabled": false,
+          "network_enrichments": [],
+          "network_note": "local-only (default) — pass --allow-network to enrich via GitHub",
+          "reasons": [
+            "Requirement traceability: 1/2 FRs covered; 4/4 changes traced (FR-linked or classified no-FR)"
+          ],
+          "routing_reason": "no .shipwright/ directory",
+          "routing_state": "absent",
+          "schema_version": "1.0",
+          "score": 78.6,
+          "static_test_inventory": "1 test file across 1 framework (pytest) — present, not executed; CI workflow present",
+          "target_display": "repo",
+          "verdict": "Mostly controlled — verification gaps. Primarily capped by requirement traceability.",
+          "verified_from": "shipwright-grade heuristic @ <sha> (local-only)"
+        },
+        "scratch_purged": true,
+        "stderr": "",
+        "targets_unchanged": true
+      },
+      "step": "grade"
+    },
+    {
+      "exit_code": 0,
+      "fields": {
+        "argv": [
+          "https://github.example.invalid/acme/app",
+          "--format",
+          "json",
+          "--allow-network"
+        ],
+        "cwd": "<repo>",
+        "label": "company-github-asked",
+        "report": {
+          "band_label": "Weak control — untraceable or untested changes.",
+          "controls_shipwright_would_light": [
+            "Change reconciliation",
+            "Dependency hygiene"
+          ],
+          "dimensions": [
+            {
+              "anchor": "requirement-to-work traceability (ISO/IEC/IEEE 29148)",
+              "detail": "1/2 FRs covered; 4/4 changes traced (FR-linked or classified no-FR)",
+              "key": "requirement_traceability",
+              "label": "Requirement traceability",
+              "provenance": {
+                "disabled_enrichments": [],
+                "freshness": "<sha>",
+                "mode": "heuristic",
+                "sampled": false,
+                "source": "route/feature inference + git-log classification (heuristic)",
+                "truncated": false
+              },
+              "score": 0.7,
+              "status": "gap",
+              "weight": 0.25,
+              "would_light_up": false
+            },
+            {
+              "anchor": "automated tests pass (OpenSSF Scorecard)",
+              "detail": "1/2 recent merged PRs ran a passing test check in CI (Scorecard CI-Tests)",
+              "key": "test_health",
+              "label": "Test health",
+              "provenance": {
+                "disabled_enrichments": [],
+                "freshness": "<sha>",
+                "mode": "heuristic",
+                "sampled": false,
+                "source": "CI test signal — scorecard-checks",
+                "truncated": false
+              },
+              "score": 0.5,
+              "status": "gap",
+              "weight": 0.2,
+              "would_light_up": false
+            },
+            {
+              "anchor": "change provenance (SLSA)",
+              "detail": "75% of recent commits introduced by a reviewed, merged PR (SLSA code-review provenance)",
+              "key": "change_traceability",
+              "label": "Change traceability",
+              "provenance": {
+                "disabled_enrichments": [],
+                "freshness": "<sha>",
+                "mode": "heuristic",
+                "sampled": false,
+                "source": "PR-association (SLSA code-review, network)",
+                "truncated": false
+              },
+              "score": 0.75,
+              "status": "gap",
+              "weight": 0.15,
+              "would_light_up": false
+            },
+            {
+              "anchor": "re-verify changed requirements (ISO/IEC/IEEE 12207)",
+              "detail": "not measurable — needs per-change behavior-impact (BP-2)",
+              "key": "change_reconciliation",
+              "label": "Change reconciliation",
+              "provenance": {
+                "disabled_enrichments": [
+                  "behavior-impact-ledger"
+                ],
+                "freshness": "n/a",
+                "mode": "unavailable",
+                "sampled": false,
+                "source": "Shipwright-only: per-change behaviour re-verification",
+                "truncated": false
+              },
+              "score": null,
+              "status": "n/a",
+              "weight": 0.15,
+              "would_light_up": true
+            },
+            {
+              "anchor": "no open high/critical vulns (NIST SSDF)",
+              "detail": "1 open high/critical (code-scanning)",
+              "key": "security",
+              "label": "Security",
+              "provenance": {
+                "disabled_enrichments": [],
+                "freshness": "<sha>",
+                "mode": "heuristic",
+                "sampled": false,
+                "source": "GitHub code-scanning SARIF (github-code-scanning)",
+                "truncated": false
+              },
+              "score": 0.6599999999999999,
+              "status": "gap",
+              "weight": 0.1,
+              "would_light_up": false
+            },
+            {
+              "anchor": "bounded module size (ISO/IEC 25010)",
+              "detail": "0/2 source files over 300 LOC",
+              "key": "maintainability",
+              "label": "Size / maintainability discipline",
+              "provenance": {
+                "disabled_enrichments": [],
+                "freshness": "<sha>",
+                "mode": "heuristic",
+                "sampled": false,
+                "source": "static oversize-file ratio (local)",
+                "truncated": false
+              },
+              "score": 1.0,
+              "status": "ok",
+              "weight": 0.1,
+              "would_light_up": false
+            },
+            {
+              "anchor": "dependency license & risk (OWASP)",
+              "detail": "no dependency manifest",
+              "key": "dependency_hygiene",
+              "label": "Dependency hygiene",
+              "provenance": {
+                "disabled_enrichments": [
+                  "lockfile-sbom"
+                ],
+                "freshness": "n/a",
+                "mode": "unavailable",
+                "sampled": false,
+                "source": "no dependency manifest",
+                "truncated": false
+              },
+              "score": null,
+              "status": "n/a",
+              "weight": 0.05,
+              "would_light_up": true
+            }
+          ],
+          "grade": "D",
+          "gradeable": true,
+          "honest_ceiling_note": "Heuristic estimate from the outside — it inspects history and structure, it does not verify behaviour. A cold-repo grade cannot certify correctness.",
+          "measurable_count": 5,
+          "mode": "heuristic",
+          "na_count": 2,
+          "network_enabled": true,
+          "network_enrichments": [
+            "PR check-runs (acme/app)",
+            "code-scanning SARIF (acme/app)",
+            "PR-association (acme/app)"
+          ],
+          "network_note": "network enrichment enabled for acme/app (public)",
+          "reasons": [
+            "Test health: 1/2 recent merged PRs ran a passing test check in CI (Scorecard CI-Tests)",
+            "Requirement traceability: 1/2 FRs covered; 4/4 changes traced (FR-linked or classified no-FR)",
+            "Change traceability: 75% of recent commits introduced by a reviewed, merged PR (SLSA code-review provenance)"
+          ],
+          "routing_reason": "no .shipwright/ directory",
+          "routing_state": "absent",
+          "schema_version": "1.0",
+          "score": 69.2,
+          "static_test_inventory": "1 test file across 1 framework (pytest) — present, not executed; CI workflow present",
+          "target_display": "repo",
+          "verdict": "Weak control — untraceable or untested changes. Primarily capped by test health.",
+          "verified_from": "shipwright-grade heuristic @ <sha> (network-enriched)"
+        },
+        "scratch_purged": true,
+        "stderr": "",
+        "targets_unchanged": true
+      },
+      "step": "grade"
+    },
+    {
+      "exit_code": 2,
+      "fields": {
+        "argv": [
+          "https://code.example.invalid/acme/app",
+          "--no-clone"
+        ],
+        "cwd": "<repo>",
+        "label": "no-clone",
+        "scratch_purged": true,
+        "stderr": "shipwright-grade: remote target requires cloning, which is disabled: https://code.example.invalid/acme/app",
+        "stdout": "",
+        "targets_unchanged": true
+      },
+      "step": "grade"
+    },
+    {
+      "exit_code": 2,
+      "fields": {
+        "argv": [
+          "http://code.example.invalid/acme/app"
+        ],
+        "cwd": "<repo>",
+        "label": "http-scheme",
+        "scratch_purged": true,
+        "stderr": "shipwright-grade: unsupported target URL — allowed: https://…, git@host:owner/repo, or owner/repo shorthand (got: 'http://code.example.invalid/acme/app')",
+        "stdout": "",
+        "targets_unchanged": true
+      },
+      "step": "grade"
+    }
+  ],
+  "stub": {
+    "argv": [
+      {
+        "argv": [
+          "git",
+          "-c",
+          "protocol.ext.allow=never",
+          "-c",
+          "protocol.file.allow=never",
+          "clone",
+          "--depth",
+          "500",
+          "--no-tags",
+          "--single-branch",
+          "--no-recurse-submodules",
+          "--",
+          "https://code.example.invalid/acme/app",
+          "<clone-dest>"
+        ],
+        "exit": 0
+      },
+      {
+        "argv": [
+          "git",
+          "-c",
+          "protocol.ext.allow=never",
+          "-c",
+          "protocol.file.allow=never",
+          "clone",
+          "--depth",
+          "500",
+          "--no-tags",
+          "--single-branch",
+          "--no-recurse-submodules",
+          "--",
+          "https://code.example.invalid/acme/app",
+          "<clone-dest>"
+        ],
+        "exit": 0
+      },
+      {
+        "argv": [
+          "git",
+          "-c",
+          "protocol.ext.allow=never",
+          "-c",
+          "protocol.file.allow=never",
+          "clone",
+          "--depth",
+          "500",
+          "--no-tags",
+          "--single-branch",
+          "--no-recurse-submodules",
+          "--",
+          "https://github.example.invalid/acme/app",
+          "<clone-dest>"
+        ],
+        "exit": 0
+      },
+      {
+        "argv": [
+          "git",
+          "-c",
+          "protocol.ext.allow=never",
+          "-c",
+          "protocol.file.allow=never",
+          "clone",
+          "--depth",
+          "500",
+          "--no-tags",
+          "--single-branch",
+          "--no-recurse-submodules",
+          "--",
+          "https://github.example.invalid/acme/app",
+          "<clone-dest>"
+        ],
+        "exit": 0
+      },
+      {
+        "argv": [
+          "gh",
+          "repo",
+          "view",
+          "acme/app",
+          "--json",
+          "visibility"
+        ],
+        "exit": 0
+      },
+      {
+        "argv": [
+          "gh",
+          "repo",
+          "view",
+          "acme/app",
+          "--json",
+          "defaultBranchRef"
+        ],
+        "exit": 0
+      },
+      {
+        "argv": [
+          "gh",
+          "run",
+          "list",
+          "-R",
+          "acme/app",
+          "-b=main",
+          "-s",
+          "completed",
+          "-L",
+          "1",
+          "--json",
+          "databaseId"
+        ],
+        "exit": 0
+      },
+      {
+        "argv": [
+          "gh",
+          "run",
+          "download",
+          "5",
+          "-R",
+          "acme/app",
+          "-D",
+          "<download-dir>"
+        ],
+        "exit": 0
+      },
+      {
+        "argv": [
+          "gh",
+          "api",
+          "graphql",
+          "-f",
+          "query=<sha256:041398f6411a>",
+          "-f",
+          "owner=acme",
+          "-f",
+          "repo=app"
+        ],
+        "exit": 0
+      },
+      {
+        "argv": [
+          "gh",
+          "repo",
+          "view",
+          "acme/app",
+          "--json",
+          "defaultBranchRef"
+        ],
+        "exit": 0
+      },
+      {
+        "argv": [
+          "gh",
+          "api",
+          "/repos/acme/app/code-scanning/analyses?per_page=1&ref=refs/heads/main"
+        ],
+        "exit": 0
+      },
+      {
+        "argv": [
+          "gh",
+          "api",
+          "/repos/acme/app/code-scanning/analyses/7",
+          "-H",
+          "Accept: application/sarif+json"
+        ],
+        "exit": 0
+      },
+      {
+        "argv": [
+          "gh",
+          "repo",
+          "view",
+          "acme/app",
+          "--json",
+          "defaultBranchRef"
+        ],
+        "exit": 0
+      },
+      {
+        "argv": [
+          "gh",
+          "api",
+          "graphql",
+          "-f",
+          "query=<sha256:826043c1ce86>",
+          "-f",
+          "owner=acme",
+          "-f",
+          "repo=app",
+          "-f",
+          "branch=main"
+        ],
+        "exit": 0
+      }
+    ],
+    "prs": [],
+    "releases": {}
+  }
+}
