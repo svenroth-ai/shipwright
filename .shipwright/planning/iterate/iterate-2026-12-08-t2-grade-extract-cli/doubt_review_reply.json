@@ -1,0 +1,24 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "plugin conversion (prose to CLI), golden/promise-lock coupling",
+  "doubts": [
+    {
+      "severity": "low",
+      "lens": "boundary-contract",
+      "claim_under_doubt": "the new exit-code line describes grade.py exactly",
+      "disproof_attempt": "The causes listed for exit 2 read as complete but leave out --no-clone given a URL, 'target is not a directory' and 'cannot resolve path'; --help exits 0 without a report.",
+      "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+      "what_would_resolve_it": "Rebutted: the list names the usual causes; every omitted case still exits 2 with the reason on stderr, which the same sentence says to read. --help is the standard argparse behaviour."
+    },
+    {
+      "severity": "low",
+      "lens": "hidden-coupling",
+      "claim_under_doubt": "nothing the assistant needs is lost",
+      "disproof_attempt": "The three worked examples were removed from Usage; the accepted target forms survive only as prose elsewhere in the file.",
+      "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+      "what_would_resolve_it": "Rebutted: the accepted forms are stated in 'Scope in this version' of the same file; the spec asks for one call; the owner/repo shorthand example would be removed anyway by the fix for finding F-15."
+    }
+  ],
+  "summary": "Pass on the rebased final code commit: no new doubt. The two low doubts of the first pass stand, rebutted as recorded. Requirement tags do not touch the promise lock or the binding check; the newer main commit does not reach the grade plugin. Note for the conversion check unit: the frozen inventory still lists the removed section."
+}

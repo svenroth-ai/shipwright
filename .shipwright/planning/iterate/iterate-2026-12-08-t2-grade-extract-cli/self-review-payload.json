@@ -1,0 +1,12 @@
+{
+  "items": [
+    {"name": "Spec Compliance", "verdict": "pass", "note": "Both inventory sections with target cli:grade are now one call; the existing command is the only entry point; traces, promise tests, promise list and lock are untouched."},
+    {"name": "Error Handling", "verdict": "pass", "note": "No runtime code changed; the exit codes the text now names (0, 2, 3) each have a command test."},
+    {"name": "Security Basics", "verdict": "pass", "note": "The consent flag wording is unchanged; the new tests use local fixtures and a stand-in for the network policy."},
+    {"name": "Test Quality", "verdict": "pass", "note": "Tests run in process and assert exit codes, stderr and the values reaching the policy; line coverage of grade.py rose from 92 to 97 percent."},
+    {"name": "Performance Basics", "verdict": "pass", "note": "Six short tests added."},
+    {"name": "Naming & Structure", "verdict": "pass", "note": "Tests sit in the existing command test file, which stays under 300 lines."},
+    {"name": "Affected Boundaries", "verdict": "n/a", "note": "No serialized format changed; the JSON report shape is untouched."},
+    {"name": "Test Hygiene Probe", "verdict": "pass", "note": "monkeypatch only; no sleeps, no shared state, no network."}
+  ]
+}
