@@ -1,0 +1,95 @@
+{
+ "iterate_latest": {
+  "run_id": "iterate-2026-12-08-tw-grade-thin-skill",
+  "date": "2026-12-08",
+  "unit": {
+   "status": "passed",
+   "passed": 30749,
+   "skipped": 94,
+   "total": 30843
+  },
+  "integration": {
+   "status": "passed",
+   "passed": 714,
+   "skipped": 1,
+   "total": 715
+  },
+  "pgtap": {
+   "status": "not_run"
+  },
+  "e2e": {
+   "status": "not_run"
+  },
+  "design_fidelity": {
+   "status": "not_run"
+  },
+  "smoke": {
+   "status": "not_run"
+  },
+  "degraded": [],
+  "test_completeness": {
+   "status": "complete",
+   "behaviors": [
+    {
+     "behavior": "the promises FR-01.18.AC01 to AC09 behave as before (no code changed)",
+     "disposition": "tested",
+     "evidence": "plugins/shipwright-grade/tests/golden/test_promise_report.py, test_promise_scoring.py, test_promise_consent.py PASSED in F0 (26 cases)"
+    },
+    {
+     "behavior": "scenarios S1 to S5 replay equal to their committed traces and keep the promises",
+     "disposition": "tested",
+     "evidence": "plugins/shipwright-grade/tests/golden/test_scenarios.py PASSED; test_trace_freeze.py PASSED"
+    },
+    {
+     "behavior": "the coverage map and the promise lock still hold against the pinned prose",
+     "disposition": "tested",
+     "evidence": "plugins/shipwright-grade/tests/golden/test_coverage_map.py PASSED; test_promises_meta.py PASSED"
+    },
+    {
+     "behavior": "the cross-repo contract text of the grade skill is still stated",
+     "disposition": "tested",
+     "evidence": "shared/tests/test_cross_repo_contract_documented.py PASSED (23 cases)"
+    },
+    {
+     "behavior": "the event-log mention of the skill keeps the reference registry and the documented commands valid",
+     "disposition": "tested",
+     "evidence": "shared/tests/test_events_reference_guard.py PASSED; test_documented_script_environment.py PASSED"
+    }
+   ],
+   "counts": {
+    "testable": 5,
+    "tested": 5,
+    "untestable": 0,
+    "untested_testable": 0
+   },
+   "enumeration_basis": {
+    "acs": 9,
+    "covered_acs": 9
+   }
+  },
+  "surface_verification": {
+   "surface": "none",
+   "runner": "",
+   "exit_code": 0,
+   "tests_run": 0,
+   "evidence_path": "",
+   "timestamp": "2026-12-08T12:57:01.668522+00:00",
+   "attempts": 0,
+   "justification": "Only skill prose, two reference files and iterate records changed; no code path differs.",
+   "reason_code": "no-behavior-change"
+  }
+ },
+ "coverage": {
+  "total": 87.2,
+  "measured_tier": "repo",
+  "source": "combined coverage.xml (all plugins + shared + integration)",
+  "measured_at": "2026-09-02T15:32:00Z"
+ },
+ "source_state": {
+  "run_id": "iterate-2026-09-24-r5b-merge-lane",
+  "commit": "032d1ebbf0ef9c99eb98f240c8f1110e981a32a5",
+  "dirty": true,
+  "base": null,
+  "release": null
+ }
+}
