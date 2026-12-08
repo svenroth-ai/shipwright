@@ -26,7 +26,20 @@ update-marketplace.sh, the baseline replay verifier) are not seen by a command h
 A deny list over shell text, not a sandbox. Not seen: git aliases, `core.hooksPath` or environment variables that
 disable hooks, variable indirection, calls inside scripts, a command piped into a shell, the PowerShell tool, and
 other ways to lose work (`git checkout -- .`, `git restore`, `git clean`). The off switch is a file an agent can
-write. Without Python or with a broken guard the coarse fallback over-blocks and does not see the off switch.
+write. Without Python or with a broken guard the coarse fallback over-blocks within one simple command and does not
+see the off switch. `/shipwright-adopt` writes the iterate config whole (`config_writer.write_iterate_config`), so a
+re-adopt drops the off switch and the guard is on again.
+
+The hook calls the interpreter directly, not through `uv run`, on purpose: it runs before every Bash command, so
+latency counts, and it must work where uv is missing. `uv python find` is only the last candidate when no
+interpreter on PATH runs. The guard files stay parseable by Python 3.6.
+
+## Fix round after the code and doubt reviews
+
+Coarse fallback judged per simple command and anchored on the subcommand; uv-managed interpreter as last candidate;
+walrus operators removed; paren matching and word building made linear; instruction blocks the splitter cannot read
+are judged by the real hook; the pre-commit hint no longer names the bypass; the 3f-bis text says what a refused
+`reset --keep` leaves behind. Not changed: `force_push_guard.py`, which still tokenises with `shlex`.
 
 ## Internal Architecture Review (architecture-internal-reviewer, opus)
 

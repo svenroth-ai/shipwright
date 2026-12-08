@@ -27,6 +27,15 @@ _resolve_python() {
             return 0
         fi
     done
+    # Last candidate, only reached when none of the above runs: a machine whose
+    # only Python is the one uv manages (usual on Windows).
+    if command -v uv >/dev/null 2>&1; then
+        candidate=$(uv python find --no-project '>=3.9' 2>/dev/null | tr -d '\r') || candidate=""
+        if [ -n "$candidate" ] && "$candidate" -c "import sys" >/dev/null 2>&1; then
+            printf '%s\n' "$candidate"
+            return 0
+        fi
+    fi
     return 1
 }
 # No interpreter is NOT a reason to allow: the checks below degrade to the
@@ -101,7 +110,44 @@ fi
 
 # 1b. git reset --hard and --no-verify: git_bypass_guard.py (exit 3 = block with
 #     the rule id, 0 = allow, also when the project switched the guard off).
-#     Anything else degrades to the same kind of over-blocking check as above.
+#     Anything else degrades to a coarse check that over-blocks within ONE
+#     simple command and does not see the off switch.
+
+# One simple command per line: ; & | and newlines separate only outside quotes.
+# Without an interpreter the command is re-read from the payload, because the
+# sed extractor above joins its lines; its JSON escapes are decoded here.
+_simple_commands() {
+    local raw="$COMMAND" json=0
+    if [ -z "$PYTHON" ]; then
+        raw=$(printf '%s' "$INPUT" \
+            | sed -nE 's/.*"command"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)".*/\1/p' | head -1)
+        json=1
+    fi
+    printf '%s\n' "$raw" | awk -v json="$json" '
+        { text = text (NR > 1 ? "\n" : "") $0 }
+        END {
+            if (json) {
+                gsub(/\\\\/, "\001", text); gsub(/\\n/, "\n", text)
+                gsub(/\\[tr]/, " ", text); gsub(/\\"/, "\"", text); gsub(/\001/, "\\", text)
+            }
+            n = split(text, ch, ""); quote = ""; out = ""
+            for (i = 1; i <= n; i++) {
+                c = ch[i]
+                if (c == "\\" && quote != "\047" && i < n) {
+                    i++
+                    printf "%s", (ch[i] == "\n" ? " " : c ch[i])
+                    continue
+                }
+                if (quote == "") {
+                    if (c == "\"" || c == "\047") quote = c
+                    else if (c == ";" || c == "&" || c == "|") c = "\n"
+                } else if (c == quote) quote = ""
+                else if (c == "\n" || c == ";" || c == "&" || c == "|") c = " "
+                printf "%s", c
+            }
+            printf "\n"
+        }'
+}
 BYPASS_RC=127
 BYPASS_MSG=""
 if [ -n "$PYTHON" ] && [ -f "$GUARD_DIR/git_bypass_guard.py" ]; then
@@ -110,11 +156,19 @@ if [ -n "$PYTHON" ] && [ -f "$GUARD_DIR/git_bypass_guard.py" ]; then
 fi
 if [ "$BYPASS_RC" -ne 0 ] && [ "$BYPASS_RC" -ne 3 ]; then
     BYPASS_RC=0
-    JOINED=${COMMAND//\\$'\n'/ }  # a backslash continuation is one line to the shell
-    if echo "$JOINED" | grep -qE 'git\b.*\breset\b.*[[:space:]]--ha'; then
+    # No awk: judge the whole string, which over-blocks and never passes more.
+    SIMPLE=$(_simple_commands 2>/dev/null) || SIMPLE="$COMMAND"
+    SQ="'"
+    Q="[\"$SQ]?"
+    VAL="(\"[^\"]*\"|$SQ[^$SQ]*$SQ|[^[:space:]]+)"
+    # git, its own options, then the subcommand: "am" in a log filter is not one
+    GIT="git(\\.exe)?$Q([[:space:]]+(-[Cc][[:space:]]+$VAL|--(git-dir|work-tree|namespace)[[:space:]]+$VAL|-[^[:space:]]+))*[[:space:]]+$Q"
+    ARG="$Q([[:space:]].*)?[[:space:]]$Q"  # ... any later argument
+    END="([[:space:]\"$SQ)]|\$)"
+    if grep -qE -- "${GIT}reset${ARG}--ha" <<<"$SIMPLE"; then
         BYPASS_RC=3
         BYPASS_MSG="BLOCKED [never-reset-hard]: git reset --hard (coarse check, the precise guard could not run)."
-    elif echo "$JOINED" | grep -qE 'git\b.*(\b(commit|merge|pull|push|rebase|am)\b.*[[:space:]]--no-veri|\b(commit|am)\b.*[[:space:]]-[A-Za-z]*n[A-Za-z]*([[:space:]]|$))'; then
+    elif grep -qE -- "${GIT}(commit|merge|pull|push|rebase|am)${ARG}--no-veri|${GIT}(commit|am)${ARG}-[A-Za-z]*n[A-Za-z]*${END}" <<<"$SIMPLE"; then
         BYPASS_RC=3
         BYPASS_MSG="BLOCKED [never-no-verify]: skipping git hooks (coarse check, the precise guard could not run)."
     fi

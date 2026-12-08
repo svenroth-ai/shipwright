@@ -1017,16 +1017,15 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
            # one command earlier. Never push a commit whose parent is not
            # the tree that was actually reviewed.
            if [ "$(git -C "$unit_wt" rev-parse HEAD^)" != "$pinned_reviewed_head" ]; then
-             # Nothing below this branch runs either -- the remote publish
-             # and the shipped_head write are both in the other branch of
-             # this `if`, enforced by the branch itself. Same `pin_still_valid`
-             # guard as the HEAD-mismatch branch above (round 10), same
-             # persisted-not-bare treatment (round 18): this demotion must
-             # not reach the reviewed/merging promotion below without a
-             # fresh review cascade either.
+             # Nothing below this branch runs either -- the remote publish and the shipped_head
+             # write are in the other branch of this `if`, enforced by the branch itself. Same
+             # `pin_still_valid` guard as the HEAD-mismatch branch above (round 10), persisted too
+             # (round 18): no promotion to reviewed/merging below without a fresh review cascade.
              pin_still_valid=false
              run_dir="{project_root}/.shipwright/runs/{loop_id}/{id}"
              echo false > "$run_dir/pin_still_valid" || STRICT-STOP
+             # If this reset refuses (uncommitted edit of reviews.json), the record commit stays local and the row
+             # is not yet demoted: the operator saves the edit, runs the reset and the two commands below, re-enters.
              git -C "$unit_wt" reset --keep HEAD^ || STRICT-STOP
              uv run "{shared_root}/scripts/checks/check_review_attribution.py" --mode invalidate \
                --state "{project_root}/.shipwright/loop_state.json" --unit-id "{id}" \

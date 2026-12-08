@@ -3,6 +3,7 @@
 import importlib.util
 import io
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -33,8 +34,6 @@ NESTED = [
     "gh pr create --title t --body \"$(cat <<'EOF'\n" + BODY + "\nEOF\n)\"",
 ]
 
-
-# --- the entry point and the off switch -----------------------------------
 
 def _run_main(monkeypatch, command, project):
     monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(project))
@@ -89,14 +88,12 @@ def test_unparsable_command_is_undecided(monkeypatch, tmp_path):
     assert _run_main(monkeypatch, 'git reset --hard "', _project(tmp_path, None)) == guard.UNDECIDED_EXIT
 
 
-# --- through the registered shell hook ------------------------------------
-
-def _hook(script, command, project):
-    import os
+def _hook(script, command, project, path_prefix=None):
     return subprocess.run(
         [_bash(), str(script)], input=json.dumps({"tool_input": {"command": command}}),
         capture_output=True, text=True, encoding="utf-8", cwd=project,
-        env={**os.environ, "CLAUDE_PROJECT_DIR": str(project)},
+        env={**os.environ, "CLAUDE_PROJECT_DIR": str(project), **(
+            {"PATH": str(path_prefix) + os.pathsep + os.environ.get("PATH", "")} if path_prefix else {})},
     )
 
 
@@ -122,23 +119,76 @@ def test_hook_switched_off_keeps_the_other_guards_on(tmp_path):
     assert _hook(script, "git reset --hard && git push -f origin main", project).returncode == 2
 
 
-@pytest.mark.covers("FR-01.05/AC11")
-@pytest.mark.parametrize("guard_body", [None, "raise SystemExit(4)\n", "this is not python\n"])
-@pytest.mark.parametrize("command,expected", [
+COARSE_CASES = [
     ("git reset --hard", 2), ("git commit --no-verify -m x", 2), ("git commit -an -m x", 2),
     ("git status", 0), ("git reset --keep HEAD^", 0), ("git push -n origin x", 0),
     ("git log && rg -- --no-verify", 0),
     ("git reset \\\n  --hard", 2),
-])
-def test_coarse_check_applies_when_the_guard_cannot_run(tmp_path, guard_body, command, expected):
+    # one simple command at a time
+    ("git commit -m x && uv run pytest -n auto", 0),
+    ("git commit -m x && git log --oneline -n 3", 0),
+    ('git log --grep "I am" -n 5', 0),
+    ("git commit -m x; head -n 3 f | grep -n y", 0),
+    ("git status\ngit commit -m x\nls -n", 0),
+    # separators inside quotes do not split, and git's own options are skipped
+    ('git commit -m "a; b && c" --no-verify', 2),
+    ('git -C "a path" -c k=v reset --hard', 2),
+    ('bash -c "cd x; git reset --hard"', 2),
+    ("cd x && git commit -n", 2),
+    ("git status\ngit reset --hard", 2),
+]
+
+
+def _hooks_only(tmp_path, names, guard_body=None):
     hooks = tmp_path / "hooks"
     hooks.mkdir()
-    for name in ("validate_command.sh", "force_push_guard.py"):
+    for name in names:
         shutil.copy(HOOKS_DIR / name, hooks / name)
     if guard_body is not None:
         (hooks / "git_bypass_guard.py").write_text(guard_body, encoding="utf-8")
-    result = _hook(hooks / "validate_command.sh", command, tmp_path)
+    return hooks / "validate_command.sh"
+
+
+def _failing_stubs(tmp_path, names):
+    stubs = tmp_path / "stubs"
+    stubs.mkdir()
+    for name in names:
+        (stubs / name).write_text("#!/bin/sh\nexit 1\n", encoding="utf-8", newline="\n")
+        (stubs / name).chmod(0o755)
+    return stubs
+
+
+@pytest.mark.covers("FR-01.05/AC11")
+@pytest.mark.parametrize("guard_body", [None, "raise SystemExit(4)\n", "this is not python\n"])
+@pytest.mark.parametrize("command,expected", COARSE_CASES)
+def test_coarse_check_applies_when_the_guard_cannot_run(tmp_path, guard_body, command, expected):
+    script = _hooks_only(tmp_path, ("validate_command.sh", "force_push_guard.py"), guard_body)
+    result = _hook(script, command, tmp_path)
     assert result.returncode == expected, result.stderr
+
+
+@pytest.mark.covers("FR-01.05/AC11")
+@pytest.mark.parametrize("command,expected", COARSE_CASES)
+def test_coarse_check_without_any_interpreter(tmp_path, command, expected):
+    """The command then comes from the sed extractor, with its JSON escapes."""
+    stubs = _failing_stubs(tmp_path, ("python3", "python", "py", "uv"))
+    result = _hook(HOOKS_DIR / "validate_command.sh", command, tmp_path, path_prefix=stubs)
+    assert result.returncode == expected, result.stderr
+    assert "coarse fallback" in result.stderr
+
+
+@pytest.mark.covers("FR-01.05/AC12")
+def test_a_uv_only_machine_runs_the_precise_guard(tmp_path):
+    if shutil.which("uv") is None:
+        if os.environ.get("CI", "").lower() in ("true", "1"):
+            raise AssertionError("uv is required in CI")
+        pytest.skip("uv is required for this test")
+    stubs = _failing_stubs(tmp_path, ("python3", "python", "py"))
+    project = tmp_path / "project"
+    project.mkdir()
+    result = _hook(HOOKS_DIR / "validate_command.sh", "git reset --hard", _project(project, OFF), path_prefix=stubs)
+    assert result.returncode == 0, result.stderr
+    assert "fallback" not in result.stderr
 
 
 # --- the instructions Shipwright gives ------------------------------------
@@ -176,25 +226,23 @@ def _fenced_shell_blocks(text):
 
 
 @pytest.mark.covers("FR-01.05/AC13")
-def test_no_shell_block_of_any_instruction_is_stopped():
+def test_no_shell_block_of_any_instruction_is_stopped(tmp_path):
     files = [p for pattern in ("plugins/*/skills/**/*.md", "plugins/*/agents/*.md", "shared/prompts/**/*.md")
              for p in REPO.glob(pattern)]
     assert len(files) > 50
-    stopped, inspected = [], 0
+    stopped, unreadable, inspected = [], [], 0
     for path in files:
         for block in _fenced_shell_blocks(path.read_text(encoding="utf-8")):
             inspected += 1
             try:
-                found = guard.violations(block)
-            except ValueError:  # pseudo-shell with prose: judge it line by line
-                found = []
-                for line in block.splitlines():
-                    try:
-                        found += guard.violations(line)
-                    except ValueError:
-                        pass
-            if found:
-                stopped.append((path.relative_to(REPO).as_posix(), found))
+                if guard.violations(block):
+                    stopped.append(path.relative_to(REPO).as_posix())
+            except ValueError:  # not shell (a message template): judged by the real hook
+                unreadable.append((path.relative_to(REPO).as_posix(), block))
+    project = _project(tmp_path, None)
+    for name, block in unreadable:
+        if _hook(HOOKS_DIR / "validate_command.sh", block, project).returncode:
+            stopped.append(name)
     assert inspected > 100 and stopped == []
 
 
@@ -215,7 +263,7 @@ def test_keep_reset_drops_the_commit_and_never_local_work(tmp_path, dirty):
     _git(tmp_path, "reset", "--keep", "HEAD^")
     assert record.read_text(encoding="utf-8") == "before\n"
     assert other.read_text(encoding="utf-8") == ("uncommitted\n" if dirty else "committed\n")
-    head = subprocess.run(["git", "-C", str(tmp_path), "log", "-1", "--format=%s"], capture_output=True, text=True)
+    head = subprocess.run(["git", "-C", str(tmp_path), "log", "-1", "--format=%s"], capture_output=True, text=True, check=True)
     assert head.stdout.strip() == "base"
 
 

@@ -1,6 +1,8 @@
 """git_bypass_guard.py: which commands it stops and which it must leave alone."""
 
+import ast
 import importlib.util
+import time
 from pathlib import Path
 
 import pytest
@@ -104,6 +106,7 @@ ALLOWED = [
     "cmds+=(git commit --no-verify)\ngit status",
 ]
 
+
 @pytest.mark.covers("FR-01.05/AC11")
 @pytest.mark.parametrize("command", BLOCKED_RESET)
 def test_hard_reset_is_stopped_with_its_rule_id(command):
@@ -129,3 +132,20 @@ def test_one_command_can_break_both_rules():
     assert guard.violations("git reset --hard && git push --no-verify") == [guard.RESET_HARD, guard.NO_VERIFY]
 
 
+@pytest.mark.covers("FR-01.05/AC11")
+@pytest.mark.parametrize("command", [
+    "(" * 20_000,
+    "echo " + "((" * 10_000,
+    "echo " + "a" * 1_000_000,
+], ids=["paren-run", "spaced-paren-run", "megabyte-word"])
+def test_long_input_is_judged_in_linear_time(command):
+    """Quadratic splitting took minutes here; the bound leaves a slow host room."""
+    started = time.perf_counter()
+    assert guard.violations(command) == []
+    assert time.perf_counter() - started < 10
+
+
+@pytest.mark.covers("FR-01.05/AC11")
+@pytest.mark.parametrize("name", ["git_bypass_guard.py", "shell_commands.py", "force_push_guard.py"])
+def test_guard_parses_on_an_old_system_python(name):
+    ast.parse((HOOKS_DIR / name).read_text(encoding="utf-8"), feature_version=(3, 6))

@@ -316,7 +316,7 @@ def test_hook_still_guards_when_no_python_interpreter_is_found(tmp_path, command
     """Every interpreter candidate fails its probe -> sed/grep path, never a silent allow."""
     stubs = tmp_path / "stubs"
     stubs.mkdir()
-    for name in ("python3", "python", "py"):
+    for name in ("python3", "python", "py", "uv"):
         stub = stubs / name
         stub.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8", newline="\n")
         stub.chmod(0o755)

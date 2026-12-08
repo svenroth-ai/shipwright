@@ -8,8 +8,10 @@ substitutions run commands, so their content is split too, also inside double
 quotes and inside a heredoc whose delimiter is not quoted.
 
 Not a shell: variables and aliases are not expanded, and a ``case`` pattern
-inside ``$(...)`` can end the substitution early.
+inside ``$(...)`` can end the substitution early. No syntax newer than Python
+3.6: the hook may run it with an old system interpreter.
 """
+import functools
 
 
 class Unparsable(ValueError):
@@ -29,17 +31,22 @@ def split(text):
     return out
 
 
+@functools.lru_cache(maxsize=8)
+def _closing_parens(s):
+    """Index of every ``(`` to its ``)``: one pass, so a long run stays linear."""
+    pairs, open_at = {}, []
+    for j, c in enumerate(s):
+        if c == "(":
+            open_at.append(j)
+        elif c == ")" and open_at:
+            pairs[open_at.pop()] = j
+    return pairs
+
+
 def _skip_arithmetic(s, i):
     """Index after the ``))`` closing the ``((`` at ``i``, or None."""
-    depth = 0
-    for j in range(i, len(s)):
-        if s[j] == "(":
-            depth += 1
-        elif s[j] == ")":
-            depth -= 1
-            if depth == 0:
-                return j + 1 if s[j - 1] == ")" else None
-    return None
+    j = _closing_parens(s).get(i)
+    return j + 1 if j is not None and s[j - 1] == ")" else None
 
 
 def _dollar_or_backtick(s, i, out):
@@ -150,14 +157,20 @@ def _scan(s, i, closer, out, data=False):
     command, word, pending, depth = Command(), None, [], 0
     target = None  # what the next word is: None, "redirect" or "stdin"
 
+    def add(text):  # a word is kept as parts: appending stays linear
+        nonlocal word
+        if word is None:
+            word = []
+        word.append(text)
+
     def end_word():
         nonlocal word, target
         if word is None:
             return
         if target == "stdin":
-            command.stdin.append(word)
+            command.stdin.append("".join(word))
         elif target is None:
-            command.words.append(word)
+            command.words.append("".join(word))
         word, target = None, None
 
     def end_command():
@@ -175,20 +188,21 @@ def _scan(s, i, closer, out, data=False):
         if c == "\\":
             nxt = s[i + 1:i + 2]
             if nxt != "\n":
-                word = (word or "") + nxt
+                add(nxt)
             i += 2
         elif c == "'":
             i, text = _single(s, i + 1, False)
-            word = (word or "") + text
+            add(text)
         elif s.startswith("$'", i):
             i, text = _single(s, i + 2, True)
-            word = (word or "") + text
+            add(text)
         elif c == '"':
             i, text = _double(s, i + 1, out)
-            word = (word or "") + text
-        elif c in "$`" and (expansion := _dollar_or_backtick(s, i, out)):
-            i, text = expansion
-            word = (word or "") + text
+            add(text)
+        elif c in "$`":
+            expansion = _dollar_or_backtick(s, i, out)
+            i, text = expansion if expansion else (i + 1, c)
+            add(text)
         elif c == "#" and word is None:
             end = s.find("\n", i)
             i = len(s) if end < 0 else end
@@ -198,11 +212,11 @@ def _scan(s, i, closer, out, data=False):
         elif c == "\n":
             end_command()
             i = _heredocs(s, i + 1, pending, closer, out)
-        elif s.startswith("((", i) and word is None and (end := _skip_arithmetic(s, i)):
-            i = end
+        elif s.startswith("((", i) and word is None and _skip_arithmetic(s, i):
+            i = _skip_arithmetic(s, i)
         elif c in "<>" and s[i + 1:i + 2] == "(":  # process substitution
             i = _scan(s, i + 2, ")", out)
-            word = (word or "") + "$()"
+            add("$()")
         elif s.startswith("<<<", i):
             end_word()
             target, i = "stdin", i + 3
@@ -212,7 +226,7 @@ def _scan(s, i, closer, out, data=False):
             i, delim, quoted = _delimiter(s, i + (3 if strip_tabs else 2))
             pending.append((delim, quoted, strip_tabs, command))
         elif c in "<>" or s.startswith("&>", i):
-            if word is not None and word.isdigit():
+            if word is not None and "".join(word).isdigit():
                 word = None  # the file descriptor of a redirect
             end_word()
             i += 1
@@ -222,7 +236,7 @@ def _scan(s, i, closer, out, data=False):
         elif c in ";&|":
             end_command()
             i += 1
-        elif c == "(" and word is not None and word.endswith("="):
+        elif c == "(" and word is not None and "".join(word).endswith("="):
             i = _scan(s, i + 1, ")", out, data=True)  # array=(...)
         elif c == "(":
             depth += 1
@@ -236,7 +250,7 @@ def _scan(s, i, closer, out, data=False):
             elif closer == ")":
                 return i
         else:
-            word = (word or "") + c
+            add(c)
             i += 1
     if closer is not None:
         raise Unparsable("unterminated substitution")
