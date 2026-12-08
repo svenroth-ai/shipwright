@@ -1027,7 +1027,7 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
              pin_still_valid=false
              run_dir="{project_root}/.shipwright/runs/{loop_id}/{id}"
              echo false > "$run_dir/pin_still_valid" || STRICT-STOP
-             git -C "$unit_wt" reset --hard HEAD^ || STRICT-STOP
+             git -C "$unit_wt" reset --keep HEAD^ || STRICT-STOP
              uv run "{shared_root}/scripts/checks/check_review_attribution.py" --mode invalidate \
                --state "{project_root}/.shipwright/loop_state.json" --unit-id "{id}" \
                --project-root "{project_root}" --campaign-worktree "{project_root}" \

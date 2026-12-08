@@ -7,6 +7,8 @@
 # Blocked patterns:
 #   - git push with a real force flag aimed at main/master (or, with no branch
 #     named, at the checked-out branch) — see force_push_guard.py
+#   - git reset --hard and --no-verify — see git_bypass_guard.py (a project may
+#     switch this one off)
 #   - rm -rf / (root deletion)
 #   - DROP DATABASE (raw SQL execution)
 
@@ -94,6 +96,33 @@ if [ "$GUARD_RC" -ne 0 ] && [ "$GUARD_RC" -ne 3 ]; then
 fi
 if [ "$GUARD_RC" -eq 3 ]; then
     echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"BLOCKED: git push --force to main/master is not allowed."}}'
+    exit 2
+fi
+
+# 1b. git reset --hard and --no-verify: git_bypass_guard.py (exit 3 = block with
+#     the rule id, 0 = allow, also when the project switched the guard off).
+#     Anything else degrades to the same kind of over-blocking check as above.
+BYPASS_RC=127
+BYPASS_MSG=""
+if [ -n "$PYTHON" ] && [ -f "$GUARD_DIR/git_bypass_guard.py" ]; then
+    BYPASS_RC=0
+    BYPASS_MSG=$(printf '%s' "$COMMAND" | "$PYTHON" "$GUARD_DIR/git_bypass_guard.py" 2>/dev/null | tr -d '\r') || BYPASS_RC=$?
+fi
+if [ "$BYPASS_RC" -ne 0 ] && [ "$BYPASS_RC" -ne 3 ]; then
+    BYPASS_RC=0
+    if echo "$COMMAND" | grep -qE 'git\b.*\breset\b.*[[:space:]]--ha'; then
+        BYPASS_RC=3
+        BYPASS_MSG="BLOCKED [never-reset-hard]: git reset --hard (coarse check, the precise guard could not run)."
+    elif echo "$COMMAND" | grep -qE 'git\b.*(\b(commit|merge|pull|push|rebase|am)\b.*[[:space:]]--no-veri|\b(commit|am)\b.*[[:space:]]-[A-Za-z]*n[A-Za-z]*([[:space:]]|$))'; then
+        BYPASS_RC=3
+        BYPASS_MSG="BLOCKED [never-no-verify]: skipping git hooks (coarse check, the precise guard could not run)."
+    fi
+    echo "validate_command: git bypass guard unavailable, used the coarse fallback check" >&2 || true
+fi
+if [ "$BYPASS_RC" -eq 3 ]; then
+    # Exit 2 shows stderr to the assistant; stdout keeps the shape of the others.
+    echo "$BYPASS_MSG" >&2 || true
+    printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"%s"}}\n' "$BYPASS_MSG"
     exit 2
 fi
 

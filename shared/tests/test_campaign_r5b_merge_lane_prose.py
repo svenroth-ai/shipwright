@@ -88,7 +88,7 @@ def test_commit_parent_mismatch_also_uses_a_real_if_else_not_a_fallthrough():
         "push must not appear inside the commit-parent-mismatch `if` branch "
         "itself -- it belongs only in the `else`"
     )
-    assert "reset --hard head^" in then_body
+    assert "reset --keep head^" in then_body
 
 
 def test_invalidated_pin_cannot_reach_reviewed_or_merging_without_a_fresh_cascade():
