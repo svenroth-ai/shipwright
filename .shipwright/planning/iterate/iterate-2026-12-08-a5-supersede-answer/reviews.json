@@ -87,29 +87,34 @@
     },
     "code": {
       "review_type": "code",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-08T18:11:35.434974+00:00",
-      "disposition": "caller instruction for this unit: spec/code/doubt run by the campaign orchestrator",
-      "recorded_by": "none",
+      "completed_at": "2026-12-08T21:26:41.226540+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "7718d4558cd850ffa98d28793a182134c93161ad",
+      "reviewer_notes": "No real defects, first round and delta. Four lows in round one: judgement call, two optional, one swept triage event (designed delivery path)."
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-08T18:11:35.577445+00:00",
-      "disposition": "caller instruction for this unit: spec/code/doubt run by the campaign orchestrator",
-      "recorded_by": "none",
+      "completed_at": "2026-12-08T21:26:43.768564+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "7718d4558cd850ffa98d28793a182134c93161ad"
     },
     "external_code": {
       "review_type": "external_code",
@@ -184,16 +189,34 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-08T18:11:35.292861+00:00",
-      "disposition": "caller instruction for this unit: spec/code/doubt run by the campaign orchestrator",
-      "recorded_by": "none",
+      "completed_at": "2026-12-08T21:26:39.262052+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "7718d4558cd850ffa98d28793a182134c93161ad",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.11.AC138",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/adr_answers.py",
+          "reason": "Without both answers nothing is written and the refusal says how to answer what is missing.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.11.AC139",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/tools/aggregate_decisions.py",
+          "reason": "Finished work folds with full text as deprecated; a drop without kind folds as a decision.",
+          "weakens": false
+        }
+      ]
     },
     "plan_internal": {
       "review_type": "plan_internal",
