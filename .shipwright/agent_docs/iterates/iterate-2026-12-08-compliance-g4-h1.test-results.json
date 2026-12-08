@@ -1,0 +1,99 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-08-compliance-g4-h1",
+    "date": "2026-12-08",
+    "unit": {
+      "status": "passed",
+      "passed": 31725,
+      "skipped": 95,
+      "total": 31820
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 710,
+      "skipped": 1,
+      "total": 711
+    },
+    "pgtap": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "e2e": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "design_fidelity": {
+      "status": "not_run",
+      "passed": 0,
+      "total": 0
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "stop guard decides and records as before after the module split (guard, records, state, hook compose)",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_campaign_stop_guard*.py and plugins/shipwright-iterate/tests/test_campaign_stop_guard_hook.py PASSED in F0"
+        },
+        {
+          "behavior": "no test lost or added by the splits",
+          "disposition": "tested",
+          "evidence": "per-root collection comparison before/after: identical"
+        },
+        {
+          "behavior": "design gate CLI and compliance refresh decisions unchanged by docstring edits",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-design/tests and test_compliance_refresh*.py PASSED in F0"
+        },
+        {
+          "behavior": "no oversize file is missing from the bloat baseline",
+          "disposition": "tested",
+          "evidence": "audit checks H0-H6 pass on the tree"
+        }
+      ],
+      "counts": {
+        "testable": 4,
+        "tested": 4,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 4,
+        "covered_acs": 4
+      }
+    },
+    "surface_verification": {
+      "surface": "none",
+      "runner": "",
+      "exit_code": 0,
+      "tests_run": 0,
+      "evidence_path": "",
+      "timestamp": "2026-12-08T07:40:42.313Z",
+      "attempts": 0,
+      "justification": "Behaviour-preserving file splits, two shortened docstrings and baseline rows; no UI, API or message contract changes.",
+      "reason_code": "no-behavior-change"
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-08-compliance-g4-h1",
+    "commit": "05d2653117f7b3720f9630d8cc7eb38276c03c80",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}

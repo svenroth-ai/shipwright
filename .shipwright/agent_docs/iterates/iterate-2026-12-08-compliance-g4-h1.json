@@ -1,0 +1,68 @@
+{
+  "run_id": "iterate-2026-12-08-compliance-g4-h1",
+  "date": "2026-12-08T07:43:46.093328Z",
+  "event_at": "2026-12-08T07:43:30.218856+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "default",
+  "branch": "iterate/compliance-g4-h1",
+  "spec": ".shipwright/planning/iterate/2026-12-08-compliance-g4-h1.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-08-compliance-g4-h1",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "stop guard decides and records as before after the module split (guard, records, state, hook compose)",
+        "disposition": "tested",
+        "category": "integration",
+        "evidence": "shared/tests/test_campaign_stop_guard*.py and plugins/shipwright-iterate/tests/test_campaign_stop_guard_hook.py PASSED in F0"
+      },
+      {
+        "behavior": "no test lost or added by the splits",
+        "disposition": "tested",
+        "evidence": "per-root collection comparison before/after: identical"
+      },
+      {
+        "behavior": "design gate CLI and compliance refresh decisions unchanged by docstring edits",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-design/tests and test_compliance_refresh*.py PASSED in F0"
+      },
+      {
+        "behavior": "no oversize file is missing from the bloat baseline",
+        "disposition": "tested",
+        "evidence": "audit checks H0-H6 pass on the tree"
+      }
+    ],
+    "counts": {
+      "testable": 4,
+      "tested": 4,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 4,
+      "covered_acs": 4
+    }
+  },
+  "surface_verification": {
+    "surface": "none",
+    "runner": "",
+    "exit_code": 0,
+    "tests_run": 0,
+    "evidence_path": "",
+    "timestamp": "2026-12-08T07:40:42.313Z",
+    "attempts": 0,
+    "justification": "Behaviour-preserving file splits, two shortened docstrings and baseline rows; no UI, API or message contract changes.",
+    "reason_code": "no-behavior-change"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "cross_component",
+    "touches_shared_infra"
+  ]
+}
