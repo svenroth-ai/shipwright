@@ -143,6 +143,7 @@ class TestGradeCli:
         assert maint["score"] is not None            # G2 lights it locally
         assert "source files over 300 LOC" in maint["detail"]
 
+    @pytest.mark.covers("FR-01.18/AC08")
     def test_allow_network_without_remote_stays_local_only(self, well_run_repo: Path, capsys):
         # The fixture has no remote, so --allow-network cannot enrich and must
         # NOT attempt any network call — it degrades to local-only, no crash.

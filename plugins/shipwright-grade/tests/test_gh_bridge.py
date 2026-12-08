@@ -13,6 +13,7 @@ from gh_bridge import (
 )
 
 
+@pytest.mark.covers("FR-01.18/AC08")
 @pytest.mark.parametrize("url,expected", [
     ("https://github.com/octocat/Hello-World.git", ("octocat", "Hello-World")),
     ("https://github.com/octocat/Hello-World", ("octocat", "Hello-World")),
@@ -56,6 +57,7 @@ def test_is_github_com_remote_false_for_non_github_com(url):
     assert is_github_com_remote(url) is False
 
 
+@pytest.mark.covers("FR-01.18/AC08")
 @pytest.mark.parametrize("url", [
     "", "https://gitlab.com/o/r.git", "not a url", "/local/path",
     "https://github.example.com/org/proj.git",

@@ -77,6 +77,7 @@ def test_gh_missing_is_local_only():
     assert "gh CLI is not available" in p.note
 
 
+@pytest.mark.covers("FR-01.18/AC08")
 def test_no_github_remote_is_local_only():
     p = resolve_network_policy(
         allow_network=True, allow_private=False,
