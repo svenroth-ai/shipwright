@@ -85,65 +85,56 @@
           "severity": "low",
           "category": "correctness",
           "file": "plugins/shipwright-grade/scripts/lib/gh_bridge.py",
-          "line": 27,
-          "finding": "_GITHUB_COM_RE only accepts the schemes https?, ssh and git. git also accepts `git+ssh://` and `ssh+git://`. The old broad `_REMOTE_RE` matched a github.com remote written as `git+ssh://git@github.com/o/r` for an explicit --allow-network. Now that remote is graded local-only even with the flag. This fails safe (nothing leaks), but it is an unstated behaviour change for a real github.com remote, and no test pins it either way.",
-          "suggestion": "Either add `git\\+ssh|ssh\\+git` to the scheme group with a test_owner_repo_parsed case, or add the form to test_non_github_remote_is_none with a comment saying the narrowing is deliberate. Mention it in the F-02 commit/ADR text either way.",
+          "line": 100,
+          "finding": "The two host checks no longer agree on github.com addresses with a deeper path. is_github_com_remote('https://github.com/o/r/extra') is True, so grade.py:120-121 turns network on by default for a URL target. owner_repo_from_remote then returns None, so resolve_network_policy reports 'network requested but no github.com remote detected', which is false for a github.com remote. Nothing leaves the machine, so this is not a privacy defect. The user-facing note is misleading, and the two functions now give two different answers to 'is this a github.com repository'.",
+          "suggestion": "Define is_github_com_remote as `owner_repo_from_remote(url) is not None`, so the default and the policy use one test. Or reword the local-only note to say 'no github.com owner/repository found in the remote'. Add the '/extra' case to test_is_github_com_remote_false_for_non_github_com, or to a consistency test.",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
-          "category": "correctness",
-          "file": "plugins/shipwright-grade/tests/golden/promise_list.json",
-          "line": 191,
-          "finding": "The AC08 sentence now promises 'A repository whose remote is not on github.com is never asked about there'. The note says this is checked by scenario S4 and test_network_policy. But `check`/`more_checks` still bind only the three test_promise_consent tests, and none of them covers a non-github.com remote. The two new `@pytest.mark.covers(\"FR-01.18/AC08\")` tests (test_network_policy::test_a_remote_that_is_not_on_github_com_is_never_asked_about, test_gh_bridge::test_run_gh_asks_github_com_even_when_the_environment_names_another_server) are not listed. So the promise's new half is backed only by the note's prose, not by a bound check. The same applies to .shipwright/planning/campaigns/dfp-grade-t0/trace.json.",
-          "suggestion": "If the promise-list format allows binding tests outside tests/golden, add the test_network_policy test as a more_checks entry. If not, keep the note but say which golden test runs the S4 oracle, so a reader can verify the claim.",
+          "category": "readability",
+          "file": "plugins/shipwright-grade/tests/test_gh_bridge.py",
+          "line": 48,
+          "finding": "This comment describes the removed _GITHUB_COM_HOST_RE: \"github.com not immediately followed by ':' or '/'\". The new _GITHUB_COM_RE also accepts ':port/' in URL form and requires '/' or ':' in specific places. The comment no longer states the rule that applies.",
+          "suggestion": "Reword it to 'lookalike hosts: github.com must be the whole host'.",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-08T20:29:14.403895+00:00",
-      "disposition": "Two low findings, no code change. git+ssh/ssh+git github.com remotes are now graded local-only (fails safe), disclosed as a follow-up. The promise-list binding suggestion is a golden change and is reported to the orchestrator, not made.",
+      "completed_at": "2026-12-08T21:27:14.041489+00:00",
+      "disposition": "Two low findings, no code change. A github.com address with a deeper path sends nothing and cannot be cloned as a repository, only the local-only note is imprecise there. The test comment still states a true rule for the cases it heads. Stale scenario title and pinned prose are frozen files, reported to the orchestrator.",
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "8ea1b38bc69c5f234eef080c9f78e98710a04d6c",
-      "reviewer_notes": "Verdict: the fix matches the spec. F-02 is closed: the disposition line is written, the AC08 change item is frozen in ac-record.jsonl/plan.md, and the moved trace/promise notes cite F-02. Security check of the untrusted remote: `_GITHUB_COM_RE` is anchored. Its userinfo class `[^/?#\\\\]*@` cannot cross `/`, `?`, `#` or a backslash, and the host must be followed by `/` or `:<digits>/`. So these are all rejected: lookalike hosts (github.com.example.invalid), userinfo tricks (github.com:token@other, other#@github.com), company servers in URL, scp and ssh-port forms, folders on disk and scheme-less `github.com/o/r`. The test parametrization covers each of these. Owner/repo now goes through `fullmatch` plus the existing slug and dot-segment guards, so extra path depth is refused. Pinning `GH_HOST=github.com` in run_gh also covers the `gh run list/download -R slug` calls in test_health_signal.py. The rest of the environment is kept, and the new test asserts PATH survives (the Win […truncated]"
+      "reviewed_commit": "3021e3136c7b4b51e76dd2b254846a963f7b4613",
+      "reviewer_notes": "Both findings are minor. The diff is about 60 net lines of code and tests, and the rest is documentation and records. Checked: the old broad _REMOTE_RE (any 'github*' host) is fully removed. Its only consumer was network_policy.resolve_network_policy, and owner_repo_from_remote is now restricted to github.com. GH_HOST is pinned in run_gh while the rest of the environment is kept, and a test covers this. Every gh call site (network_policy:77, gh_bridge.default_branch, provenance_signal:75, security_signal:56/73, test_health_signal:86/94/148) names owner/repo or -R, so the ADR's reason for leaving GH_REPO alone holds. The userinfo, fragment and lookalike-host bypass cases in test_network_policy reject correctly against the regex. Architecture rules block (conventions.md:26-40): read, no violation found. Repo rule conventions.md:54 says a change is made in every place that states it. Two places still carry the old wording, both frozen golden harness files listed in test_trace […truncated]"
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 2,
+      "findings_count": 1,
       "findings": [
         {
           "severity": "low",
-          "category": "boundary-contract",
+          "category": "boundary & contract",
           "file": "plugins/shipwright-grade/scripts/lib/gh_bridge.py",
           "line": null,
-          "finding": "Claim under doubt: github.com repositories are not wrongly cut off — The old broad parser (_REMOTE_RE, `github[^/@:]*` + search) enriched these real github.com remotes under --allow-network. The new anchored _GITHUB_COM_RE rejects them all, so they now grade local-only with the note 'no github.com remote detected': (1) the common multi-account SSH alias `git@github.com-work:owner/repo.git`, because `github\\.com:` requires a colon straight after the host; (2) GitHub's documented SSH-over-443 host `ssh://git@ssh.github.com:443/owner/repo.git`; (3) `https://www.github.com/owner/repo`; (4) the `git+ssh://github.com/owner/repo` scheme, which resolve_target._URL_RE (resolve_target.py:30) accepts as a URL target but _GITHUB_COM_RE has no `git+ssh` branch for. None of these leaks anything and none gives a false F (the dimensions go n/a). But the guide and SKILL.md now say 'only a github.com remote is ever enriched' without saying that these spellings of a github.com remote do not count, and no test pins the choice.",
-          "suggestion": "A rebuttal is enough: an SSH alias host cannot be checked against github.com from the URL alone, so rejecting it is the conservative reading of AC08. Then add the four forms to test_is_github_com_remote_false_for_non_github_com, so the cut-off is on record and not left to chance. Optionally accept `ssh.github.com` and `git+ssh://` explicitly, since both are unambiguous.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "hidden-coupling",
-          "file": "plugins/shipwright-grade/scripts/lib/git_exec.py",
-          "line": null,
-          "finding": "Claim under doubt: nothing about a repository whose remote is not on github.com can reach github.com, whatever the configuration — The decision reads only the URL text that `git remote get-url origin` returns (git_exec.py:82-84). That command expands insteadOf, which is consistent, because the fetch goes to the same expanded host. ~/.ssh/config is not expanded: with `Host github.com` + `HostName ghe.corp` the remote text says github.com, git actually talks to the company server, and the grader sends that server's owner/name to github.com in the visibility question. This needs the user's own unusual SSH config, so it is outside what a URL-based check can see.",
-          "suggestion": "Rebut in one sentence (the user's SSH host remapping is out of scope, and the remote text is the declared identity) or name the limit in the FR-01.18/AC08 trace note next to the other 'not seen' limits.",
+          "finding": "Claim under doubt: github.com repositories are still handled as before — The old broad pattern `github[^/@:]*[:/]owner/repo` (removed in plugins/shipwright-grade/scripts/lib/gh_bridge.py) took owner and name from `git+ssh://git@github.com/o/r`, `ssh+git://...`, `https://www.github.com/o/r` and `ssh://git@ssh.github.com:443/o/r`. The new anchored `_GITHUB_COM_RE` rejects all of these, so a local repository with one of these remotes plus --allow-network used to be enriched and is now local-only. The same goes for a user whose environment sets GH_HOST to a company server: their github.com remotes used to be asked of that server, and are now asked of github.com, which can lead to an auth failure and a local fallback. Both changes fail safe: the grade shows n/a and no wrong data is shown. The ADR 'Known limits' section lists the alias forms. The claim's 'as before' half is therefore literally false for these forms.",
+          "suggestion": "Either narrow the claim and the changelog drop to the canonical github.com forms (https/ssh/git scheme, scp form) and cite the ADR Known limits section as the accepted regression, or accept `git+ssh`/`ssh+git` in the URL-form scheme group with a test. The rebuttal is enough here; no code change is required.",
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-08T20:31:06.445860+00:00",
-      "disposition": "Rebutted, no code change. Alias spellings of github.com cannot all be verified from the address text; leaving them out is the conservative reading of AC08 and gives n/a, never a false grade. A user's own SSH host remapping is outside what a check of the declared remote address can see.",
+      "completed_at": "2026-12-08T21:27:14.231019+00:00",
+      "disposition": "Rebutted, no code change. Alias spellings of github.com are graded local-only, which fails safe and is listed in the ADR under Known limits.",
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "8ea1b38bc69c5f234eef080c9f78e98710a04d6c"
+      "reviewed_commit": "3021e3136c7b4b51e76dd2b254846a963f7b4613"
     },
     "external_code": {
       "review_type": "external_code",
@@ -204,20 +195,20 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-08T20:27:52.459433+00:00",
+      "completed_at": "2026-12-08T21:27:13.871861+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "8ea1b38bc69c5f234eef080c9f78e98710a04d6c",
+      "reviewed_commit": "3021e3136c7b4b51e76dd2b254846a963f7b4613",
       "ac_verdicts": [
         {
           "ac": "FR-01.18.AC08",
           "verdict": "matches",
-          "diff_location": "plugins/shipwright-grade/scripts/lib/gh_bridge.py:98",
-          "reason": "A remote that is not on github.com now yields no owner/repo, so resolve_network_policy returns local-only before any gh call even with both flags, and every enrichment is gated on policy.enabled. The two-consent rule and the single visibility exception for github.com remotes are unchanged.",
+          "diff_location": "plugins/shipwright-grade/scripts/lib/gh_bridge.py:173",
+          "reason": "Only a literal github.com remote yields owner/repo, so resolve_network_policy stays local-only and asks gh nothing for a company GitHub server, another host or a folder on disk, whatever flags are set; GH_HOST is pinned to github.com; the existing two-consent rule and the one visibility question are unchanged.",
           "weakens": false
         }
       ]
