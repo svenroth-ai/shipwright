@@ -1,0 +1,22 @@
+{
+  "section": "Wf-F-02-finding-f-02 (iterate-2026-12-08-wf-f02-grade)",
+  "review": [
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "plugins/shipwright-grade/scripts/lib/gh_bridge.py",
+      "line": 27,
+      "finding": "_GITHUB_COM_RE only accepts the schemes https?, ssh and git. git also accepts `git+ssh://` and `ssh+git://`. The old broad `_REMOTE_RE` matched a github.com remote written as `git+ssh://git@github.com/o/r` for an explicit --allow-network. Now that remote is graded local-only even with the flag. This fails safe (nothing leaks), but it is an unstated behaviour change for a real github.com remote, and no test pins it either way.",
+      "suggestion": "Either add `git\\+ssh|ssh\\+git` to the scheme group with a test_owner_repo_parsed case, or add the form to test_non_github_remote_is_none with a comment saying the narrowing is deliberate. Mention it in the F-02 commit/ADR text either way."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "plugins/shipwright-grade/tests/golden/promise_list.json",
+      "line": 191,
+      "finding": "The AC08 sentence now promises 'A repository whose remote is not on github.com is never asked about there'. The note says this is checked by scenario S4 and test_network_policy. But `check`/`more_checks` still bind only the three test_promise_consent tests, and none of them covers a non-github.com remote. The two new `@pytest.mark.covers(\"FR-01.18/AC08\")` tests (test_network_policy::test_a_remote_that_is_not_on_github_com_is_never_asked_about, test_gh_bridge::test_run_gh_asks_github_com_even_when_the_environment_names_another_server) are not listed. So the promise's new half is backed only by the note's prose, not by a bound check. The same applies to .shipwright/planning/campaigns/dfp-grade-t0/trace.json.",
+      "suggestion": "If the promise-list format allows binding tests outside tests/golden, add the test_network_policy test as a more_checks entry. If not, keep the note but say which golden test runs the S4 oracle, so a reader can verify the claim."
+    }
+  ],
+  "notes": "Verdict: the fix matches the spec. F-02 is closed: the disposition line is written, the AC08 change item is frozen in ac-record.jsonl/plan.md, and the moved trace/promise notes cite F-02. Security check of the untrusted remote: `_GITHUB_COM_RE` is anchored. Its userinfo class `[^/?#\\\\]*@` cannot cross `/`, `?`, `#` or a backslash, and the host must be followed by `/` or `:<digits>/`. So these are all rejected: lookalike hosts (github.com.example.invalid), userinfo tricks (github.com:token@other, other#@github.com), company servers in URL, scp and ssh-port forms, folders on disk and scheme-less `github.com/o/r`. The test parametrization covers each of these. Owner/repo now goes through `fullmatch` plus the existing slug and dot-segment guards, so extra path depth is refused. Pinning `GH_HOST=github.com` in run_gh also covers the `gh run list/download -R slug` calls in test_health_signal.py. The rest of the environment is kept, and the new test asserts PATH survives (the Windows `Path` spelling is handled via upper()). Docs: the guide.md, SKILL.md, --allow-network help and network_policy docstring are consistent with the code. The oracle now asserts that S4 company-github-asked has no gh calls and network off. The re-recorded S4.trace.json was not inspected beyond the oracle assertion. Architecture rules block (shipwright-monorepo) in .shipwright/agent_docs/conventions.md was read, and no rule is touched by this diff. The profile-id comparison was not run, because .shipwright/profiles/shipwright-monorepo.json was not checked. No external LLM review was run by this reviewer."
+}

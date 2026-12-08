@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "The core fix is sound and well-tested. I traced the regexes against the adversarial cases in the tests and they hold: `github.com.evil.tld`, `token@\u2026github.com`, `#@github.com`, deep paths, and scheme-less folder paths are all correctly rejected, and `GH_HOST` pinning prevents environment-level redirection to a company host.\n\nTwo minor observations, neither blocking:\n\n- Category: edge-case\n- Severity: low\n- File: plugins/shipwright-grade/scripts/lib/gh_bridge.py (`_GITHUB_COM_RE` scp alternative)\n- Finding: The scp alternative `(?:[^@/:\\\\]+@)?github\\.com:/?` also matches a scheme-less URL like `github.com:8080/o/r`, where git's scp syntax treats `8080` as the first path segment \u2014 the code would extract `owner=\"8080\"`. Harmless (it's still literally github.com and `gh repo view 8080/o` would just fail), but the extraction is semantically wrong for that form.\n- Suggestion: Acceptable to leave; if tightened, require a non-numeric first segment or document the form as unsupported.\n\n- Category: regression\n- Severity: low\n- File: plugins/shipwright-grade/scripts/lib/gh_bridge.py (`owner_repo_from_remote`)\n- Finding: `owner_repo_from_remote` previously accepted any `github*` host (including GHE) and now returns `None` for them. This is exactly what F-02 requires for the enrichment path, but any out-of-diff caller that used it to extract owner/repo from an enterprise remote for a non-network purpose (display, provenance labelling) would silently lose that data.\n- Suggestion: If the checker confirms unit scope, this is fine; otherwise verify no other module imports `owner_repo_from_remote` expecting GHE support.\n\nTest quality is good: the new oracle assertion flips from recording the bug to asserting the fixed behavior (and would fail if the fix regressed), the env-pinning test inspects the actual subprocess environment rather than a mock of the wrapper, and the parametrized never-asked tests assert both `asked == []` and the policy note. Error paths (`no github.com remote`) are covered in both CLI and unit tests. Acceptance criteria appear met: F-02 fixed, dispositions cited in comments, golden oracle updated.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- Category: spec\n- Severity: high\n- File:line \u2014 `.shipwright/planning/01-adopted/spec.md:1786`\n- Finding: The diff adds the expected github.com-only behavior under AC08, but omits the required P21 `change` item and the update closing F-02\u2019s disposition in `dfp-grade-FINDINGS.md`. The runtime change and tests therefore leave the first acceptance criterion incomplete.\n- Suggestion: Add the P21 `change` item and close the F-02 disposition.\n\n- Category: spec\n- Severity: high\n- File:line \u2014 `plugins/shipwright-grade/tests/golden/oracle.py:143`\n- Finding: The `company-github-asked` scenario changes from expecting a GitHub call to requiring zero calls. The diff contains no corresponding conversion delta citing F-02 for the changed trace, leaving that change unaccounted for under the second acceptance criterion.\n- Suggestion: Record the unit\u2019s trace and lock deltas with F-02 citations for every affected field or entry. Commit the complete unit and verify that the required conversion-wave check exits zero.\n\n**Overall assessment: ship-with-fixes.** The supplied diff addresses the reported leak for the remote forms covered by its tests. The required closure and trace artifacts are missing, and the conversion-wave result is unverified.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-08-wf-f02-grade",
+    "at": "2026-12-08T20:25:49.931441+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

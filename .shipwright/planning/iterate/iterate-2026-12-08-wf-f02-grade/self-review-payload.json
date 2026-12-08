@@ -1,0 +1,11 @@
+{
+  "items": [
+    {"name": "Spec Compliance", "verdict": "pass", "note": "Only a github.com remote is asked about, the F-02 disposition line is closed, FR-01.18/AC08 says so and tests name it; the wave check exits 0. Golden files were changed by the main session, not by this runner."},
+    {"name": "Error Handling", "verdict": "pass", "note": "An address that is not on github.com yields local-only with a note naming the reason; no new failure path."},
+    {"name": "Security Basics", "verdict": "pass", "note": "The remote address is untrusted input: the host match is anchored, userinfo cannot spoof the host, owner and name stay validated, gh stays list-argument and is pinned to github.com."},
+    {"name": "Test Quality", "verdict": "pass", "note": "The new tests were red before the fix and assert that no gh call is made for eleven non-github.com address shapes."},
+    {"name": "Performance Basics", "verdict": "pass", "note": "One anchored regex per run."},
+    {"name": "Naming & Structure", "verdict": "pass", "note": "The two host patterns became one; changed Python files stay under 300 lines and ruff is clean."},
+    {"name": "Affected Boundaries", "verdict": "pass", "note": "git remote address (producer) to gh_bridge parser (consumer) is covered by parametrized address shapes; the report JSON shape is unchanged."}
+  ]
+}

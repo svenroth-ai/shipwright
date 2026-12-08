@@ -1,0 +1,33 @@
+```json
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "irreversible-operations (outward network disclosure to github.com) + rewritten acceptance criterion FR-01.18/AC08",
+  "doubts": [
+    {
+      "severity": "low",
+      "lens": "boundary-contract",
+      "claim_under_doubt": "github.com repositories are not wrongly cut off",
+      "disproof_attempt": "The old broad parser (_REMOTE_RE, `github[^/@:]*` + search) enriched these real github.com remotes under --allow-network. The new anchored _GITHUB_COM_RE rejects them all, so they now grade local-only with the note 'no github.com remote detected': (1) the common multi-account SSH alias `git@github.com-work:owner/repo.git`, because `github\\.com:` requires a colon straight after the host; (2) GitHub's documented SSH-over-443 host `ssh://git@ssh.github.com:443/owner/repo.git`; (3) `https://www.github.com/owner/repo`; (4) the `git+ssh://github.com/owner/repo` scheme, which resolve_target._URL_RE (resolve_target.py:30) accepts as a URL target but _GITHUB_COM_RE has no `git+ssh` branch for. None of these leaks anything and none gives a false F (the dimensions go n/a). But the guide and SKILL.md now say 'only a github.com remote is ever enriched' without saying that these spellings of a github.com remote do not count, and no test pins the choice.",
+      "file": "plugins/shipwright-grade/scripts/lib/gh_bridge.py",
+      "what_would_resolve_it": "A rebuttal is enough: an SSH alias host cannot be checked against github.com from the URL alone, so rejecting it is the conservative reading of AC08. Then add the four forms to test_is_github_com_remote_false_for_non_github_com, so the cut-off is on record and not left to chance. Optionally accept `ssh.github.com` and `git+ssh://` explicitly, since both are unambiguous."
+    },
+    {
+      "severity": "low",
+      "lens": "hidden-coupling",
+      "claim_under_doubt": "nothing about a repository whose remote is not on github.com can reach github.com, whatever the configuration",
+      "disproof_attempt": "The decision reads only the URL text that `git remote get-url origin` returns (git_exec.py:82-84). That command expands insteadOf, which is consistent, because the fetch goes to the same expanded host. ~/.ssh/config is not expanded: with `Host github.com` + `HostName ghe.corp` the remote text says github.com, git actually talks to the company server, and the grader sends that server's owner/name to github.com in the visibility question. This needs the user's own unusual SSH config, so it is outside what a URL-based check can see.",
+      "file": "plugins/shipwright-grade/scripts/lib/git_exec.py",
+      "what_would_resolve_it": "Rebut in one sentence (the user's SSH host remapping is out of scope, and the remote text is the declared identity) or name the limit in the FR-01.18/AC08 trace note next to the other 'not seen' limits."
+    }
+  ],
+  "summary": "2 low doubts. No concrete leak found. Lenses attacked: (a) boundary/contract on the parser. I tried lookalike hosts, userinfo spoofing (`github.com@evil`, `evil#@github.com`, `a@b@github.com`, `github.com:443@evil`, backslash and percent-encoded userinfo), a scp form without a user, Windows and UNC paths, a scheme-less `github.com/o/r`, and paths deeper than owner/repo. Every one is either rejected or resolves to the same host git would contact. (b) Hidden coupling: every gh call site (security_signal, test_health_signal, provenance_signal, default_branch) is reached only when policy.enabled is true, which needs owner_repo_from_remote to return a github.com slug. The visibility question in resolve_network_policy is the only call made before that check, and it sits behind the same parse. The URL-default path in grade.py:120-121 keys on is_github_com_remote. The authoritative routing calls no gh. So 'nothing from github.com enters the grade' holds. Pinning GH_HOST to github.com in run_gh also closes an earlier reverse leak, where a GH_HOST=company setting would have sent github.com slugs to the company server. That pin keeps the rest of the environment. (c) Reversibility: the change is pure code and docs, it narrows what goes out, and a revert undoes it. (d) Concurrency: not applicable. The golden oracle now asserts zero gh calls for company-github-asked, which proves the F-02 scenario. Both doubts only need a written rebuttal or a test addition; neither blocks the commit."
+}
+```
+
+Relevant files:
+- C:\01_Development\shipwright\.worktrees\campaign-dfp-grade--Wf-F-02-a1\plugins\shipwright-grade\scripts\lib\gh_bridge.py
+- C:\01_Development\shipwright\.worktrees\campaign-dfp-grade--Wf-F-02-a1\plugins\shipwright-grade\scripts\lib\network_policy.py
+- C:\01_Development\shipwright\.worktrees\campaign-dfp-grade--Wf-F-02-a1\plugins\shipwright-grade\scripts\lib\resolve_target.py (line 30, `git+ssh` accepted as a URL target)
+- C:\01_Development\shipwright\.worktrees\campaign-dfp-grade--Wf-F-02-a1\plugins\shipwright-grade\scripts\lib\git_exec.py (lines 82-84)
+- C:\01_Development\shipwright\.worktrees\campaign-dfp-grade--Wf-F-02-a1\plugins\shipwright-grade\tests\test_gh_bridge.py
