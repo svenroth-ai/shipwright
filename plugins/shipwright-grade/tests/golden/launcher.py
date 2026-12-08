@@ -5,7 +5,8 @@ without reaching GitHub. This launcher calls ``grade.run`` with a stand-in ``gh`
 for the one network clone, and writes both argument lists to the log named in the spec. A real
 ``gh`` process is logged and refused, a networked ``git`` command outside the seam and any program that is not
 ``git`` are logged, and a socket is logged and refused, so a call that bypasses the seams shows up instead of
-staying invisible.
+staying invisible. Loopback is refused too: a change that starts an event loop on Windows (``socketpair`` connects
+to localhost) would show up as a socket record although nothing left the machine.
 
 The spec: ``{"log": path, "gh": "public"|"private"|"internal"|"absent"|..., "junit": bool,
 "clones": {url: bare repository path}}``. Any ``gh`` value but ``absent`` is what the visibility question answers.

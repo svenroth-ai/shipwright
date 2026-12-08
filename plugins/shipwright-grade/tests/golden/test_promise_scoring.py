@@ -52,6 +52,8 @@ def test_ac05_when_nothing_can_be_measured_the_answer_is_not_gradeable_and_never
     for form in ("terminal", "markdown", "html"):
         page = bench.text("empty", form)
         assert "Not gradeable" in page and "Control Grade: F" not in page, form
+    # the web page shows the letter in its own element, without the words "Control Grade:"
+    assert 'class="grade grade-na">?</div>' in page and 'class="grade grade-f' not in page
 
 
 @pytest.mark.covers("FR-01.18/AC06")

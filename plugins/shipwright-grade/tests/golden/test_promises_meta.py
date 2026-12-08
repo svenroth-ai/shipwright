@@ -11,6 +11,7 @@ import ast
 import hashlib
 import json
 import re
+import socket
 
 import golden_lock as gl
 import promise_hash as ph
@@ -101,8 +102,14 @@ def test_a_program_or_a_socket_past_the_seams_is_recorded(tmp_path):
     with pytest.raises(OSError):
         launcher._guard(log)(["no-such-program-for-this-test", "https://example.invalid"])
     with pytest.raises(OSError):
+        launcher._guard(log)("no-such-program-for-this-test --to https://example.invalid")  # a shell string
+    with pytest.raises(OSError):
         launcher._no_sockets(log)("example.invalid", 443)
+    with socket.socket() as sock, pytest.raises(OSError):
+        launcher._no_sockets(log)(sock, ("example.invalid", 443))  # as a method: the address comes last
     recorded = [json.loads(line) for line in (tmp_path / "calls.jsonl").read_text(encoding="utf-8").splitlines()]
     assert recorded == [
         {"argv": ["no-such-program-for-this-test", "https://example.invalid"], "exit": launcher.UNSEAMED},
-        {"argv": ["socket", "example.invalid"], "exit": launcher.UNSEAMED}]
+        {"argv": ["shell", "no-such-program-for-this-test --to https://example.invalid"], "exit": launcher.UNSEAMED},
+        {"argv": ["socket", "example.invalid"], "exit": launcher.UNSEAMED},
+        {"argv": ["socket", "('example.invalid', 443)"], "exit": launcher.UNSEAMED}]

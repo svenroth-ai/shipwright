@@ -1,8 +1,10 @@
 """Set-up of the promise tests: a scratch world and one call of the command through the active driver.
 
 The promise tests reach the plugin only through this module, so a conversion unit that adds another
-driver changes ``active_driver`` and never a locked test. Nothing here judges a result: what a
-promise requires is written in the ``test_promise_*.py`` files, where the lock hashes it.
+driver changes ``active_driver`` and never a locked test (once the trace freeze is written, that edit
+needs an approved delta, because this file is frozen). What a promise requires is written in the
+``test_promise_*.py`` files, where the lock hashes it; the one thing judged here is that ``report`` and
+``text`` refuse a run that did not exit 0.
 """
 
 from __future__ import annotations

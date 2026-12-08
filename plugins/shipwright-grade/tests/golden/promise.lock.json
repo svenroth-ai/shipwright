@@ -52,7 +52,7 @@
       "acs": [
         "FR-01.18/AC05"
       ],
-      "hash": "9e98c2c00b63f127d887d9982822f70d7f64fb72822c88ba00e2c86901282460"
+      "hash": "0d56e34e894d576e894b82c5a6cf3b13f99178397bc093602cc89ba724ce5ad7"
     },
     "plugins/shipwright-grade/tests/golden/test_promise_scoring.py::test_ac06_a_broken_control_caps_the_headline_grade_and_says_why": {
       "acs": [
