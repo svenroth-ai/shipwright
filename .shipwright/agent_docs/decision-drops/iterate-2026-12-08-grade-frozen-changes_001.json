@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-08-grade-frozen-changes",
+  "date": "2026-12-08",
+  "section": "Iterate - change: record of the golden-file permission in the dfp-grade brief",
+  "title": "dfp-grade brief records the golden-file permission without machine authority",
+  "context": "The dfp-grade fix wave changes grade golden files on purpose and the operator was asked for permission. shipwright-grade has no golden.lock.json, so the F11 frozen-authority gate has nothing to resolve for these files.",
+  "decision": "Record the question, the operator's answer and the limits in the campaign brief. No frozen-changes table. Guard and lock files are not covered. The record ends with the campaign.",
+  "consequences": "The permission is a plain record that a reader checks; no gate reads it. Once the grade golden lock is written, docs/frozen-file-approval.md applies.",
+  "rationale": "A table nothing resolves would only look like authority.",
+  "rejected": "Unit-bound FC rows (refused under the campaign-wave unit id) and rows with unit * (authority for any run, with nothing to resolve yet).",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

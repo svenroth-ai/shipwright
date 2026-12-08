@@ -1,0 +1,1 @@
+Goal: Record the operator's permission to change grade golden files in the dfp-grade campaign brief | Reason: The fix wave changes them on purpose and the permission needs a written record | Reference: .shipwright/planning/campaigns/2026-12-08-dfp-grade-BRIEF.md
