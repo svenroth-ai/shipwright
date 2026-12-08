@@ -1,0 +1,1 @@
+- **iterate-2026-12-08-k1-command-guard** (2026-12-08): Component — The build plugin's PreToolUse Bash hook also stops a hard git reset and flags that skip git hooks (git_bypass_guard.py with shell_commands.py); on by default, off per project via command_guard.enabled in the iterate config. → decision_log (ADR via Run-ID: iterate-2026-12-08-k1-command-guard)

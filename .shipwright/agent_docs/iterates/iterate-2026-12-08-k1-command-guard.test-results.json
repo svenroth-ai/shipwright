@@ -1,0 +1,132 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-08-k1-command-guard",
+    "date": "2026-12-08",
+    "unit": {
+      "status": "passed",
+      "passed": 31274,
+      "skipped": 95,
+      "total": 31369
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 710,
+      "skipped": 1,
+      "total": 711
+    },
+    "pgtap": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "e2e": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "design_fidelity": {
+      "status": "not_run",
+      "passed": 0,
+      "total": 0
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run --project plugins/shipwright-build --extra dev pytest plugins/shipwright-build/tests/test_git_bypass_guard_hook.py -q -p no:cacheprovider",
+      "exit_code": 0,
+      "tests_run": 48,
+      "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-agent-docs--K1\\.shipwright\\runs\\iterate-2026-12-08-k1-command-guard\\surface_verification.log",
+      "timestamp": "2026-12-08T09:20:01.048Z",
+      "attempts": 1
+    },
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "a hard git reset is stopped with rule id never-reset-hard, -C and nested forms included",
+          "disposition": "tested",
+          "evidence": "test_git_bypass_guard.py::test_hard_reset_is_stopped_with_its_rule_id PASSED"
+        },
+        {
+          "behavior": "flags that skip git hooks are stopped with rule id never-no-verify",
+          "disposition": "tested",
+          "evidence": "test_git_bypass_guard.py::test_skipping_hooks_is_stopped_with_its_rule_id PASSED"
+        },
+        {
+          "behavior": "quoted mentions, option values and heredoc messages pass",
+          "disposition": "tested",
+          "evidence": "test_git_bypass_guard.py::test_mentions_and_other_flags_pass PASSED"
+        },
+        {
+          "behavior": "the registered shell hook blocks through the guard and names the rule on stderr and stdout",
+          "disposition": "tested",
+          "evidence": "test_git_bypass_guard_hook.py::test_hook_blocks_and_names_the_rule_on_both_streams PASSED",
+          "category": "integration"
+        },
+        {
+          "behavior": "the usual heredoc commit message passes the hook without the fallback",
+          "disposition": "tested",
+          "evidence": "test_git_bypass_guard_hook.py::test_hook_passes_the_usual_heredoc_message_without_the_fallback PASSED",
+          "category": "integration"
+        },
+        {
+          "behavior": "a missing or crashing guard falls back to the coarse over-blocking check",
+          "disposition": "tested",
+          "evidence": "test_git_bypass_guard_hook.py::test_coarse_check_applies_when_the_guard_cannot_run PASSED",
+          "category": "integration"
+        },
+        {
+          "behavior": "the guard is on unless the project setting is a literal false",
+          "disposition": "tested",
+          "evidence": "test_git_bypass_guard_hook.py::test_guard_is_on_unless_the_project_says_false PASSED"
+        },
+        {
+          "behavior": "the off switch works, in the installed cache layout too, and leaves the other guards on",
+          "disposition": "tested",
+          "evidence": "test_git_bypass_guard_hook.py::test_off_switch_works_in_the_installed_cache_layout and test_hook_switched_off_keeps_the_other_guards_on PASSED",
+          "category": "integration"
+        },
+        {
+          "behavior": "no instruction's shell command is stopped and both rewritten resets are allowed",
+          "disposition": "tested",
+          "evidence": "test_git_bypass_guard_hook.py::test_no_shell_block_of_any_instruction_is_stopped and test_inventoried_instruction_spells_a_command_the_guard_allows PASSED",
+          "category": "integration"
+        },
+        {
+          "behavior": "git reset --keep drops the commit and keeps uncommitted work",
+          "disposition": "tested",
+          "evidence": "test_git_bypass_guard_hook.py::test_keep_reset_drops_the_commit_and_never_local_work PASSED",
+          "category": "integration"
+        }
+      ],
+      "counts": {
+        "testable": 10,
+        "tested": 10,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 3,
+        "covered_acs": 3
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-08-k1-command-guard",
+    "commit": "c48c7ae8ee509d714c280d828dbaea05ca12689e",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

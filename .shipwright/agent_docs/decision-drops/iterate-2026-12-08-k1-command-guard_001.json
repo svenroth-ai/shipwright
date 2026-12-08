@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-08-k1-command-guard",
+  "date": "2026-12-08",
+  "section": "Iterate - feature: command guard (agent-docs K1)",
+  "title": "The build hook stops a hard git reset and skipped git hooks",
+  "context": "Both are forbidden by the constitution only as prose, and a hard reset destroys uncommitted work for good.",
+  "decision": "git_bypass_guard.py in the build plugin's Bash hook blocks both, on by default, off per project via command_guard.enabled=false. The two instructions that asked for a hard reset use git reset --keep.",
+  "consequences": "Active in every project with the build plugin after the update. A deny list over shell text, not a sandbox: aliases, core.hooksPath, scripts and PowerShell are not seen.",
+  "rationale": "Argument-level parsing keeps quoted text and heredoc messages free of false alarms; --keep needs no allowlist.",
+  "rejected": "Allowlisting the exact reset commands; folding the rules into force_push_guard.py; harness deny patterns.",
+  "commit": "",
+  "architecture_impact": "component",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-k1-command-guard-command-guard.md"
+}

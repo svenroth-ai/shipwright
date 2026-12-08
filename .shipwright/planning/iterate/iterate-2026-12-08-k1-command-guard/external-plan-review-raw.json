@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n**Approach / medium \u2014 `git reset --keep` is not a drop-in replacement for the sanctioned uses.** `--keep` aborts when the reset target has content differing from the current worktree in ways `--hard` tolerated (e.g., a file staged/created that doesn't exist in the target). Both rewrites assume the worktree is exactly at the state of the just-made commit; if it isn't (e.g., the fencing-branch flow recorded the commit but an artifact was subsequently created), recovery now fails where it previously succeeded. The recovery instructions should state what to do when `--keep` refuses (stashing/explaining the diagnostic), and the tests should cover a dirty-worktree case.\n\n**Edge-case / medium \u2014 \"undecided \u2192 coarse over-blocking fallback\" needs a precise spec.** The plan says unterminated quotes raise and the caller treats it as undecided, and that the fallback over-blocks. Combined with a Python-less environment or a crashed guard, this means *every* Bash command the agent runs gets blocked until the environment is fixed \u2014 likely a full stop of the agent workflow. Define what the fallback actually blocks (all git? all commands?) and make sure the blocked message tells the user why (guard error vs rule violation) so it's diagnosable.\n\n**Risk / low \u2014 duplicated parse logic risks drift between the two guards.** `git_bypass_guard.py` \"reuses force_push_guard's wrapper skipping and git option handling\" \u2014 make that literal reuse (shared module or import), not a copy, or a future fix to one (e.g., how `bash -c`/wrapper prefixes are skipped) will miss the other. The plan adds `shell_commands.py` as shared code anyway; put the wrapper/git-option handling there too.\n\n**Edge-case / low \u2014 abbreviation parsing for `--hard`.** \"Unambiguous abbreviation\" is right, but confirm `--h` on reset is rejected (ambiguous with `--help`? reset has `--hard`, `--no-...` forms only?) and add tests for `--har`, `--ha`, `--h`. Same for `--no-ver`/`--no-v`. Cheap tests, prevents an over-block or under-block from prefix-matching bugs.\n\n**Risk / low \u2014 switch is ignored on the fallback path.** Known-limits already acknowledges this, but decision 6b-8 says the guard is off \"immediately after the update\" via the setting. A customer with `command_guard.enabled: false` and a broken Python env still gets coarse-blocked. Either have `validate_command.sh` check the switch before invoking the fallback, or document explicitly in hooks-and-pipeline.md that the off switch requires a working guard. The former is ~3 lines and matches the decision's intent.\n\n**Approach / low \u2014 prose test pinning the old reset text.** The plan updates \"the one prose test\" \u2014 verify there isn't a second doc test (F7b, using-shipwright) that quotes `git reset --hard` in an example command block; a grep for `reset --hard` across docs and test fixtures should be part of the inventory deliverable, not just the two known files.\n\nThe overall shape is right: inventory-first, reuse of force_push_guard's registration path, fail-closed defaults, honest known-limits section, and the rejected alternative is correctly reasoned.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Finding \u2014 The opt-out fails when the guard falls back.**  \n   **Category** risk \u00b7 **Severity** high  \n   A project that sets `command_guard.enabled: false` can still have commands blocked when Python is unavailable or the guard crashes. Parser errors can also send enabled projects to a coarse matcher that may block the quoted text and heredoc examples required to pass.  \n   **Suggestion.** Define how the hook preserves the configured opt-out when the primary guard fails. Keep the default enabled, and test the fallback with the switch off and with the required harmless examples.\n\n2. **Finding \u2014 The splitter needs to distinguish shell data from quoted argv.**  \n   **Category** approach \u00b7 **Severity** medium  \n   `git reset \"--hard\"` and `git commit '--no-verify'` pass real flags to Git. `git commit -m \"git reset --hard\"` passes message text. The plan\u2019s statement that quoted text is data leaves this distinction unclear. A general shell evaluator for substitutions, `eval`, and nested shells would also broaden the change considerably.  \n   **Suggestion.** Preserve token boundaries and remove shell quoting before checking Git\u2019s argv. Add tests for quoted flags and quoted message values. Keep recursive parsing limited to explicit shell execution forms the hook already supports, and document the remaining limits.\n\n3. **Finding \u2014 The recovery substitutions need tests that exercise Git.**  \n   **Category** risk \u00b7 **Severity** medium  \n   Passing both rewritten prompt commands through the guard proves they are allowed. It does not establish whether `git reset --keep` completes the intended rollback or what the workflow does if a concurrent edit causes it to refuse.  \n   **Suggestion.** Run each exact command in a disposable worktree and check the resulting HEAD, index, and working tree. Specify what the workflow reports when Git refuses the reset, and verify that local edits survive.\n\n4. **Finding \u2014 The mini-plan omits required iterate deliverables.**  \n   **Category** dependency \u00b7 **Severity** medium  \n   The acceptance criteria require an ADR, a recorded Opus review cascade, and F11. The mini-plan accounts for the hook documentation but leaves these three completion gates implicit.  \n   **Suggestion.** Add them to the completion checklist and verify the switch and default against the binding campaign decision.\n\nA dedicated guard is a reasonable approach. Before shipping, resolve the fallback contract and verify the quoted-argument and recovery behavior through the hook\u2019s normal entry point. This review is based on the supplied specification and mini-plan because workspace reads were blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-08-k1-command-guard",
+    "at": "2026-12-08T09:07:53.248109+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

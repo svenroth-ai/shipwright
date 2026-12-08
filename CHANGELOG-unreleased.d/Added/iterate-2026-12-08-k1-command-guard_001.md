@@ -1,0 +1,1 @@
+shipwright-build: the command hook now stops a hard git reset and flags that skip git hooks (--no-verify, git commit -n), naming the rule. Active after the update; a project switches it off with command_guard.enabled=false in its iterate config.

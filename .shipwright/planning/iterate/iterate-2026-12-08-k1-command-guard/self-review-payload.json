@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Both rules block with their rule id, -C form included; quoted, heredoc and prompt mentions pass; both sanctioned reset instructions rewritten; switch on by default per decision 8. Deviation: the rewrite uses git reset --keep instead of a named tool or allowlist."},
+{"name":"Error Handling","verdict":"pass","note":"Unparsable command or missing guard goes to the over-blocking coarse check; an unreadable setting leaves the guard on."},
+{"name":"Security Basics","verdict":"pass","note":"A deny list over shell text, not a sandbox; limits are written down. The block message does not name the off switch."},
+{"name":"Test Quality","verdict":"pass","note":"Block and allow tables, hook-level runs, fallback, cache layout, real git for the --keep replacement; the old hook returned 0 for the two blocked commands."},
+{"name":"Performance Basics","verdict":"pass","note":"One more Python start per Bash command; the setting is read only when a command would be stopped."},
+{"name":"Naming & Structure","verdict":"pass","note":"Splitter and rules in separate modules under 300 lines; wrapper skipping and git options reused from force_push_guard. Its own splitter stays, noted as follow-up."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Hook stdin payload and the iterate config key: probed with BOM, CRLF, empty, non-ASCII, invalid UTF-8 and a differential run against real bash."},
+{"name":"Test Hygiene Probe","verdict":"pass","note":"scan_test_hygiene --diff run on the changed test files."}
+]}
