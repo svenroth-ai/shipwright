@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-07-triage-resolved-by-fix",
+  "date": "2026-12-08",
+  "section": "Iterate — feature: close a triage card as fixed",
+  "title": "A fixed card is a dismissal with fixRef, and does not silence its finding",
+  "context": "A card whose fix shipped could only be dismissed, which reads like a false positive and mutes the finding for good (trg-71bbdb84).",
+  "decision": "triage_cli resolve stores status dismissed plus an optional fixRef. A card with fixRef suppresses a re-report only on the commit it was filed on, and never blocks a producer from reopening its own card.",
+  "consequences": "A regression files a new card. Producers that send no commit file one new card on their next run if the fix is not yet on the branch they read. The Command Center does not show fixRef yet (trg-6c1f196a).",
+  "rationale": "Readers skip statuses they do not know, so a new status would leave the card open in the Command Center and in older plugin caches. A fix that did not hold must surface again.",
+  "rejected": "A new status resolved; a reason code on dismiss only; keeping the permanent suppression of dismiss for fixed cards.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

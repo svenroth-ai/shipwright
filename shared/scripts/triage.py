@@ -449,7 +449,7 @@ def append_triage_item_idempotent(
                 and (not match_commit or existing.get("commit") == commit)
             )
             if matches and (
-                defer_policy.is_durable_decision(existing)
+                defer_policy.is_durable_decision(existing, commit=commit)
                 or defer_policy.suppresses_reimport(
                     existing, source=source, dedup_key=dedup_key, commit=commit,
                     match_commit=match_commit, cutoff=cutoff,
@@ -578,7 +578,7 @@ def mark_status(
     expected_status: str | tuple[str, ...] | list[str] | None = None,
     expected_by: str | None = None,
     block_matching_terminal: tuple[str, str] | None = None,
-    revisit_at: str | None = None,
+    revisit_at: str | None = None, fix_ref: str | None = None,
     require_future_revisit: bool = False,
     return_item: bool = False, return_route: bool = False,
 ) -> str | None | tuple:
@@ -623,17 +623,15 @@ def mark_status(
     cannot acquire park semantics. OPTIONAL here although the CLI requires it —
     the Command Center writes a date-less park and every pre-existing park has
     none; those resolve parked-but-not-due. Unlike ``reason`` the key is OMITTED
-    when unset, so status lines carrying no park stay byte-identical.
+    when unset, so status lines carrying no park stay byte-identical. ``fix_ref`` (stored `fixRef`, `dismissed` only) names the fixing change.
     ``require_future_revisit`` is an opt-in Command Center guard: a supplied
     revisit day must still be after the UTC day observed inside this lock.
 
     Raises:
         FileNotFoundError: if NEITHER the tracked store NOR the outbox exists.
         KeyError: if `item_id` is not an `append` id in (tracked ∪ outbox).
-        ValueError: if `new_status` or `expected_status` is not a known status,
-            or `revisit_at` is malformed or given for a non-`snoozed` flip.
-        StatusPreconditionError: if a conditional status/provenance/condition
-            precondition did not hold (nothing written).
+        ValueError: unknown status, bad or non-`snoozed` `revisit_at`, `fix_ref` not on `dismissed`.
+        StatusPreconditionError: a conditional precondition did not hold (nothing written).
     """
     if new_status not in STATUSES:
         raise ValueError(
@@ -691,7 +689,7 @@ def mark_status(
             and it.get("dedupKey") == block_matching_terminal[1]
             and (
                 it.get("status") in _load_triage_defer().AUTO_RESOLVABLE_STATUSES
-                or (it.get("status") in ("dismissed", "promoted") and it.get("statusBy") != by)
+                or (it.get("status") in ("dismissed", "promoted") and it.get("statusBy") != by and not it.get("fixRef"))
             )
             for it in items
         )
@@ -714,6 +712,7 @@ def mark_status(
         }
         if revisit_at is not None:
             event["revisitAt"] = revisit_at
+        load_shared_lib("triage_status_normalize").stamp_fix_ref(event, fix_ref)
         line = json.dumps(event, ensure_ascii=False, separators=(",", ":")) + "\n"
         _append_line(project_root, line, to_outbox=to_outbox)
         resulting_item = next((it for it in read_all_items(project_root) if it.get("id") == item_id), {}) if return_item else None
@@ -847,7 +846,7 @@ def read_all_items(
         item = load_shared_lib("triage_status_normalize").initial_record(raw, STATUSES)
         item["statusBy"] = None
         item["statusReason"] = None
-        item["promotedTaskId"] = None
+        item["promotedTaskId"] = item["fixRef"] = None
         # Revisit semantics belong only to a valid snoozed status event. The
         # tolerant reader must not let a hand-edited append acquire them.
         item[_defer.REVISIT_FIELD] = None
@@ -895,6 +894,7 @@ def read_all_items(
         item["ts"] = raw.get("ts", item.get("ts"))
         item["statusBy"] = raw.get("by")
         item["statusReason"] = raw.get("reason")
+        item["fixRef"] = raw.get("fixRef") if new_status == "dismissed" else None
         # A valid later event replaces the date: a park takes its supplied
         # value; un-park/dismiss/promote clear it even if a hand-edited event
         # illegally carries park semantics.

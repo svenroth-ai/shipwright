@@ -1534,6 +1534,12 @@ A nested run uses its parent's grant.
   and a correction that changes nothing recognized is refused rather than
   silently accepted — so fixing a mistake no longer requires dismissing the
   entry and losing its history to a new one.
+- (E) [AC30] Given a finding has been fixed by a shipped change, when the operator
+  closes its entry as fixed from the command line and names that change, then
+  the entry leaves the open and deferred lists and records which change fixed
+  it, so it can be told apart from a finding dismissed as wrong or unwanted; and
+  when the same finding is reported again on a later state of the project, it is
+  recorded as a new entry, because the fix did not hold.
 
 <a id="fr-0115"></a>
 ### FR-01.15 — Cross-repo output contract

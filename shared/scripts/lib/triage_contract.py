@@ -40,6 +40,10 @@ otherwise fail immediately for a field it does not yet read.
 handoff documents their exact meaning for a later consumer change without
 turning this monorepo change into a breaking version gate.
 
+`fixRef` (iterate-2026-12-07-triage-resolved-by-fix) is one more additive row
+field under the same rule: null on every open and deferred row, set on an item
+closed by `triage_cli.py resolve` (seen through `show --json`).
+
 A consumer pinned to version 1 cannot read `contractVersion` before failing,
 because it fails on the top-level type first. That is inherent to the shape
 change and is why the break is announced in the changelog and the PR rather

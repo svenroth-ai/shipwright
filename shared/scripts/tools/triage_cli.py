@@ -23,6 +23,9 @@ Subcommands (positional ``<id>`` for every decision):
                                         promote → backlog task
   dismiss <id> [--reason <reason>] [--json]
                                         dismiss (false-positive / won't-fix)
+  resolve <id> --fixed-by <ref> [--reason NOTE] [--json]
+                                        close because the fix shipped; records
+                                        the commit, PR or run that fixed it
   defer   <id> --reason <r> --revisit D [--json]
                                         defer until day D (YYYY-MM-DD), after
                                         which it returns to the open list by
@@ -66,6 +69,7 @@ from lib.triage_cli_commands import (  # noqa: E402
     cmd_snooze,
     cmd_unpark,
 )
+from lib.triage_resolve import cmd_resolve  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Argparse wiring
@@ -132,6 +136,18 @@ def _build_parser() -> argparse.ArgumentParser:
         help="rationale for dismissal (required for human output; optional with --json)",
     )
     p_dismiss.set_defaults(func=cmd_dismiss)
+
+    p_resolve = sub.add_parser(
+        "resolve", help="close a triage item because its fix shipped",
+    )
+    p_resolve.add_argument("item_id", help="triage item id (e.g. trg-abc12345)")
+    p_resolve.add_argument(
+        "--fixed-by", dest="fixed_by", required=True, metavar="REF",
+        help='the change that fixed it: commit, PR or run id, e.g. "PR #12"',
+    )
+    p_resolve.add_argument("--reason", default=None, help="optional note")
+    p_resolve.add_argument("--json", action="store_true", help="emit the resulting resolved item as JSON")
+    p_resolve.set_defaults(func=cmd_resolve)
 
     p_defer = sub.add_parser(
         "defer", help="defer a triage item (decided, but deliberately not now)",

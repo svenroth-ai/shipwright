@@ -1,0 +1,3 @@
+{"stage": "spec-compliance", "verdict": "PASS", "spec_citations": [], "review": [],
+ "summary": "Every mini-plan item is present and matches, judged after the recurrence change. Note: the importer's dismissal of trg-3980e4e9 in triage.jsonl is a legitimate prMerged auto-resolve and ships.",
+ "ac_verdicts": [{"ac": "item-1", "verdict": "matches", "diff_location": "shared/scripts/lib/triage_defer.py:205", "reason": "resolve stores dismissed plus fixRef; a report from another commit files a new card. A producer without a commit gets exactly one new card, documented in the guide.", "weakens": false}]}

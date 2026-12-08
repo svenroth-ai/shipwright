@@ -1,0 +1,30 @@
+{
+ "stage": "doubt",
+ "gating": "advisory-must-address",
+ "doubts": [
+  {
+   "severity": "high",
+   "lens": "hidden coupling & blast radius",
+   "claim_under_doubt": "Not filing a recurrence after resolve is harmless.",
+   "disproof_attempt": "Most producers dedup without commit or window, so a regression after a recorded fix stays silent for good.",
+   "file": "shared/scripts/triage.py",
+   "what_would_resolve_it": "A card with fixRef must not suppress a later report."
+  },
+  {
+   "severity": "medium",
+   "lens": "boundary & contract",
+   "claim_under_doubt": "The new field is invisible to other readers.",
+   "disproof_attempt": "Every list --json row gains fixRef; the contract docstring and the Command Center parity fixture do not know it.",
+   "file": "shared/scripts/lib/triage_contract.py",
+   "what_would_resolve_it": "Record the additive field and name the consumer follow-up."
+  },
+  {
+   "severity": "low",
+   "lens": "reversibility",
+   "claim_under_doubt": "An invalid fix_ref is rejected cheaply.",
+   "disproof_attempt": "The check runs inside the file lock after reading the store.",
+   "file": "shared/scripts/triage.py",
+   "what_would_resolve_it": "Move the check up or rebut."
+  }
+ ]
+}

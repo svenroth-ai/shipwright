@@ -1,0 +1,241 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-07-triage-resolved-by-fix",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T22:56:38.896974+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T22:56:39.154683+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "correctness",
+          "file": "shared/scripts/triage.py",
+          "line": 692,
+          "finding": "The reopen guard still treats a card closed as fixed as a final operator decision, so a second regression gets no open card.",
+          "suggestion": "Exclude fixRef cards from the terminal match; test it.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/github_triage/origin_dedup.py",
+          "line": 82,
+          "finding": "The origin dedup fold drops fixRef, so a fixed card on origin silences the returning finding.",
+          "suggestion": "Carry fixRef in the fold; test it.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/tests/test_triage_resolve.py",
+          "line": 204,
+          "finding": "Producers without a commit are untested and get no grace period.",
+          "suggestion": "Test one new card and no chain; document.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/doc_inbox.py",
+          "line": 117,
+          "finding": "With several cards per key the lookup can return the closed one.",
+          "suggestion": "Prefer the open card.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-07T23:14:57.033706+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "hidden coupling & blast radius",
+          "file": "shared/scripts/triage.py",
+          "line": null,
+          "finding": "Claim under doubt: Not filing a recurrence after resolve is harmless. — Most producers dedup without commit or window, so a regression after a recorded fix stays silent for good.",
+          "suggestion": "A card with fixRef must not suppress a later report.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/triage_contract.py",
+          "line": null,
+          "finding": "Claim under doubt: The new field is invisible to other readers. — Every list --json row gains fixRef; the contract docstring and the Command Center parity fixture do not know it.",
+          "suggestion": "Record the additive field and name the consumer follow-up.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "reversibility",
+          "file": "shared/scripts/triage.py",
+          "line": null,
+          "finding": "Claim under doubt: An invalid fix_ref is rejected cheaply. — The check runs inside the file lock after reading the store.",
+          "suggestion": "Move the check up or rebut.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-07T23:07:39.331947+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "shared/scripts/triage.py` (~line 897 in the new diff, `item[\"fixRef\"] = raw.get(\"fixRef\") if new_status == \"dismissed\" else None`)",
+          "line": null,
+          "finding": "The spec says \"a later status event clears it.\" The line was added in the pass-2 handler that applies status AND amend events together. If `amend` events flow through the same assignment block (the neighboring `statusBy`/`statusReason` lines suggest they may share the branch), then merely amending a resolved card's title would silently clear its `fixRef` — an operator running `amend --title \"typo fix\"` would lose the recorded fixing change, violating the \"amend corrects content, disposition unchanged\" contract.",
+          "suggestion": "Verify whether the assignment runs for amend events; if it does, guard with `if raw.get(\"event\") == \"status\"` (or equivalent) so only a genuine status flip clears `fixRef`, and add a test: resolve → amend → `fixRef` still set.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_triage_resolve.py` (whole file)",
+          "line": null,
+          "finding": "No test covers the reopen-then-reclose path (`resolve` → reopen to `triage` → `resolve` again) or resolving a card whose park date has already passed (spec: a passed-date park is \"open again anyway\"). Both are realistic sequences the effective-status resolution must get right.",
+          "suggestion": "Add one test that resolves a card whose revisit date has lapsed (still allowed, since effective status is open) and one that re-resolves after a reopen.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": "shared/scripts/lib/triage_resolve.py",
+          "line": 41,
+          "finding": "The optional note is appended to the reason as free text after `fixed by <ref>: `. If a note itself contains a colon or \"fixed by\" wording, downstream naive parsing of `statusReason` could misattribute, but more concretely: `_optional_reason` normalizes the note but there's no visible check that the combined reason respects the store's reason length cap — an over-long note plus ref could exceed it and fail inside `_transition` with an unclear error rather than a clean exit-2 message.",
+          "suggestion": "Confirm `_transition`'s reason sanitization produces a clean exit 2 for an over-long combined reason; if it raises unhandled, pre-check the length in `resolve`.  Everything else checks out against the spec: stored event is `dismissed` + `fixRef` (byte-identical for other statuses via `stamp_fix_ref` early-return), refusal with exit 3 and no writes for non-open/deferred, `--fixed-by` required and sanitized (whitespace-trimmed, single-line, 200-char cap — tested), deferred entries allowed and `revisitAt` cleared (tested), `show` prints the real state via `_CLOSED_MARKS` with the `fixed by:` line, the g4 audit hint names the new command, and the docs (guide, glossary, requirement entry) are all updated. The tests assert persisted bytes, JSON payloads, and stdout — a broken implementation would fail them. No security issues: the ref is sanitized and length-capped before storage, and rendering goes through `safe_display`/`strip_control_chars`.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": "line — `.shipwright/planning/01-adopted/spec.md",
+          "line": 1536,
+          "finding": "The requirement catalog places FR-01.14’s AC30 after the `fr-0115` anchor. A link to FR-01.15 now lands on the preceding requirement’s new criterion.",
+          "suggestion": "Move AC30 above the `fr-0115` anchor so the anchor leads directly into FR-01.15.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "line — `shared/tests/test_triage_resolve.py",
+          "line": 127,
+          "finding": "The compaction test checks only the `is_machine_churn` predicate. It would pass if compaction retained the dismissal but stripped `fixRef` from the stored event.",
+          "suggestion": "Run compaction against an eligible fixture, then assert that the retained status event and the reloaded item both carry the original `fixRef`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "line — `shared/tests/test_triage_resolve.py",
+          "line": 72,
+          "finding": "The deferred-card test checks the resolved record’s status and revisit date, but never checks either list. A regression in list filtering could leave a resolved card visible while the test still passes.",
+          "suggestion": "Assert that the card appears in the deferred list before resolution and is absent from both the open and deferred lists afterward.  Ship-with-fixes. The diff implements the requested transition and persisted fix reference. The review was limited to the supplied diff because workspace commands were blocked, so the tests were not run.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-07T22:57:59.403250+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: edge-case\n- Severity: medium\n- File: `shared/scripts/triage.py` (~line 897 in the new diff, `item[\"fixRef\"] = raw.get(\"fixRef\") if new_status == \"dismissed\" else None`)\n- Finding: The spec says \"a later **status** event clears it.\" The line was added in the pass-2 handler that applies status AND amend events together. If `amend` events flow through the same assignment block (the neighboring `statusBy`/`statusReason` lines suggest they may share the branch), then merely amending a resolved card's title would silently clear its `fixRef` — an operator running `amend --title \"typo fix\"` would lose the recorded fixing change, violating the \"amend corrects content, disposition unchanged\" contract.\n- Suggestion: Verify whether the assignment runs for amend events; if it does, guard with `if raw.get(\"event\") == \"status\"` (or equivalent) so only a genuine status flip clears `fixRef`, and add a test: resolve → amend → `fixRef` still set.\n\n- Category: test\n- Severity: low\n- File: `shared/tests/test_triage_resolve.py` (whole file)\n- Finding: No test covers the reopen-then-reclose path (`resolve` → reopen to `triage` → `resolve` again) or resolving a card whose park date has already passed (spec: a passed-date park is \"open again anyway\"). Both are realistic sequences the effective-status resolution must get right.\n- Suggestion: Add one test that resolves a card whose revisit date has lapsed (still allowed, since effective status is open) and one that re-resolves after a reopen.\n\n- Category: spec\n- Severity: low\n- File: `shared/scripts/lib/triage_resolve.py:41`\n- Finding: The optional note is appended to the reason as free text after `fixed by <ref>: `. If a note itself contains a colon or \"fixed by\" wording, downstream naive parsing of `statusReason` could misattribute, but more concretely: `_optional_reason` normalizes the note but there's no visible check that the combined reason respects the store's reason length cap — an over-long note  […truncated]\n\n[openai] - Category: spec\n- Severity: low\n- File:line — `.shipwright/planning/01-adopted/spec.md:1536`\n- Finding: The requirement catalog places FR-01.14’s AC30 after the `fr-0115` anchor. A link to FR-01.15 now lands on the preceding requirement’s new criterion.\n- Suggestion: Move AC30 above the `fr-0115` anchor so the anchor leads directly into FR-01.15.\n\n- Category: test\n- Severity: medium\n- File:line — `shared/tests/test_triage_resolve.py:127`\n- Finding: The compaction test checks only the `is_machine_churn` predicate. It would pass if compaction retained the dismissal but stripped `fixRef` from the stored event.\n- Suggestion: Run compaction against an eligible fixture, then assert that the retained status event and the reloaded item both carry the original `fixRef`.\n\n- Category: test\n- Severity: low\n- File:line — `shared/tests/test_triage_resolve.py:72`\n- Finding: The deferred-card test checks the resolved record’s status and revisit date, but never checks either list. A regression in list filtering could leave a resolved card visible while the test still passes.\n- Suggestion: Assert that the card appears in the deferred list before resolution and is absent from both the open and deferred lists afterward.\n\n**Ship-with-fixes.** The diff implements the requested transition and persisted fix reference. The review was limited to the supplied diff because workspace commands were blocked, so the tests were not run.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T23:15:49.246797+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "ac_verdicts": [
+        {
+          "ac": "item-1",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/triage_defer.py:205",
+          "reason": "resolve stores dismissed plus fixRef; a report from another commit files a new card. A producer without a commit gets exactly one new card, documented in the guide.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T22:56:39.342916+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T22:56:39.537284+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

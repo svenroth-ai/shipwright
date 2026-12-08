@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import sys
 
-__all__ = ["DEFAULT_STATUS", "initial_record"]
+__all__ = ["DEFAULT_STATUS", "initial_record", "stamp_fix_ref"]
 
 DEFAULT_STATUS = "triage"
 
@@ -48,3 +48,13 @@ def initial_record(raw: dict, statuses) -> dict:
             )
         _WARNED.add(item_id)
     return item
+
+
+def stamp_fix_ref(event: dict, fix_ref: str | None) -> None:
+    """Put `fixRef` on a status event: only on a `dismissed` one, and the key is
+    omitted when unset so every other status line stays byte-identical."""
+    if fix_ref is None:
+        return
+    if event.get("newStatus") != "dismissed":
+        raise ValueError(f"fix_ref is accepted only on a 'dismissed' flip, got {event.get('newStatus')!r}")
+    event["fixRef"] = fix_ref
