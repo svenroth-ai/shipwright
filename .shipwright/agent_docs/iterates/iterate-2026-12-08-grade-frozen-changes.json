@@ -1,0 +1,27 @@
+{
+  "run_id": "iterate-2026-12-08-grade-frozen-changes",
+  "date": "2026-12-08T20:19:41.271047Z",
+  "event_at": "2026-12-08T17:39:01.895816+00:00",
+  "type": "change",
+  "complexity": "trivial",
+  "branch": "iterate/grade-frozen-changes",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-08-grade-frozen-changes",
+  "test_completeness": {
+    "status": "n/a",
+    "reason_code": "trivial-auto"
+  },
+  "surface_verification": {
+    "surface": "none",
+    "runner": "",
+    "exit_code": 0,
+    "tests_run": 0,
+    "evidence_path": "",
+    "timestamp": "2026-12-08T20:19:34.041636+00:00",
+    "attempts": 0,
+    "justification": "Only a campaign brief (markdown) changed; no runnable surface",
+    "reason_code": "docs-only-surface"
+  },
+  "risk_flags": []
+}
