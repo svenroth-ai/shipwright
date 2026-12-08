@@ -1,0 +1,100 @@
+{
+  "run_id": "iterate-2026-12-08-tp-grade-promise-tests",
+  "date": "2026-12-08T10:54:34.190900Z",
+  "event_at": "2026-12-08T10:53:57.340241+00:00",
+  "type": "change",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/campaign-dfp-grade--Tp",
+  "spec": ".shipwright/planning/iterate/campaigns/dfp-grade/sub-iterates/Tp-promises.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-08-tp-grade-promise-tests",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "report gives a grade with score, evidence and source per dimension, on both grading paths",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/golden/test_promise_report.py::test_ac01_the_report_gives_a_grade_with_score_evidence_and_source_per_dimension PASSED"
+      },
+      {
+        "behavior": "grading leaves every file of the repository as it was",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/golden/test_promise_report.py::test_ac01_grading_leaves_every_file_of_the_repository_as_it_was PASSED"
+      },
+      {
+        "behavior": "the same commit gets the same grade again and from a second clone",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/golden/test_promise_report.py::test_ac02_the_same_commit_graded_again_and_from_a_second_clone_gets_the_same_grade PASSED"
+      },
+      {
+        "behavior": "managed and outside repositories share one rubric and engine",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/golden/test_promise_report.py::test_ac03_a_managed_repository_and_an_outside_one_are_measured_on_one_rubric_by_one_engine PASSED"
+      },
+      {
+        "behavior": "an undeterminable dimension is marked and left out of the score",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/golden/test_promise_scoring.py::test_ac04_a_dimension_that_cannot_be_determined_is_marked_and_left_out_of_the_score PASSED"
+      },
+      {
+        "behavior": "nothing measurable gives not gradeable, never the worst grade",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/golden/test_promise_scoring.py::test_ac05_when_nothing_can_be_measured_the_answer_is_not_gradeable_and_never_the_worst_grade PASSED"
+      },
+      {
+        "behavior": "a missing or broken control caps the grade and says why",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/golden/test_promise_scoring.py::test_ac06 (2 tests) PASSED"
+      },
+      {
+        "behavior": "undetermined controls are named as what adopting would light up",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/golden/test_promise_scoring.py::test_ac07_what_could_not_be_determined_is_named_as_controls_adopting_would_light_up PASSED"
+      },
+      {
+        "behavior": "nothing about a non-public repository leaves without two consents",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/golden/test_promise_consent.py::test_ac08 (3 tests) PASSED"
+      },
+      {
+        "behavior": "without a product intent every text form says so and the grade is unaffected",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/golden/test_promise_scoring.py::test_ac09_without_a_product_intent_every_text_form_says_so_and_the_grade_is_unaffected PASSED"
+      },
+      {
+        "behavior": "the promise list, the interface rule and the lock agree with the tests",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/golden/test_promises_meta.py PASSED"
+      },
+      {
+        "behavior": "the recorder tells remote git apart and records programs and sockets past the seams",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/golden/test_promises_meta.py::test_a_program_or_a_socket_past_the_seams_is_recorded and ::test_a_git_command_that_contacts_a_remote_is_told_apart_from_a_local_one PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 12,
+      "tested": 12,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 9,
+      "covered_acs": 9
+    }
+  },
+  "surface_verification": {
+    "surface": "none",
+    "tests_run": 0,
+    "justification": "test-only change: no web, desktop or service surface; the command itself is run by the golden tests"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_auth"
+  ]
+}

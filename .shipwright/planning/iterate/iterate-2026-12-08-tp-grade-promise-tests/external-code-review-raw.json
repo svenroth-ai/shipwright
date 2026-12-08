@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "Findings:\n\n- Category: bug\n  Severity: high\n  File: plugins/shipwright-grade/tests/golden/test_promises_meta.py:100-102 (`test_a_program_or_a_socket_past_the_seams_is_recorded`)\n  Finding: The first call, `launcher._guard(log)([\"no-such-program-for-this-test\", \"https://example.invalid\"])`, is not wrapped in `pytest.raises`. The guard records the call but then still invokes `super().__init__(cmd)`, so `subprocess.Popen` raises `FileNotFoundError` for a nonexistent program, and the test errors out before the socket block or the `recorded` assertions run. (The gh path raises `AssertionError` deliberately; this path does not.)\n  Suggestion: Wrap the first call in `pytest.raises(FileNotFoundError)` (or use an existing program such as `sys.executable`-adjacent binary) so the test reaches the log assertions.\n\n- Category: edge-case\n  Severity: low\n  File: plugins/shipwright-grade/tests/golden/launcher.py:162\n  Finding: `socket.getaddrinfo = socket.socket.connect = socket.socket.connect_ex = _no_sockets(spec)` (like the pre-existing `subprocess.Popen = _guard(...)`) is never restored after `grade.run` returns. If the replay driver ever runs the launcher in-process (the driver is swappable via `promise_support.active_driver()`), the whole pytest process loses DNS/connect for every later test. Also `socket.create_connection` is covered only incidentally (via getaddrinfo/connect), and UDP `sendto` is not covered \u2014 the docstring claims \"a socket is logged and refused\", which is slightly broader than what is enforced.\n  Suggestion: If the driver can be in-process, save and restore the patched attributes (e.g. in a `finally`); otherwise note the scope explicitly and consider also refusing `sendto`/`create_connection` for full socket coverage.\n\n- Category: test\n  Severity: low\n  File: plugins/shipwright-grade/tests/golden/test_promise_consent.py:31-32 (`_only_the_visibility_question`)\n  Finding: `len(argvs) <= 1` means the `--allow-network`-only case passes even when the plugin asks *zero* questions \u2014 i.e. a plugin that silently skips the visibility check (and never enriches) is indistinguishable from one that asks exactly once. The guard against the recorder being deaf is only in the second test (both consents / public), which does not exercise the `--allow-network`-alone path.\n  Suggestion: For the non-public, `--allow-network`-only case, assert `len(argvs) == 1` explicitly, so the single allowed question (F-01) is actually proven to occur once.\n\n- Category: spec\n  Severity: low\n  File: plugins/shipwright-grade/tests/golden/test_promises_meta.py:39-41 (`FORBIDDEN_TEXT` includes `\"ReplayDriver\"`, and the import allowlist)\n  Finding: The \"reach only through the driver\" rule is enforced by banning the string `\"ReplayDriver\"` in promise files, but `promise_support.py` itself is not covered by this scan (only `_promise_files()` per `gl.PROMISE_GLOB` are checked, and promise_support imports `driver_replay` directly). A later edit could hard-code driver-specific behaviour in `promise_support` without tripping the meta test. This is a gap, not a break.\n  Suggestion: Extend the meta check to cover `promise_support.py`'s imports, or state in the module docstring that promise_support is trusted by convention.\n\nEverything else checks out against the brief: the promise lock exists and covers exactly the promise tests, AC08 is the only `oracle: trace` entry, the operator's gate-1 expectations (F-01/F-03/F-15, dropped session questions) are recorded as notes/parametrizations rather than as fixes, and the trace-freeze list is updated. The tests assert real observable behaviour (scores, cap text, file-untouched snapshots with dirty work trees), not just exit codes.\n\nOverall assessment: ship-with-fixes \u2014 the meta test as written will error on the unwrapped `FileNotFoundError`, and the visibility-question assertion should be tightened; the rest is sound.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category:** test \u00b7 **Severity:** medium  \n  `plugins/shipwright-grade/tests/golden/test_promise_report.py:44` \u2014 **Finding:** AC01 checks evidence and provenance, but it would pass if the text renderers omitted every dimension score. The terminal assertions would also pass if the terminal report dropped all per-dimension evidence.  \n  **Suggestion:** Assert the displayed scores and evidence in each format where the unchanged plugin provides them. Match values to their dimension rows or cards so text from another dimension cannot satisfy the assertion.\n\n- **Category:** test \u00b7 **Severity:** medium  \n  `plugins/shipwright-grade/tests/golden/test_promise_report.py:115` \u2014 **Finding:** AC03 takes the expected rubric from the same run it is testing. A change that shifts weight from one dimension to another on both grading paths would pass as long as the weights still sum to one and the engine uses them consistently.  \n  **Suggestion:** Pin the unchanged plugin\u2019s dimension keys and weights in the promise test and compare both paths against those expectations.\n\n- **Category:** test \u00b7 **Severity:** medium  \n  `plugins/shipwright-grade/tests/golden/test_promise_consent.py:28` \u2014 **Finding:** The AC08 trace oracle accepts any repository argument ending in `example/secret`. A lookup sent to the wrong GitHub host with the same owner and repository name would count as the allowed exception.  \n  **Suggestion:** Match the complete argument vector observed for the fixture, including the host when the argument carries one.\n\n- **Category:** test \u00b7 **Severity:** medium  \n  `plugins/shipwright-grade/tests/golden/launcher.py:162` \u2014 **Finding:** The launcher intercepts DNS and TCP-style connection calls, but an unconnected UDP `sendto` using a numeric address uses none of those hooks. It can attempt to send a packet while the AC08 trace stays empty.  \n  **Suggestion:** Block and record outbound sends on unconnected sockets, and test them through the installed launcher guard. Use OS-level network isolation if the replay must prevent network traffic from child processes too.\n\n**Overall assessment: ship-with-fixes.** The diff adds a lock and marks AC08 as trace-only, but the gaps above leave regressions in report output, rubric weights, and consent handling undetected. This was a static review because the workspace blocked command execution.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-08-tp-grade-promise-tests",
+    "at": "2026-12-08T10:19:31.416219+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}
