@@ -1,0 +1,47 @@
+{
+  "run_id": "iterate-2026-12-08-d2-removed-fr-refs",
+  "date": "2026-12-08T23:26:40.538148Z",
+  "event_at": "2026-12-08T21:45:35.848206+00:00",
+  "type": "bug",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/d2-removed-fr-refs",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-08-d2-removed-fr-refs",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "a reference to a retired requirement id passes D2",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-compliance/tests/test_group_d_retired_refs.py::test_a_reference_to_a_retired_requirement_is_accepted PASSED"
+      },
+      {
+        "behavior": "an id listed neither live nor removed still fails D2, beside an accepted retired id",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-compliance/tests/test_group_d_retired_refs.py::test_an_unknown_id_is_still_reported_and_the_retired_one_is_not PASSED"
+      },
+      {
+        "behavior": "with every requirement retired an unknown id is reported as stale, not as unreadable spec",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-compliance/tests/test_group_d_retired_refs.py::test_with_every_requirement_retired_an_unknown_id_is_a_stale_reference PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 3,
+      "tested": 3,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}
