@@ -50,7 +50,7 @@ def test_documented_run_id_appends_zero_arch_lines(tmp_path: Path):
     write_decision_drop(
         tmp_path, run_id=run_id, section="Iterate — x", title="Refactor",
         context="c", decision="d", consequences="k",
-        architecture_impact="component",
+        architecture_impact="component", supersedes="none", kind="decision",
     )
     aggregate(tmp_path)
     after = arch.read_text(encoding="utf-8")
@@ -72,7 +72,7 @@ def test_undocumented_run_id_leaves_one_canonical_note(tmp_path: Path):
     write_decision_drop(
         tmp_path, run_id=run_id, section="Iterate — x", title="Orphan change",
         context="c", decision="d", consequences="k",
-        architecture_impact="component",
+        architecture_impact="component", supersedes="none", kind="decision",
     )
     aggregate(tmp_path)
     assert arch.read_text(encoding="utf-8") == before
@@ -111,7 +111,7 @@ def test_run_id_only_in_prose_still_gets_a_note(tmp_path: Path):
     write_decision_drop(
         tmp_path, run_id=run_id, section="Iterate — x", title="Prose only",
         context="c", decision="d", consequences="k",
-        architecture_impact="component",
+        architecture_impact="component", supersedes="none", kind="decision",
     )
     aggregate(tmp_path)
     [note] = _notes(tmp_path)

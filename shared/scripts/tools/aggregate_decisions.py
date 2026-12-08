@@ -47,6 +47,7 @@ if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
 from lib import architecture_doc, doc_inbox  # noqa: E402
+from lib.adr_answers import is_finished_work, with_kind_status  # noqa: E402
 from lib.adr_supersede import add_entry, drop_targets, log_lock_path, mark_superseded, read_log, write_log  # noqa: E402
 from lib.adr_index import (  # noqa: E402,F401  (re-exports)
     ADR_INDEX_FILENAME,
@@ -146,7 +147,7 @@ def _fold_drops(project_root: Path | str, *, dry_run: bool, lock_timeout_seconds
         "processed": [],
         "errors": [],
         "legacy_quarantined": [],
-        "kept_drops": [],  # {drop, reason}: supersedes could not be applied
+        "kept_drops": [],  # {drop, reason}: supersedes/kind could not be applied
         "dry_run": dry_run,
     }
 
@@ -193,10 +194,10 @@ def _fold_drops(project_root: Path | str, *, dry_run: bool, lock_timeout_seconds
             number = next_num + len(folded)
             commit = (data.get("commit") or "").strip() or "(assigned post-merge)"
             try:  # against the log including the drops folded before this one
-                targets = drop_targets(content, data)
+                finished, targets = is_finished_work(data), drop_targets(content, data)
             except ValueError as exc:
                 result["kept_drops"].append({"drop": drop_path.name, "reason": str(exc)})
-                result["errors"].append(f"{drop_path.name}: NOT aggregated; drop kept until its supersedes list is corrected: {exc}")
+                result["errors"].append(f"{drop_path.name}: NOT aggregated; drop kept until its supersedes/kind answers are corrected: {exc}")
                 continue
             entry = format_entry(
                 number, data["section"], commit, data.get("context", ""), data["decision"],
@@ -204,7 +205,7 @@ def _fold_drops(project_root: Path | str, *, dry_run: bool, lock_timeout_seconds
                 data.get("rationale", ""), entry_date=data.get("date"), run_id=data.get("run_id", ""),
                 spec_ref=data.get("spec_ref", ""), supersedes=targets,
             )
-            content = mark_superseded(add_entry(content, entry), targets, f"ADR-{number:03d}")
+            content = mark_superseded(add_entry(content, with_kind_status(entry, finished)), targets, f"ADR-{number:03d}")
             folded.append((drop_path, data))
             result["adr_numbers"].append(number)
             result["processed"].append(drop_path.name)

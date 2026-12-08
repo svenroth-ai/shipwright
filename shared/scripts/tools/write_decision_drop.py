@@ -25,6 +25,7 @@ CLI:
         --section "Iterate — change: my change" \\
         --title "Short title" \\
         --context "..." --decision "..." --consequences "..." \\
+        --supersedes ADR-NNN[,ADR-NNN]|none --kind decision|finished-work \\
         [--rationale "..."] [--rejected "..."] \\
         [--architecture-impact component|data-flow|convention|none]
 """
@@ -43,9 +44,11 @@ _SCRIPTS_ROOT = Path(__file__).resolve().parents[1]
 if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
+from lib.adr_answers import KINDS, check_answers  # noqa: E402
 from lib.adr_index import refresh_best_effort  # noqa: E402
 from lib.adr_retention import RETENTION_RULE  # noqa: E402
 from lib.adr_supersede import check_against_project  # noqa: E402
+from lib.decision_drop_dedup import find_existing_drop  # noqa: E402
 from lib.decision_drops_index import refresh_best_effort as refresh_drops_index  # noqa: E402
 from lib.iterate_entry import sanitize_run_id_for_filename  # noqa: E402
 from tools.write_decision_log import (  # noqa: E402
@@ -78,39 +81,6 @@ def drop_dir(project_root: Path) -> Path:
     ``test_decision_drop_ssot.py``'s ``_WORKTREE_LOCAL`` registry.
     """
     return Path(project_root) / ".shipwright" / "agent_docs" / DROP_DIRNAME
-
-
-# Semantic fields the idempotency key compares on — excludes the volatile
-# ``date`` (same-day-stable, but a cross-midnight re-run must still dedup) and
-# ``commit`` (empty at F3 time). Two drops with the same run_id AND identical
-# values for all of these are the SAME ADR re-written, not a new one.
-_DEDUP_KEYS = (
-    "run_id", "section", "title", "context", "decision", "consequences",
-    "rationale", "rejected", "architecture_impact", "spec_ref", "supersedes",
-)
-
-
-def _find_existing_drop(dd: Path, safe: str, payload: dict) -> Path | None:
-    """Return an existing ``<safe>_NNN.json`` drop whose semantic content equals
-    ``payload`` (ignoring volatile date/commit), else ``None``.
-
-    Makes re-invocation idempotent per ``(run_id, content)`` so a whole-bundle
-    retry after a partial finalize failure does NOT duplicate the ADR
-    (iterate-2026-07-15-finalize-bundle). A drop with the same run_id but
-    DIFFERENT content still gets its own counter — the multi-ADR-per-run feature
-    is preserved. First-run output is byte-identical to the pre-idempotency tool.
-    """
-    if not dd.is_dir():
-        return None
-    want = {k: payload.get(k) for k in _DEDUP_KEYS}
-    for existing in sorted(dd.glob(f"{safe}_*.json")):
-        try:
-            data = json.loads(existing.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError, UnicodeDecodeError):
-            continue
-        if isinstance(data, dict) and all(data.get(k) == want[k] for k in _DEDUP_KEYS):
-            return existing
-    return None
 
 
 def _atomic_exclusive_write(target: Path, content: str) -> None:
@@ -150,8 +120,12 @@ def write_decision_drop(
     architecture_impact: str = "none",
     spec_ref: str = "",
     supersedes: list[str] | str | None = None,
+    kind: str | None = None,
 ) -> Path:
     """Write one ADR decision-drop. Returns the absolute path written.
+
+    ``supersedes`` (replaced ADR ids, or ``none``) and ``kind`` (``decision`` or
+    ``finished-work``) have no default answer: without both, nothing is written.
 
     Iterate A.3 hardens this path: each of context / decision / consequences /
     rationale / rejected must be within ``ADR_FIELD_MAX_CHARS``. Long-form
@@ -179,7 +153,8 @@ def write_decision_drop(
 
     project_root = Path(project_root).resolve()
     try:  # checked against the log as it is now; the release checks again
-        replaced = [] if supersedes is None else check_against_project(project_root, supersedes)
+        targets = check_answers(supersedes, kind)
+        replaced = check_against_project(project_root, targets) if targets else []
     except (OSError, ValueError) as exc:
         raise DecisionDropError(str(exc)) from exc
     payload = {
@@ -196,15 +171,18 @@ def write_decision_drop(
         "architecture_impact": architecture_impact,
         "spec_ref": spec_ref,
     }
-    if replaced:  # key only when used: other drops keep their exact bytes
+    payload["kind"] = kind
+    if replaced:
         payload["supersedes"] = replaced
+    else:  # its own key: a release tool without this question refuses an empty list
+        payload["supersedes_none"] = True
     text = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
 
     dd = drop_dir(project_root)
     safe = sanitize_run_id_for_filename(run_id)
     # Idempotency: a re-run with identical (run_id, content) returns the existing
     # drop instead of claiming a new counter (whole-bundle retry safety).
-    existing = _find_existing_drop(dd, safe, payload)
+    existing = find_existing_drop(dd, safe, payload)
     if existing is not None:
         return existing
     for counter in range(1, _MAX_COUNTER):
@@ -250,7 +228,9 @@ def main(argv: list[str] | None = None) -> int:
             "`**Details:** [...]` link in the aggregated decision_log.md."
         ),
     )
-    parser.add_argument("--supersedes", action="append", help="ADR-NNN[,ADR-NNN] this decision replaces")
+    parser.add_argument("--supersedes", action="append",
+                        help="required: ADR-NNN[,ADR-NNN] this decision replaces, or none")
+    parser.add_argument("--kind", help=f"required: {' or '.join(KINDS)} (finished work stays out of the in-force index)")
     args = parser.parse_args(argv)
 
     try:
@@ -268,6 +248,7 @@ def main(argv: list[str] | None = None) -> int:
             architecture_impact=args.architecture_impact,
             spec_ref=args.spec_ref,
             supersedes=args.supersedes,
+            kind=args.kind,
         )
     except DecisionDropError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)

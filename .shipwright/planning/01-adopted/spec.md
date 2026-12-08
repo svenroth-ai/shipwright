@@ -1364,6 +1364,10 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-08-k3-register-backlog)
 - (E) [AC137] Given a fix-wave unit of a plugin conversion campaign that changes what the converted plugin promises, when the wave checker runs, then it accepts the rewritten export of that plugin's own promise list among the first unit's results as long as the committed export is exactly what the committed promise list produces, and it still refuses an export that differs, an export registered for another plugin and every other file there that it refused before.
   (iterate-2026-12-08-wave-export-refresh)
+- (E) [AC138] Given a project that records its decisions with Shipwright, when a change records its decision without saying both whether it replaces an earlier decision and whether it is a decision or only finished work, then nothing is recorded and the message says where the decisions in force are listed, that replacing none is a valid answer and what counts as finished work.
+  (iterate-2026-12-08-a5-supersede-answer)
+- (E) [AC139] Given a change recorded as finished work only, when a release publishes it, then the decision log holds its full text and the list of decisions in force does not name it, while a record written before this question existed is still published as a decision.
+  (iterate-2026-12-08-a5-supersede-answer)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user

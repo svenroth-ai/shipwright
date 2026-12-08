@@ -200,7 +200,7 @@ def test_cli_round_trip_in_a_project_outside_the_installation(tmp_path):
     _seed(project, _ADOPTED)
 
     bad = _run("write_decision_drop.py", project, "--run-id", "iterate-x", "--title", "N",
-               "--supersedes", "ADR-404", *_FIELDS)
+               "--supersedes", "ADR-404", "--kind", "decision", *_FIELDS)
     assert bad.returncode == 1 and "ADR-404" in bad.stderr
     assert not (project / ".shipwright" / "agent_docs" / "decision-drops").exists()
 
@@ -209,7 +209,7 @@ def test_cli_round_trip_in_a_project_outside_the_installation(tmp_path):
     assert direct.returncode == 2 and _log(project).read_text(encoding="utf-8") == _ADOPTED
 
     good = _run("write_decision_drop.py", project, "--run-id", "iterate-x", "--title", "N",
-                "--supersedes", "ADR-009", *_FIELDS)
+                "--supersedes", "ADR-009", "--kind", "decision", *_FIELDS)
     assert good.returncode == 0, good.stderr
     released = _run("aggregate_decisions.py", project)
     assert released.returncode == 0, released.stderr
@@ -256,12 +256,13 @@ def test_release_keeps_a_drop_it_cannot_apply_and_numbers_stay_gapless(tmp_path)
     assert check_adr_supersession_exists(tmp_path).ok
 
 
-def test_a_drop_without_supersedes_keeps_its_bytes_and_a_new_target_is_a_new_drop(tmp_path):
+def test_a_drop_that_replaces_nothing_carries_no_list_and_a_new_target_is_a_new_drop(tmp_path):
     from tools.write_decision_drop import write_decision_drop
 
     _seed(tmp_path, "### ADR-001: Old\n")
-    args = dict(run_id="iterate-x", section="s", title="t", context="c", decision="d", consequences="q")
-    first = write_decision_drop(tmp_path, **args)
+    args = dict(run_id="iterate-x", section="s", title="t", context="c", decision="d", consequences="q",
+                kind="decision")
+    first = write_decision_drop(tmp_path, supersedes="none", **args)
     assert "supersedes" not in json.loads(first.read_text(encoding="utf-8"))
     second = write_decision_drop(tmp_path, supersedes="ADR-1", **args)
     assert second != first

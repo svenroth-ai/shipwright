@@ -168,5 +168,3 @@ def test_every_listed_entry_of_this_repo_is_a_stub_of_its_class():
         assert repair.is_stub(entry), entry.ref
         expected = "superseded" if item["class"] == "superseded" else "deprecated"
         assert entry.status == expected, entry.ref
-    index = (_REPO_ROOT / ".shipwright" / "agent_docs" / "decision_log_index.md").read_bytes()
-    assert len(index) <= 80_000

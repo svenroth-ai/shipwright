@@ -1,0 +1,73 @@
+{
+  "unattended": true,
+  "resolved_items": [
+    {
+      "kind": "add",
+      "ac": "FR-01.11.AC138",
+      "owner_fr": "FR-01.11",
+      "new_text": "Given a project that records its decisions with Shipwright, when a change records its decision without saying both whether it replaces an earlier decision and whether it is a decision or only finished work, then nothing is recorded and the message says where the decisions in force are listed, that replacing none is a valid answer and what counts as finished work.",
+      "files": [
+        "shared/scripts/tools/write_decision_drop.py",
+        "shared/scripts/tools/finalize_bundle_lib.py"
+      ],
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "kind": "add",
+      "ac": "FR-01.11.AC139",
+      "owner_fr": "FR-01.11",
+      "new_text": "Given a change recorded as finished work only, when a release publishes it, then the decision log holds its full text and the list of decisions in force does not name it, while a record written before this question existed is still published as a decision.",
+      "files": [
+        "shared/scripts/tools/aggregate_decisions.py"
+      ],
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "ac_decisions": [
+    {
+      "ac": "FR-01.11.AC138",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "ac": "FR-01.11.AC139",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "counts": {
+    "total": 2,
+    "auto": 2,
+    "asked": 0,
+    "exempt": 0,
+    "restore": 0,
+    "unchanged": 0,
+    "answered_inline": 0,
+    "unconfirmed": 0,
+    "exempt_share": 0.0,
+    "restore_share": 0.0
+  },
+  "status": "ok",
+  "ac_mode": {
+    "mode": "auto",
+    "source": "default (unattended)"
+  },
+  "run_id": "iterate-2026-12-08-a5-supersede-answer",
+  "bind_id": "agent-docs--A5@2026-12-05T21:35:42.193822+00:00",
+  "exemption_check": "tested against the current diff (3 file(s), 3 not observable)",
+  "surface": {
+    "observable": false,
+    "files": [],
+    "ignored": 3
+  }
+}

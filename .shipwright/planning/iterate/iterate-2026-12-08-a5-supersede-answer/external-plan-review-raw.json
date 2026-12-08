@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "**Findings**\n\n- **Category: dependency \u2014 Severity: high**\n  The plan's own Risk section names a frozen-by-hash plugin harness caller that needs operator approval before it can pass the new required answers. The mini-plan treats this as a footnote; it's actually a hard prerequisite. If the new writer ships before that caller is unfrozen, every drop from that plugin is refused with nothing written \u2014 a functional break, not a warning.\n  **Suggestion:** Sequence explicitly: either get the operator approval/unfreeze landed in the same iterate, or make the writer accept a temporary escape hatch (e.g., an explicit `--supersedes unknown (pre-A5 caller)` that stamps the drop for later repair) with a follow-up repair task. Pick one and state it in the plan.\n\n- **Category: risk \u2014 Severity: medium**\n  Adding both new keys to the idempotency key changes what \"the same drop\" means. If any retry/replay logic re-submits a pre-A5 drop after the change, the idempotency key won't match the original write, producing a duplicate drop rather than a dedup hit.\n  **Suggestion:** Confirm how idempotency keys are computed and whether old drops are ever replayed; if so, keep old-format keys matching (e.g., key on the pre-existing fields plus new ones, or hash only stable content).\n\n- **Category: risk \u2014 Severity: medium**\n  Making `decision.supersedes` and `decision.kind` required in the finalize bundle breaks any in-flight or in-repo bundle authored before this change. The plan checks payloads \"before any sub-tool runs,\" which is good, but doesn't say what happens to existing bundles that will now hard-fail.\n  **Suggestion:** State the migration stance explicitly (repair existing bundles in the same diff, or accept that they fail and document it), so the red isn't a surprise on someone else's iterate.\n\n- **Category: edge-case \u2014 Severity: low**\n  `supersedes_none: true` is only written when there are no targets, but the schema/idempotency now has three shapes (`supersedes`, `supersedes_none`, neither for pre-A5 drops). The release side treats a missing `kind` as decision and an unknown `kind` as keep-and-report \u2014 good \u2014 but the plan doesn't say whether the writer refuses a drop that passes *both* `supersedes` and `supersedes_none` (the old \"none mixed with ids\" test covers `none` as a target value, not both keys present).\n  **Suggestion:** Add the both-keys-present case to the refusal tests; it's one line of validation.\n\n- **Category: approach \u2014 Severity: low**\n  Removing the 80,000-byte live-index assertion is per spec, but it leaves no gate at all on index size until C2's report exists. That's the operator's call and the spec is explicit, so this is fine \u2014 just make sure the C2 dependency is noted somewhere so the ceiling isn't silently lost.\n  **Suggestion:** A one-line pointer in the release docs (\"size ceiling reported by C2\") suffices.\n\n- **Category: approach \u2014 Severity: low**\n  The refusal-time \"find candidates\" hint points at the in-force index, but finished-work drops have no candidates \u2014 refusing to answer `--supersedes` for a finished-work drop is odd (the answer is structurally always `none` unless it has targets, which is separately refused). This is a UX nit, not a correctness issue.\n  **Suggestion:** Either let `--kind finished-work` imply `supersedes none` when omitted, or make the refusal message kind-aware. Not blocking.\n\n**Overall assessment:** The core design is sound \u2014 refusal-before-write, backward-compatible folding of pre-A5 drops, and the new shared module are all the right shape. The one real gap is operational sequencing around the frozen plugin caller and idempotency-key compat; resolve those before shipping and this is an approve-grade change.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** dependency \u00b7 **Severity** high  \n   **Finding.** The hash-frozen harness is an existing caller that will fail as soon as the writer requires both answers. The plan identifies the approval requirement but leaves the rollout order unresolved.  \n   **Suggestion.** Obtain operator approval for the harness change and coordinate its update and hash refresh with writer enforcement. Verify the converted-plugin path on a customer project before enabling enforcement.\n\n2. **Category** risk \u00b7 **Severity** high  \n   **Finding.** An older aggregator can fold a `finished-work` drop while ignoring `kind`. It would then index the entry as a decision, silently defeating the retention rule. This matters if customer writers and release tooling can run different versions.  \n   **Suggestion.** Verify the supported version combinations. If mixed versions are possible, deploy the release reader first or require a compatible reader before emitting `finished-work` drops.\n\n3. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding.** The finalize bundle\u2019s preflight checks key presence, but invalid answers can still reach the writer after earlier sub-tools have made changes. The release-side plan also leaves contradictory stored answers undefined, including `finished-work` with targets and `supersedes_none: true` alongside target IDs.  \n   **Suggestion.** Validate answer values and combinations before running any bundle subprocess and before applying any release-side status changes. Retain and report contradictory drops for correction, and preserve compatibility for legacy drops with absent answer fields. Add a bundle test with both keys present but an invalid combination.\n\nThe two-answer contract and reuse of the existing index filter fit this change. Resolve caller rollout, mixed-version behavior, and validation before side effects; the proposed fields raise no distinct security concern in the described flow.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-08-a5-supersede-answer",
+    "at": "2026-12-08T18:01:28.996037+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

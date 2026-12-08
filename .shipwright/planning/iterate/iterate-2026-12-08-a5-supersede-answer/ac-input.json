@@ -1,0 +1,8 @@
+{"items": [
+  {"kind": "add", "ac": "FR-01.11.AC138", "owner_fr": "FR-01.11",
+   "new_text": "Given a project that records its decisions with Shipwright, when a change records its decision without saying both whether it replaces an earlier decision and whether it is a decision or only finished work, then nothing is recorded and the message says where the decisions in force are listed, that replacing none is a valid answer and what counts as finished work.",
+   "files": ["shared/scripts/tools/write_decision_drop.py", "shared/scripts/tools/finalize_bundle_lib.py"]},
+  {"kind": "add", "ac": "FR-01.11.AC139", "owner_fr": "FR-01.11",
+   "new_text": "Given a change recorded as finished work only, when a release publishes it, then the decision log holds its full text and the list of decisions in force does not name it, while a record written before this question existed is still published as a decision.",
+   "files": ["shared/scripts/tools/aggregate_decisions.py"]}
+]}

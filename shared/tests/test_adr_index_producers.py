@@ -83,6 +83,7 @@ def test_aggregate_still_folds_drops_and_refreshes(tmp_path):
     write_decision_drop(
         tmp_path, run_id="iterate-2026-07-31-z", section="Iterate — change: z",
         title="T", context="c", decision="d", consequences="q",
+        supersedes="none", kind="decision",
     )
     result = aggregate(tmp_path)
     assert result["aggregated"] == 1
@@ -107,7 +108,7 @@ def _run_drop(root: Path, run_id: str, spec_ref: str) -> int:
         "--project-root", str(root), "--run-id", run_id,
         "--section", "Iterate — change: x", "--title", "T",
         "--context", "c", "--decision", "d", "--consequences", "q",
-        "--spec-ref", spec_ref,
+        "--spec-ref", spec_ref, "--supersedes", "none", "--kind", "decision",
     ])
 
 

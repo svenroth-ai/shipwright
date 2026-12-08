@@ -112,11 +112,13 @@ def test_a_missing_target_names_the_branch_behind_main(tmp_path):
         resolve_targets(_OLD, ["ADR-009"])
 
 
-@pytest.mark.parametrize("supersedes", [None, "ADR-001"], ids=["plain", "replacing"])
-def test_a_written_drop_validates_against_its_schema(tmp_path, supersedes):
+@pytest.mark.parametrize("supersedes, kind", [("none", "decision"), ("ADR-001", "decision"), ("none", "finished-work")],
+                         ids=["plain", "replacing", "finished"])
+def test_a_written_drop_validates_against_its_schema(tmp_path, supersedes, kind):
     _seed(tmp_path, _OLD)
     path = write_decision_drop(tmp_path, run_id="iterate-2099-01-01-a", section="s", title="t", context="c",
-                               decision="d", consequences="q", supersedes=supersedes)
+                               decision="d", consequences="q", supersedes=supersedes,
+                               kind=kind)
     schema = json.loads((_SHARED / "schemas" / "decision_drop.schema.json").read_text(encoding="utf-8"))
     jsonschema.validate(json.loads(path.read_text(encoding="utf-8")), schema)
 
