@@ -430,7 +430,7 @@ Shipwright enforces quality through mechanical hooks, not advisory prose. Hooks 
 
 | Hook | What it prevents |
 |------|-----------------|
-| Dangerous Command Guard | `git push --force` to main, `rm -rf /`, `DROP DATABASE` |
+| Dangerous Command Guard | `git push --force` to main, `git reset --hard`, `DROP DATABASE` |
 | Secret Scanning | API keys, tokens, passwords, PEM keys in source code |
 | Destructive Migration Scan | `DROP TABLE` / `DROP COLUMN` without rollback SQL |
 | File Size Nudge | An edit pushing a source file past the line guideline (advisory, non-blocking) |

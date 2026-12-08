@@ -1770,7 +1770,7 @@ The **constitution** (`shared/constitution.md`) defines behavioral boundaries fo
 - Phrase questions to the user in plain, functional language a non-senior developer understands -- no unexplained jargon.
 
 **NEVER (hard stops):**
-- `rm -rf` on root or home directories.
+- `rm -rf` on root or home directories (no Shipwright hook checks this; Claude Code's own [critical-path check](https://code.claude.com/docs/en/permission-modes#critical-paths) does, and other agents may not).
 - `git push --force` to main/master.
 - `git reset --hard`.
 - `--no-verify` to bypass pre-commit hooks.
@@ -2215,7 +2215,7 @@ Hooks are Python and shell scripts that fire on specific Claude Code events. The
 
 | Hook | Trigger | What It Prevents |
 |------|---------|-----------------|
-| `validate_command.sh` | PreToolUse Bash, PowerShell | Blocks `git push --force` to main, `git reset --hard`, `--no-verify` (also `git commit -n` / `git am -n`), `rm -rf /`, `DROP DATABASE`. The reset and no-verify guard can be switched off per project with `{"command_guard": {"enabled": false}}` in `.shipwright/config/shipwright_iterate_config.json` (the operator's decision; the other guards stay on). A PowerShell command is rewritten to the same reading first, and a recursive `Remove-Item` (or an alias of it) of a drive, root or home folder is blocked too. Not seen: calls made inside a script, paths held in variables, git aliases or `core.hooksPath` overrides. |
+| `validate_command.sh` | PreToolUse Bash, PowerShell | Blocks `git push --force` to main, `git reset --hard`, `--no-verify` (also `git commit -n` / `git am -n`), `DROP DATABASE`. The reset and no-verify guard can be switched off per project with `{"command_guard": {"enabled": false}}` in `.shipwright/config/shipwright_iterate_config.json` (the operator's decision; the other guards stay on). A PowerShell command is rewritten to the same reading first. It has no delete rule: Claude Code checks removals of critical paths itself. Not seen: calls made inside a script, git aliases or `core.hooksPath` overrides. |
 | `check_secrets.sh` | PostToolUse Write/Edit | Detects API keys (`sk-...`, `AKIA...`, `ghp_...`), PEM keys, passwords, connection strings |
 | `check_destructive_migration.sh` | PostToolUse Write/Edit on .sql | Soft-blocks (exit 2) on destructive SQL patterns (`DROP TABLE`, `DROP COLUMN`, `ALTER TYPE`, `TRUNCATE`, `DELETE FROM` without `WHERE`) in migration/supabase `.sql` files; requires explicit confirmation |
 | `check_file_size.py` | PostToolUse Write/Edit | Non-blocking nudge when an edit pushes a source file past the line guideline (default 300); silent on edits to files already over the limit. Also records `.shipwright/locks/bloat_pending.<sid>.json` markers so the Stop-Gate fires in the same session that triggered the over-limit write. |

@@ -1,0 +1,5 @@
+{"section": "iterate-2026-12-08-guard-substitution-delete-scope", "review": [
+ {"severity": "medium", "category": "security", "file": "plugins/shipwright-build/scripts/hooks/force_push_guard.py", "line": 113, "finding": "The two readings both recurse into nested eval and -c strings, so work doubles per level; a deep chain stalls the hook until its timeout, which does not block.", "suggestion": "Read each nested text once and add a regression test. Disposition: fixed."},
+ {"severity": "low", "category": "correctness", "file": ".shipwright/planning/01-adopted/spec.md", "line": 447, "finding": "Deleting FR-01.05 AC15 frees its number for reuse.", "suggestion": "Reserve the number. Disposition: declined, a placeholder line would be read as a criterion; recorded as a known limitation in the iterate spec."},
+ {"severity": "low", "category": "readability", "file": "plugins/shipwright-build/tests/test_force_push_substitution.py", "line": 15, "finding": "The bash locator is copied a third time.", "suggestion": "Move it to a shared helper. Disposition: declined, outside this fix."}
+], "notes": "Spec AC-1 to AC-5 implemented; documents no longer claim a delete rule."}

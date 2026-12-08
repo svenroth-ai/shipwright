@@ -60,14 +60,15 @@ def _tree(tmp_path, layout):
             cache / "shipwright-compliance" / "9.9.9" / "scripts" / "lib")
 
 
-@pytest.mark.covers("FR-01.05/AC15", "FR-01.10/AC28")
+@pytest.mark.covers("FR-01.05/AC14", "FR-01.10/AC28")
 @pytest.mark.parametrize("layout", ["repo", "plugin-cache"])
 def test_both_plugins_resolve_the_shared_rewrite(tmp_path, layout):
     hooks, lib = _tree(tmp_path, layout)
-    payload = json.dumps({"tool_input": {"command": "Remove-Item -Recurse C:\\"}})
+    payload = json.dumps({"tool_input": {"command": "git `\n commit"}})
     done = subprocess.run([sys.executable, str(hooks / "powershell_guard.py")], input=payload.encode("utf-8"),
                           capture_output=True, timeout=30)
-    assert done.returncode == 3, done.stderr
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.split() == [b"git", b"commit"]
 
     probe = ("import sys; sys.path.insert(0, sys.argv[1]); from shell_payload import command_of; "
              "print(command_of({'tool_name': 'PowerShell', 'tool_input': {'command': 'git `\\n commit'}}))")

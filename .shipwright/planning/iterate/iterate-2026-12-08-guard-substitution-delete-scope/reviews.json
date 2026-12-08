@@ -1,0 +1,269 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-08-guard-substitution-delete-scope",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T20:06:30.961777+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Step 2 says a reader error returns \"undecided\" and \"the coarse check decides\" — this is fail-open. A payload crafted to make `shell_commands.split` error (deep nesting, unbalanced quotes) falls back to the exact reader that is known to miss quoted substitutions, reintroducing the AC-1 bypass by construction.",
+          "suggestion": "Confirm the split reader raises on genuinely malformed input (where the coarse reader also fails, so behavior is unchanged) versus on valid shell it can't parse. If the latter is reachable, fail toward the more conservative verdict, or at least add a test pinning that malformed-but-valid-quoting input is still caught by the coarse reader.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "shell_commands.split` is described as descending into substitutions, but the change requires it to correctly parse PowerShell command substitutions inside double quotes (`$(...)`, backticks) for AC-1's PowerShell payload. The plan doesn't state whether `split` is PowerShell-aware or Bash-only; the existing git checks using it may only exercise Bash.",
+          "suggestion": "Verify `shell_commands.split` handles PowerShell quoting/substitution semantics before relying on it for the PowerShell side; if it's Bash-only, the PowerShell fix needs a different mechanism (e.g., the rewrite path in `powershell_guard.py`) and the plan should say so.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Removing exit 3 from `powershell_guard.py` changes the meaning of that exit code contract at the `validate_command.sh` boundary. Any other consumer (or future hook) branching on exit 3, or tests asserting \"unknown exit\" behavior, will silently shift.",
+          "suggestion": "Grep for `exit 3` / `$? == 3` consumers across the hook scripts and tests before deleting; ensure the rewritten-command/stdout contract (AC boundary table) is explicitly asserted in the integration test rewrite (step 4 already gestures at this — make it concrete: assert both exit code and stdout content).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "AC-3 removes the only in-plugin stop for recursive deletes below home (e.g., `~/.ssh`). The operator accepted this, and it's honestly registered, but the session-permission-mode coverage is conditional (bypass mode off, harness supported) — the register should not imply coverage that is conditional.",
+          "suggestion": "In AC-5's register entry, state the conditionality explicitly (\"covered only when platform check is active\") rather than just naming the platform check as the cover.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The union semantics in step 2 (\"can add a block, never remove one\") are good, but `-c`/`eval` recursion is applied to the new word lists. Recursing over parser output could duplicate work or recurse on words that themselves contain nested `-c`, with no stated depth cap.",
+          "suggestion": "Reuse the existing recursion depth limit (if one exists for the coarse path) for the new path; a shared cap avoids unbounded recursion on adversarial nesting.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The rejected alternative (parsed delete rule) reasoning is sound — reimplementing the platform check with a narrower list is genuinely worse. No over-production concerns; the change is appropriately scoped.",
+          "suggestion": "None.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-08T20:06:09.458361+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** Step 2 says a reader error returns \"undecided\" and \"the coarse check decides\" — this is fail-open. A payload crafted to make `shell_commands.split` error (deep nesting, unbalanced quotes) falls back to the exact reader that is known to miss quoted substitutions, reintroducing the AC-1 bypass by construction.\n  **Suggestion:** Confirm the split reader raises on genuinely malformed input (where the coarse reader also fails, so behavior is unchanged) versus on *valid* shell it can't parse. If the latter is reachable, fail toward the more conservative verdict, or at least add a test pinning that malformed-but-valid-quoting input is still caught by the coarse reader.\n\n- **Category: dependency — Severity: medium**\n  **Finding:** `shell_commands.split` is described as descending into substitutions, but the change requires it to correctly parse **PowerShell** command substitutions inside double quotes (`$(...)`, backticks) for AC-1's PowerShell payload. The plan doesn't state whether `split` is PowerShell-aware or Bash-only; the existing git checks using it may only exercise Bash.\n  **Suggestion:** Verify `shell_commands.split` handles PowerShell quoting/substitution semantics before relying on it for the PowerShell side; if it's Bash-only, the PowerShell fix needs a different mechanism (e.g., the rewrite path in `powershell_guard.py`) and the plan should say so.\n\n- **Category: risk — Severity: medium**\n  **Finding:** Removing exit 3 from `powershell_guard.py` changes the meaning of that exit code contract at the `validate_command.sh` boundary. Any other consumer (or future hook) branching on exit 3, or tests asserting \"unknown exit\" behavior, will silently shift.\n  **Suggestion:** Grep for `exit 3` / `$? == 3` consumers across the hook scripts and tests before deleting; ensure the rewritten-command/stdout contract (AC boundary table) is explicitly asserted in the integration test rewrite  […truncated]\n\n[openai] 1. **Category — edge-case · Severity — medium**  \n   **Finding.** AC-1 and AC-2 use Bash heredoc terminology for both shells. PowerShell uses expandable and literal here-strings, and its rewrite must preserve that distinction before the shared parser sees the command. A test that sends Bash syntax under the PowerShell tool name could pass while missing the PowerShell bug.  \n   **Suggestion.** Exercise native syntax through each tool’s real hook entry point. Cover double-quoted strings and expanding multiline forms, paired with single-quoted strings and literal multiline forms. Assert exit 2 with a forced-push reason for expanding cases and exit 0 for literal cases.\n\n2. **Category — risk · Severity — medium**  \n   **Finding.** The plan conflates failure in the new parsing pass with the existing `undecided` result. If the old reader would allow a command and the new pass raises an error, routing that command through the coarse check can change its verdict and violate AC-4.  \n   **Suggestion.** Preserve the legacy result when the added pass fails. Reuse the existing command evaluator for words returned by `shell_commands.split`, and test the distinction between a legacy `undecided` result and a legacy allow followed by a parser error.\n\n3. **Category — risk · Severity — medium**  \n   **Finding.** One recursive-delete pass case leaves three independent removal points under-tested. The Bash text matcher, parsed PowerShell check, and PowerShell fallback can each regress independently.  \n   **Suggestion.** Parameterize the existing hook tests with inputs that previously hit each branch. Assert exit 0 and no delete diagnostic, including when the PowerShell helper is unavailable. Pass the payloads to the validator as data.\n\n4. **Category — security · Severity — medium**  \n   **Finding.** Claude Code’s coverage differs by tool and permission mode. Recognized Bash removals can proceed after approval, and some commands escape recognition. Native PowerShell denies re […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "security",
+          "file": "plugins/shipwright-build/scripts/hooks/force_push_guard.py",
+          "line": 113,
+          "finding": "The two readings both recurse into nested eval and -c strings, so work doubles per level; a deep chain stalls the hook until its timeout, which does not block.",
+          "suggestion": "Read each nested text once and add a regression test. Disposition: fixed.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": ".shipwright/planning/01-adopted/spec.md",
+          "line": 447,
+          "finding": "Deleting FR-01.05 AC15 frees its number for reuse.",
+          "suggestion": "Reserve the number. Disposition: declined, a placeholder line would be read as a criterion; recorded as a known limitation in the iterate spec.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-build/tests/test_force_push_substitution.py",
+          "line": 15,
+          "finding": "The bash locator is copied a third time.",
+          "suggestion": "Move it to a shared helper. Disposition: declined, outside this fix.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-08T20:11:52.636834+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "7a39737ce2c0835e8038c1d533fa8a3ac7c706c2",
+      "reviewer_notes": "Spec AC-1 to AC-5 implemented; documents no longer claim a delete rule."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-build/scripts/hooks/force_push_guard.py",
+          "line": null,
+          "finding": "Claim under doubt: The second reading only adds blocks — The two readings recursed into each other, so an unreadable nested string aborted the guard before later commands were judged and a bare forced push on main passed.",
+          "suggestion": "Fixed: the line reader is back to its previous form and runs to the end before the second reading starts; regression test added.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-build/scripts/hooks/force_push_guard.py",
+          "line": null,
+          "finding": "Claim under doubt: A shell reading its script from stdin is followed — bash -s with arguments and value-taking long options were skipped.",
+          "suggestion": "Fixed for -s with a test; --rcfile is named as a known limit.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-08T20:17:37.358457+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewed_commit": "76495922cdb2e6001c912cc37b01aa4677540013"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "plugins/shipwright-build/scripts/hooks/force_push_guard.py (new `commands()`, stdin branch)",
+          "line": null,
+          "finding": "The stdin-script reading applies only when every argument after the shell name starts with `-`. A command like `bash -c 'echo hi' <<EOF\\ngit push -f origin main\\nEOF` has a non-flag argument (`-c`'s value), so the heredoc script is never read, and the line reader treats the heredoc body as data — the forced push passes both readings and is only caught (if at all) by the coarse check. Same for `bash file.sh <<EOF` style tails.",
+          "suggestion": "Allow the stdin read whenever a `-s`-style or flag-only invocation is present, or read `simple.stdin` for any shell invocation that also satisfies `_nested`'s conditions; add a test case.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test |",
+          "file": "plugins/shipwright-build/tests/test_powershell_guard_hook.py (`test_continued_commands_reach_every_check`)",
+          "line": null,
+          "finding": "The test previously exercised two backtick-continued commands reaching two distinct checks; now it covers a single case (DROP DATABASE only). The claim in the test name (\"every check\") is no longer validated, and the reset-hard/no-verify continued-command path lost its AC-14 coverage here (other tests still cover the plain forms, so AC-4 is not broken, but the continued × each-check combination is untested).",
+          "suggestion": "Parametrize over the continued forms of force push, reset-hard and DROP DATABASE again.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "plugins/shipwright-build/scripts/hooks/force_push_guard.py (`commands()` recursion)",
+          "line": null,
+          "finding": "commands()` recurses on stdin scripts without a depth guard. A self-feeding construction (`bash <<EOF\\nbash <<EOF ...`) or a `cat <<EOF | bash`-shaped payload could in principle drive deep recursion. Practically `simple.stdin` is bounded by the parsed input, so this is a robustness nit rather than a production failure — flagging only so it is a conscious decision.",
+          "suggestion": "A small depth parameter (stop after e.g. 5 levels) is enough if this is ever a concern.  Positives worth noting for the record:  - AC-1/AC-2 are genuinely tested through the real hook process with both shells, including nested `bash -c \"echo \\\"$(...)\\\"\"` and `eval`, and the single-quoted/quoted-heredoc allow-cases confirm the second reading doesn't over-block. - The unreadable-text case (`echo \"$(git push -f origin main`) correctly falls to UNDECIDED (exit 4 in force_push_guard, caught by main's try) and the coarse check, matching the disclosed over-block. - AC-3/AC-5 are complete: rule removed in both shells, both fallback paths cleaned, every doc/register/README/CHANGELOG mention of the delete rule updated, and `never-recursive-delete-root` correctly marked `unimplemented` with the host-check dependency stated. No stale claim that the plugin stops a delete was found. - The PowerShell guard's exit-3 branch removal is consistent — validate_command.sh no longer inspects `PS_RC -eq 3`. - The reworked integration test (`powershell_guard.py` exit 0, rewrite on stdout) actually validates the rewritten output, so it would fail on a broken rewrite.  No security regressions: the change removes an enforcement layer, but that is the operator's explicit decision, recorded in the register and guide with the known cost (folders below home unprotected).  Overall: the change implements the spec faithfully and the tests are real-process and behavior-asserting; only the heredoc-after-arguments edge and reduced continued-command coverage need attention, neither blocking.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line `plugins/shipwright-build/scripts/hooks/force_push_guard.py",
+          "line": 119,
+          "finding": "The guard skips stdin scripts when a shell option takes a separate value. For example, `bash -o errexit` reads and executes its stdin, but `errexit` fails the `startswith(\"-\")` check. With a quoted heredoc containing `echo \"$(git push -f origin main)\"` as the script, the outer shell passes the body literally and the inner Bash executes the substitution. The new stdin scan skips it, and the legacy reader treats the double-quoted substitution as text.",
+          "suggestion": "Parse supported shell options and their operands before deciding whether stdin supplies the script. Add a hook test for a stdin script invoked with `bash -o errexit`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "regression",
+          "file": "line `plugins/shipwright-build/scripts/hooks/force_push_guard.py",
+          "line": 119,
+          "finding": "The same check treats `bash -n` as executing its stdin. A syntax check of a quoted heredoc containing `echo \"$(git push -f origin main)\"` now exits 2 even though Bash parses the script without running the substitution. This changes the prior verdict for a valid syntax-check command.",
+          "suggestion": "Recognize Bash’s no-execution option in both standalone and clustered forms. Add a hook test that expects exit 0 for the same script under `bash -n`.  Overall assessment: Ship-with-fixes. The diff removes the plugin’s delete rule and covers the basic substitution cases, but the new stdin handling misses commands that execute and blocks a syntax-only invocation. I reviewed the supplied diff statically because local command execution was blocked.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-08T20:11:52.868439+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] Findings:\n\n- Category: edge-case | Severity: low\n  File: plugins/shipwright-build/scripts/hooks/force_push_guard.py (new `commands()`, stdin branch)\n  Finding: The stdin-script reading applies only when every argument after the shell name starts with `-`. A command like `bash -c 'echo hi' <<EOF\\ngit push -f origin main\\nEOF` has a non-flag argument (`-c`'s value), so the heredoc script is never read, and the line reader treats the heredoc body as data — the forced push passes both readings and is only caught (if at all) by the coarse check. Same for `bash file.sh <<EOF` style tails.\n  Suggestion: Allow the stdin read whenever a `-s`-style or flag-only invocation is present, or read `simple.stdin` for any shell invocation that also satisfies `_nested`'s conditions; add a test case.\n\n- Category: test | Severity: low\n  File: plugins/shipwright-build/tests/test_powershell_guard_hook.py (`test_continued_commands_reach_every_check`)\n  Finding: The test previously exercised two backtick-continued commands reaching two distinct checks; now it covers a single case (DROP DATABASE only). The claim in the test name (\"every check\") is no longer validated, and the reset-hard/no-verify continued-command path lost its AC-14 coverage here (other tests still cover the plain forms, so AC-4 is not broken, but the continued × each-check combination is untested).\n  Suggestion: Parametrize over the continued forms of force push, reset-hard and DROP DATABASE again.\n\n- Category: edge-case | Severity: low\n  File: plugins/shipwright-build/scripts/hooks/force_push_guard.py (`commands()` recursion)\n  Finding: `commands()` recurses on stdin scripts without a depth guard. A self-feeding construction (`bash <<EOF\\nbash <<EOF ...`) or a `cat <<EOF | bash`-shaped payload could in principle drive deep recursion. Practically `simple.stdin` is bounded by the parsed input, so this is a robustness nit rather than a production failure — flagging only so it is a conscious decision.\n  Suggestio […truncated]\n\n[openai] - **Category:** spec\n- **Severity:** medium\n- **File:line** `plugins/shipwright-build/scripts/hooks/force_push_guard.py:119`\n- **Finding:** The guard skips stdin scripts when a shell option takes a separate value. For example, `bash -o errexit` reads and executes its stdin, but `errexit` fails the `startswith(\"-\")` check. With a quoted heredoc containing `echo \"$(git push -f origin main)\"` as the script, the outer shell passes the body literally and the inner Bash executes the substitution. The new stdin scan skips it, and the legacy reader treats the double-quoted substitution as text.\n- **Suggestion:** Parse supported shell options and their operands before deciding whether stdin supplies the script. Add a hook test for a stdin script invoked with `bash -o errexit`.\n\n- **Category:** regression\n- **Severity:** medium\n- **File:line** `plugins/shipwright-build/scripts/hooks/force_push_guard.py:119`\n- **Finding:** The same check treats `bash -n` as executing its stdin. A syntax check of a quoted heredoc containing `echo \"$(git push -f origin main)\"` now exits 2 even though Bash parses the script without running the substitution. This changes the prior verdict for a valid syntax-check command.\n- **Suggestion:** Recognize Bash’s no-execution option in both standalone and clustered forms. Add a hook test that expects exit 0 for the same script under `bash -n`.\n\n**Overall assessment:** Ship-with-fixes. The diff removes the plugin’s delete rule and covers the basic substitution cases, but the new stdin handling misses commands that execute and blocks a syntax-only invocation. I reviewed the supplied diff statically because local command execution was blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T20:07:49.684911+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "5d15b02886bb4002e8d99da6b87193342e3f21ff"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T20:06:08.156069+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T20:06:08.508907+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

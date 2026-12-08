@@ -11,16 +11,30 @@ not commands), the force flag must be a whole argument of the push (-f, a
 short cluster containing f, --force, --force-with-lease, a +refspec), and
 main/master must be the push target.
 
+The line reader takes a quoted ``$(...)`` for text, so a second reading follows
+it: the commands ``shell_commands`` finds (substitutions run, also inside double
+quotes and unquoted heredocs), through ``eval``, ``-c`` and a shell reading its
+script from stdin. It starts only after the line reader has judged everything, so
+it can add a block but never take one away.
+
 Known limits (a denylist over shell text, not a sandbox): a quoted string that
 spans several lines is inspected line by line, so prose inside it that looks
-like a force push can still block; an argument-less force push is judged by the
+like a force push can still block; text ``shell_commands`` cannot read (an
+unterminated quote, a ``case`` pattern inside ``$()``) is left to the coarse
+check; a shell reading stdin after ``--rcfile x`` is not followed; an argument-less force push is judged by the
 hook's own checkout (or ``git -C``), not by a preceding ``cd``; ``--tags`` with
 no refspec on a protected checkout is treated like any argument-less push.
 """
+import itertools
 import re
 import shlex
 import subprocess
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import shell_commands  # noqa: E402
 
 BLOCK_EXIT = 3
 UNDECIDED_EXIT = 4  # internal error: the caller falls back to its coarse check
@@ -135,6 +149,44 @@ def _exe_index(seg):
     return None
 
 
+def substituted(cmd):
+    """The second reading: every command ``shell_commands`` finds, nested ones too."""
+    for simple in shell_commands.split(cmd):
+        yield simple.words
+        exe = _exe_index(simple.words)
+        if exe is None:
+            continue
+        head, args = _basename(simple.words[exe]).lower(), simple.words[exe + 1:]
+        if head == "eval":
+            yield from substituted(" ".join(args))
+        elif head in SHELLS:
+            for prev, arg in zip(args, args[1:]):
+                if prev.startswith("-") and not prev.startswith("--") and "c" in prev[1:]:
+                    yield from substituted(arg)
+                    break
+            else:
+                if _runs_stdin(args):
+                    for text in simple.stdin:
+                        yield from substituted(text)
+
+
+def _runs_stdin(args):
+    """True when a shell called with ``args`` executes the script on its stdin."""
+    value_next = False
+    for arg in args:
+        if value_next:  # the name after -o / -O
+            value_next = False
+        elif arg[:1] not in ("-", "+"):
+            return False  # a script file
+        elif not arg.startswith("--"):
+            if arg.startswith("-") and "n" in arg:
+                return False  # -n: syntax check only
+            if arg.startswith("-") and "s" in arg:
+                return True  # -s: what follows are the script's arguments
+            value_next = arg[-1] in "oO"
+    return True
+
+
 def push_args(seg):
     """``(args, git_cwd)`` after ``git ... push``, or None if not a push."""
     exe = _exe_index(seg)
@@ -213,7 +265,7 @@ def blocked(args, cwd=None):
 def main():
     try:
         cmd = sys.stdin.buffer.read().decode("utf-8", "replace")
-        for seg in segments(cmd):
+        for seg in itertools.chain(segments(cmd), substituted(cmd)):
             parsed = push_args(seg)
             if parsed is not None and blocked(*parsed):
                 return BLOCK_EXIT

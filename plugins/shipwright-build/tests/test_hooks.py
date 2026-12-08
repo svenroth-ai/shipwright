@@ -68,15 +68,6 @@ def test_validate_command_allows_force_push_to_feature():
     assert result.returncode == 0
 
 
-def test_validate_command_blocks_rm_rf_root():
-    result = subprocess.run(
-        [_bash(), str(HOOKS_DIR / "validate_command.sh")],
-        input=json.dumps({"tool_input": {"command": "rm -rf /"}}),
-        capture_output=True, text=True, encoding="utf-8",
-    )
-    assert result.returncode == 2
-
-
 def _validate(command: str) -> subprocess.CompletedProcess:
     return subprocess.run(
         [_bash(), str(HOOKS_DIR / "validate_command.sh")],
@@ -275,7 +266,6 @@ def _run_hook(script, command, env=None):
 FALLBACK_CASES = [
     ("git push -f origin main", 2),
     ("git push --force origin master", 2),
-    ("rm -rf /", 2),
     # forms the first coarse version let through
     ("git -C . push -f origin main", 2),
     ("git push -f origin HEAD:main", 2),
