@@ -59,8 +59,8 @@ _SOURCE_EXTS = {".py", ".ts", ".tsx", ".js", ".jsx"}
 # produces false-positive Group H1 findings because the content can never
 # be committed.
 _SKIP_PATH_RE = re.compile(
-    r"(\.lock$|package-lock|node_modules[/\\]|vendor[/\\]|dist[/\\]"
-    r"|build[/\\]|\.min\.|__pycache__|\.pyc$|\.generated\."
+    r"(\.lock$|package-lock|(?<![^/\\])(?:node_modules|vendor|dist|build)[/\\]"  # whole dirs only:
+    r"|\.min\.|__pycache__|\.pyc$|\.generated\."   # `shipwright-build/` is not `build/`
     r"|migrations?[/\\].*\.sql"
     r"|(?:^|[/\\])fixtures[/\\]"
     r"|(?:^|[/\\])__fixtures__[/\\]"

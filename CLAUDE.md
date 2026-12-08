@@ -169,7 +169,7 @@ takes a slot from F0's host pool before its timeouts start. Rules and limits:
 Contributors must install the pre-commit hook **once per clone**:
 `bash scripts/install-hooks.sh` (POSIX / Git-Bash) or `.\scripts\install-hooks.ps1`
 (PowerShell) — it sets `core.hooksPath scripts/hooks`. The hook blocks a commit that
-ratchets an existing `.shipwright/config/shipwright_bloat_baseline.json` entry and runs the
+ratchets a `.shipwright/config/shipwright_bloat_baseline.json` entry or newly oversizes an unlisted file, and runs the
 requirement-coverage gate (`git_precommit_rtm_coverage.py`) at the real commit.
 Installer behaviour, what each step blocks and its override: `docs/guide.md`
 ("Bloat anti-ratchet") and `docs/hooks-and-pipeline.md`.

@@ -1,0 +1,1 @@
+- **iterate-2026-12-08-anti-ratchet-new-oversize** (2026-12-08): Convention — a change may not newly push a file over its size limit without a bloat baseline entry; the commit hook and the Bloat Check refuse it (shared/scripts/lib/anti_ratchet_diff.py). → decision_log (ADR via Run-ID: iterate-2026-12-08-anti-ratchet-new-oversize)

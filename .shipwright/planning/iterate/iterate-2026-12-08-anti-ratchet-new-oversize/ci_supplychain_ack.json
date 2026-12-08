@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-08-anti-ratchet-new-oversize",
+  "ci_supplychain_ack": {
+    "run_id": "iterate-2026-12-08-anti-ratchet-new-oversize",
+    "paths_fingerprint": "bf4226366f1fcf5c84ac4b865dc6118f3604ea73cc95b2a3e0260994dfaa0d44",
+    "consistent_with": "#1135",
+    "statement": "Bloat Check passes the pull request base (or previous tip) to the same checker, which now also refuses newly over-long unlisted files; per-sha concurrency on push. No new action, permission or secret.",
+    "ci_paths": [
+      ".github/workflows/bloat-check.yml"
+    ],
+    "provenance": "commit",
+    "provenance_ref": "8acff65c9d2d5db8ada6eb5c8655e19008b8849c"
+  }
+}

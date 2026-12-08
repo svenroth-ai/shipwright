@@ -1,0 +1,44 @@
+{
+ "items": [
+  {
+   "name": "Spec Compliance",
+   "verdict": "pass",
+   "note": "All spec criteria have code and tests"
+  },
+  {
+   "name": "Error Handling",
+   "verdict": "pass",
+   "note": "git failures are one error type handled by the CLI"
+  },
+  {
+   "name": "Security Basics",
+   "verdict": "pass",
+   "note": "argument lists only, option-like base refused"
+  },
+  {
+   "name": "Test Quality",
+   "verdict": "pass",
+   "note": "real git, outcomes asserted"
+  },
+  {
+   "name": "Performance Basics",
+   "verdict": "pass",
+   "note": "batched blob reads"
+  },
+  {
+   "name": "Naming & Structure",
+   "verdict": "pass",
+   "note": "all files under 300 lines"
+  },
+  {
+   "name": "Affected Boundaries",
+   "verdict": "pass",
+   "note": "JSON to PR comment round trip tested"
+  },
+  {
+   "name": "Test Hygiene Probe",
+   "verdict": "pass",
+   "note": "scan_test_hygiene clean"
+  }
+ ]
+}

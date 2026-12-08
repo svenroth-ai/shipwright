@@ -3514,7 +3514,11 @@ Two surfaces (plan v7 Option Z, 2026-04-19):
 >   run; the commit is blocked if either blocks). The anti-ratchet step runs with
 >   `--require-baseline` (R1d): a baseline in neither its root nor its new place blocks
 >   instead of skipping (R1e-3: `--staged` reads the baseline from the index, so a staged deletion blocks even with the file on disk; two copies are a fix text, exit 1), and `bloat-check.yml` does the same and reads the base
->   commit's baseline where it lived at that commit (`shipwright_rel_at.py`; for the working tree it follows `path()`, two copies exit 3). Git runs it inside the real
+>   commit's baseline where it lived at that commit (`shipwright_rel_at.py`; for the working tree it follows `path()`, two copies exit 3).
+>   The same step refuses a file the change newly pushes over its limit without an entry
+>   (`lib/anti_ratchet_diff.py`; only the change's files plus paths whose entry it drops; debt a parent
+>   already carried unlisted is exempt, `MERGE_HEAD` counts as a parent). CI runs it with
+>   `--worktree --base` (pull-request base, or the previous tip on push; an unresolvable one fails). Git runs it inside the real
 >   `git commit`, so no shell shape can hide the commit, and it measures the manifest
 >   **staged for that commit** (git supplies the real or temporary index, so `-a` and
 >   pathspec commits are judged on what they will commit - the PreToolUse "ordering

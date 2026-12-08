@@ -30,7 +30,7 @@
 | `browser-verify-frontend` | prompt-only (mechanisable) | - |  |
 | `log-deviations` | prompt-only (judgement) | - |  |
 | `compliance-after-phase` | prompt-only (mechanisable) | - | The Stop audit hook is diagnostic and never blocks; the per-phase update is the orchestrator calling update_compliance.py (run pipeline only). |
-| `file-size-caps` | hook | `shared/scripts/hooks/check_file_size.py`<br>`shared/scripts/hooks/bloat_gate_on_stop.py`<br>`scripts/hooks/pre-commit`<br>`shared/scripts/lib/anti_ratchet.py` | check_file_size.py is advisory; the hard block is the pre-commit anti-ratchet on allowlisted entries. |
+| `file-size-caps` | hook | `shared/scripts/hooks/check_file_size.py`<br>`shared/scripts/hooks/bloat_gate_on_stop.py`<br>`scripts/hooks/pre-commit`<br>`shared/scripts/lib/anti_ratchet.py`<br>`shared/scripts/lib/anti_ratchet_diff.py` | check_file_size.py is advisory; the hard block is the pre-commit anti-ratchet (growth of allowlisted entries, and files newly over the limit without one). |
 | `ac-at-falsifying-layer` | prompt-only (mechanisable) | - | Parts are mechanisable (a criterion with no test); which layer can falsify it needs judgement. The drift test test_constitution_ac_layer_rule_drift.py only pins the wording. |
 | `fix-code-not-test` | prompt-only (judgement) | - |  |
 | `defect-test-seen-failing` | prompt-only (judgement) | - | Whether a test fails for the defect it names needs the fix taken out by hand. |

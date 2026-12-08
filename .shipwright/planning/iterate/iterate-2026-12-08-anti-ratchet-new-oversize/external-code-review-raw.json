@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "- **Category: bug \u00b7 Severity: high**\n  **File:line** `shared/scripts/lib/anti_ratchet_diff.py:76`  \n  **Finding:** Git permits line feeds in filenames, and `_changes()` preserves them, but `_blobs()` sends one request per line. A staged 301-line file named `new\\nfile.py` is split into two object requests, so the checker can treat the blob as missing and let the file through. Extra responses can also shift the results for subsequent files.  \n  **Suggestion:** Use NUL-delimited batch input and output with `git cat-file -Z`, or batch by object ID if older Git versions must be supported. Add a regression test on a platform that permits line feeds in filenames.\n\n- **Category: spec \u00b7 Severity: medium**\n  **File:line** `shared/scripts/hooks/anti_ratchet_check.py:170`  \n  **Finding:** Base validation runs after baseline loading. When the baseline is absent and `--require-baseline` is omitted, the existing skip path exits 0 before resolving `--base`. The spec requires an unresolvable explicit base to exit 1.  \n  **Suggestion:** Resolve an explicit base before the missing-baseline skip and reuse the resolved merge-base for the scan. Test an invalid base in a repository without a baseline.\n\n- **Category: test \u00b7 Severity: medium**\n  **File:line** `shared/tests/test_anti_ratchet_check_new_history.py:82`  \n  **Finding:** The divergent-history test passes even if the checker compares directly to the supplied main tip. `debt.py` was already oversized on both sides, and the feature\u2019s `small.py` remains within its limit.  \n  **Suggestion:** Have both branches independently add the same oversized unlisted path after they diverge. Assert that the feature is refused, since the path was absent at the merge-base but present at the supplied main tip.\n\n**Overall assessment: ship-with-fixes.** Fix the filename bypass and explicit-base validation before shipping, and make the history test distinguish the merge-base from the supplied tip. This was a static review of the supplied diff.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "**Findings**\n\n- Category: spec / edge-case\n  Severity: medium\n  File: shared/scripts/lib/anti_ratchet_diff.py:124\u2013140 (`_parents` / `scan_unlisted`)\n  Finding: The AC \"a merge commit is not refused for a file that one parent already carried over the limit and unlisted\" is only honored in `--staged` mode (HEAD + MERGE_HEAD). In `--worktree --base` mode, `_parents` returns a single parent \u2014 the merge-base \u2014 so any *intermediate* merge commit on the branch is invisible: if the branch merged in another branch (or a main update) that carried unlisted oversize debt, the diff merge-base\u2192HEAD includes that file, the merge-base didn't carry it, and the PR is falsely refused even though a parent commit of the merge did carry it. The \"merge exemption\" test only exercises the staged path (`test_every_parent_of_an_octopus_merge_counts`, `test_merging_main_does_not_refuse_debt_that_main_already_carries`); no worktree+base test covers a mid-branch merge.\n  Suggestion: In worktree mode, also treat the second parent(s) of merge commits reachable from merge-base..HEAD as exempting parents (e.g. union the \"before\" sets over `git rev-list --merges` second parents, or at least HEAD's extra parents), and add a worktree+base test with a mid-branch merge carrying unlisted debt.\n\n- Category: edge-case\n  Severity: low\n  File: .github/workflows/bloat-check.yml:103\u2013113\n  Finding: `github.event.pull_request.base.sha` is a well-known stale/racy value in GitHub PR events (it lags when the base branch moves). The checker mitigates it via merge-base \u2014 a *stale* base only makes the check stricter (more files judged), which can combine with the medium finding above to false-block a PR that merged a recently-updated main carrying unlisted debt. Not a hole (never weaker), but worth a comment at minimum.\n  Suggestion: Use `github.event.pull_request.base.sha` as-is (current behavior is safe-direction) and note the staleness in the workflow, or fetch the true base tip (`git fetch origin $BASE_REF`) before running.\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/lib/anti_ratchet_diff.py:60\u201368 (`_changes`) \u2014 Diff line: `changes[new] = old if status[0] == \"R\" else new`\n  Finding: Copy statuses (`C`, only with copy detection enabled) and type-change (`T`) are folded into \"modified\": a `C` candidate keeps `old == new`, so the parent-limit/parent-size exemption is evaluated against the *new* path rather than the source path \u2014 the mirror of the rename-into-stricter-class case the spec explicitly decided (old path's limit). Currently unreachable because `-C` is not passed, but `status[0] in \"RC\"` shows the author anticipated it; if copies are ever enabled, `C` should map to its source path like `R` does.\n  Suggestion: Map `C` to its old path (`old if status[0] in \"RC\" else new`), or drop \"C\" from the condition until copies are detected.\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/lib/anti_racket_diff.py:137 / `_blobs` \u2014 `:./{p}` index reads\n  Finding: In staged mode during an unresolved merge, a conflicted path exists only at index stages 1\u20133; `:./path` resolves to stage 0, so `cat-file` reports missing and the file is measured as 0 lines and escapes the check. Harmless in practice (a merge commit requires staging a resolution first, which restores stage 0), so informational.\n  Suggestion: None required; a one-line comment that resolution re-enters stage 0 would suffice.\n\n**Non-findings I checked and cleared:** the `--base`-with-`--staged` guard (exit 2), fail-closed on unresolvable base and on git failure with `--require-baseline`/`--base`, the dropped-entry laundering rule (`dropped` includes unchanged files whose entry disappeared), per-parent exemption logic (a file is exempt if *any* parent carried it over and unlisted \u2014 correct merge semantics), `-l0` rename detection, surrogateescape round-trip for non-ASCII paths, empty-`base_args` under bash, `--json` contract (`unlisted` key consumed by `build_bloat_diff.py`), and the PR-comment round-trip test. Tests are real-git, would fail against a broken implementation, and cover error paths (unresolvable base, malformed parent baseline, first commit, unborn HEAD).\n\nOverall: the implementation is sound and broadly spec-compliant with unusually good test depth; the worktree-mode merge-parent exemption gap is the one item I'd want addressed (or explicitly recorded as a declined limitation) before merge.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-08-anti-ratchet-new-oversize",
+    "at": "2026-12-08T10:58:48.165518+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "revise"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}
