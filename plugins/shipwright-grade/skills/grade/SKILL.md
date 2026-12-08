@@ -87,8 +87,8 @@ is free"* — so keep that behaviour stable, or tell the WebUI. Pinned by
 
 ## How the mode is resolved
 
-`grade.py` resolves it from the target; there is no flag and no pipeline phase task
-to pass. The report is labelled accordingly.
+`grade.py` picks the mode from the target itself (there is no mode flag); the report
+is labelled accordingly.
 
 - **Authoritative:** a target with a healthy, current `.shipwright/` (a root-level
   `shipwright_events.jsonl` **and** `.shipwright/compliance/traceability-matrix.md`)
@@ -97,9 +97,8 @@ to pass. The report is labelled accordingly.
   degenerate `.shipwright/`.
 
 What each mode computes:
-[references/how-it-grades.md](references/how-it-grades.md). The one judgement left
-to you is whether a clarifying question is worth asking (*Interactive vs
-standalone*).
+[references/how-it-grades.md](references/how-it-grades.md). Whether a clarifying
+question is worth asking is your judgement (*Interactive vs standalone*).
 
 ## Usage
 
