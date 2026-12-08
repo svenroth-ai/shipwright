@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-08-wf-f01-grade",
+  "date": "2026-12-08",
+  "section": "FR-01.18/AC08 (dfp-grade F-01)",
+  "title": "One visibility question to GitHub needs only the first consent",
+  "context": "FR-01.18/AC08 promised that nothing about a non-public repository leaves without two consents, but learning whether it is public already sends owner and name to GitHub after one.",
+  "decision": "Operator decision at gate 1: that single question stays and the criterion names it as the exception. Behaviour is unchanged. The new wording was written unattended and is unconfirmed.",
+  "consequences": "The promise is narrower than before. Owner and name of a private repository reach GitHub with one consent. Non-github.com remotes are not covered by this exception (finding F-02).",
+  "rationale": "",
+  "rejected": "Asking for the second consent before the visibility question.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

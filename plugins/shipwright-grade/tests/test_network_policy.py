@@ -92,3 +92,19 @@ def test_record_dedupes_enrichments():
     p.record("code-scanning SARIF")
     p.record("CI JUnit")
     assert p.enrichments == ["code-scanning SARIF", "CI JUnit"]
+
+
+@pytest.mark.covers("FR-01.18/AC08")
+@pytest.mark.parametrize("visibility, error", [("PRIVATE", ""), ("INTERNAL", ""), ("", "rate_limited")])
+def test_the_one_exception_is_a_single_visibility_question_after_the_first_consent(visibility, error):
+    asked = []
+    answer = _gh(visibility, error=error)
+
+    def recording(args, *, timeout=30):
+        asked.append(list(args))
+        return answer(args, timeout=timeout)
+
+    p = resolve_network_policy(
+        allow_network=True, allow_private=False, remote_url=_REMOTE, gh=recording)
+    assert asked == [["repo", "view", "octocat/Hello-World", "--json", "visibility"]]
+    assert p.enabled is False

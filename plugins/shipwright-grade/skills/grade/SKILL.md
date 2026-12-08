@@ -152,7 +152,10 @@ Exit codes: `0` report printed; `2` wrong arguments, or the target cannot be use
   unverifiable** remote still auto-disables enrichment unless you pass
   `--allow-network-private`, and when `gh` is unavailable/unauthed the grade falls
   back to the honest local projection — never a false `F`. Without enrichment the
-  network-only dimensions render `n/a`.
+  network-only dimensions render `n/a`. Learning whether a remote is public takes
+  **one question to github.com** when enrichment is requested for a GitHub remote: it names owner and
+  repository and asks only for the visibility, and it is sent without
+  `--allow-network-private` even when the repository then turns out to be private.
 
 ## Safety
 

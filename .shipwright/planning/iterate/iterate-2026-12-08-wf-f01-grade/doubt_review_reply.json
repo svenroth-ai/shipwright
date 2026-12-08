@@ -1,0 +1,24 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "irreversible operations (an outward network disclosure: the repository's identity sent to GitHub) + boundary/contract (an acceptance criterion rewritten to allow it)",
+  "doubts": [
+    {
+      "severity": "medium",
+      "lens": "boundary & contract",
+      "claim_under_doubt": "The new exception in FR-01.18/AC08 allows only the narrow, harmless question whether the repository is public",
+      "disproof_attempt": "The new AC text (.shipwright/planning/01-adopted/spec.md, AC08 addition) says 'a single question to GitHub ... names the repository's owner and name'. It does not limit this to a repository whose remote is on github.com. With --allow-network on a GitHub Enterprise remote (for example https://github.mycorp.com/acme/secret-svc.git), owner_repo_from_remote (plugins/shipwright-grade/scripts/lib/gh_bridge.py:23-26, matches any host containing 'github') returns acme/secret-svc, and network_policy.py:75 runs `gh repo view acme/secret-svc --json visibility` with no host, so it goes to github.com. That sends a company repository's name to a host it was never cloned from, under one consent. The new wording covers that case, and the guide line (docs/guide.md, /shipwright-grade row: 'when enrichment is requested for a GitHub remote, one question naming owner and repository asks github.com') documents it as intended behaviour. F-02 owns fixing that behaviour, but this unit's wording could let the F-02 turn read the leak as already allowed by the criterion.",
+      "file": ".shipwright/planning/01-adopted/spec.md (FR-01.18 AC08 exception sentence); docs/guide.md (grade row); plugins/shipwright-grade/skills/grade/SKILL.md (added sentence)",
+      "what_would_resolve_it": "Either limit the exception to 'a repository whose remote is on github.com' in the AC, guide and SKILL text, or rebut in writing: the operator's gate-1 answer covers the wording as it stands, F-02 stays open in the trace note ('Unproven: another GitHub server looked up on github.com (F-02)'), and the F-02 unit is bound to narrow the host. The rebuttal is acceptable only if F-02's turn is explicitly told that AC08's exception does not cover a non-github.com host."
+    },
+    {
+      "severity": "low",
+      "lens": "hidden coupling & blast radius",
+      "claim_under_doubt": "The guide and SKILL text say the question goes to github.com",
+      "disproof_attempt": "network_policy.py:75 calls gh without --hostname. gh picks the host for a bare OWNER/REPO from GH_HOST (or its default host config), not always github.com. If the user has GH_HOST set, the question goes to that host, so the user-facing sentence 'asks github.com' is wrong in that environment. The behaviour itself is unchanged, so this is only a documentation accuracy point.",
+      "file": "docs/guide.md; plugins/shipwright-grade/skills/grade/SKILL.md",
+      "what_would_resolve_it": "Write 'asks GitHub (github.com unless gh is set to another host)', or rebut it as an edge case outside this finding's scope (it belongs to F-02)."
+    }
+  ],
+  "summary": "I tried to disprove the change along boundary & contract, reversibility, concurrency & ordering, and hidden coupling. The central behaviour claim holds. resolve_network_policy is called once per run (grade.py:122). gh_json does not retry (gh_bridge.py:123-131). A missing gh sends nothing. Every later gh call is gated on policy.enabled (security_signal.py:85, provenance_signal.py:102, test_health_signal.py:189), so for a private, internal or unverifiable answer without --allow-network-private, nothing further leaves the machine. The new test (plugins/shipwright-grade/tests/test_network_policy.py:97-110) asserts exactly one question and enabled False for PRIVATE, INTERNAL and rate_limited. The content_hash cd05abdb... is the same in both trace.json and promise_list.json, and no other copy of the old hash b35e1557... remains. The change adds no code path, so there is nothing to roll back beyond reverting the text. The one real doubt (medium) is about wording, not code: the new exception text is not limited to github.com-hosted remotes, so as written it also covers the F-02 leak of a GitHub Enterprise slug to github.com. One low doubt about 'asks github.com' versus GH_HOST. Both can be settled by a narrowed wording or a written rebuttal before commit."
+}

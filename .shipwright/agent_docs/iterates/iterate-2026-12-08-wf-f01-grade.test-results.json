@@ -1,0 +1,75 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-08-wf-f01-grade",
+    "date": "2026-12-08",
+    "unit": {
+      "status": "passed",
+      "passed": 32831,
+      "skipped": 96,
+      "total": 32927
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "with the first consent only, a repository that is not public (or cannot be verified) gets exactly one visibility question and nothing further",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_network_policy.py::test_the_one_exception_is_a_single_visibility_question_after_the_first_consent PASSED (3 cases)"
+        },
+        {
+          "behavior": "the changed criterion and the plugin's promise export say the same",
+          "disposition": "tested",
+          "evidence": "F0 green on 2c2aaffa8 (includes the converted-tree test of shipwright-grade); conversion_wave.py check ok"
+        }
+      ],
+      "counts": {
+        "testable": 2,
+        "tested": 2,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run --directory plugins/shipwright-grade pytest tests/test_network_policy.py -q",
+      "exit_code": 0,
+      "tests_run": 12,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-08-wf-f01-grade/surface_verification.log",
+      "timestamp": "2026-12-08T17:37:59.163Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-08-wf-f01-grade",
+    "commit": "2c2aaffa8273a589df80d45f104d240805615ef5",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}

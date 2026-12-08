@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-08-wf-f01-grade",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T16:20:29.693465+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T17:20:02.018478+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-grade/tests/golden/test_promise_consent.py",
+          "line": 1,
+          "finding": "The module docstring's first line still states the old promise ('nothing about a non-public repository leaves without two consents') with no exception. The body (lines 6-7) names the exception, but the summary line now disagrees with the reworded AC08. The project rule says a changed rule is changed in every place that states it (conventions.md, Rules > Documents and records). The commit 9363031b0 left this golden file alone on purpose, so this may be a deliberate choice to keep the promise lock stable.",
+          "suggestion": "If the golden file may be touched, append ', apart from the one visibility question' to line 1. If it is locked, record that in the unit's notes so the next reader does not take it for drift.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": ".shipwright/planning/01-adopted/spec.md",
+          "line": 30,
+          "finding": "The exception is worded three ways for the same rule. The FR-01.18 summary row says 'which one consent covers', the AC08 text says 'needs the first consent only', and promise_list.json says 'which the first consent covers'. 'One consent' reads as if either consent would do, including --allow-network-private alone. The code requires the first one: allow_network=False returns local-only before any gh call (network_policy.py:60-63).",
+          "suggestion": "Use 'which the first consent covers' in the FR-01.18 table row as well, so the summary, the AC and the promise sentence say the same thing.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-08T17:43:22.824624+00:00",
+      "disposition": "Two low wording findings, both left for unit Wf-F-03, which rewords the same consent text.",
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "11e051e2d4926f72c24f793efd65f994af8a4c49",
+      "reviewer_notes": "Wording, test and code agree; no high or medium finding. Behaviour is unchanged: the only change to a code file is a docstring in network_policy.py. Checked: resolve_network_policy (network_policy.py:52-98) makes exactly one gh call, `repo view owner/repo --json visibility`, and only when allow_network is set. allow_network is either --allow-network or the default for a typed github.com address (grade.py:120-121), which matches the new docstring and the guide/SKILL text. A private, internal or unverifiable answer without allow_private returns enabled=False. The downstream signals only call out when policy.enabled is set (security_signal.py:85, provenance_signal.py:102, test_health_signal.py:189), which matches 'Without the second consent GitHub is asked nothing further'. The new unit test asserts exactly one call with the exact argv and enabled=False for PRIVATE, INTERNAL and rate_limited. The golden end-to-end tests (test_promise_consent.py:48-81) already allow at most th […truncated]"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": ".shipwright/planning/01-adopted/spec.md (FR-01.18 AC08 exception sentence); docs/guide.md (grade row); plugins/shipwright-grade/skills/grade/SKILL.md (added sentence)",
+          "line": null,
+          "finding": "Claim under doubt: The new exception in FR-01.18/AC08 allows only the narrow, harmless question whether the repository is public — The new AC text (.shipwright/planning/01-adopted/spec.md, AC08 addition) says 'a single question to GitHub ... names the repository's owner and name'. It does not limit this to a repository whose remote is on github.com. With --allow-network on a GitHub Enterprise remote (for example https://github.mycorp.com/acme/secret-svc.git), owner_repo_from_remote (plugins/shipwright-grade/scripts/lib/gh_bridge.py:23-26, matches any host containing 'github') returns acme/secret-svc, and network_policy.py:75 runs `gh repo view acme/secret-svc --json visibility` with no host, so it goes to github.com. That sends a company repository's name to a host it was never cloned from, under one consent. The new wording covers that case, and the guide line (docs/guide.md, /shipwright-grade row: 'when enrichment is requested for a GitHub remote, one question naming owner and repository asks github.com') documents it as intended behaviour. F-02 owns fixing that behaviour, but this unit's wording could let the F-02 turn read the leak as already allowed by the criterion.",
+          "suggestion": "Either limit the exception to 'a repository whose remote is on github.com' in the AC, guide and SKILL text, or rebut in writing: the operator's gate-1 answer covers the wording as it stands, F-02 stays open in the trace note ('Unproven: another GitHub server looked up on github.com (F-02)'), and the F-02 unit is bound to narrow the host. The rebuttal is acceptable only if F-02's turn is explicitly told that AC08's exception does not cover a non-github.com host.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling & blast radius",
+          "file": "docs/guide.md; plugins/shipwright-grade/skills/grade/SKILL.md",
+          "line": null,
+          "finding": "Claim under doubt: The guide and SKILL text say the question goes to github.com — network_policy.py:75 calls gh without --hostname. gh picks the host for a bare OWNER/REPO from GH_HOST (or its default host config), not always github.com. If the user has GH_HOST set, the question goes to that host, so the user-facing sentence 'asks github.com' is wrong in that environment. The behaviour itself is unchanged, so this is only a documentation accuracy point.",
+          "suggestion": "Write 'asks GitHub (github.com unless gh is set to another host)', or rebut it as an edge case outside this finding's scope (it belongs to F-02).",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-08T17:19:57.550398+00:00",
+      "disposition": "Both doubts are rebutted, not fixed: the gate-1 answer says GitHub; which host is asked is finding F-02, which stays open in the promise note, and the F-02 unit must not read the exception as covering a non-github.com remote. The first doubt pass (on 5520da26f) found the frozen-file gate failure, fixed by leaving the promise lock untouched.",
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "9363031b00c9286fb3e7c23567bb5793355bfd6a"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T17:20:02.205823+00:00",
+      "disposition": "closed by reason_code diff-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T17:43:22.707473+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "11e051e2d4926f72c24f793efd65f994af8a4c49"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T17:20:02.376303+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T17:20:02.535615+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

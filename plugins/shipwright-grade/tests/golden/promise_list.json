@@ -161,14 +161,14 @@
     },
     {
       "id": "FR-01.18/AC08",
-      "sentence": "Nothing about a non-public repository leaves the machine without two separate consents.",
+      "sentence": "Nothing about a non-public repository leaves the machine without two separate consents, apart from the one question whether it is public, which the first consent covers.",
       "source": {
         "file": ".shipwright/planning/01-adopted/spec.md",
         "heading_path": [
           "FR-01.18 — /shipwright-grade",
           "AC08"
         ],
-        "content_hash": "b35e1557388afd9d1a0e22a215defb248b3fbf443e703546481f2b5fc7102e41"
+        "content_hash": "cd05abdb551e44aa3c642257ac3bc09c6d1b4e7af680bc7d10f387c04333e9f3"
       },
       "class": "outward command",
       "check": {
@@ -188,7 +188,7 @@
           "id": "plugins/shipwright-grade/tests/golden/test_promise_consent.py::test_ac08_a_private_web_address_is_fetched_and_nothing_more_without_the_private_consent"
         }
       ],
-      "note": "The one visibility question after the first consent is allowed (F-01). Unproven: another GitHub server looked up on github.com (F-02), the owner/name shorthand fetched without a flag (F-15). A typed github.com address counts as the first consent (F-03, gate 1): its fetch and the one visibility question are allowed without a flag; the private flag alone on a web address is not judged beyond that. A program that talks to the network from inside a git call is not seen, nor is a git subcommand outside the recorder's list of remote ones."
+      "note": "The one visibility question after the first consent is the exception the criterion names (F-01). Unproven: another GitHub server looked up on github.com (F-02), the owner/name shorthand fetched without a flag (F-15). A typed github.com address counts as the first consent (F-03, gate 1): its fetch and the one visibility question are allowed without a flag; the private flag alone on a web address is not judged beyond that. A program that talks to the network from inside a git call is not seen, nor is a git subcommand outside the recorder's list of remote ones."
     },
     {
       "id": "FR-01.18/AC09",
