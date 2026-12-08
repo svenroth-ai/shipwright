@@ -10,8 +10,10 @@ in the first:
   installed side by side and the plugins version independently of each other,
   so the *newest installed* one is used, not "the same version as the caller".
 
-Stdlib only, no ``lib`` import: callers load this file by path (ADR-045), so it
-must not depend on any package namespace.
+Stdlib only, no ``lib`` import: plugin callers load this file by path (ADR-045),
+so it must not depend on any package namespace. ``shared/contracts`` belongs to
+no plugin; it imports the module as a package and uses
+``find_plugin_beside_shared``.
 """
 
 from __future__ import annotations
@@ -48,6 +50,21 @@ def _version_key(path: Path) -> tuple:
     return (int(m.group(1)), int(m.group(2)), int(m.group(3)), 0 if suffix else 1, suffix)
 
 
+def _usable(root: Path, require: str | None) -> bool:
+    return (
+        (root / _PLUGIN_MARKER).is_file()
+        and not (root / _ORPHAN_MARKER).exists()
+        and (require is None or (root / require).exists())
+    )
+
+
+def _newest_installed(versions_dir: Path, require: str | None) -> Path | None:
+    if not versions_dir.is_dir():
+        return None
+    installed = [d for d in versions_dir.iterdir() if _usable(d, require)]
+    return max(installed, key=_version_key) if installed else None
+
+
 def find_sibling_plugin(
     anchor: Path | str, name: str, require: str | None = None,
 ) -> Path | None:
@@ -62,20 +79,27 @@ def find_sibling_plugin(
     if own is None:
         return None
 
-    def usable(root: Path) -> bool:
-        return (
-            (root / _PLUGIN_MARKER).is_file()
-            and not (root / _ORPHAN_MARKER).exists()
-            and (require is None or (root / require).exists())
-        )
-
     repo_candidate = own.parent / name
-    if usable(repo_candidate):
+    if _usable(repo_candidate, require):
         return repo_candidate
 
     # Cache layout: own = <cache>/shipwright/<plugin>/<version>.
-    versions_dir = own.parent.parent / name
-    if not versions_dir.is_dir():
-        return None
-    installed = [d for d in versions_dir.iterdir() if usable(d)]
-    return max(installed, key=_version_key) if installed else None
+    return _newest_installed(own.parent.parent / name, require)
+
+
+def find_plugin_beside_shared(
+    base: Path | str, name: str, require: str | None = None,
+) -> Path | None:
+    """Like ``find_sibling_plugin`` for a caller in ``shared/``, which is in no plugin.
+
+    ``base`` is the directory holding ``shared/``: the repo root or
+    ``<cache>/shipwright``. An installed version wins over ``<base>/plugins/<name>``:
+    in a cache that is the mirror ``ensure_shared_cache.py`` writes, which it
+    refreshes only when files are missing, so it can be stale. The mirror is still
+    used when no installed version is usable.
+    """
+    installed = _newest_installed(Path(base) / name, require)
+    if installed is not None:
+        return installed
+    repo_candidate = Path(base) / "plugins" / name
+    return repo_candidate if _usable(repo_candidate, require) else None

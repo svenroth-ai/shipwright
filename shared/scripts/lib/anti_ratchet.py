@@ -9,8 +9,9 @@ Block rule (state-agnostic, Campaign A.defense):
     For every entry in ``shipwright_bloat_baseline.json``:
         if measured-LOC(path) > entry.current → RATCHET (block).
 
-Files outside the baseline that exceed their limit are advisory; stale
-entries (file gone) are advisory. ``load_baseline_override`` returns
+A file the change newly pushes over its limit without an entry is blocked by
+the sibling ``anti_ratchet_diff.py``. Other files outside the baseline that
+exceed their limit are advisory; stale entries (file gone) are advisory. ``load_baseline_override`` returns
 ``None`` for both an absent and a malformed baseline; the CLI consumer
 fails open on an absent baseline but fails closed on a present-but-corrupt
 one (a corrupt baseline must not silently disable the gate).

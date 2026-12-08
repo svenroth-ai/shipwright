@@ -1,0 +1,130 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-08-anti-ratchet-new-oversize",
+    "date": "2026-12-08",
+    "unit": {
+      "status": "passed",
+      "passed": 32040,
+      "skipped": 95,
+      "total": 32135
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 714,
+      "skipped": 1,
+      "total": 715
+    },
+    "pgtap": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "e2e": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "design_fidelity": {
+      "status": "not_run",
+      "passed": 0,
+      "total": 0
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "A file newly over its limit is refused when staged",
+          "disposition": "tested",
+          "evidence": "tests/test_anti_ratchet_check_new_files.py::test_staged_refuses_a_file_newly_over_its_limit PASSED"
+        },
+        {
+          "behavior": "At or under the limit, unlimited types and build/vendor dirs pass",
+          "disposition": "tested",
+          "evidence": "tests/test_anti_ratchet_check_new_files.py::test_staged_allows_what_no_limit_forbids PASSED"
+        },
+        {
+          "behavior": "Unlisted old debt may be edited and renamed",
+          "disposition": "tested",
+          "evidence": "tests/test_anti_ratchet_check_new_history.py::test_unlisted_debt_may_be_edited_and_renamed PASSED"
+        },
+        {
+          "behavior": "A listed file renamed without its entry is refused",
+          "disposition": "tested",
+          "evidence": "tests/test_anti_ratchet_check_new_history.py::test_a_listed_file_renamed_without_its_entry_is_refused PASSED"
+        },
+        {
+          "behavior": "Dropping an entry alone is refused",
+          "disposition": "tested",
+          "evidence": "tests/test_anti_ratchet_check_new_history.py::test_dropping_an_entry_alone_is_refused_so_debt_cannot_be_laundered PASSED"
+        },
+        {
+          "behavior": "Merges do not refuse a parent's debt, octopus included",
+          "disposition": "tested",
+          "evidence": "tests/test_anti_ratchet_check_new_history.py::test_every_parent_of_an_octopus_merge_counts PASSED",
+          "category": "integration"
+        },
+        {
+          "behavior": "An unresolvable base fails closed",
+          "disposition": "tested",
+          "evidence": "tests/test_anti_ratchet_check_new_history.py::test_an_unresolvable_base_fails_closed PASSED"
+        },
+        {
+          "behavior": "A broken parent baseline does not block its repair",
+          "disposition": "tested",
+          "evidence": "tests/test_anti_ratchet_check_new_history.py::test_the_commit_that_repairs_a_broken_baseline_is_not_blocked_by_it PASSED"
+        },
+        {
+          "behavior": "A real git commit is refused by the real pre-commit script",
+          "disposition": "tested",
+          "evidence": "tests/test_anti_ratchet_check_new_history.py::test_a_real_git_commit_is_refused_by_the_installed_hook PASSED",
+          "category": "integration"
+        },
+        {
+          "behavior": "The checker's JSON reaches the pull request comment",
+          "disposition": "tested",
+          "evidence": "tests/test_anti_ratchet_check_new_history.py::test_the_pr_comment_names_a_refused_file_and_is_not_green PASSED"
+        },
+        {
+          "behavior": "The workflow passes the event's base to the checker on GitHub",
+          "disposition": "untestable",
+          "reason_code": "requires-external-nondeterministic-service",
+          "reason": "only GitHub supplies the event; runs on this PR"
+        }
+      ],
+      "counts": {
+        "testable": 10,
+        "tested": 10,
+        "untestable": 1,
+        "untested_testable": 0
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run pytest shared/tests/test_anti_ratchet_check_new_files.py shared/tests/test_anti_ratchet_check_new_history.py shared/tests/test_build_bloat_diff_unlisted.py shared/tests/test_shipwright_paths_silent_gates.py -q -p no:cacheprovider --junitxml=.scratch/f05.xml",
+      "exit_code": 0,
+      "tests_run": 52,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-08-anti-ratchet-new-oversize/surface_verification.log",
+      "timestamp": "2026-12-08T12:28:43.536Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-08-anti-ratchet-new-oversize",
+    "commit": "8acff65c9d2d5db8ada6eb5c8655e19008b8849c",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

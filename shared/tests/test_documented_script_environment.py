@@ -25,8 +25,6 @@ _CALL = re.compile(r"uv run\b(?P<flags>[^`\n]*?)[\"']?(?P<script>[^\s\"'`]+\.py)
 _HEADER = re.compile(r"^# /// script\s*$(?P<body>.*?)^# ///\s*$", re.M | re.S)
 # Plugin conversion only runs inside the Shipwright checkout, whose root declares the packages.
 _MONOREPO_ONLY = {"conversion_campaign.py", "conversion_report.py", "conversion_wave.py"}
-# Open defect with another cause: shared/contracts/iterate.py expects the checkout layout.
-_OTHER_CAUSE = {"boundary_coverage_report.py"}
 # Import the module (not as __main__) with no site-packages: only the standard library resolves.
 _PROBE = (
     "import runpy, sys; sys.path.insert(0, sys.argv[2]); "
@@ -66,7 +64,7 @@ def _unflagged_scripts() -> dict[Path, str]:
         if "--project " in flags or "--with " in flags or written.startswith("shared/"):
             continue
         script = _resolve(doc, written)
-        if script and script.name not in _MONOREPO_ONLY | _OTHER_CAUSE and not _declared(script):
+        if script and script.name not in _MONOREPO_ONLY and not _declared(script):
             scripts[script] = doc.relative_to(_ROOT).as_posix()
     return scripts
 

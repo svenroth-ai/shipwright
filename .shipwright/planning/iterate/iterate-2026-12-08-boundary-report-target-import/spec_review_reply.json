@@ -1,0 +1,4 @@
+{"stage": "spec-compliance", "verdict": "PASS", "spec_citations": [], "summary": "Report and both contracts resolve their plugins in the installed cache and in the checkout; the named test exclusion is removed; nothing goes beyond the plan.", "ac_verdicts": [
+{"ac": "FR-01.06.AC15", "verdict": "matches", "diff_location": "plugins/shipwright-test/scripts/tools/boundary_coverage_report.py:122", "reason": "Report loads from an installed plugin and lists declared pairs.", "weakens": false},
+{"ac": "FR-01.06.AC16", "verdict": "matches", "diff_location": "shared/contracts/iterate.py:77", "reason": "Missed declarations are flagged from the cache layout.", "weakens": false},
+{"ac": "FR-01.13.AC01", "verdict": "matches", "diff_location": "shared/contracts/compliance.py:168", "reason": "Onboarding evidence loads the installed compliance plugin; link is indirect.", "weakens": false}]}

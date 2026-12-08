@@ -37,7 +37,7 @@ from typing import Any
 
 # NOTE: ``yaml`` (PyYAML) is imported LAZILY inside ``parse_accepted_risks`` —
 # NOT at module top. This module is reached by a cross-plugin import chain
-# (shared.contracts.iterate → compliance.update_compliance → _control_block →
+# (shared.contracts.compliance → compliance.update_compliance → _control_block →
 # ci_security), and PyYAML is only a shipwright-compliance dependency. An eager
 # import would break that chain (and CI) in plugins that don't install PyYAML,
 # even though the grade/render paths used cross-plugin never touch YAML (ADR-045).

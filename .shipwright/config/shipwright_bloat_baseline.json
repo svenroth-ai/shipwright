@@ -2132,6 +2132,27 @@
       "current": 391,
       "state": "grandfathered",
       "adr": null
+    },
+    {
+      "path": "plugins/shipwright-build/scripts/hooks/cache_repair_lock.py",
+      "limit": 300,
+      "current": 457,
+      "state": "grandfathered",
+      "adr": null
+    },
+    {
+      "path": "plugins/shipwright-build/tests/test_hooks.py",
+      "limit": 300,
+      "current": 408,
+      "state": "grandfathered",
+      "adr": null
+    },
+    {
+      "path": "plugins/shipwright-build/tests/test_reviewer_orchestration.py",
+      "limit": 300,
+      "current": 303,
+      "state": "grandfathered",
+      "adr": null
     }
   ]
 }

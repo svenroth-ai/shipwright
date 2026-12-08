@@ -1,0 +1,17 @@
+{
+  "section": "iterate-2026-12-08-anti-ratchet-new-oversize",
+  "review": [
+    {"severity": "medium", "category": "architecture", "file": ".shipwright/profiles/shipwright-monorepo.json", "line": null,
+     "finding": "Three architecture-rule notes in the stack profile, and the block rendered into conventions.md, still say a new crossing is only reported.",
+     "suggestion": "Update the three notes and re-render the block."},
+    {"severity": "low", "category": "correctness", "file": "shared/scripts/hooks/anti_ratchet_check.py", "line": 265,
+     "finding": "A git failure with --require-baseline, and the warn-only path without it, have no test.",
+     "suggestion": "Add one test with a project root that is not a git repository."},
+    {"severity": "low", "category": "readability", "file": "shared/scripts/lib/anti_ratchet_diff.py", "line": 491,
+     "finding": "The set named dropped holds every parent-listed path until the later subtraction.",
+     "suggestion": "Rename to listed_before."},
+    {"severity": "low", "category": "readability", "file": "shared/glossary.md", "line": 190,
+     "finding": "The new sentence makes the Stop hook and Group H read as enforcing the new refusal.",
+     "suggestion": "Move it after the enforcement sentence and name only hook and CI."}
+  ]
+}

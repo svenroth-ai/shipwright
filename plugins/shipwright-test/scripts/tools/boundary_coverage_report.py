@@ -34,11 +34,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable
 
-# ---------------------------------------------------------------------------
-# Bring in is_io_boundary_change from the iterate plugin (ADR-024) via the
-# public cross-plugin contract introduced in Sub-Iterate B8. The contract
-# owns the sys.path bootstrap; no path-walk or `sys.path.insert` here.
-# ---------------------------------------------------------------------------
+# The directory holding `shared` is four levels up, in the checkout and in the plugin cache.
+_SHARED_PARENT = str(Path(__file__).resolve().parents[4])
+if _SHARED_PARENT not in sys.path:
+    sys.path.append(_SHARED_PARENT)
 from shared.contracts.iterate import is_io_boundary_change  # noqa: E402
 from shared.scripts.lib.events_read import read_events_at  # noqa: E402
 import sys as _sys, pathlib as _pl; _p = str(_pl.Path(__file__).resolve().parents[4] / "shared" / "scripts" / "lib"); _a = _p not in _sys.path; _a and _sys.path.append(_p); import shipwright_paths as _sp; _a and _sys.path.remove(_p)  # noqa: E402

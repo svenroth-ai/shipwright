@@ -168,7 +168,8 @@ def test_this_repos_bloat_gates_require_the_baseline_and_resolve_it_per_commit()
     wf = (REPO / ".github" / "workflows" / "bloat-check.yml").read_text(encoding="utf-8")
     hook = (REPO / "scripts" / "hooks" / "pre-commit").read_text(encoding="utf-8")
     # the commands themselves, not a comment that mentions them (external code review)
-    assert "--project-root . --require-baseline " + BS + NL + "              --worktree --json" in wf
+    assert '--project-root . --require-baseline "${base_args[@]}" ' + BS + NL + "              --worktree --json" in wf
+    assert 'base_args=(--base "$EVENT_BASE_SHA")' in wf
     assert 'base_rel="$(uv run shared/scripts/tools/shipwright_rel_at.py bloat_baseline ' + BS in wf
     assert 'git show "${{ steps.base.outputs.base_sha }}:${base_rel}"' in wf
     assert 'head_rel="$(uv run shared/scripts/tools/shipwright_rel_at.py bloat_baseline)"' in wf

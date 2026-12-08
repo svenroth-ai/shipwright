@@ -98,7 +98,8 @@ build/merge/verify design.
   skill's command/flags/pipeline/constitution changes.
 - **Size limits:** ≤300 LOC source/tests, ≤400 LOC runtime-prompts (SKILL.md,
   CLAUDE.md, plugin agents, shared prompts). The anti-ratchet pre-commit hook
-  blocks growth past an existing baseline entry.
+  blocks growth past an existing baseline entry, and a file newly over the limit
+  without one.
 - **Tests live with the code:** plugin tests in `plugins/*/tests/`, shared-script
   and hook tests in `shared/tests/`. TDD: a failing test first, then the fix.
 
