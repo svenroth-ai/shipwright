@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"The brief records the question, the answer and the limits; it carries no FC row, so it creates no machine-readable authority."},
+{"name":"Error Handling","verdict":"n/a","note":"Prose only."},
+{"name":"Security Basics","verdict":"pass","note":"Documentation only, no secrets, no code. Guard and lock files are stated as not covered."},
+{"name":"Test Quality","verdict":"n/a","note":"No tests touched."},
+{"name":"Performance Basics","verdict":"n/a","note":"Documentation only."},
+{"name":"Naming & Structure","verdict":"pass","note":"Brief sits at .shipwright/planning/campaigns/<name>-BRIEF.md."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Checked: shipwright-grade has no golden.lock.json, so the F11 gate freezes none of the covered files. Its promise.lock.json is a guard file to the gate and the brief excludes lock files."},
+{"name":"Test Hygiene Probe","verdict":"n/a","note":"No tests touched."}]}
