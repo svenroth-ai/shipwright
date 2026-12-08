@@ -20,6 +20,7 @@ sys.path.insert(0, str(REPO_ROOT / "shared"))
 sys.path.insert(0, str(REPO_ROOT / "shared" / "scripts"))
 
 from lib.events_amend import apply_amendments  # noqa: E402
+from lib.events_read import read_events_assembled  # noqa: E402
 from scripts.tools.f0_run_scope import published_scope, stamp_scope  # noqa: E402
 from scripts.tools.suite_retention import Retention  # noqa: E402
 from scripts.tools.suite_units import Unit  # noqa: E402
@@ -131,8 +132,7 @@ def test_record_event_refuses_a_typed_scope_in_an_amendment(tmp_path, monkeypatc
     assert code not in (0, None)
     output = capsys.readouterr()
     assert "scope" in output.out + output.err + str(code)
-    log = tmp_path / "shipwright_events.jsonl"
-    assert not log.exists() or "event_amended" not in log.read_text(encoding="utf-8")
+    assert not [e for e in read_events_assembled(tmp_path).records if e.get("type") == "event_amended"]
 
 
 @pytest.mark.covers("FR-01.11/AC130")
@@ -145,9 +145,8 @@ def test_a_fresh_finalize_process_stamps_the_marker_on_the_event(tmp_path):
         [sys.executable, str(REPO_ROOT / "shared" / "scripts" / "tools" / "finalize_iterate.py"),
          "--project-root", str(tmp_path), "--run-id", RUN, "--event-extras-json", json.dumps(extras)],
         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
-    log = tmp_path / "shipwright_events.jsonl"
-    events = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines() if line.strip()]
-    (recorded,) = [e for e in events if e.get("type") == "work_completed"]
+    assert done.returncode == 0, done.stderr[-2000:]
+    (recorded,) = [e for e in read_events_assembled(tmp_path).records if e.get("type") == "work_completed"]
     assert recorded["tests"]["scope"] == "diff", done.stderr[-2000:]
 
 
