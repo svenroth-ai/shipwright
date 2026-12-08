@@ -107,10 +107,10 @@ plugins/shipwright-{name}/
 ### Hooks & Pipeline Reference
 `docs/hooks-and-pipeline.md` is the single source of truth for what fires when: the context-loading matrix (who reads what),
 the artifact-write matrix (who writes what), the Claude Code hooks registry, config data flow, and between-phase actions. It is a reference
-**to look up, not to read first**: before changing a hook, a pipeline phase, a phase validator or between-phase action, or what a plugin
-reads or writes, list its headings (search for lines starting `##`), read every section the change touches (unclear which: search it for
-the changed file's name), and page through very large sections. **Rule:** modifying a hook (`hooks.json`), adding/removing a pipeline phase,
-changing phase validators or between-phase actions, or changing what a plugin reads at startup means you MUST update it in the same diff.
+**to look up, not to read first**: before any change under `plugins/`, `shared/`, `scripts/` or `.github/workflows/`, search it for the name of
+every file you change and read each section with a hit; use the headings (lines starting `##`) to find sections that name no file. Page through
+large sections; a hit on a very long line shows only its number: read that line, take the nearest heading above. **Rule:** modifying a hook
+(`hooks.json`), adding/removing a pipeline phase, changing phase validators or between-phase actions, or changing what a plugin reads or writes means you MUST update it in the same diff.
 
 ### When editing plugin-side files
 

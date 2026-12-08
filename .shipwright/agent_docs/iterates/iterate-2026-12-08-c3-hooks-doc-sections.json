@@ -1,7 +1,7 @@
 {
   "run_id": "iterate-2026-12-08-c3-hooks-doc-sections",
-  "date": "2026-12-08T06:59:46.705835Z",
-  "event_at": "2026-12-08T06:59:27.222851+00:00",
+  "date": "2026-12-08T07:39:20.152091Z",
+  "event_at": "2026-12-08T07:39:01.037415+00:00",
   "type": "change",
   "complexity": "small",
   "prior_source": "history",
@@ -13,7 +13,7 @@
     "status": "complete",
     "behaviors": [
       {
-        "behavior": "both root instruction files say when and how to look the hooks and pipeline reference up and keep the update duty",
+        "behavior": "both root instruction files say when and how to look the hooks and pipeline reference up and keep the update duty for what a plugin reads or writes",
         "disposition": "tested",
         "evidence": "test_hooks_reference_read_rule.py::test_the_rule_says_when_and_how_to_look_the_reference_up (2 cases) PASSED"
       },
@@ -23,19 +23,14 @@
         "evidence": "test_hooks_reference_read_rule.py::test_nothing_tells_the_reader_to_read_the_whole_reference_first (2 cases) PASSED"
       },
       {
-        "behavior": "the heading search the rule names finds headings in the reference",
-        "disposition": "tested",
-        "evidence": "test_hooks_reference_read_rule.py::test_the_headings_the_rule_tells_a_reader_to_search_for_exist PASSED"
-      },
-      {
-        "behavior": "CLAUDE.md stays within 200 lines",
+        "behavior": "CLAUDE.md stays within the 200 lines of audit F6",
         "disposition": "tested",
         "evidence": "test_hooks_reference_read_rule.py::test_claude_md_stays_within_its_line_limit PASSED"
       }
     ],
     "counts": {
-      "testable": 4,
-      "tested": 4,
+      "testable": 3,
+      "tested": 3,
       "untestable": 0,
       "untested_testable": 0
     },

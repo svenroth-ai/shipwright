@@ -2,8 +2,8 @@
   "schema_version": 1,
   "run_id": "iterate-2026-12-08-c3-hooks-doc-sections",
   "risk_recheck": {
-    "changed_file_count": 13,
-    "diff_loc": 81,
+    "changed_file_count": 30,
+    "diff_loc": 77,
     "risk_flags": [],
     "diff_risk_flags": [],
     "complexity_floor": "trivial",
