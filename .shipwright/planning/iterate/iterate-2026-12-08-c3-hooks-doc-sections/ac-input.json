@@ -4,7 +4,7 @@
    "kind": "add",
    "ac": "FR-01.11.AC135",
    "owner_fr": "FR-01.11",
-   "new_text": "Given an agent is about to change a plugin, the shared code, a repository script or a CI workflow in the Shipwright repository, when it reads the repository's instructions for Claude Code or for Codex, then both tell it to look the hooks and pipeline reference up instead of reading it whole first, by searching it for the name of every file it changes and reading each section with a hit, using the headings to find sections that name no file, reading large sections in parts and a very long matching line on its own under the nearest heading above it, and to update the reference in the same change when it changes what a hook, a phase or a plugin does, reads or writes.",
+   "new_text": "Given an agent is about to change a plugin, the shared code, a repository script or a CI workflow in the Shipwright repository, when it reads the repository's instructions for Claude Code or for Codex, then both tell it to look the hooks and pipeline reference up instead of reading it whole first, by searching it for the name of every file it changes and reading each section with a hit, using the headings to find sections that name no file, reading large sections in parts and a very long matching line on its own under the nearest heading above it, and to update the reference in the same change when it changes what a hook, a phase or a plugin reads or writes.",
    "files": [
     "CLAUDE.md",
     "AGENTS.md"
