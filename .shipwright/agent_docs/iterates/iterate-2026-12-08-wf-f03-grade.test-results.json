@@ -1,0 +1,80 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-08-wf-f03-grade",
+    "date": "2026-12-09",
+    "unit": {
+      "status": "passed",
+      "passed": 33074,
+      "skipped": 96,
+      "total": 33170
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "a private repository behind a typed github.com address gets only the visibility question without the private switch",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_grade_cli.py::TestPublicUrlDefaultsNetworkOn::test_a_typed_github_com_address_is_the_first_consent[flags0-False] PASSED"
+        },
+        {
+          "behavior": "the private switch alone enriches a private repository behind a typed github.com address",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_grade_cli.py::TestPublicUrlDefaultsNetworkOn::test_a_typed_github_com_address_is_the_first_consent[flags1-True] PASSED"
+        },
+        {
+          "behavior": "the help text names the typed address as the first consent for both switches",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_grade_cli.py::TestPublicUrlDefaultsNetworkOn::test_help_names_the_typed_address_as_the_first_consent PASSED"
+        }
+      ],
+      "counts": {
+        "testable": 3,
+        "tested": 3,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run --directory plugins/shipwright-grade pytest tests/test_grade_cli.py -q",
+      "exit_code": 0,
+      "tests_run": 25,
+      "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-dfp-grade--Wf-F-03-a1\\.shipwright\\runs\\iterate-2026-12-08-wf-f03-grade\\surface_verification.log",
+      "timestamp": "2026-12-08T23:00:32.502Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-08-wf-f03-grade",
+    "commit": "1d7ad18ea54c494cfc8cd2ed40b27fd6a3d74f1b",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}
