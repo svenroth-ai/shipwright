@@ -1,0 +1,16 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "cross-plugin coupling (campaign conversion tooling reads this file)",
+  "doubts": [
+    {
+      "severity": "medium",
+      "lens": "hidden coupling & blast radius",
+      "claim_under_doubt": "no test, guard or registry that depends on the old file is affected",
+      "disproof_attempt": "The conversion check unit reads only SKILL.md (prose_inputs) and T0's inventory, which still name the old headings; on the live tree it would report orphaned sections and could count moved reference lines as saved.",
+      "file": ".shipwright/planning/campaigns/dfp-grade-t0/inventory.json",
+      "what_would_resolve_it": "Write the handover where the conversion check unit reads it."
+    }
+  ],
+  "summary": "1 medium doubt, addressed by a note for that unit in the findings file. No behaviour change could be shown: consent rules, targets, exit codes, questions, string handling and the contract tokens are all still present."
+}

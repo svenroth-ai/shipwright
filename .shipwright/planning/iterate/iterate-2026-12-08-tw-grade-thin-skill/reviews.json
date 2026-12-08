@@ -1,0 +1,271 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-08-tw-grade-thin-skill",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T12:32:38.570103+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "The plan moves text verbatim into `references/.md` but only updates the events-reference registry. If any test, guard, or lint pins moved strings by file path (grep on SKILL.md, line-number citations in traces or briefs, \"documented-command test\" that locates the command line in SKILL.md), it will break silently or falsely pass.",
+          "suggestion": "Before the diff, grep the test suite and `.shipwright/` for the moved phrases (\"authoritative vs heuristic\", \"untrusted input\", flag descriptions) and list every referencing site; verify each either moves with the text or is intentionally untouched.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "dependency |",
+          "file": null,
+          "line": null,
+          "finding": "New reference files under `skills/grade/references/` need to be discoverable wherever the skill is consumed (packaging, a manifest, or the frontmatter listing reference paths). The mini-plan doesn't state how references are declared/validated; if the platform requires registration, an undeclared reference is dead text.",
+          "suggestion": "Confirm how other converted skills in this campaign register `references/`; mirror that mechanism, and confirm whether an event-log or reference guard must be updated for the two new files (not just the events one).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk |",
+          "file": null,
+          "line": null,
+          "finding": "\"Traces stay byte-identical\" plus \"replay cites a pinned copy\" is sound, but if any trace or promise text cites the old location of the moved sections (e.g., \"see SKILL.md §safety\"), the citation becomes stale even though bytes are identical — a recorded-finding candidate, not a fix, per the 1:1 rule.",
+          "suggestion": "Check citations to moved sections and record as findings rather than editing traces.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach |",
+          "file": null,
+          "line": null,
+          "finding": "Keeping the cross-repo contract in SKILL.md (the rejected alternative) is the right call given ten tests and maintainer skimmability — no over-production concerns. The plan is appropriately thin for a doc-move.",
+          "suggestion": "None.  Overall: sound, minimal, and well-bounded; the only real risk is unmoved consumers of relocated text, which is a verification step, not a design change.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-08T12:32:25.091116+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review\n\n- **Category: edge-case** | Severity: medium\n  **Finding:** The plan moves text verbatim into `references/*.md` but only updates the events-reference registry. If any test, guard, or lint pins moved strings *by file path* (grep on SKILL.md, line-number citations in traces or briefs, \"documented-command test\" that locates the command line in SKILL.md), it will break silently or falsely pass.\n  **Suggestion:** Before the diff, grep the test suite and `.shipwright/` for the moved phrases (\"authoritative vs heuristic\", \"untrusted input\", flag descriptions) and list every referencing site; verify each either moves with the text or is intentionally untouched.\n\n- **Category: dependency** | Severity: medium\n  **Finding:** New reference files under `skills/grade/references/` need to be discoverable wherever the skill is consumed (packaging, a manifest, or the frontmatter listing reference paths). The mini-plan doesn't state how references are declared/validated; if the platform requires registration, an undeclared reference is dead text.\n  **Suggestion:** Confirm how other converted skills in this campaign register `references/`; mirror that mechanism, and confirm whether an event-log or reference guard must be updated for the two new files (not just the events one).\n\n- **Category: risk** | Severity: low\n  **Finding:** \"Traces stay byte-identical\" plus \"replay cites a pinned copy\" is sound, but if any trace or promise text cites the *old location* of the moved sections (e.g., \"see SKILL.md §safety\"), the citation becomes stale even though bytes are identical — a recorded-finding candidate, not a fix, per the 1:1 rule.\n  **Suggestion:** Check citations to moved sections and record as findings rather than editing traces.\n\n- **Category: approach** | Severity: low\n  **Finding:** Keeping the cross-repo contract in SKILL.md (the rejected alternative) is the right call given ten tests and maintainer skimmability — no over-production concerns. The plan is app […truncated]\n\n[openai] 1. **Category** approach · **Severity** medium  \n   **Finding** The plan keeps the full cross-repo contract in `SKILL.md` because ten tests read it there and maintainers skim it there. Neither reason establishes that the full section belongs in the programme’s thin contract. Keeping it in place could leave the main acceptance criterion unmet.  \n   **Suggestion** Map the retained section to the amended section 5 template and the recorded Gate 1 decisions. If those permit only part of it in `SKILL.md`, move the rest verbatim and retarget the existing assertions in the same diff. Apply the strict stop if the recorded decisions leave that placement unresolved.\n\n2. **Category** risk · **Severity** medium  \n   **Finding** The plan names two new reference files but does not say when the skill must read them. A bare link can make the relocated safeguards and grading rules optional in practice, even when their wording and the command stay identical. Golden traces and text pins alone do not establish that the live skill will consult them.  \n   **Suggestion** Give each reference an explicit read condition at its point of use. Require the safety guidance before any operation it governs and the grading guidance before applying the relevant judgment. Check the installed skill’s relative links and read order using the existing workflow.\n\n3. **Category** dependency · **Severity** medium  \n   **Finding** The test strategy lists selected suites, while acceptance requires every affected pin to be handled in the same diff and the full level 2 gate to pass. Updating the event registry alone leaves open whether other assertions depend on the old path, heading, or text location.  \n   **Suggestion** Search for each moved heading and pinned phrase before editing, update affected live-document assertions alongside the move, and run the canonical level 2 gate. Confirm the designated replay and promise artifacts remain byte-identical.\n\nMoving the prose verbatim is a sound approach […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T12:35:21.515613+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1c2181ddd9bafa05993a1f0aac7c343eb4fa89d6",
+      "reviewer_notes": "Re-review on the final code commit, clean. The three low findings of the first pass (an added sentence claiming one single judgement, template wording about a pipeline phase task, an outdated mini-plan line) are resolved. Removed passages reappear word for word in the references; description, cross-repo contract and network bullets unchanged."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "hidden coupling & blast radius",
+          "file": ".shipwright/planning/campaigns/dfp-grade-t0/inventory.json",
+          "line": null,
+          "finding": "Claim under doubt: no test, guard or registry that depends on the old file is affected — The conversion check unit reads only SKILL.md (prose_inputs) and T0's inventory, which still name the old headings; on the live tree it would report orphaned sections and could count moved reference lines as saved.",
+          "suggestion": "Write the handover where the conversion check unit reads it.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-08T12:37:44.425786+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1c2181ddd9bafa05993a1f0aac7c343eb4fa89d6"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": "plugins/shipwright-grade/skills/grade/SKILL.md` (whole diff)",
+          "line": null,
+          "finding": "Acceptance criterion 2 (\"Every pinned test was moved or replaced in the same diff; level 2 is green\") is not demonstrable from this diff — no test files or pin annotations were touched. The pins visible in the surrounding context (`tests/test_clone.py`, `tests/test_resolve_target.py`) sit in unchanged hunks, so the criterion may be vacuously satisfied, but this needs confirmation against the pin registry/CI run rather than being visible here.",
+          "suggestion": "Confirm in the PR description or CI log that no pins referenced the moved sections and that level 2 passed; nothing further to change in the diff itself.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": "plugins/shipwright-grade/skills/grade/references/how-it-grades.md:6-8",
+          "line": null,
+          "finding": "The split places \"which target counts as which\" in SKILL.md and the derivation in the reference, with a cross-reference in each direction. This is coherent, but note the SKILL.md now says \"The one judgement left to you is whether a clarifying question is worth asking\" immediately after linking the reference — the \"questions of the truth table\" required by the thin contract are not visible in the diff hunks and cannot be confirmed present in the retained sections.",
+          "suggestion": "Verify the truth-table questions (and the word-for-word description in the unchanged frontmatter) still exist in the retained SKILL.md sections; they are outside the diff so this review cannot attest to them.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec ·",
+          "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+          "line": 135,
+          "finding": "The new “Targets and what leaves the machine” section keeps detailed clone mechanics, enrichment sources, and fallback behavior in the skill body. The thin contract calls for the truth-table questions and references. Moving the scoring and safety sections only partially completes that reduction.",
+          "suggestion": "Keep the target and network decisions in the skill as truth-table questions. Move the operational detail to the linked references, preserving the existing behavior.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec ·",
+          "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+          "line": 87,
+          "finding": "The skill still carries the explicit pins for `tests/test_clone.py` and `tests/test_resolve_target.py`. The supplied diff adds two references but moves or replaces neither pin, so the P11 requirement is unmet.",
+          "suggestion": "Move or replace the pins at the required destination in the same diff and verify them with the level-2 check.  Overall assessment: Ship-with-fixes. The diff preserves the description and introduces no executable changes, but the thin-contract and pin-migration criteria remain incomplete, and level 2 could not be verified from the supplied diff. SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-08T12:32:25.496186+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Review\n\nThis is a documentation-only change: the SKILL.md body is thinned and its removed content is moved verbatim into two new reference files. I compared the moved text against the source hunks for content drift.\n\n### Findings\n\n- Category: spec\n- Severity: low\n- File: `plugins/shipwright-grade/skills/grade/SKILL.md` (whole diff)\n- Finding: Acceptance criterion 2 (\"Every pinned test was moved or replaced in the same diff; level 2 is green\") is not demonstrable from this diff — no test files or pin annotations were touched. The pins visible in the surrounding context (`tests/test_clone.py`, `tests/test_resolve_target.py`) sit in unchanged hunks, so the criterion may be vacuously satisfied, but this needs confirmation against the pin registry/CI run rather than being visible here.\n- Suggestion: Confirm in the PR description or CI log that no pins referenced the moved sections and that level 2 passed; nothing further to change in the diff itself.\n\n- Category: spec\n- Severity: low\n- File: `plugins/shipwright-grade/skills/grade/references/how-it-grades.md:6-8`\n- Finding: The split places \"which target counts as which\" in SKILL.md and the derivation in the reference, with a cross-reference in each direction. This is coherent, but note the SKILL.md now says \"The one judgement left to you is whether a clarifying question is worth asking\" immediately after linking the reference — the \"questions of the truth table\" required by the thin contract are not visible in the diff hunks and cannot be confirmed present in the retained sections.\n- Suggestion: Verify the truth-table questions (and the word-for-word description in the unchanged frontmatter) still exist in the retained SKILL.md sections; they are outside the diff so this review cannot attest to them.\n\n### Non-issues checked\n\n- Content preservation: the moved text (authoritative/heuristic details, scored dimensions, determinism/sampling, git/gh/clone hardening) is verbatim from the removed hunks — no factu […truncated]\n\n[openai] - **Category:** spec · **Severity:** medium  \n  **File:line:** `plugins/shipwright-grade/skills/grade/SKILL.md:135`  \n  **Finding:** The new “Targets and what leaves the machine” section keeps detailed clone mechanics, enrichment sources, and fallback behavior in the skill body. The thin contract calls for the truth-table questions and references. Moving the scoring and safety sections only partially completes that reduction.  \n  **Suggestion:** Keep the target and network decisions in the skill as truth-table questions. Move the operational detail to the linked references, preserving the existing behavior.\n\n- **Category:** spec · **Severity:** medium  \n  **File:line:** `plugins/shipwright-grade/skills/grade/SKILL.md:87`  \n  **Finding:** The skill still carries the explicit pins for `tests/test_clone.py` and `tests/test_resolve_target.py`. The supplied diff adds two references but moves or replaces neither pin, so the P11 requirement is unmet.  \n  **Suggestion:** Move or replace the pins at the required destination in the same diff and verify them with the level-2 check.\n\n**Overall assessment:** Ship-with-fixes. The diff preserves the description and introduces no executable changes, but the thin-contract and pin-migration criteria remain incomplete, and level 2 could not be verified from the supplied diff.  \nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T12:34:58.464736+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1c2181ddd9bafa05993a1f0aac7c343eb4fa89d6",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.18.AC01",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:93",
+          "reason": "Skill prose only; read-only promise, provenance and mode label still stated.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC02",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/skills/grade/references/how-it-grades.md:33",
+          "reason": "Determinism statement moved word for word and still stated under Standalone.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC03",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/skills/grade/references/how-it-grades.md:7",
+          "reason": "Same engine for both modes still stated.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC04",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:23",
+          "reason": "n/a statement unchanged.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC05",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:23",
+          "reason": "Nothing about the unmeasurable case changed.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC06",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:88",
+          "reason": "Capping logic untouched.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC07",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:24",
+          "reason": "Controls-to-light-up statement still present.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC08",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:150",
+          "reason": "Both consents stated word for word.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC09",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:88",
+          "reason": "Intent note code path untouched.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T12:32:25.953017+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T12:32:26.343506+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

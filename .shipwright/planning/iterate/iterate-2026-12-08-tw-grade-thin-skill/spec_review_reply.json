@@ -1,0 +1,71 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "summary": "Re-review PASS on the final code commit. The rewording in 'How the mode is resolved' introduces no divergence: there is no mode flag in grade.py and the report is labelled. No statement of the old file was lost; targets, network consent, exit codes and treatment of repo-derived strings are readable in SKILL.md; description and cross-repo contract section unchanged.",
+  "ac_verdicts": [
+    {
+      "ac": "FR-01.18.AC01",
+      "verdict": "matches",
+      "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:93",
+      "reason": "Skill prose only; read-only promise, provenance and mode label still stated.",
+      "weakens": false
+    },
+    {
+      "ac": "FR-01.18.AC02",
+      "verdict": "matches",
+      "diff_location": "plugins/shipwright-grade/skills/grade/references/how-it-grades.md:33",
+      "reason": "Determinism statement moved word for word and still stated under Standalone.",
+      "weakens": false
+    },
+    {
+      "ac": "FR-01.18.AC03",
+      "verdict": "matches",
+      "diff_location": "plugins/shipwright-grade/skills/grade/references/how-it-grades.md:7",
+      "reason": "Same engine for both modes still stated.",
+      "weakens": false
+    },
+    {
+      "ac": "FR-01.18.AC04",
+      "verdict": "matches",
+      "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:23",
+      "reason": "n/a statement unchanged.",
+      "weakens": false
+    },
+    {
+      "ac": "FR-01.18.AC05",
+      "verdict": "matches",
+      "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:23",
+      "reason": "Nothing about the unmeasurable case changed.",
+      "weakens": false
+    },
+    {
+      "ac": "FR-01.18.AC06",
+      "verdict": "matches",
+      "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:88",
+      "reason": "Capping logic untouched.",
+      "weakens": false
+    },
+    {
+      "ac": "FR-01.18.AC07",
+      "verdict": "matches",
+      "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:24",
+      "reason": "Controls-to-light-up statement still present.",
+      "weakens": false
+    },
+    {
+      "ac": "FR-01.18.AC08",
+      "verdict": "matches",
+      "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:150",
+      "reason": "Both consents stated word for word.",
+      "weakens": false
+    },
+    {
+      "ac": "FR-01.18.AC09",
+      "verdict": "matches",
+      "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:88",
+      "reason": "Intent note code path untouched.",
+      "weakens": false
+    }
+  ]
+}
