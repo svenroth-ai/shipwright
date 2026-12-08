@@ -84,6 +84,7 @@ def test_setting_of_an_enclosing_project_is_not_read(monkeypatch, tmp_path):
     assert _run_main(monkeypatch, "git reset --hard", inner) == guard.BLOCK_EXIT
 
 
+@pytest.mark.covers("FR-01.05/AC11")
 def test_unparsable_command_is_undecided(monkeypatch, tmp_path):
     assert _run_main(monkeypatch, 'git reset --hard "', _project(tmp_path, None)) == guard.UNDECIDED_EXIT
 

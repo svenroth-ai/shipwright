@@ -124,6 +124,7 @@ def test_mentions_and_other_flags_pass(command):
     assert guard.violations(command) == []
 
 
+@pytest.mark.covers("FR-01.05/AC11")
 def test_one_command_can_break_both_rules():
     assert guard.violations("git reset --hard && git push --no-verify") == [guard.RESET_HARD, guard.NO_VERIFY]
 
