@@ -210,7 +210,7 @@ class TestPublicUrlDefaultsNetworkOn:
         self._clone_with_origin(monkeypatch, well_run_repo, "https://github.com/o/r")
         assert run(["https://github.com/o/r", "--format", "json", *flags], gh=private_gh) == 0
         assert json.loads(capsys.readouterr().out)["network_enabled"] is enriched
-        assert asked[0] == ["repo", "view", "o/r", "--json", "visibility"]
+        assert asked[:1] == [["repo", "view", "o/r", "--json", "visibility"]], asked
         assert (len(asked) > 1) is enriched, asked
 
     @pytest.mark.covers("FR-01.18/AC08")
