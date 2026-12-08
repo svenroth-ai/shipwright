@@ -131,15 +131,36 @@
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-build/scripts/hooks/force_push_guard.py",
+          "line": null,
+          "finding": "Claim under doubt: The second reading only adds blocks — The two readings recursed into each other, so an unreadable nested string aborted the guard before later commands were judged and a bare forced push on main passed.",
+          "suggestion": "Fixed: the line reader is back to its previous form and runs to the end before the second reading starts; regression test added.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-build/scripts/hooks/force_push_guard.py",
+          "line": null,
+          "finding": "Claim under doubt: A shell reading its script from stdin is followed — bash -s with arguments and value-taking long options were skipped.",
+          "suggestion": "Fixed for -s with a test; --rcfile is named as a known limit.",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-08T20:17:37.358457+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewed_commit": "76495922cdb2e6001c912cc37b01aa4677540013"
     },
     "external_code": {
       "review_type": "external_code",
