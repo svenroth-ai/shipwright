@@ -74,6 +74,7 @@ def test_aggregate_dry_run_writes_nothing(tmp_path):
     assert not (_folder(tmp_path) / ADR_INDEX_FILENAME).exists()
 
 
+@pytest.mark.covers("FR-01.11")
 def test_aggregate_still_folds_drops_and_refreshes(tmp_path):
     """The original path must keep working — refresh is added, not swapped in."""
     from tools.aggregate_decisions import aggregate
