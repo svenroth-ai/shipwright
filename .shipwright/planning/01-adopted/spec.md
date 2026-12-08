@@ -444,6 +444,11 @@ _Where the work detail lives_ at the end of this document.
   the checks git runs, then the shipwright-build plugin stops it just as it does in the other shell,
   and tells the assistant why.
   (iterate-2026-12-08-shell-guards-both-shells)
+- (E) [AC16] Given a project that Shipwright sets up with its database migration rules, when an
+  assistant follows those rules to write the file that undoes a Supabase migration, then the rules
+  put that file in the separate rollback folder inside the migrations folder, never beside the
+  forward migrations that get applied.
+  (iterate-2026-12-08-rollback-template-and-enforcement-table)
 
 <a id="fr-0106"></a>
 ### FR-01.06 — Multi-level project testing

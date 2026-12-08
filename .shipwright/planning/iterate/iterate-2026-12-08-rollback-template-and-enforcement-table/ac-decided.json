@@ -1,0 +1,53 @@
+{
+  "unattended": true,
+  "resolved_items": [
+    {
+      "kind": "add",
+      "ac": "FR-01.05.AC16",
+      "owner_fr": "FR-01.05",
+      "new_text": "Given a project that Shipwright sets up with its database migration rules, when an assistant follows those rules to write the file that undoes a Supabase migration, then the rules put that file in the separate rollback folder inside the migrations folder, never beside the forward migrations that get applied.",
+      "files": [
+        "shared/templates/rules/migrations.md.template",
+        "shared/constitution.md"
+      ],
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "ac_decisions": [
+    {
+      "ac": "FR-01.05.AC16",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "counts": {
+    "total": 1,
+    "auto": 1,
+    "asked": 0,
+    "exempt": 0,
+    "restore": 0,
+    "unchanged": 0,
+    "answered_inline": 0,
+    "unconfirmed": 0,
+    "exempt_share": 0.0,
+    "restore_share": 0.0
+  },
+  "status": "ok",
+  "ac_mode": {
+    "mode": "auto",
+    "source": "default (unattended)"
+  },
+  "run_id": "iterate-2026-12-08-rollback-template-and-enforcement-table",
+  "bind_id": "iterate-2026-12-08-rollback-template-and-enforcement-table",
+  "exemption_check": "tested against the current diff (4 file(s), 4 not observable)",
+  "surface": {
+    "observable": false,
+    "files": [],
+    "ignored": 4
+  }
+}

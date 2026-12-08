@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-08-rollback-template-and-enforcement-table",
+  "date": "2026-12-08",
+  "section": "Iterate — bug: rollback location in shipped rules and hook table",
+  "title": "Shipped migration rules and hook table follow the constitution",
+  "context": "The shipped migration rules showed the rollback file beside the forward migration, and the constitution's hook table omitted two git blocks.",
+  "decision": "The rules now put Supabase rollback files in supabase/migrations/_rollback/ and the table names the hard-reset and no-verify blocks, as the operator approved.",
+  "consequences": "Newly scaffolded projects get the corrected rule; rule files already copied into existing projects are not rewritten.",
+  "rationale": "",
+  "rejected": "",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

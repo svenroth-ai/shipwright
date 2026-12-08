@@ -1,0 +1,10 @@
+{"items": [
+{"name": "Spec Compliance", "verdict": "pass", "note": "Both card items done; constitution change limited to the one table row; AC16 added under FR-01.05"},
+{"name": "Error Handling", "verdict": "n/a", "note": "No executable code changed"},
+{"name": "Security Basics", "verdict": "pass", "note": "No hook or guard changed; the table row states that the reset and no-verify blocks can be switched off"},
+{"name": "Test Quality", "verdict": "pass", "note": "Both new tests were seen red before the fix and green after"},
+{"name": "Performance Basics", "verdict": "n/a", "note": "Text only"},
+{"name": "Naming & Structure", "verdict": "pass", "note": "Rollback path and file name match the build plugin migration-safety reference"},
+{"name": "Affected Boundaries", "verdict": "n/a", "note": "No serialized format changed"},
+{"name": "Test Hygiene Probe", "verdict": "pass", "note": "No skips; one new test file in shared/tests"}
+]}
