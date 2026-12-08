@@ -48,8 +48,17 @@ approval, and the row carries no command); marking pending finished-work rows in
 | medium (glm): existing bundle payloads now fail | accepted: payloads are per run and fail before any write |
 | low: both supersedes keys; finished-work implies none | first fixed; second rejected, the spec wants an explicit answer |
 
+## External-Code-Review-Findings
+| Finding | Disposition |
+|---|---|
+| medium (openai): retry of a pre-change drop records no answers | accepted-and-fixed: the answers are written into the matching drop |
+| medium (openai): a number as supersedes escapes validation as a crash | accepted-and-fixed |
+| low (openai): supersedes_none false is consumed | accepted-and-fixed: drop kept and reported |
+| low (glm): finished-work retry matches a pre-change drop | rejected: the match already requires kind decision, and a test pins it |
+| low (glm): status line insertion could silently miss | rejected: the heading comes from the same renderer and a test pins the line |
+
 ## Self-Review
-1. Spec compliance: pass, one caller blocked by the freeze. 2. Error handling: pass, refusals precede
+1. Spec compliance: fail, one caller blocked by the freeze. 2. Error handling: pass, refusals precede
 writes. 3. Security basics: pass, ids matched by pattern. 4. Test quality: pass, new tests seen failing
 first. 5. Performance: pass. 6. Naming and structure: pass, new logic in new modules. 7. Affected
 boundaries: pass, writer to release to index probed.

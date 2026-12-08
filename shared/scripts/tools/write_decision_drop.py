@@ -48,7 +48,7 @@ from lib.adr_answers import KINDS, check_answers  # noqa: E402
 from lib.adr_index import refresh_best_effort  # noqa: E402
 from lib.adr_retention import RETENTION_RULE  # noqa: E402
 from lib.adr_supersede import check_against_project  # noqa: E402
-from lib.decision_drop_dedup import find_existing_drop  # noqa: E402
+from lib.decision_drop_dedup import find_existing_drop, record_answers  # noqa: E402
 from lib.decision_drops_index import refresh_best_effort as refresh_drops_index  # noqa: E402
 from lib.iterate_entry import sanitize_run_id_for_filename  # noqa: E402
 from tools.write_decision_log import (  # noqa: E402
@@ -184,6 +184,7 @@ def write_decision_drop(
     # drop instead of claiming a new counter (whole-bundle retry safety).
     existing = find_existing_drop(dd, safe, payload)
     if existing is not None:
+        record_answers(existing, payload)
         return existing
     for counter in range(1, _MAX_COUNTER):
         candidate = dd / f"{safe}_{counter:03d}.json"

@@ -35,7 +35,7 @@ _FINISHED_REPLACES = (
 
 def check_answers(supersedes: str | Iterable[str] | None, kind: str | None) -> list[str]:
     """The replaced ADR ids (empty for ``none``), or :class:`ValueError` naming every problem."""
-    values = [] if supersedes is None else [supersedes] if isinstance(supersedes, str) else list(supersedes)
+    values = [] if supersedes is None else list(supersedes) if isinstance(supersedes, (list, tuple)) else [supersedes]
     missing = ([] if values else [_ASK_SUPERSEDES]) + ([] if kind else [_ASK_KIND])
     if missing:
         raise ValueError("\n".join(missing))
@@ -57,6 +57,8 @@ def is_finished_work(data: dict) -> bool:
     decision; stored answers that contradict each other raise (the drop is kept)."""
     if "supersedes" in data and "supersedes_none" in data:
         raise ValueError("the drop says both supersedes and supersedes_none")
+    if data.get("supersedes_none", True) is not True:
+        raise ValueError("supersedes_none can only be true")
     if "kind" not in data:
         return False
     if data["kind"] not in KINDS:

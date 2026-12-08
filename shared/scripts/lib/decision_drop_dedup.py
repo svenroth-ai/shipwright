@@ -8,6 +8,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from .atomic_write import durable_atomic_write
+
 # Semantic fields the idempotency key compares on — excludes the volatile
 # ``date`` (same-day-stable, but a cross-midnight re-run must still dedup) and
 # ``commit`` (empty at F3 time). Two drops with the same run_id AND identical
@@ -44,3 +46,12 @@ def find_existing_drop(dd: Path, safe: str, payload: dict) -> Path | None:
         if all(data.get(k) == payload.get(k) for k in keys):
             return existing
     return None
+
+
+def record_answers(existing: Path, payload: dict) -> None:
+    """A matching drop from before the questions gets the answers just given; nothing else changes."""
+    data = json.loads(existing.read_text(encoding="utf-8"))
+    if "kind" in data:
+        return
+    data.update({k: payload[k] for k in ("kind", "supersedes_none") if k in payload})
+    durable_atomic_write(existing, json.dumps(data, indent=2, ensure_ascii=False) + "\n")

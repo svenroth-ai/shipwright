@@ -85,6 +85,7 @@ def test_the_function_refuses_an_empty_list_as_no_answer(tmp_path):
     ({"supersedes": "none", "kind": "chore"}, "chore"),
     ({"supersedes": "ADR-001", "kind": "finished-work"}, "cannot replace"),
     ({"supersedes": ["ADR-001"], "kind": "decision"}, "non-empty string"),
+    ({"supersedes": 123, "kind": "decision"}, "ADR ids"),
 ])
 def test_a_finalize_payload_without_usable_answers_runs_no_tool(tmp_path, answers, phrase):
     calls: list = []
@@ -135,6 +136,9 @@ def test_a_retry_returns_the_same_drop_also_for_a_drop_written_before_the_questi
     del data["kind"], data["supersedes_none"]
     first.write_text(json.dumps(data), encoding="utf-8")
     assert wdd.write_decision_drop(root, **_FIELDS, supersedes="none", kind="decision") == first
+    healed = json.loads(_read(first))  # the answers just given are recorded, nothing else moves
+    assert healed == {**data, "kind": "decision", "supersedes_none": True}
+    assert _drops(root) == [first]
     # another answer is another record, not a retry
     assert wdd.write_decision_drop(root, **_FIELDS, supersedes="none", kind="finished-work") != first
 
@@ -183,6 +187,7 @@ def test_a_drop_written_before_the_questions_still_folds_as_a_decision(tmp_path)
 @pytest.mark.parametrize("broken", [
     {"kind": "chore"},
     {"kind": None},
+    {"supersedes_none": False},
     {"kind": "finished-work", "supersedes": ["ADR-001"]},
     {"kind": "decision", "supersedes": ["ADR-001"], "supersedes_none": True},
 ])

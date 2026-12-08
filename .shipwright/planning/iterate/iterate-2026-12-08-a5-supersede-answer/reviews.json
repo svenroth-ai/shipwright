@@ -123,15 +123,74 @@
     },
     "external_code": {
       "review_type": "external_code",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
-      "provider": null,
-      "completed_at": null,
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/decision_drop_dedup.py:33-38 (`find_existing_drop`)",
+          "line": null,
+          "finding": "The backwards-compatibility branch strips `kind` (and `supersedes_none`) from the comparison when an existing drop predates the questions. That means a re-run of a pre-change drop whose caller now intends `kind=\"finished-work\"` dedups against the old drop and silently folds it as a decision — the new intent is recorded nowhere. The same blind spot applies in reverse: a retry with `kind=\"decision\"` matches a hypothetical legacy drop regardless of what the re-run intended to answer.",
+          "suggestion": "When the existing drop lacks `kind`, still require the new payload's `kind == \"decision\"` to dedup (the pre-change fold rule says a keyless drop is a decision); a `finished-work` retry should be a new drop or at least a reported conflict, not a silent match.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/lib/adr_answers.py:70-76 (`with_kind_status`)",
+          "line": null,
+          "finding": "If `format_entry` ever renders the heading without the exact `### ADR-\\d+:` shape (e.g. a title-only heading, a design `DR-` entry, or a formatting change), the regex silently doesn't match and a `finished-work` drop lands in the log with no `Status: deprecated` line — so it appears in the in-force index with no error anywhere. The happy-path test covers only the current heading shape.",
+          "suggestion": "After the substitution, assert the pattern matched (e.g. compare the return value or use a `sub` with a count check) and raise/keep the drop if a finished-work entry got no status line.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_decision_drop_answers.py:120-121 (`test_none_is_accepted_and_recorded`)",
+          "line": null,
+          "finding": "assert \"supersedes\" not in data` is the right shape, but the parametrization `[\"none\"]` exercises only the list path through `check_answers`; nothing asserts the stored `supersedes_none`/`kind` survive a schema validation round (the existing schema test covers it separately, so this is minor overlap).",
+          "suggestion": "Fine as-is; optionally fold the schema validation into this test to pin the stored shape in one place.  Spec compliance check:  - Refusal with a message naming the in-force index and `none` as valid — implemented (`_ASK_SUPERSEDES`) and tested (AC138 parametrized refusals, including nothing written and the drops dir absent). - `none` and a valid target accepted and recorded — implemented and tested, including the `supersedes_none` key vs `supersedes` key split and the schema's mutual-exclusion `not`. - Finished-work: full text, `Status: deprecated`, absent from in-force index, present in the superseded index — implemented via `with_kind_status` and tested (AC139). - Pre-existing drops without `kind` fold as decisions — implemented (`is_finished_work` returns False for missing key) and tested both for aggregation and for dedup retry. - Finalize bundle refuses before any tool runs (runner called zero times) — tested; every caller/instruction site in the repo (F3, F-finalize-bundle, scenario script, fixtures) was updated. - The 80,000-byte live-index assertion removed from `test_repair_decision_log_retention.py` — done.  No security issues; no swallowed exceptions (the aggregate path converts unanswerable drops into `kept_drops` entries as specified). The two low-severity items are silent-failure modes rather than broken behavior; both are worth tightening but do not block.  Overall assessment: ship-with-fixes — the implementation is complete against every acceptance criterion; the two silent-failure paths (dedup ignoring a changed `kind`, and the regex substitution that can no-op) should be hardened in a follow-up or before merge.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "shared/scripts/lib/decision_drop_dedup.py",
+          "line": 42,
+          "finding": "Retrying a pre-A5 drop with `--supersedes none --kind decision` reports success but leaves both answers unrecorded. The legacy match ignores `kind` and `supersedes_none`, and the writer returns the existing path without updating it. The retry test checks that the path stays the same and never checks the resulting file.",
+          "suggestion": "Atomically add the validated answers to the matching legacy drop while preserving its path and existing metadata. Extend the retry test to assert that both answers are persisted and only one drop exists.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/tools/finalize_bundle_lib.py",
+          "line": 151,
+          "finding": "A payload with `\"supersedes\": 123` reaches `check_answers` before `_require_str` can reject it. The helper calls `list(123)`, and the resulting `TypeError` escapes the `ValueError` handler, bypassing the bundle’s normal validation error.",
+          "suggestion": "Check the types of supplied answers before calling `check_answers`, while preserving the guidance for omitted answers. Add a test that a numeric answer raises `BundleValidationError` and invokes no tools.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/lib/adr_answers.py",
+          "line": 58,
+          "finding": "A stored drop containing `\"supersedes_none\": false` and no `supersedes` list can be folded and deleted. The schema permits only `true`, but the release check validates only whether both keys coexist, so it silently consumes a drop with an invalid recorded answer.",
+          "suggestion": "Reject a present `supersedes_none` unless its value is exactly `True`. Add a release test asserting that the malformed drop is kept and reported.  Overall assessment: ship-with-fixes. The supplied diff covers the core write and release paths, including legacy folding and removal of the live-index size assertion. The required ADR, recorded Opus review cascade, and F11 result are absent from the supplied evidence, so full-iterate completion remains unverified.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-08T18:13:03.827226+00:00",
       "disposition": null,
-      "recorded_by": null,
-      "parse_status": null,
-      "raw_excerpt": null
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] Findings:\n\n- Category: edge-case\n  - Severity: low\n  - File: shared/scripts/lib/decision_drop_dedup.py:33-38 (`find_existing_drop`)\n  - Finding: The backwards-compatibility branch strips `kind` (and `supersedes_none`) from the comparison when an existing drop predates the questions. That means a re-run of a pre-change drop whose caller now intends `kind=\"finished-work\"` dedups against the old drop and silently folds it as a decision — the new intent is recorded nowhere. The same blind spot applies in reverse: a retry with `kind=\"decision\"` matches a hypothetical legacy drop regardless of what the re-run intended to answer.\n  - Suggestion: When the existing drop lacks `kind`, still require the new payload's `kind == \"decision\"` to dedup (the pre-change fold rule says a keyless drop is a decision); a `finished-work` retry should be a new drop or at least a reported conflict, not a silent match.\n\n- Category: bug\n  - Severity: low\n  - File: shared/scripts/lib/adr_answers.py:70-76 (`with_kind_status`)\n  - Finding: If `format_entry` ever renders the heading without the exact `### ADR-\\d+:` shape (e.g. a title-only heading, a design `DR-` entry, or a formatting change), the regex silently doesn't match and a `finished-work` drop lands in the log with no `Status: deprecated` line — so it appears in the in-force index with no error anywhere. The happy-path test covers only the current heading shape.\n  - Suggestion: After the substitution, assert the pattern matched (e.g. compare the return value or use a `sub` with a count check) and raise/keep the drop if a finished-work entry got no status line.\n\n- Category: test\n  - Severity: low\n  - File: shared/tests/test_decision_drop_answers.py:120-121 (`test_none_is_accepted_and_recorded`)\n  - Finding: `assert \"supersedes\" not in data` is the right shape, but the parametrization `[\"none\"]` exercises only the list path through `check_answers`; nothing asserts the stored `supersedes_none`/`kind` survive a schema validation […truncated]\n\n[openai] - Category: spec\n- Severity: medium\n- File: `shared/scripts/lib/decision_drop_dedup.py:42`\n- Finding: Retrying a pre-A5 drop with `--supersedes none --kind decision` reports success but leaves both answers unrecorded. The legacy match ignores `kind` and `supersedes_none`, and the writer returns the existing path without updating it. The retry test checks that the path stays the same and never checks the resulting file.\n- Suggestion: Atomically add the validated answers to the matching legacy drop while preserving its path and existing metadata. Extend the retry test to assert that both answers are persisted and only one drop exists.\n\n- Category: bug\n- Severity: medium\n- File: `shared/scripts/tools/finalize_bundle_lib.py:151`\n- Finding: A payload with `\"supersedes\": 123` reaches `check_answers` before `_require_str` can reject it. The helper calls `list(123)`, and the resulting `TypeError` escapes the `ValueError` handler, bypassing the bundle’s normal validation error.\n- Suggestion: Check the types of supplied answers before calling `check_answers`, while preserving the guidance for omitted answers. Add a test that a numeric answer raises `BundleValidationError` and invokes no tools.\n\n- Category: bug\n- Severity: low\n- File: `shared/scripts/lib/adr_answers.py:58`\n- Finding: A stored drop containing `\"supersedes_none\": false` and no `supersedes` list can be folded and deleted. The schema permits only `true`, but the release check validates only whether both keys coexist, so it silently consumes a drop with an invalid recorded answer.\n- Suggestion: Reject a present `supersedes_none` unless its value is exactly `True`. Add a release test asserting that the malformed drop is kept and reported.\n\n**Overall assessment: ship-with-fixes.** The supplied diff covers the core write and release paths, including legacy folding and removal of the live-index size assertion. The required ADR, recorded Opus review cascade, and F11 result are absent from the supplied evide […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      }
     },
     "spec": {
       "review_type": "spec",
