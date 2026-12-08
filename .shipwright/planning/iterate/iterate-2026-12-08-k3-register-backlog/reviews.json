@@ -29,29 +29,34 @@
     },
     "code": {
       "review_type": "code",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-08T15:23:01.783556+00:00",
-      "disposition": "closed by reason_code delegated-to-orchestrator",
-      "recorded_by": "none",
+      "completed_at": "2026-12-08T16:46:26.341484+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "b9012706a5514738b2f1913f28e2ad0d52785540",
+      "reviewer_notes": "Test gap closed. Medium on swept triage events rejected: designed delivery path, no secret, path already on main."
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-08T15:23:01.947165+00:00",
-      "disposition": "closed by reason_code delegated-to-orchestrator",
-      "recorded_by": "none",
+      "completed_at": "2026-12-08T16:46:26.464986+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "b9012706a5514738b2f1913f28e2ad0d52785540"
     },
     "external_code": {
       "review_type": "external_code",
@@ -68,16 +73,27 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-08T15:23:01.626920+00:00",
-      "disposition": "closed by reason_code delegated-to-orchestrator",
-      "recorded_by": "none",
+      "completed_at": "2026-12-08T16:46:26.218890+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "b9012706a5514738b2f1913f28e2ad0d52785540",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.11.AC136",
+          "verdict": "matches",
+          "diff_location": "shared/config/conventions.json",
+          "reason": "The two command rules are declared as hook; repository-only checks are marked as such.",
+          "weakens": false
+        }
+      ]
     },
     "plan_internal": {
       "review_type": "plan_internal",
