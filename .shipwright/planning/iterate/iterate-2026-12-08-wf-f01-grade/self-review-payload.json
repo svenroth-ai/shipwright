@@ -1,0 +1,11 @@
+{
+  "items": [
+    {"name": "Spec Compliance", "verdict": "pass", "note": "The consent criterion names the one visibility question, a promise test names it, the F-01 disposition line is closed and the added lock entry cites F-01; the wave checker exits 0."},
+    {"name": "Error Handling", "verdict": "pass", "note": "No executable line changed; an unverifiable visibility answer is one of the three tested cases."},
+    {"name": "Security Basics", "verdict": "pass", "note": "What leaves the machine is unchanged; the exception is now disclosed in the criterion, the skill and the guide."},
+    {"name": "Test Quality", "verdict": "pass", "note": "The new test asserts exactly one question and was seen red when the question was asked twice."},
+    {"name": "Performance Basics", "verdict": "pass", "note": "The new test adds a few seconds to the grade test root."},
+    {"name": "Naming & Structure", "verdict": "pass", "note": "All changed files stay under their size limits."},
+    {"name": "Affected Boundaries", "verdict": "pass", "note": "No serialized format changes shape; the promise list hash and the promise lock were regenerated from the new criterion text."}
+  ]
+}
