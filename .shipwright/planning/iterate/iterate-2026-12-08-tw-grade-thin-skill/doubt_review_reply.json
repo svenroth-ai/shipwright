@@ -1,0 +1,32 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "cross-plugin reuse and safety text of a tool that reads untrusted input",
+  "doubts": [
+    {
+      "severity": "medium",
+      "lens": "boundary & contract",
+      "claim_under_doubt": "F-17 lists every overclaim",
+      "disproof_attempt": "references/safety.md says every gh call is gated behind --allow-network; a github.com URL target has enrichment on by default.",
+      "file": "plugins/shipwright-grade/skills/grade/references/safety.md",
+      "what_would_resolve_it": "Add it to F-17."
+    },
+    {
+      "severity": "low",
+      "lens": "hidden coupling",
+      "claim_under_doubt": "the Safety section states only what holds",
+      "disproof_attempt": "It holds, but links to a reference with known overclaims.",
+      "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+      "what_would_resolve_it": "Fix F-17 later."
+    },
+    {
+      "severity": "low",
+      "lens": "blast radius",
+      "claim_under_doubt": "nothing is harder to reach",
+      "disproof_attempt": "The read condition of how-it-grades.md does not name the enrichment questions.",
+      "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+      "what_would_resolve_it": "Optional: widen the read condition."
+    }
+  ],
+  "summary": "Pass. All Safety bullets hold including reused code; nothing lost; no test, registry or size gate broken."
+}

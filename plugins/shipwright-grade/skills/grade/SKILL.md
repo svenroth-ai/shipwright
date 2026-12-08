@@ -85,51 +85,20 @@ The WebUI surfaces the clone step and its network cost explicitly — *"do not p
 is free"* — so keep that behaviour stable, or tell the WebUI. Pinned by
 `tests/test_clone.py` and `tests/test_resolve_target.py`.
 
-## Authoritative vs heuristic
+## How the mode is resolved
 
-- **Authoritative** — a target with a healthy, current `.shipwright/` (a root-level
+`grade.py` picks the mode from the target itself (there is no mode flag); the report
+is labelled accordingly.
+
+- **Authoritative:** a target with a healthy, current `.shipwright/` (a root-level
   `shipwright_events.jsonl` **and** `.shipwright/compliance/traceability-matrix.md`)
-  is graded from its **own** records: the same `collect_all` → `build_grade_inputs`
-  → `compute_grade` path the compliance dashboard uses. A grader-grade of a
-  Shipwright project therefore **equals its dashboard grade by construction**.
-- **Heuristic** — every other repo (and any corrupt / partial / **stale** /
-  degenerate `.shipwright/`) is graded by the cold-repo projection from git history
-  + structure, and labelled *heuristic*. Staleness is detected when the newest
-  recorded work commit is not the working-tree HEAD; a commit-less (worktree-model)
-  log is never false-flagged. The fallback is **fail-safe**: any ingestion error
-  falls back to heuristic rather than crashing.
+  is graded from its **own** records.
+- **Heuristic:** every other repo, and any corrupt / partial / **stale** /
+  degenerate `.shipwright/`.
 
-## Scope in this version (G4 — authoritative wiring + URL + plugin surface)
-
-- **Local path or URL.** `open_target()` (over the `resolve_target` seam) grades a
-  local git directory, or **clones a remote** (`https://…`, `git@host:owner/repo`,
-  or `owner/repo` GitHub shorthand) into a throwaway tempdir that is purged even on
-  a crash — shallow, single-branch, no-submodule, time- and size-capped, list-arg
-  (injection-safe). `--no-clone` forbids cloning.
-- **Local path → local-only by default; a public github.com URL → network-on by default.**
-  A **local path** never leaves the machine without an explicit `--allow-network`
-  (privacy-first — even a local repo with a public GitHub remote stays local-only).
-  A **github.com URL / `owner/repo`** target is fetched from github.com anyway —
-  its identity is already sent there to clone it — so GitHub enrichment (CI-JUnit
-  pass-ratio, Scorecard check-runs, code-scanning SARIF, reviewed-PR provenance)
-  defaults **on** for it. A **GitHub Enterprise / other host** is excluded from the
-  default (enrichment queries github.com, a host that clone never contacted, so its
-  slug must not leak) — pass `--allow-network` for it explicitly. A **private /
-  unverifiable** remote still auto-disables enrichment unless you pass
-  `--allow-network-private`, and when `gh` is unavailable/unauthed the grade falls
-  back to the honest local projection — never a false `F`. Without enrichment the
-  network-only dimensions render `n/a`.
-- **Scored locally (no network):** requirement traceability (git history);
-  **size / maintainability** (static oversize-file ratio); **dependency hygiene**
-  (lockfile → resolved licenses, when installed metadata is present). **Surfaced
-  but unscored:** the static test inventory.
-- **Scored with `--allow-network`:** **change traceability** (GitHub PR-association
-  — the share of recent commits introduced by a reviewed, merged PR; the local
-  git-log `#N` fallback anti-correlates with quality, so it is kept as a raw
-  provenance line but is **n/a**, not scored, without the network); **test health**
-  (best-available: CI JUnit → Scorecard check-runs → static inventory floor); and
-  **security** (GitHub code-scanning SARIF, suppression-aware). **Always n/a:**
-  change reconciliation — the Shipwright-only dimension (the funnel hook).
+What each mode computes:
+[references/how-it-grades.md](references/how-it-grades.md). Whether a clarifying
+question is worth asking is your judgement (*Interactive vs standalone*).
 
 ## Usage
 
@@ -162,11 +131,42 @@ Exit codes: `0` report printed; `2` wrong arguments, or the target cannot be use
   unverifiable remote** unless you also pass `--allow-network-private`. The report
   stamps exactly which enrichments ran (what left the machine).
 
-The grade is **deterministic** for a given repository snapshot: nothing outside
-a footer depends on wall-clock time or randomness. For very large repos that
-exceed the reused detectors' internal scan caps, feature inference is a
-*labelled sample* (the requirement-traceability provenance is stamped
-`sampled/truncated`) — so the sampling is surfaced, never hidden.
+## Targets and what leaves the machine
+
+- **Local path or URL.** `open_target()` (over the `resolve_target` seam) grades a
+  local git directory, or **clones a remote** (`https://…`, `git@host:owner/repo`,
+  or `owner/repo` GitHub shorthand) into a throwaway tempdir that is purged even on
+  a crash — shallow, single-branch, no-submodule, time- and size-capped, list-arg
+  (injection-safe). `--no-clone` forbids cloning.
+- **Local path → local-only by default; a public github.com URL → network-on by default.**
+  A **local path** never leaves the machine without an explicit `--allow-network`
+  (privacy-first — even a local repo with a public GitHub remote stays local-only).
+  A **github.com URL / `owner/repo`** target is fetched from github.com anyway —
+  its identity is already sent there to clone it — so GitHub enrichment (CI-JUnit
+  pass-ratio, Scorecard check-runs, code-scanning SARIF, reviewed-PR provenance)
+  defaults **on** for it. A **GitHub Enterprise / other host** is excluded from the
+  default (enrichment queries github.com, a host that clone never contacted, so its
+  slug must not leak) — pass `--allow-network` for it explicitly. A **private /
+  unverifiable** remote still auto-disables enrichment unless you pass
+  `--allow-network-private`, and when `gh` is unavailable/unauthed the grade falls
+  back to the honest local projection — never a false `F`. Without enrichment the
+  network-only dimensions render `n/a`.
+
+## Safety
+
+These hold on every run. Hardening and caps in full:
+[references/safety.md](references/safety.md).
+
+- **Read-only.** The graded repository is not changed.
+- **No shell.** `git` and `gh` are called with argument lists (`shell=False`), never
+  with a command string.
+- **Repo-derived strings are untrusted input.** Terminal, Markdown and HTML output
+  strip ANSI and control characters from them; `--format json` carries them
+  unstripped.
+- **Clones are scheme-allowlisted:** `https://`, `git@host:owner/repo` (also as
+  `ssh://git@…`) and `owner/repo`; anything else is refused. A clone fetches no
+  submodules, has the `ext` and `file` git transports disabled, and goes into a
+  throwaway tempdir.
 
 ## Interactive vs standalone
 
@@ -182,25 +182,11 @@ exceed the reused detectors' internal scan caps, feature inference is a
   mode** (e.g. `--run-tests`, a future fast-follow). The base grade a reader sees
   is always reproducible from the repository state alone.
 
-## Safety
+## References
 
-Read-only. All `git` calls go through one hardened runner: list-argument
-(`shell=False`, never string-concatenated), with the target repo's fsmonitor,
-pager and hooks disabled and `safe.directory=*` so grading another user's repo
-can't fail on "dubious ownership". Every `gh` call is likewise list-argument and
-gated behind `--allow-network`. **Untrusted input is first-class:** repo-derived
-strings are ANSI/control-stripped before printing, and untrusted **CI JUnit XML
-is parsed with a hardened parser** (`defusedxml`, DTDs rejected → XXE /
-billion-laughs safe). A `403`/rate-limit/auth-failure/absent-`gh` degrades
-deterministically to the next tier or `n/a`, never a crash and never a false
-clean. Deterministic caps bound the grader's own traversal and git output (max
-commits, files, bytes-per-file, log bytes).
-
-**Untrusted-clone hardening.** A URL target is cloned by the same list-argument
-runner into a `tempfile.TemporaryDirectory` purged on exit (even on a crash). The
-clone is **scheme-allowlisted** (only `https://`, `git@host:owner/repo`, or
-`owner/repo`; `http://`/`git://`/`file://`/`ext::…` are rejected), **shallow +
-single-branch + no-tags + no-submodule-recursion**, with the `ext` and `file` git
-transports disabled — so a hostile `.gitmodules` or `ext::` remote can neither
-execute a command nor read local files. Time- and size-caps bound a slow or huge
-remote.
+- [references/how-it-grades.md](references/how-it-grades.md): when a result needs
+  explaining (authoritative vs heuristic, which dimensions are scored with and
+  without the network, determinism and sampling).
+- [references/safety.md](references/safety.md): the detail behind *Safety*, for
+  what a run can execute, read or send (git and `gh` hardening, clone limits,
+  caps).

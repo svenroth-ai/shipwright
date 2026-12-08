@@ -297,3 +297,4 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project
 - [The grade skill calls its one command (dfp-grade T2)](iterate-2026-12-08-t2-grade-extract-cli-one-call.md)
 - [Promise tests of the grade plugin](iterate-2026-12-08-tp-grade-promise-tests-grade-promise-tests.md)
 - [Test seams of shipwright-grade are in-process runner parameters](iterate-2026-12-08-ts-grade-test-seams-in-process-seams.md)
+- [The grade skill is the thin contract plus two references (dfp-grade Tw)](iterate-2026-12-08-tw-grade-thin-skill-thin-contract.md)
