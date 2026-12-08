@@ -78,29 +78,44 @@
     },
     "code": {
       "review_type": "code",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-07T22:23:38.562311+00:00",
-      "disposition": "closed by reason_code delegated-to-orchestrator",
-      "recorded_by": "none",
+      "completed_at": "2026-12-08T06:02:20.332460+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "54cbbf389a7dbc1e4be503f4d7599dfdb35c4e4f",
+      "reviewer_notes": "No findings at 54cbbf389. Merge conflicts resolved correctly; wording, register hash, guide 7.5 and test fragments agree."
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": null,
+          "file": ".shipwright/planning/adr/iterate-2026-12-07-b4b-constitution-rules.md",
+          "line": 1,
+          "finding": "Claim under doubt: the ADR's confidence-calibration row describes the head under review — The row (four of four failed) belongs to the first push, before the rule-1 test fragments changed.",
+          "suggestion": "Disposition: the runner re-ran the probe in the fix round before editing the constitution; the updated test failed against the old wording (1 failed, 3 passed). Accepted without a further ADR edit.",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-07T22:23:38.719139+00:00",
-      "disposition": "closed by reason_code delegated-to-orchestrator",
-      "recorded_by": "none",
+      "completed_at": "2026-12-08T06:02:20.517016+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "54cbbf389a7dbc1e4be503f4d7599dfdb35c4e4f"
     },
     "external_code": {
       "review_type": "external_code",
@@ -166,16 +181,27 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-07T22:23:38.404856+00:00",
-      "disposition": "closed by reason_code delegated-to-orchestrator",
-      "recorded_by": "none",
+      "completed_at": "2026-12-08T06:02:20.130347+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "54cbbf389a7dbc1e4be503f4d7599dfdb35c4e4f",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.11.AC134",
+          "verdict": "matches",
+          "diff_location": "shared/constitution.md:59",
+          "reason": "The ALWAYS tier holds all three evidence rules; the new test checks them.",
+          "weakens": false
+        }
+      ]
     },
     "plan_internal": {
       "review_type": "plan_internal",
