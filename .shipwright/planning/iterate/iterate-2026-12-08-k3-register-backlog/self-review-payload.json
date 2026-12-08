@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"K1 rules declared as hook with guard and command hook, commit format and env rule as validator marked monorepo-only, rollback rule left unenforced, register rendered again, backlog cards filed. browser-verify-frontend is covered by an existing open card."},
+{"name":"Error Handling","verdict":"pass","note":"Declaration only; the existing drift check refuses a missing mechanism path or an unregistered hook."},
+{"name":"Security Basics","verdict":"pass","note":"Notes name the known blind spots of the guard, already published in the unit K1 decision record; card texts are neutral; no secrets."},
+{"name":"Test Quality","verdict":"pass","note":"Both new tests seen failing: the row test before the change, the monorepo-only test with the marker removed."},
+{"name":"Performance Basics","verdict":"pass","note":"No runtime code changed."},
+{"name":"Naming & Structure","verdict":"pass","note":"Closed enforcement vocabulary kept; only five existing rows changed, the rest of the JSON keeps its bytes."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Register JSON to drift check and renderer: shape unchanged, check exits 0 and the rendered document matches."},
+{"name":"Test Hygiene Probe","verdict":"pass","note":"scan_test_hygiene on the diff reported no findings."}
+]}

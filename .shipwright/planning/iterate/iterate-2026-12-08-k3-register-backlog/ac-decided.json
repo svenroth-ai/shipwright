@@ -1,0 +1,53 @@
+{
+  "unattended": true,
+  "resolved_items": [
+    {
+      "kind": "add",
+      "ac": "FR-01.11.AC136",
+      "owner_fr": "FR-01.11",
+      "new_text": "Given any project that works with Shipwright, when someone reads the list that says how each shared rule is enforced, then the rules against a hard reset and against skipping the commit checks are shown as stopped by a command check, and a check that holds only inside the Shipwright repository itself is marked as such, so that no project reads it as protecting its own code.",
+      "files": [
+        "shared/config/conventions.json",
+        "shared/config/constitution_register.md"
+      ],
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "ac_decisions": [
+    {
+      "ac": "FR-01.11.AC136",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "counts": {
+    "total": 1,
+    "auto": 1,
+    "asked": 0,
+    "exempt": 0,
+    "restore": 0,
+    "unchanged": 0,
+    "answered_inline": 0,
+    "unconfirmed": 0,
+    "exempt_share": 0.0,
+    "restore_share": 0.0
+  },
+  "status": "ok",
+  "ac_mode": {
+    "mode": "auto",
+    "source": "default (unattended)"
+  },
+  "run_id": "iterate-2026-12-08-k3-register-backlog",
+  "bind_id": "agent-docs--K3@2026-12-05T21:35:42.193822+00:00",
+  "exemption_check": "tested against the current diff (4 file(s), 4 not observable)",
+  "surface": {
+    "observable": false,
+    "files": [],
+    "ignored": 4
+  }
+}

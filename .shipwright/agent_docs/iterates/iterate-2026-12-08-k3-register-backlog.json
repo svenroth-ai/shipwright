@@ -1,0 +1,47 @@
+{
+  "run_id": "iterate-2026-12-08-k3-register-backlog",
+  "date": "2026-12-08T16:09:44.207079Z",
+  "event_at": "2026-12-08T16:09:25.593497+00:00",
+  "type": "change",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/campaign-agent-docs--K3",
+  "spec": ".shipwright/planning/iterate/iterate-2026-12-08-k3-register-backlog/unit-spec.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-08-k3-register-backlog",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "hard reset and skipped hooks are declared as hook with the guard; commit format and env files as validator; the rollback rule stays unenforced",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_constitution_register.py::test_the_command_rules_are_declared_as_hooks_and_the_rollback_rule_is_not_enforced PASSED (F0, WSL)"
+      },
+      {
+        "behavior": "a check that only this repository runs is marked monorepo-only",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_constitution_register.py::test_a_check_that_only_this_repository_runs_is_marked_monorepo_only PASSED (F0, WSL)"
+      },
+      {
+        "behavior": "the register matches the constitution and the rendered document is current",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_constitution_register.py::test_generated_doc_is_current_and_beside_its_source PASSED (F0, WSL)"
+      }
+    ],
+    "counts": {
+      "testable": 3,
+      "tested": 3,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

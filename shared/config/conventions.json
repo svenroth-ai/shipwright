@@ -305,7 +305,7 @@
           "text_hash": "27b5b4f1bb9f",
           "enforcement": "prompt-only (mechanisable)",
           "mechanism": [],
-          "note": "A commit-time check that every up.sql has a down.sql is possible."
+          "note": "Not enforced. The Shipwright repository's pre-commit carries a rollback-file check, but that repository has no migrations folder, so it guards no real file, and no such check ships to projects."
         },
         {
           "id": "apply-migrations-before-tests",
@@ -319,9 +319,13 @@
           "id": "conventional-commits",
           "tier": "always",
           "text_hash": "344835895d9c",
-          "enforcement": "prompt-only (mechanisable)",
-          "mechanism": [],
-          "note": "A commit-msg hook could check the prefix."
+          "enforcement": "validator",
+          "mechanism": [
+            "scripts/commit_checks.py",
+            "scripts/hooks/commit-msg",
+            ".github/workflows/ci.yml"
+          ],
+          "note": "monorepo-only: holds in the Shipwright repository itself, not in projects that use it. The commit-msg hook (git hooks installed) checks each commit's first line; CI on a pull request checks only the line that lands on main. A title edited after that run, a rewritten merge message and a direct push to main are not checked."
         },
         {
           "id": "parameterized-queries",
@@ -632,17 +636,23 @@
           "id": "never-reset-hard",
           "tier": "never",
           "text_hash": "0ac6d683f6c7",
-          "enforcement": "prompt-only (mechanisable)",
-          "mechanism": [],
-          "note": "No hook found that blocks it."
+          "enforcement": "hook",
+          "mechanism": [
+            "plugins/shipwright-build/scripts/hooks/git_bypass_guard.py",
+            "plugins/shipwright-build/scripts/hooks/validate_command.sh"
+          ],
+          "note": "Build plugin's PreToolUse Bash hook, on by default; a project switches it off with command_guard.enabled false in its iterate settings file, which an agent can write. A deny list over shell text: git aliases, variable indirection, calls inside scripts, a command piped into a shell and the PowerShell tool are not seen; other ways to lose work (git checkout, restore, clean) are not covered."
         },
         {
           "id": "never-no-verify",
           "tier": "never",
           "text_hash": "cf07d9677ae6",
-          "enforcement": "prompt-only (mechanisable)",
-          "mechanism": [],
-          "note": "The pre-commit hook exists, but nothing stops bypassing it."
+          "enforcement": "hook",
+          "mechanism": [
+            "plugins/shipwright-build/scripts/hooks/git_bypass_guard.py",
+            "plugins/shipwright-build/scripts/hooks/validate_command.sh"
+          ],
+          "note": "Build plugin's PreToolUse Bash hook, on by default; a project switches it off with command_guard.enabled false in its iterate settings file, which an agent can write. A deny list over shell text: git aliases, variable indirection, calls inside scripts, a command piped into a shell and the PowerShell tool are not seen; neither are core.hooksPath or environment variables that disable hooks."
         },
         {
           "id": "never-drop-database",
@@ -692,9 +702,12 @@
           "id": "never-commit-env",
           "tier": "never",
           "text_hash": "fae6045eae38",
-          "enforcement": "prompt-only (mechanisable)",
-          "mechanism": [],
-          "note": ""
+          "enforcement": "validator",
+          "mechanism": [
+            "scripts/commit_checks.py",
+            "scripts/hooks/pre-commit"
+          ],
+          "note": "monorepo-only: holds in the Shipwright repository itself, not in projects that use it. Refused at commit time when the git hooks are installed; example, sample, template and dist files pass. No CI counterpart."
         },
         {
           "id": "never-sensitive-detail",
