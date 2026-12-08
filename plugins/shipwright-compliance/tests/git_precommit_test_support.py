@@ -45,7 +45,7 @@ def make_repo(tmp_path):
 
 
 def commit(root: Path, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", "-C", str(root), "commit", "-q", "-m", "x", *args],
+    return subprocess.run(["git", "-C", str(root), "commit", "-q", "-m", "test: x", *args],
                           capture_output=True, text=True, env=hook_env(root), timeout=120)
 
 

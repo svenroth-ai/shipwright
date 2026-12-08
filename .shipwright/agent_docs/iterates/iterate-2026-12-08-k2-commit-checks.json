@@ -1,0 +1,92 @@
+{
+  "run_id": "iterate-2026-12-08-k2-commit-checks",
+  "date": "2026-12-08T14:15:46.122473Z",
+  "event_at": "2026-12-08T14:15:11.924171+00:00",
+  "type": "feature",
+  "complexity": "medium",
+  "prior_source": "default",
+  "branch": "iterate/campaign-agent-docs--K2",
+  "spec": ".shipwright/planning/iterate/iterate-2026-12-08-k2-commit-checks/unit-spec.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-08-k2-commit-checks",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "a first line that is not a Conventional Commit is refused, git's own subjects pass",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_commit_checks_messages.py PASSED (F0, WSL)"
+      },
+      {
+        "behavior": "installed hooks refuse a bad message, a '#' subject from -m and a staged .env",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_commit_checks_staged.py::test_installed_hooks_refuse_a_bad_message_and_a_staged_env_file PASSED (F0, WSL)",
+        "category": "integration"
+      },
+      {
+        "behavior": "a real merge commit passes the installed hooks",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_commit_checks_staged.py::test_a_real_merge_commit_passes_the_installed_hooks PASSED (F0, WSL)",
+        "category": "integration"
+      },
+      {
+        "behavior": "env files are refused, examples and deletions pass",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_commit_checks_staged.py PASSED (F0, WSL)"
+      },
+      {
+        "behavior": "a migration needs its rollback file and no rollback file sits among forward migrations",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_commit_checks_staged.py PASSED (F0, WSL)"
+      },
+      {
+        "behavior": "CI judges the PR title with several commits, else the single subject, with repair text",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_commit_checks_landed.py PASSED (F0, WSL)"
+      },
+      {
+        "behavior": "without gh or an open PR the local check passes with a note",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_commit_checks_landed.py PASSED (F0, WSL)"
+      },
+      {
+        "behavior": "verify_local mirrors the landed-line gate",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_verify_local.py PASSED (F0, WSL)"
+      },
+      {
+        "behavior": "the existing coverage pre-commit step still behaves with the third step present",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-compliance/tests/test_git_precommit_rtm_coverage.py PASSED (F0, WSL)",
+        "category": "integration"
+      }
+    ],
+    "counts": {
+      "testable": 9,
+      "tested": 9,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 2,
+      "covered_acs": 2
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_commit_checks_landed.py shared/tests/test_commit_checks_messages.py shared/tests/test_commit_checks_staged.py -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 81,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-agent-docs--K2\\.shipwright\\runs\\iterate-2026-12-08-k2-commit-checks\\surface_verification.log",
+    "timestamp": "2026-12-08T14:14:35.397Z",
+    "attempts": 1
+  },
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_ci_supplychain",
+    "touches_io_boundary"
+  ]
+}

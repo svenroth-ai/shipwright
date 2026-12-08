@@ -164,7 +164,9 @@ All commits must follow [Conventional Commits](https://www.conventionalcommits.o
 <footer>
 ```
 
-**Types:** `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`, `perf`, `ci`, `build`
+**Types:** `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`, `perf`, `ci`, `build`, `revert`
+
+The `commit-msg` hook (`bash scripts/install-hooks.sh`) checks each commit. On a pull request CI checks the line that lands on `main`: the PR title, or the subject of a single-commit PR.
 
 **Examples:**
 ```

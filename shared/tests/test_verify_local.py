@@ -123,7 +123,7 @@ def test_every_gate_runs_even_when_an_earlier_one_fails(capsys) -> None:
 def test_exit_code_is_zero_when_every_gate_passes(capsys) -> None:
     runner, _ = _fake()
     assert verify_local.verify(runner=runner) == 0
-    assert "PASS — all 4 mirrored gates green." in capsys.readouterr().out
+    assert "PASS — all 5 mirrored gates green." in capsys.readouterr().out
 
 
 def test_exit_code_is_nonzero_when_any_gate_fails(capsys) -> None:

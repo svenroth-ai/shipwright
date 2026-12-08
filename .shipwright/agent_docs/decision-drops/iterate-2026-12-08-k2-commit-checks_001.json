@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-08-k2-commit-checks",
+  "date": "2026-12-08",
+  "section": "Iterate - feature: commit checks",
+  "title": "CI checks the commit line that lands on main",
+  "context": "Three written rules (Conventional Commits, no .env, rollback file per migration) had no check. The repository merges by squash only, so intermediate commit subjects never reach main.",
+  "decision": "One script behind commit-msg, pre-commit, one pull_request CI step and verify_local. CI judges the PR title (several commits) or the single subject, a deviation from the brief that the operator approved.",
+  "consequences": "A badly titled pull request is red until the title is fixed and the request reopened. A title edited after the run is not re-checked. The .env and rollback rules are local only.",
+  "rationale": "Checking every PR commit would force history rewrites for lines that never land.",
+  "rejected": "Checking all PR commits; a new trigger, permission or API read in CI.",
+  "commit": "",
+  "architecture_impact": "convention",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-k2-commit-checks-landed-line.md"
+}

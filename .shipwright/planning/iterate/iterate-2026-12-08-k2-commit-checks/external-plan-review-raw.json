@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n**1. Edge case \u2014 `(#123)` suffix on squash-merged titles (medium)**\nGitHub squash merges typically append the PR number to the subject, e.g. `feat: add x (#42)`. If `landed` requires the subject to end after the summary, every legitimate multi-commit PR title fails; if the regex ignores trailing `(#\\d+)`, a title like `random words (#99)` still fails correctly \u2014 but the plan doesn't say which. Verify the rule against the repository's actual landed history (the 4174-commit sweep covers commits, not the post-squash landed lines \u2014 consider re-running the rule against the last N squash-merged subjects on main).\n\n**2. Edge case \u2014 direct pushes to main are unchecked (medium)**\nThe operator approved a PR-only step with no new trigger, so pushes straight to main (emergency fixes, maintainers with bypass) bypass the landed check entirely, and the local hook is the only guard. This is a known accepted consequence of the scope, but the plan should state it in \"Accepted limits\" so it isn't rediscovered later.\n\n**3. Edge case \u2014 exemption patterns are spoofable (low)**\n`Release vX.Y.Z` and `Revert \"` bypass the rule based on prefix alone. Anyone can write `Revert \"whatever I want\"` to smuggle a nonconforming subject past `commit-msg`. A cheap tightening: only exempt `Revert \"` when the message contains the follow-up `This reverts commit <sha>` line; only exempt `Release v` when it matches a real tag in the repo. Low severity, since only maintainers write release/revert commits.\n\n**4. Risk \u2014 installer behavior under an existing `core.hooksPath` is underspecified (medium)**\n\"Installs without replacing a different `core.hooksPath`\" is in the done criteria, but the plan says nothing about *how*. The realistic options are: refuse to install with a clear message, chain to the existing path, or install into the existing path. Silently skipping (hook never runs, user believes they're protected) is the failure to avoid. Specify the chosen behavior and test it; also state whether `pre-commit` is installed by the same installer (FR-01.17 AC12 has no local enforcement otherwise).\n\n**5. Edge case \u2014 `gh pr view` failure vs. \"no PR\" (low)**\nBoth \"no open PR\" and \"gh missing/network error\" leave the title unchecked locally. Since exit code 2 exists for unreadable input, decide deliberately that *this* unreadable input exits 0 rather than 2, and note it \u2014 otherwise a reviewer reading the fail-closed rule will expect the opposite.\n\n**6. Approach \u2014 historical validation is good, extend it slightly (low)**\nSweeping 4174 real commits and hand-reviewing the 17 refusals is exactly the right diligence. One cheap addition: run the `staged` rule against a snapshot of the repo index to confirm zero false positives on real migration files (e.g., existing migrations that legitimately have no rollback, files under other directories).\n\n## Overall assessment\n\nThe design is sound and notably restrained: one stdlib script, thin hook shims, no dependencies, an empirically validated rule set, and an operator-approved scope deviation recorded with the approval quote. The findings above are refinements \u2014 chiefly specifying the installer's collision behavior (#4) and the `(#N)` suffix handling (#1) \u2014 none require rethinking the approach.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Dependency \u00b7 Medium**\n   - **Finding** \u2014 The CI step needs the actual PR base and head. A shallow checkout can leave the range unreadable, and counting through the synthetic PR merge commit can select the title for a single-commit PR.\n   - **Suggestion** \u2014 Specify where the step gets the event\u2019s base and head SHAs and how the existing checkout makes their history available. If the event already supplies the commit count, use it in CI and read the head subject only for a single-commit PR. Test both paths with the workflow\u2019s actual checkout configuration.\n\n2. **Edge-case \u00b7 Medium**\n   - **Finding** \u2014 The migration rule is ambiguous about \u201cthat folder.\u201d Applied to `_rollback/`, it would reject the companion it requires. Also, depending on how the staged diff classifies renames, moving SQL into the forward directory could bypass the companion check.\n   - **Suggestion** \u2014 Apply the suffix ban to the forward migration directory and require a staged companion for each newly introduced forward path, including rename destinations. Keep deletion-only changes valid. Test a move into the directory, a staged companion deletion alongside a new migration, and a valid pair.\n\n3. **Risk \u00b7 Medium**\n   - **Finding** \u2014 The historical scan covers intermediate commit subjects. Its result leaves open whether the actual landed-line selector accepts existing automated PRs, especially multi-commit PRs whose titles differ from their commit subjects. The Dependabot exception also needs a defined identity source.\n   - **Suggestion** \u2014 Replay representative triage, merge, release, and dependency updates through the entry points they use. If Dependabot receives an exemption, bind it to the platform-provided PR author identity and test that a human-authored PR with the same title receives normal validation.\n\n4. **Approach \u00b7 Medium**\n   - **Finding** \u2014 GitHub treats `COMMIT_OR_PR_TITLE` as a default, and the merge operator can edit the squash message. This is a separate gap from the accepted stale-title limit. [GitHub pull request merges](https://docs.github.com/en/pull-requests/reference/pull-request-merges?apiVersion=2022-11-28)\n   - **Suggestion** \u2014 Describe CI as checking the default squash subject from the PR event and document that operators should retain the validated subject when merging. If AC11 requires a guarantee about the final subject, that requires a separate scope decision.\n\n5. **Edge-case \u00b7 Low**\n   - **Finding** \u2014 The stated `type(scope): summary` shape leaves standard headers such as `fix: handle empty input` and `feat(api)!: remove legacy endpoint` unspecified.\n   - **Suggestion** \u2014 Test optional scope and the breaking-change marker in both message modes. If the repository intentionally requires a narrower format, state that in the repair message.\n\nThe shared Python checker and single PR-only CI step are proportionate. Before implementation, pin down the CI inputs and staged-path behavior, verify the existing automation through its real entry points, and describe the squash check\u2019s enforcement accurately.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-08-k2-commit-checks",
+    "at": "2026-12-08T13:07:17.254037+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

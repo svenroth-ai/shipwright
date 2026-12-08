@@ -52,7 +52,7 @@ uv run scripts/verify_local.py        # The CI merge guards that run nowhere els
 ```
 
 **Run `verify_local.py` before pushing.** It mirrors `ci.yml`'s required job —
-the CI-gate guard, two surface verifiers and the prompt-mechanics gate that no other local step runs —
+the CI-gate guard, two surface verifiers, the prompt-mechanics and landed-commit-line gates —
 so skipping it means learning about a break from a red CI run *after* the
 iterate reports done. It vets your **working tree**; CI vets the **commit**
 you push. **F0 and F11 both run it for you** inside an iterate (F0 early,
@@ -166,11 +166,11 @@ takes a slot from F0's host pool before its timeouts start. Rules and limits:
 
 ## Pre-commit hooks
 
-Contributors must install the pre-commit hook **once per clone**:
+Contributors must install the git hooks **once per clone**:
 `bash scripts/install-hooks.sh` (POSIX / Git-Bash) or `.\scripts\install-hooks.ps1`
 (PowerShell) — it sets `core.hooksPath scripts/hooks`. The hook blocks a commit that
 ratchets a `.shipwright/config/shipwright_bloat_baseline.json` entry or newly oversizes an unlisted file, and runs the
-requirement-coverage gate (`git_precommit_rtm_coverage.py`) at the real commit.
+requirement-coverage gate; it and `commit-msg` also run `scripts/commit_checks.py`.
 Installer behaviour, what each step blocks and its override: `docs/guide.md`
 ("Bloat anti-ratchet") and `docs/hooks-and-pipeline.md`.
 

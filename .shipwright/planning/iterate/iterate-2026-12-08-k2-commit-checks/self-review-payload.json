@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"commit-msg hook, .env and rollback checks in pre-commit, one CI step; the installer is unchanged and still refuses a different core.hooksPath. Deviation: CI judges the landed line, approved by the operator."},
+{"name":"Error Handling","verdict":"pass","note":"Exit 2 when git cannot answer or CI has no title; hooks block without uv; an unreadable profile falls back to the default folder with a note; no gh or no open PR passes with a note."},
+{"name":"Security Basics","verdict":"pass","note":"PR title, author and number reach the script as env values, never in run:; the printed title cannot start a log command; no secrets."},
+{"name":"Test Quality","verdict":"pass","note":"Real git repositories and installed hooks; every new test was seen failing with its behaviour broken."},
+{"name":"Performance Basics","verdict":"pass","note":"One short uv start per commit hook; gh is called only locally with several commits, with a 30 s bound."},
+{"name":"Naming & Structure","verdict":"pass","note":"Rules in one script of under 300 lines; hooks, CI and verify_local only call it."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Commit message file, staged path list, event env values, gh JSON, run config: probed with BOM, CRLF, non-ASCII, comment lines, empty and hostile values; one finding (path encoding in the refusal) fixed."},
+{"name":"Test Hygiene Probe","verdict":"pass","note":"scan_test_hygiene --diff: no findings."}
+]}

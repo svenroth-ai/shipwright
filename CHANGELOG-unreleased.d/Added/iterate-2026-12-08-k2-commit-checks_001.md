@@ -1,0 +1,1 @@
+Commit checks for this repository: git hooks refuse a non-Conventional-Commit message, a staged .env file and a migration without its rollback file, and CI checks the line a pull request lands on main.

@@ -1,0 +1,1 @@
+- **iterate-2026-12-08-k2-commit-checks** (2026-12-08): Convention — Commits in this repository follow Conventional Commits, checked by the git hooks and by CI on the line that lands on main; scripts/commit_checks.py also refuses staged .env files and unpaired migrations. → decision_log (ADR via Run-ID: iterate-2026-12-08-k2-commit-checks)

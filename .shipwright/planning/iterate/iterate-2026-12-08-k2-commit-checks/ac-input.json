@@ -1,0 +1,18 @@
+{
+ "items": [
+  {
+   "kind": "add",
+   "ac": "FR-01.17.AC11",
+   "owner_fr": "FR-01.17",
+   "new_text": "Given a change to the Shipwright repository itself, when a commit is made with its git hooks installed, then a first line that is not a Conventional Commit is refused and named; merge commits, reverts, fix-up markers and the release title pass. When the change is proposed for merge, then only the line that will land on the main branch is checked, the proposal's title when it has several commits and else its single commit's first line, and a refusal says how to repair it; reverts, the release title and the dependency bot pass, fix-up markers do not.",
+   "files": ["scripts/commit_checks.py", "scripts/hooks/commit-msg", ".github/workflows/ci.yml", "scripts/verify_local.py"]
+  },
+  {
+   "kind": "add",
+   "ac": "FR-01.17.AC12",
+   "owner_fr": "FR-01.17",
+   "new_text": "Given the Shipwright repository's git hooks are installed, when a commit would add or change an environment file other than an example, add a database migration without its rollback file, or place a rollback file among the forward migrations, then the commit is refused and the file is named; removing such a file passes.",
+   "files": ["scripts/commit_checks.py", "scripts/hooks/pre-commit"]
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-08-k2-commit-checks",
+  "ci_supplychain_ack": {
+    "run_id": "iterate-2026-12-08-k2-commit-checks",
+    "paths_fingerprint": "0eef7e2de971aa0bd1861f795f7b01fba0f9b9c8f22e7a9f7dd7ffa668eeb347",
+    "consistent_with": "iterate-2026-11-29-ci-parallel-groups",
+    "statement": "ci.yml gains one pull_request-only step in the required job that runs a repo script (scripts/commit_checks.py landed) on the line the squash merge puts on main; PR title, author and number arrive as env values from the event; no new action, permission, secret or trigger. Approved by the operator in chat on 2026-12-08.",
+    "ci_paths": [
+      ".github/workflows/ci.yml"
+    ],
+    "provenance": "worktree",
+    "provenance_ref": null
+  }
+}
