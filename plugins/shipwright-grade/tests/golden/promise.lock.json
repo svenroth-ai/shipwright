@@ -6,6 +6,12 @@
       ],
       "hash": "7c7456b6749fd9b12991c5baadeba93dddd8eae3eb93dbf410cd22e0cf687255"
     },
+    "plugins/shipwright-grade/tests/golden/test_promise_consent.py::test_ac08_the_one_exception_is_a_single_visibility_question_after_the_first_consent": {
+      "acs": [
+        "FR-01.18/AC08"
+      ],
+      "hash": "dfb26f3c51c73d0b5ceb6a5e618e28a3c2064fa694a2efd13ff5db6830c3eced"
+    },
     "plugins/shipwright-grade/tests/golden/test_promise_consent.py::test_ac08_with_both_consents_or_for_a_public_repository_the_calls_are_made": {
       "acs": [
         "FR-01.18/AC08"

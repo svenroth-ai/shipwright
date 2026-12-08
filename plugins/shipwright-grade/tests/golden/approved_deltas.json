@@ -1,0 +1,11 @@
+[
+  {
+    "scenario": "plugins/shipwright-grade/tests/golden/test_promise_consent.py::test_ac08_the_one_exception_is_a_single_visibility_question_after_the_first_consent",
+    "field": "promise",
+    "before": null,
+    "after": "added to promise.lock.json",
+    "cites": ["F-01"],
+    "approver": "operator decision at gate 1 (campaign dfp-grade, recorded 2026-12-08): the single visibility query to GitHub is allowed with one consent and is named in the criterion as the exception; the new promise test names that exception, no existing promise test and no recorded trace moves",
+    "date": "2026-12-08"
+  }
+]

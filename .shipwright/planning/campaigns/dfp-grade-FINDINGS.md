@@ -13,7 +13,7 @@ Paths below are relative to `plugins/shipwright-grade/` unless they start with `
   - Expected: FR-01.18/AC08, "nothing about it leaves the machine unless consent was given twice".
   - Severity: ac-violation. The other side: for a github.com remote GitHub already holds that name, and visibility cannot be asked without sending it.
   - Proposed fix: either the criterion names the visibility question as the one exception, or no call is made without both flags. The operator chooses.
-Disposition: F-01: later (awaiting the gate answer)
+Disposition: F-01: unit dfp-grade/Wf-F-01 (gate 1: the one visibility question is allowed and named in FR-01.18/AC08)
 
 - **F-02: With the network flag, a company GitHub server's repository is looked up on the public github.com and can be graded with another repository's data**
   - Today: `scripts/lib/gh_bridge.py:23-26` reads owner and name from any address containing `github` (company server `github.mycorp.com`, a local folder `.../github/<owner>/<name>`, a `github-...` group on another host). `network_policy.py:71` then asks without a host name, which `gh` resolves to github.com unless `GH_HOST` is set. If github.com has a public repository of that name, `visibility` reads public, one flag is enough, and its CI results and alerts enter the grade. The comment at `gh_bridge.py:81-86` names exactly this risk, but guards only the default path.

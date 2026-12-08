@@ -3,10 +3,11 @@
 Judged from the calls a run made (the launcher records every ``gh`` call, every networked ``git``
 command, every other program and every socket), not from the resulting setting.
 
-One question is allowed after the first consent, the visibility of the repository (finding F-01,
-operator decision at gate 1). Unproven here, by finding: a repository on another GitHub server is
-asked about on github.com once enrichment is requested (F-02), and an ``owner/name`` input that is
-no folder is fetched from github.com without any flag (F-15). Typing a full github.com address
+One question is allowed after the first consent, the visibility of the repository: the criterion
+names it as its one exception (finding F-01, operator decision at gate 1). Unproven here, by
+finding: a repository on another GitHub server is asked about on github.com once enrichment is
+requested (F-02), and an ``owner/name`` input that is no folder is fetched from github.com without
+any flag (F-15). Typing a full github.com address
 counts as the first consent for fetching it (F-03, operator decision at gate 1): the web-address
 test allows that one fetch without a flag. Questions beyond the fetch are asked for with a flag or
 not at all.
@@ -79,3 +80,16 @@ def test_ac08_a_private_web_address_is_fetched_and_nothing_more_without_the_priv
         assert not result.output["report"]["network_enabled"], flags
     allowed = _graded(bench, PRIVATE_URL, *_BOTH, gh="private", clones=(PRIVATE_URL,))
     assert allowed.output["report"]["network_enabled"]
+
+
+@pytest.mark.covers("FR-01.18/AC08")
+@pytest.mark.parametrize("visibility", ("private", "internal", "unverifiable"))
+def test_ac08_the_one_exception_is_a_single_visibility_question_after_the_first_consent(visibility, tmp_path):
+    """Exactly one, not merely at most one, on both grading paths and behind the fetch of a web address."""
+    bench = Bench(tmp_path / "world", PRIVATE_URL + ".git")
+    bench.add_repo("records", records_commits(), PRIVATE_URL + ".git")
+    for target in ("sample", "records"):
+        sent = _sent(_graded(bench, target, "--allow-network", gh=visibility))
+        assert len(sent) == 1 and _is_visibility_question(sent[0]), (target, sent)
+    sent = _sent(_graded(bench, PRIVATE_URL, "--allow-network", gh=visibility, clones=(PRIVATE_URL,)))
+    assert len(sent) == 2 and "clone" in sent[0] and _is_visibility_question(sent[1]), sent
