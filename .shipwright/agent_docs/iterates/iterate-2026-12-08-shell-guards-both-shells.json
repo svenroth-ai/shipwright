@@ -1,0 +1,91 @@
+{
+  "run_id": "iterate-2026-12-08-shell-guards-both-shells",
+  "date": "2026-12-08T15:47:00.356886Z",
+  "event_at": "2026-12-08T13:00:21.358967+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "default",
+  "branch": "iterate/shell-guards-both-shells",
+  "spec": ".shipwright/planning/iterate/2026-12-08-shell-guards-both-shells.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-08-shell-guards-both-shells",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "registered shell hooks match Bash and PowerShell and the installed layout resolves the shared rewrite",
+        "disposition": "tested",
+        "evidence": "integration-tests/test_shell_hooks_cover_both_tools.py PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "PowerShell force push, hard reset and no-verify exit 2, including continuation, script block, call operator and quote escapes",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-build/tests/test_powershell_guard_hook.py PASSED"
+      },
+      {
+        "behavior": "recursive delete of root or home exits 2; project, sibling and variable-anchored folders exit 0; relative targets use the payload cwd",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-build/tests/test_powershell_guard_hook.py PASSED"
+      },
+      {
+        "behavior": "every block writes its reason to stderr",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-build/tests/test_powershell_guard_hook.py PASSED"
+      },
+      {
+        "behavior": "commit gate measures the repo a PowerShell command names; deploy gate holds a PowerShell deploy and ignores quoted prose",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-compliance/tests/test_powershell_gates.py PASSED"
+      },
+      {
+        "behavior": "span marker fires for PowerShell calls",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_mark_implementation_span_powershell.py PASSED"
+      },
+      {
+        "behavior": "PowerShell to POSIX rewrite rules",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_powershell_command.py PASSED"
+      },
+      {
+        "behavior": "the unregistered second guard is gone and no registration names it",
+        "disposition": "tested",
+        "evidence": "integration-tests/test_shell_hooks_cover_both_tools.py PASSED; shared/tests/test_hooks.py PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 8,
+      "tested": 8,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 7,
+      "covered_acs": 7
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest integration-tests/test_shell_hooks_cover_both_tools.py -q",
+    "exit_code": 0,
+    "tests_run": 2,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\shell-guards-both-shells\\.shipwright\\runs\\iterate-2026-12-08-shell-guards-both-shells\\surface_verification.log",
+    "timestamp": "2026-12-08T15:45:31.223Z",
+    "attempts": 1
+  },
+  "declared_removals": [
+    {
+      "path": "shared/scripts/hooks/validate_command.sh",
+      "reason": "second guard registered nowhere (audit L2)"
+    }
+  ],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "cross_component",
+    "touches_io_boundary"
+  ]
+}

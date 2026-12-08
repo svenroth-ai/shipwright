@@ -439,6 +439,15 @@ _Where the work detail lives_ at the end of this document.
   recovers a change, when the guard against a hard git reset and against skipping git's checks is
   active, then none of the commands they spell out is stopped by it.
   (iterate-2026-12-08-k1-command-guard)
+- (E) [AC14] Given an assistant is about to run a command through PowerShell, when that command would
+  force-overwrite the shared main branch, throw away uncommitted work with a hard git reset or skip
+  the checks git runs, then the shipwright-build plugin stops it just as it does in the other shell,
+  and tells the assistant why.
+  (iterate-2026-12-08-shell-guards-both-shells)
+- (E) [AC15] Given an assistant works in PowerShell, when it is about to delete a drive, the file
+  system root or the user's home folder with all its content, then the shipwright-build plugin stops
+  it; deleting a folder inside a project runs untouched.
+  (iterate-2026-12-08-shell-guards-both-shells)
 
 <a id="fr-0106"></a>
 ### FR-01.06 — Multi-level project testing
@@ -901,6 +910,10 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-07-compliance-release-hygiene)
 - (E) [AC27] Given a requirement whose latest test run recorded failed tests, when the traceability matrix and the test evidence are produced, then its status says how many tests failed instead of calling it tested, and both documents explain the status words in a short legend.
   (iterate-2026-12-07-compliance-release-hygiene)
+- (E) [AC28] Given an assistant commits or deploys through PowerShell, when the commit-time coverage
+  check or the deploy security check would hold back the same command in the other shell, then it is
+  held back too.
+  (iterate-2026-12-08-shell-guards-both-shells)
 
 <a id="fr-0111"></a>
 ### FR-01.11 — Ongoing change at the depth it deserves

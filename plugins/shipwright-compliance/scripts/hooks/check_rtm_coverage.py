@@ -113,9 +113,7 @@ def is_git_commit(command: str) -> bool:
     If the parser module cannot be imported, the substring test keeps the gate firing.
     """
     try:
-        lib_dir = Path(__file__).resolve().parent.parent / "lib"
-        if str(lib_dir) not in sys.path:
-            sys.path.insert(0, str(lib_dir))
+        _on_path()
         import git_commit_command  # noqa: PLC0415
     except Exception:  # noqa: BLE001 - never let the parser's import hard-block Bash
         return "git commit" in command
@@ -187,7 +185,9 @@ def main() -> int:
     except (json.JSONDecodeError, Exception):
         return 0  # Can't parse payload, allow
 
-    command = payload.get("tool_input", {}).get("command", "")
+    _on_path()
+    from shell_payload import command_of  # noqa: PLC0415
+    command = command_of(payload)
     if not isinstance(command, str) or not is_git_commit(command):
         return 0
 

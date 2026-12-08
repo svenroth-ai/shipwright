@@ -1,0 +1,339 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-08-shell-guards-both-shells",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T14:45:46.381277+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": "openrouter",
+      "completed_at": "2026-12-08T14:45:32.520650+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "unstructured",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: security / Severity: high** — The hand-rolled `to_posix` translator is the load-bearing component of a *security guard*, and its failure mode degrades to \"raw command + coarse grep.\" That's a reasonable fallback, but it means any translator gap silently weakens blocking. The `to_posix` rule list is short for a language as quote-context-heavy as PowerShell. Most important gap: `$( ... )` subexpressions inside double-quoted strings *execute* in PowerShell. If the translator folds double-quoted strings into a single POSIX argument, `git reset --hard` inside `$()` disappears from the guards' view. Either the translator must preserve subexpression contents in the rewritten output, or the guards must grep raw double-quoted string bodies as a second pass.\n- **Category: edge-case / Severity: high** — The acceptance criteria require blocking `Remove-Item` *and its aliases* with `-Recurse`, but the mini-plan never implements alias handling (`ri`, `rm`, `del`, `rd`, `erase`) or parameter abbreviation (`-r`, `-rec`). Also, matching is only called out as case-insensitive for `git` in `force_push_guard.py` — PowerShell is case-insensitive across the board, so `validate_command.sh`'s new PowerShell branch and any delete rule must be case-insensitive too. State these explicitly in the rules list.\n- **Category: edge-case / Severity: medium** — The `&` call-operator case (\"quoted Windows path\") is in the acceptance criteria but not in the `to_posix` rule list. The rules say a backslash is doubled outside single quotes — but a quoted *executable path* like `& 'C:\\Program Files\\Git\\bin\\git.exe' reset --hard` needs the rule \"a single-quoted path ending in the git binary resolves to `git`\", otherwise the guard never sees the git command. Spell out how `&` + quoted path is rewritten.\n- **Category: edge-case / Severity: medium** — Drive root / home detection needs a defined path set: `C:\\`, `C:/`, `\\`, `/`, `~`, `$env:USERPROFILE`, `$HOME`, and case  […truncated]\n\n[openai] 1. **Category** — approach · **Severity** — high  \n   **Finding** — The proposed rewrite can change the command the guards inspect. A backtick followed by a newline removes the line break without inserting a space. Inserting a space can split an executable name, flag, or path continued mid-token. Rewriting braces and invocation syntax without tracking their context can also change where the existing readers see command boundaries.  \n   **Suggestion** — Remove escaped line breaks without inserting whitespace. Define the supported PowerShell syntax and normalize only the command boundaries, invocation forms, and arguments needed by the existing readers. Verify that quoted executable paths invoked through `&` resolve to the same Git command identity in the guard and compliance gates.\n\n2. **Category** — security · **Severity** — high  \n   **Finding** — Falling back to raw text when translation fails can let a PowerShell command proceed without the intended safety, coverage, or scan check. A diagnostic on stderr reports the failure but leaves the gate open.  \n   **Suggestion** — Make translator availability and execution part of the installed hook contract. On translator failure, return a blocking status with a concise stderr reason from the affected PowerShell PreToolUse hook. Test missing imports and translator crashes through the registered entry points.\n\n3. **Category** — edge-case · **Severity** — medium  \n   **Finding** — The recursive-delete rule needs to account for equivalent spellings of protected paths and for commands with multiple targets. A raw string comparison can miss a root spelled with a trailing separator or dot segment. A check that inspects only the first target can miss a protected path later in the list.  \n   **Suggestion** — Define the supported literal path forms, including home shorthand, and normalize each supported target before comparison. Cover positional targets, `-Path`, `-LiteralPath`, and multiple literal targets. Verify th […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "security",
+          "file": "shared/scripts/lib/powershell_command.py",
+          "line": null,
+          "finding": "A backtick-escaped backslash inside a double-quoted string escaped the closing quote in the rewrite, hiding a following git reset or force push from the guards.",
+          "suggestion": "Escape it; add the repro as a test.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "plugins/shipwright-build/scripts/hooks/powershell_guard.py",
+          "line": null,
+          "finding": "A relative path starting with .. was treated as a root or home delete.",
+          "suggestion": "Resolve against the working folder; allow a sibling folder.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-build/scripts/hooks/validate_command.sh",
+          "line": null,
+          "finding": "The fallback message named the wrong cause for an unreadable command.",
+          "suggestion": "Tell the two causes apart.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "architecture",
+          "file": "docs/hooks-and-pipeline.md",
+          "line": null,
+          "finding": "The fail-open note still said the matcher is Bash.",
+          "suggestion": "Update it.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-compliance/scripts/hooks/check_security_scan.py",
+          "line": null,
+          "finding": "A failing shell_payload import let the deploy through.",
+          "suggestion": "Fall back to the raw command, also in the coverage gate.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-build/scripts/hooks/validate_command.sh",
+          "line": null,
+          "finding": "The coarse branch had no guard for a missing awk.",
+          "suggestion": "Fall back to the raw command.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "integration-tests/test_shell_hooks_cover_both_tools.py",
+          "line": null,
+          "finding": "Unexplained floor on the number of registrations.",
+          "suggestion": "Assert the expected scripts.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-08T14:53:21.285833+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-build/scripts/hooks/powershell_guard.py",
+          "line": null,
+          "finding": "Claim under doubt: relative delete targets are read from the working folder — the guard used the hook process folder, not the payload cwd",
+          "suggestion": "resolve from the payload cwd, with a test",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-build/scripts/hooks/powershell_guard.py",
+          "line": null,
+          "finding": "Claim under doubt: a project folder delete exits 0 — an unknown variable followed by .. was blocked",
+          "suggestion": "do not treat it as protected",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling & blast radius",
+          "file": "plugins/shipwright-compliance/scripts/hooks/check_security_scan.py",
+          "line": null,
+          "finding": "Claim under doubt: the deploy gate reads the rewrite as well as the raw text — escaped embedded quotes broke the quoted-span stripping",
+          "suggestion": "honour escapes for PowerShell",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/powershell_command.py",
+          "line": null,
+          "finding": "Claim under doubt: redirections are not targets — the * of *> became a delete target",
+          "suggestion": "drop it in the rewrite",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling & blast radius",
+          "file": "plugins/shipwright-build/scripts/hooks/validate_command.sh",
+          "line": null,
+          "finding": "Claim under doubt: the coarse check runs only when the reader cannot decide — a comment-only command fell through to it",
+          "suggestion": "treat an empty rewrite as nothing to run",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-08T15:03:51.437031+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 10,
+      "findings": [
+        {
+          "severity": null,
+          "category": null,
+          "file": "plugins/shipwright-build/scripts/hooks/validate_command.sh` — \"Check 2\" (`rm\\s+-rf\\s+(/|~|\\$HOME)`) and \"Check 3\" (`DROP\\s+DATABASE`)",
+          "line": null,
+          "finding": "Sections 2 and 3 still grep the raw `$COMMAND`, but for PowerShell payloads the rewritten text lives in `$GIT_COMMAND`. A backtick-continued payload such as ``rm -rf `/`` or ``DROP DATAB`/`ACE`` produces a raw string that neither regex matches, and the rewrite yields the joined form only in `$GIT_COMMAND` — which these checks never read. `rm` with `-rf` also slips past `_deletes_protected` (the flag `-rf` doesn't satisfy `\"recurse\".startswith(name)`), and DROP DATABASE is not covered by the delete rule at all, so these are silent bypasses through the PowerShell tool.",
+          "suggestion": "Change both greps to `echo \"$GIT_COMMAND\"` (identical to `$COMMAND` on the Bash path, so no behavior change for Bash).  2. Category: bug · Severity: medium (verify)",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": "plugins/shipwright-compliance/scripts/hooks/check_rtm_coverage.py` — `is_git_commit` and `main",
+          "line": null,
+          "finding": "The diff replaces the inline `lib_dir` sys.path insertion with `_on_path()` in two places, but no definition of `_on_path` appears in the diff. If it isn't already defined elsewhere in that file, `main()` raises NameError before judging the commit; routed through `run_failopen`, that means the entire commit coverage gate silently allows every commit (fail-open) rather than just falling back to the substring test.",
+          "suggestion": "Confirm `_on_path` exists in the file at rest; if not, define it (add both `scripts/lib` and the hooks dir to `sys.path`) or keep the original explicit `lib_dir` insertion.  3. Category: regression · Severity: medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": "plugins/shipwright-compliance/scripts/hooks/check_security_scan.py:117-120",
+          "line": null,
+          "finding": "The new `from shell_payload import command_of` sits outside any try/except. Previously this hook had no import that could fail at this point; now, if `shell_payload.py` is absent or unimportable in an installed/cached plugin layout (the file's own `SOURCE` path points four parents up to a `shared/` tree that a flat plugin cache copy would not have — though `command_of` catches that internally, the import of `shell_payload` itself is unguarded), the hook crashes and the fail-open wrapper allows the deploy. `command_of` was designed with a raw-text fallback for exactly this; the import defeats it.",
+          "suggestion": "Wrap the import in try/except and fall back to `payload.get(\"tool_input\", {}).get(\"command\", \"\")`, mirroring `shell_payload`'s own fallback semantics.  4. Category: edge-case · Severity: medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": "plugins/shipwright-compliance/scripts/lib/shell_payload.py:15` and `plugins/shipwright-build/scripts/hooks/powershell_guard.py",
+          "line": 37,
+          "finding": "Both resolve the shared translator by counting parents up to the repo root (`parents[4]` / `parents[3]`), which only holds in the repo / layout-preserving install. `shell_payload` degrades gracefully (stderr notice, raw command), but that degradation silently re-opens the gate the spec closes: a backtick-continued PowerShell `git -C <repo> commit` no longer contains the literal `git commit` substring, `is_git_commit` returns False, and the commit is allowed with no WARN — the spec's \"unmeasurable cases print a visible WARN\" contract is violated on this path. The integration test only exercises the repo layout (`PLUGINS.glob`), so this isn't covered by tests.",
+          "suggestion": "Have `command_of` (or the gate) emit the WARN on rewrite failure in the commit-gate path, or verify/prove the installed cache layout preserves the `shared/` sibling and pin that with a test.  5. Category: edge-case · Severity: low",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": "plugins/shipwright-build/scripts/hooks/validate_command.sh` — `grep -qE '\"tool_name\"...' <<<\"$INPUT\"",
+          "line": null,
+          "finding": "PowerShell detection greps the entire raw payload, so a Bash command whose text contains the literal `\"tool_name\": \"PowerShell\"` (e.g., echoed JSON) is misclassified as PowerShell and run through the PowerShell rewrite, where backticks lose their POSIX substitution meaning — a behavior change for Bash commands. The payload JSON is available; parse `tool_name` from it the same way `command` is extracted.",
+          "suggestion": "Extract `tool_name` with the existing sed extractor rather than a whole-payload grep.  6. Category: test · Severity: low",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": "integration-tests/test_shell_hooks_cover_both_tools.py:36-40",
+          "line": null,
+          "finding": "test_every_shell_hook_also_matches_powershell` asserts `len(seen) >= 5` and the BASH_ONLY exception matching is a substring test on the command text (`\"bare_python_stdin_guard.py\" in command`), so a future Bash-only hook whose command merely doesn't contain that filename fails only via the substring path — fine — but conversely any hook command that happens to embed the filename would be silently exempted. Minor, but a name-based allowlist keyed on the script basename is fragile.",
+          "suggestion": "Match the exception against the last path segment of the hook command instead.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "line `plugins/shipwright-build/scripts/hooks/powershell_guard.py",
+          "line": 92,
+          "finding": "The delete guard checks target strings without resolving them against the command’s working directory. A recursive deletion targeting `.` is allowed even when the working directory is the user’s home or a drive root.",
+          "suggestion": "Resolve relative filesystem targets against the tool’s working directory before comparing them with protected paths. Test the same relative target from a protected directory and from a project directory.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line `shared/scripts/lib/powershell_command.py",
+          "line": 98,
+          "finding": "The final alias substitution rewrites argument values as well as command names. A quoted `git -C` path with a directory named `iex` is changed to point at `eval`, so the coverage gate can inspect the wrong repository or fail to measure coverage.",
+          "suggestion": "Apply command-name normalization only to command tokens and preserve path arguments verbatim. Add a coverage-gate test whose target repository path contains an alias-like directory name.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "line `plugins/shipwright-build/scripts/hooks/powershell_guard.py",
+          "line": 92,
+          "finding": "The delete guard treats separate option values as deletion targets and splits every comma inside a token. This can block a recursive deletion of a project folder whose quoted name contains a comma followed by `~`, because the guard mistakes the suffix for a second target identifying the home folder.",
+          "suggestion": "Identify positional targets and values bound to `-Path` or `-LiteralPath`. Preserve quoted commas and split only actual PowerShell list arguments.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "line `plugins/shipwright-compliance/tests/test_powershell_gates.py",
+          "line": 55,
+          "finding": "The `{vercel}` case asserts that the deploy gate blocks a standalone script-block literal. PowerShell creates a script block in that form without running its body, so the test treats a false positive as evidence of deploy coverage.",
+          "suggestion": "Use an invoked script block for the blocking case and add an allow assertion for the standalone literal.  Overall assessment: ship-with-fixes. The hook registrations cover both shells, but protected relative deletions and repository selection need fixes before shipping.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-08T14:53:21.421221+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n**1. Category: bug · Severity: medium**\nFile: `plugins/shipwright-build/scripts/hooks/validate_command.sh` — \"Check 2\" (`rm\\s+-rf\\s+(/|~|\\$HOME)`) and \"Check 3\" (`DROP\\s+DATABASE`)\nFinding: Sections 2 and 3 still grep the raw `$COMMAND`, but for PowerShell payloads the rewritten text lives in `$GIT_COMMAND`. A backtick-continued payload such as ``rm -rf `/`` or ``DROP DATAB`/`ACE`` produces a raw string that neither regex matches, and the rewrite yields the joined form only in `$GIT_COMMAND` — which these checks never read. `rm` with `-rf` also slips past `_deletes_protected` (the flag `-rf` doesn't satisfy `\"recurse\".startswith(name)`), and DROP DATABASE is not covered by the delete rule at all, so these are silent bypasses through the PowerShell tool.\nSuggestion: Change both greps to `echo \"$GIT_COMMAND\"` (identical to `$COMMAND` on the Bash path, so no behavior change for Bash).\n\n**2. Category: bug · Severity: medium (verify)**\nFile: `plugins/shipwright-compliance/scripts/hooks/check_rtm_coverage.py` — `is_git_commit` and `main`\nFinding: The diff replaces the inline `lib_dir` sys.path insertion with `_on_path()` in two places, but no definition of `_on_path` appears in the diff. If it isn't already defined elsewhere in that file, `main()` raises NameError before judging the commit; routed through `run_failopen`, that means the entire commit coverage gate silently allows every commit (fail-open) rather than just falling back to the substring test.\nSuggestion: Confirm `_on_path` exists in the file at rest; if not, define it (add both `scripts/lib` and the hooks dir to `sys.path`) or keep the original explicit `lib_dir` insertion.\n\n**3. Category: regression · Severity: medium**\nFile: `plugins/shipwright-compliance/scripts/hooks/check_security_scan.py:117-120`\nFinding: The new `from shell_payload import command_of` sits outside any try/except. Previously this hook had no import that could fail at this point; now, if `shell_payload.py` is abs […truncated]\n\n[openai] - **Category: spec**\n  **Severity: high**\n  **File:line** `plugins/shipwright-build/scripts/hooks/powershell_guard.py:92`  \n  **Finding:** The delete guard checks target strings without resolving them against the command’s working directory. A recursive deletion targeting `.` is allowed even when the working directory is the user’s home or a drive root.  \n  **Suggestion:** Resolve relative filesystem targets against the tool’s working directory before comparing them with protected paths. Test the same relative target from a protected directory and from a project directory.\n\n- **Category: spec**\n  **Severity: medium**\n  **File:line** `shared/scripts/lib/powershell_command.py:98`  \n  **Finding:** The final alias substitution rewrites argument values as well as command names. A quoted `git -C` path with a directory named `iex` is changed to point at `eval`, so the coverage gate can inspect the wrong repository or fail to measure coverage.  \n  **Suggestion:** Apply command-name normalization only to command tokens and preserve path arguments verbatim. Add a coverage-gate test whose target repository path contains an alias-like directory name.\n\n- **Category: bug**\n  **Severity: medium**\n  **File:line** `plugins/shipwright-build/scripts/hooks/powershell_guard.py:92`  \n  **Finding:** The delete guard treats separate option values as deletion targets and splits every comma inside a token. This can block a recursive deletion of a project folder whose quoted name contains a comma followed by `~`, because the guard mistakes the suffix for a second target identifying the home folder.  \n  **Suggestion:** Identify positional targets and values bound to `-Path` or `-LiteralPath`. Preserve quoted commas and split only actual PowerShell list arguments.\n\n- **Category: test**\n  **Severity: low**\n  **File:line** `plugins/shipwright-compliance/tests/test_powershell_gates.py:55`  \n  **Finding:** The `{vercel}` case asserts that the deploy gate blocks a standalone script-bloc […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T14:46:56.259894+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "ac_verdicts": [
+        {
+          "ac": "item-1",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-build/scripts/hooks/validate_command.sh:101",
+          "reason": "PowerShell payloads are rewritten and fed to the git guards, and every block writes the reason to stderr and exits 2.",
+          "weakens": false
+        },
+        {
+          "ac": "item-2",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-build/scripts/hooks/powershell_guard.py:77",
+          "reason": "Recursive Remove-Item and aliases aimed at a drive, root or home are blocked; relative or project paths pass.",
+          "weakens": false
+        },
+        {
+          "ac": "item-3",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-compliance/scripts/lib/shell_payload.py:20",
+          "reason": "Both gates read the command through command_of, and the compliance matcher includes PowerShell.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T14:45:32.216438+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T14:45:32.359782+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}
