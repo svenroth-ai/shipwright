@@ -1,0 +1,50 @@
+{
+  "run_id": "iterate-2026-12-08-rollback-template-and-enforcement-table",
+  "date": "2026-12-08T20:42:29.257507Z",
+  "event_at": "2026-12-08T17:39:01.895816+00:00",
+  "type": "bug",
+  "complexity": "small",
+  "prior_source": "keyword",
+  "branch": "iterate/rollback-template-and-enforcement-table",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-08-rollback-template-and-enforcement-table",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "shipped migration rules put the rollback file in supabase/migrations/_rollback/",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_rollback_location_and_enforcement_table.py::test_the_migration_rules_put_every_rollback_file_in_the_rollback_folder PASSED"
+      },
+      {
+        "behavior": "constitution hook table names the hard-reset and no-verify blocks",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_rollback_location_and_enforcement_table.py::test_the_constitution_hook_table_names_the_git_blocks PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 2,
+      "tested": 2,
+      "untestable": 0,
+      "untested_testable": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --python 3.11 pytest shared/tests/test_rollback_location_and_enforcement_table.py -q",
+    "exit_code": 0,
+    "tests_run": 2,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\rollback-template-and-enforcement-table\\.shipwright\\runs\\iterate-2026-12-08-rollback-template-and-enforcement-table\\surface_verification.log",
+    "timestamp": "2026-12-08T20:42:03.646Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_migrations"
+  ]
+}
