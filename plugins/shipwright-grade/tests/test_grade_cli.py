@@ -107,6 +107,28 @@ class TestGradeCli:
         src = Path(grade.__file__).read_text(encoding="utf-8")
         assert "input(" not in src and "stdin.read" not in src
 
+    def test_engine_unavailable_exits_3(self, well_run_repo: Path, monkeypatch, capsys):
+        def no_engine(*args, **kwargs):
+            raise grade.EngineUnavailableError("scorer not importable")
+
+        monkeypatch.setattr(grade, "grade_context", no_engine)
+        assert run([str(well_run_repo)]) == 3
+        out = capsys.readouterr()
+        assert "engine unavailable: scorer not importable" in out.err
+        assert out.out == ""
+
+    def test_usage_error_exits_2(self, well_run_repo: Path, capsys):
+        with pytest.raises(SystemExit) as exc:
+            run([str(well_run_repo), "--format", "yaml"])
+        assert exc.value.code == 2
+        assert "invalid choice" in capsys.readouterr().err
+
+    def test_main_exits_with_the_code_of_run(self, non_git_dir: Path, monkeypatch):
+        monkeypatch.setattr("sys.argv", ["grade.py", str(non_git_dir)])
+        with pytest.raises(SystemExit) as exc:
+            grade.main()
+        assert exc.value.code == 2
+
     @pytest.mark.covers("FR-01.18/AC01")
     def test_json_carries_g2_network_and_maintainability(self, well_run_repo: Path, capsys):
         rc = run([str(well_run_repo), "--format", "json"])
@@ -180,6 +202,19 @@ class TestPublicUrlDefaultsNetworkOn:
         captured = self._spy_policy(monkeypatch)
         assert run([str(well_run_repo), "--format", "json"]) == 0
         assert captured["allow_network"] is False    # local path → privacy-first
+
+    @pytest.mark.parametrize(("flags", "network", "private"), [
+        (["--allow-network"], True, False),
+        # Today: for a local path the private flag alone switches nothing on.
+        (["--allow-network-private"], False, True),
+        (["--allow-network", "--allow-network-private"], True, True),
+    ])
+    def test_local_path_flags_reach_the_policy_unchanged(
+        self, well_run_repo: Path, monkeypatch, flags, network, private
+    ):
+        captured = self._spy_policy(monkeypatch)
+        assert run([str(well_run_repo), "--format", "json", *flags]) == 0
+        assert (captured["allow_network"], captured["allow_private"]) == (network, private)
 
     def test_url_clone_without_github_remote_falls_back_to_local_not_f(
         self, well_run_repo: Path, monkeypatch, capsys
