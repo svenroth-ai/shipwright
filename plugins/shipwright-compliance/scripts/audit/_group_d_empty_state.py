@@ -64,13 +64,13 @@ def empty_requirements_skip(project_root: Path, severity: str = "MEDIUM"):
     return "skip", severity, describe_empty_requirements(project_root), []
 
 
-def stale_ref_report(stale: dict[str, int], spec_ids: set[str],
+def stale_ref_report(stale: dict[str, int], known_ids: set[str],
                      project_root: Path) -> tuple[str, list[str]]:
     """``(detail, evidence)`` for D2's fail branch.
 
-    Splits the two causes apart. With requirements present, an unresolvable
-    reference IS a stale reference and the historical wording is right. With no
-    live requirement readable, the same references are unresolvable for a
+    Splits the two causes apart. With requirements present (live or retired), an
+    unresolvable reference IS stale and the historical wording is right. With no
+    requirement readable at all, the same references are unresolvable for a
     different reason, and saying "not in current spec" would assert something
     about a spec that was never successfully read.
     """
@@ -79,7 +79,7 @@ def stale_ref_report(stale: dict[str, int], spec_ids: set[str],
     if len(items) > 3:
         head += f", … (+{len(items) - 3})"
     evidence = [f"{k}: {v} event(s)" for k, v in items]
-    if spec_ids:
+    if known_ids:
         return f"events reference FR-IDs not in current spec — {head}", evidence
     return (f"no live requirement could be read, so every event FR-ref is "
             f"unresolvable — {describe_empty_requirements(project_root)}; "
