@@ -13,12 +13,11 @@ conftest.py puts ``shared/scripts`` on ``sys.path``.
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 import pytest
 
-from hooks import aggregate_triage_on_stop, generate_handoff_on_stop, track_tool_calls
+from hooks import aggregate_triage_on_stop, generate_handoff_on_stop
 from lib import drift_anchor
 from lib import phase_quality as pq
 from lib.project_root import _is_shipwright_project, is_shipwright_project, resolve_project_root
@@ -33,7 +32,6 @@ PREDICATES = {
     "project_root": is_shipwright_project,
     "project_root._is_shipwright_project (alias)": _is_shipwright_project,
     "phase_quality": pq.is_shipwright_project,
-    "track_tool_calls": track_tool_calls._is_shipwright_project,
     "aggregate_triage_on_stop": aggregate_triage_on_stop.is_shipwright_project,
     "generate_handoff_on_stop": generate_handoff_on_stop.is_shipwright_project,
     "drift_anchor": drift_anchor.is_shipwright_project,
@@ -149,37 +147,3 @@ def test_resolver_multiple_config_subdirs_still_raises(tmp_path: Path, monkeypat
 
 def test_private_alias_is_the_canonical_predicate():
     assert _is_shipwright_project is is_shipwright_project
-
-
-# ---------------------------------------------------------------------------
-# Degraded-import fallbacks — each hook preserves ITS OWN pre-consolidation
-# behaviour when the canonical import is unavailable (defensive, ~unreachable in
-# the real runtime but contractually pinned).
-# ---------------------------------------------------------------------------
-
-
-@pytest.fixture
-def _force_canonical_import_failure(monkeypatch):
-    """Make ``from lib.project_root import is_shipwright_project`` raise
-    ImportError inside the hooks (None in sys.modules => ImportError)."""
-    monkeypatch.setitem(sys.modules, "lib.project_root", None)
-
-
-def test_track_tool_calls_fallback_preserves_run_plus_build(
-    tmp_path: Path, _force_canonical_import_failure
-):
-    """track_tool_calls keeps a lazy import + fallback (it is a high-frequency
-    PostToolUse hook). Degraded fallback = its prior markers (run OR build),
-    NOT narrower. (aggregate_triage / generate_handoff import the canonical at
-    module top — no per-call fallback — so they have no degraded path to pin.)"""
-    build_only = tmp_path / "build"
-    build_only.mkdir()
-    _touch(build_only, "shipwright_build_config.json")
-    assert track_tool_calls._is_shipwright_project(build_only) is True
-
-    docs_only = tmp_path / "docs"
-    (docs_only / ".shipwright" / "agent_docs").mkdir(parents=True)
-    # prior behaviour never keyed on agent_docs → stays False on the degraded path
-    assert track_tool_calls._is_shipwright_project(docs_only) is False
-
-    assert track_tool_calls._is_shipwright_project(tmp_path / "empty") is False

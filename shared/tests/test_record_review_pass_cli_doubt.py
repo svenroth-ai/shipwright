@@ -131,7 +131,7 @@ def test_a_provider_that_errored_counts_toward_the_denominator(project, tmp_path
 
 def test_close_missing_can_be_scoped_to_named_types(project):
     """The blanket form permanently asserts 'did not run' for passes that did —
-    the self-review always runs, at every complexity."""
+    every run writes its ``self`` row itself."""
     run_tool(project, "init")
     code, output = run_tool(project, "close-missing", "--status", "not_run",
                             "--disposition", "predates the per-run review record",

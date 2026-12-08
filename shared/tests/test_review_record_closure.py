@@ -2,7 +2,8 @@
 
 Before this change a record could close every type ``not_run`` with free-text
 dispositions and the gate went green at small, and it never looked at trivial at
-all. Now ``self`` must be completed with evidence at every complexity, and every
+all. Now ``self`` must be completed with evidence (medium+ may close it beside an
+independent review: ``test_review_record_self_by_size.py``), and every
 skipped pass names a closed-vocabulary ``reason_code`` — the one default
 ``trivial-auto`` at trivial, a per-type code from ``small`` up.
 """

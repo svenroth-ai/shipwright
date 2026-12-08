@@ -71,7 +71,7 @@ Resolve it with `{shared_root}/scripts/tools/get_phase_context.py --phase-task-i
 
 ### D. Discover Plugin Root
 
-The SessionStart hook injects `SHIPWRIGHT_PLUGIN_ROOT=<path>`. Use it directly.
+Each plugin's SessionStart hook injects its own `SHIPWRIGHT_PLUGIN_ROOT=<path>` line. Use the one marked `shipwright-design` (a bundle install has one unmarked line instead).
 
 ### C2. Load Project Context
 

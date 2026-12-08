@@ -1,0 +1,102 @@
+{
+  "run_id": "iterate-2026-12-08-audit-hook-texts-mechanics",
+  "date": "2026-12-08T21:21:46.123773Z",
+  "event_at": "2026-12-08T21:20:58.226605+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "history",
+  "branch": "iterate/audit-hook-texts-mechanics",
+  "spec": ".shipwright/planning/iterate/2026-12-08-audit-hook-texts-mechanics.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-08-audit-hook-texts-mechanics",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "plugin-root line names its plugin",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_capture_session_id.py PASSED (F0)"
+      },
+      {
+        "behavior": "size note names the Stop block and its condition",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_check_file_size_cross_repo.py PASSED (F0)"
+      },
+      {
+        "behavior": "no tool count pauses a build; retired forms stay harmless",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tests/test_context_pressure.py, shared/tests/test_context_cost_hook_registration_additive.py PASSED (F0)"
+      },
+      {
+        "behavior": "router offers the change workflow only",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_suggest_iterate.py PASSED (F0)"
+      },
+      {
+        "behavior": "quality block is information only",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_phase_quality_newest_run_per_phase.py PASSED (F0)"
+      },
+      {
+        "behavior": "self-review required by size; every consumer agrees",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_review_record_self_by_size.py, plugins/shipwright-security/tests/test_review_record_tier.py, plugins/shipwright-iterate/tests/test_session_plan_matrix.py PASSED (F0)"
+      },
+      {
+        "behavior": "five reviewer agents pin medium effort",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_reviewer_agents_pin_effort.py PASSED (F0)"
+      },
+      {
+        "behavior": "Stop hook writes the phase state the router reads",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_handoff_suggest_iterate_compose.py PASSED (F0)",
+        "category": "integration"
+      },
+      {
+        "behavior": "how a model behaves under the new texts",
+        "disposition": "untestable",
+        "reason_code": "requires-external-nondeterministic-service",
+        "reason": "depends on live model output"
+      }
+    ],
+    "counts": {
+      "testable": 8,
+      "tested": 8,
+      "untestable": 1,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 7,
+      "covered_acs": 7
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_suggest_iterate.py shared/tests/test_capture_session_id.py shared/tests/test_check_file_size_cross_repo.py shared/tests/test_context_cost_hook_registration_additive.py shared/tests/test_handoff_suggest_iterate_compose.py shared/tests/test_phase_quality_newest_run_per_phase.py shared/tests/test_review_record_self_by_size.py -q",
+    "exit_code": 0,
+    "tests_run": 78,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\audit-hook-texts-mechanics\\.shipwright\\runs\\iterate-2026-12-08-audit-hook-texts-mechanics\\surface_verification.log",
+    "timestamp": "2026-12-08T21:18:39.124Z",
+    "attempts": 1
+  },
+  "declared_removals": [
+    {
+      "path": "shared/scripts/tools/reset_tool_counter.py",
+      "reason": "tool-call counter retired (harness audit F5)"
+    },
+    {
+      "path": "shared/scripts/tests/test_track_tool_calls.py",
+      "reason": "tests of the retired counter"
+    }
+  ],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_auth",
+    "touches_io_boundary",
+    "cross_component"
+  ]
+}

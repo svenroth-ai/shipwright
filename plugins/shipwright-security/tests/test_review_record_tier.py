@@ -8,6 +8,8 @@ import importlib.util
 import json
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "plugins" / "shipwright-security" / "scripts" / "tools" / "review_record_tier.py"
 spec = importlib.util.spec_from_file_location("review_record_tier", SCRIPT)
@@ -219,3 +221,28 @@ def test_cli_reports_unreadable_inputs_when_changed_paths_file_is_missing(tmp_pa
     assert exit_code == 0
     out = capsys.readouterr().out
     assert "tier inputs unreadable" in out
+
+
+@pytest.mark.covers("FR-01.11/AC140")
+def test_waiver_accepts_the_medium_self_closure_only_beside_the_independent_passes():
+    record = completed_record()
+    closed = make_entry("self", "not_applicable", disposition="medium run, no self-review required")
+    closed["reason_code"] = "independent-review-follows"
+    record["reviews"]["self"] = closed
+    assert tier.decide([PATH], ["skip-pr-review"], record, True)[0] is False
+
+    record["reviews"]["doubt"] = make_entry("doubt", "not_run", disposition="reviewer was unavailable")
+    assert tier.decide([PATH], ["skip-pr-review"], record, True)[0] is True
+
+    other = completed_record()
+    closed = dict(closed, reason_code="user-opt-out")
+    other["reviews"]["self"] = closed
+    assert tier.decide([PATH], ["skip-pr-review"], other, True)[0] is True
+
+
+@pytest.mark.covers("FR-01.11/AC140")
+def test_self_closure_code_matches_the_shared_vocabulary():
+    """Plugins never import across the boundary, so the two literals are compared as text."""
+    source = (ROOT / "shared" / "scripts" / "lib" / "reason_codes.py").read_text(encoding="utf-8")
+    assert f'INDEPENDENT_REVIEW_FOLLOWS = "{tier.SELF_CLOSURE_CODE}"' in source
+

@@ -353,12 +353,12 @@
         {
           "id": "self-review-before-commit",
           "tier": "always",
-          "text_hash": "b81dc72f8d7b",
+          "text_hash": "5597c054613c",
           "enforcement": "validator",
           "mechanism": [
             "shared/scripts/tools/verifiers/review_record_check.py"
           ],
-          "note": "Iterate only; checked at F11 after the commit, build and run are ungated."
+          "note": "Iterate only, trivial and small; checked at F11 after the commit, build and run are ungated."
         },
         {
           "id": "review-in-stages",

@@ -118,7 +118,7 @@ def test_self_review_bash_call_without_prior_start_does_not_emit_end(git_origin_
     _run_hook(monkeypatch, wt, _bash_payload(_SELF_REVIEW_CMD))
     events = read_raw_events(wt, "iterate-impl5")
     assert not any(e.get("event") == "end" and e.get("name") == "implementation" for e in events)
-    # review/self_review still open — self-review recording is unconditional.
+    # review/self_review still open — every run writes the self row.
     assert any(e.get("event") == "start" and e.get("name") == "review" for e in events)
 
 

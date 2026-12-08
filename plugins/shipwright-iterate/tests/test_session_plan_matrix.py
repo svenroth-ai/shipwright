@@ -35,28 +35,29 @@ def _phase_ids(entries):
 # --- §6 Phase Matrix pinning (FIX 2 — make SSoT drift detectable) ------------
 
 # Always-on §6 rows (present at every complexity, independent of risk flags).
-_ALWAYS = {"repo_scout", "build", "self_review", "test", "finalize"}
+_ALWAYS = {"repo_scout", "build", "test", "finalize"}
 # The complexity/risk-gated rows the projection encodes.
 _GATED = {"interview", "iterate_spec", "external_plan_review",
-          "code_review", "confidence_calibration"}
+          "code_review", "confidence_calibration", "self_review"}
 _RISK = {"none": [], "generic": ["touches_auth"], "io": ["touches_io_boundary"]}
 
 # (complexity, risk_kind) -> the GATED phases §6 (SKILL.md Phase Matrix) says are
 # PLANNED. A §6 edit not mirrored in session_plan._PHASE_CATALOG fails this test.
 _SIX_MATRIX = {
-    ("trivial", "none"): set(),
-    ("trivial", "generic"): {"code_review"},
-    ("trivial", "io"): {"code_review"},
-    ("small", "none"): {"interview"},
-    ("small", "generic"): {"interview", "code_review"},
-    ("small", "io"): {"interview", "code_review", "confidence_calibration"},
-    ("medium", "none"): _GATED,
-    ("medium", "generic"): _GATED,
-    ("medium", "io"): _GATED,
+    ("trivial", "none"): {"self_review"},
+    ("trivial", "generic"): {"self_review", "code_review"},
+    ("trivial", "io"): {"self_review", "code_review"},
+    ("small", "none"): {"self_review", "interview"},
+    ("small", "generic"): {"self_review", "interview", "code_review"},
+    ("small", "io"): {"self_review", "interview", "code_review", "confidence_calibration"},
+    ("medium", "none"): _GATED - {"self_review"},
+    ("medium", "generic"): _GATED - {"self_review"},
+    ("medium", "io"): _GATED - {"self_review"},
 }
 
 
 class TestSixPhaseMatrixPinning:
+    @pytest.mark.covers("FR-01.11/AC140")
     @pytest.mark.parametrize(("complexity", "kind"), list(_SIX_MATRIX))
     def test_gated_phases_match_phase_matrix(self, complexity, kind):
         plan = build_session_plan(

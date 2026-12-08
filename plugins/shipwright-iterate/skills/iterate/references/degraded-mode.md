@@ -6,11 +6,12 @@ When metadata is incomplete:
 - **Stale mappings:** note in summary, conservative defaults.
 - **No visual-guidelines.md:** skip design check, note in ADR.
 - **Browser verify fails to start:** fall back to test-only verification.
-- **Code-reviewer unavailable:** self-review only, flag in ADR as
-  "review-limited".
+- **Code-reviewer unavailable:** at medium+ the external code review carries
+  the pass; where neither can run, record `self` as completed from the
+  checklist. Flag in ADR as "review-limited".
 - **review.py unavailable / no API key + user chose skip:** Branch B
-  Option 2 — fall back to the mandatory self-review that already ran,
-  log the opt-out (with reason) in the iterate ADR, write
+  Option 2 — the internal review cascade (small and trivial: the
+  Self-Review) still applies; log the opt-out (with reason) in the iterate ADR, write
   `external_review_state.json` marker with
   `status: skipped_user_opt_out`.
 - **Pipeline handoff fails:** print manual instructions + handoff file

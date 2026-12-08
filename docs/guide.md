@@ -900,7 +900,7 @@ A round claiming it changed a requirement is refused unless a requirements file 
 
 - Reads the spec file and researches the codebase (existing patterns, structure, dependencies) or best practices for new projects
 - Conducts an adaptive interview about architecture, data model, and UX preferences -- clarifying ambiguities from the spec
-- Checks context pressure and summarizes research if the context window is growing large
+- Summarizes research if the context window is growing large
 - Writes `plan.md` with a TDD-oriented approach: for each section, it defines goals, implementation steps, and the test strategy
 - First has an internal reviewer (`opus-plan-reviewer`) independently check the plan against the spec, then a second, separate fresh-context internal reviewer (`architecture-internal-reviewer`) ask whether the change should be built at all -- shown only a short brief and the spec, never the plan, so it cannot just confirm reasoning the plan already wrote down. Every finding from either is fixed, disclosed as a known limitation, or declined with a reason, and a declined or disclosed high-severity finding is put to you before the plan moves on. Then sends the plan to GLM and OpenAI in parallel for external review by default, presents findings, and lets you accept or reject each. If no API key is available, the skill stops and asks whether to add one or rely on the internal reviews that already ran; the mandatory self-review ("2x denken") pass is a last-resort fallback only for the rare case the plan reviewer (`opus-plan-reviewer`) itself could not run (the architecture pass does not count toward that checkpoint either way). The outcome is written to `external_review_state.json` so the compliance dashboard can show it
 - **If the two reviewers disagree about the plan as a whole** -- one endorsing it while the other says the approach is wrong -- that is recorded as its own outcome and put to you to decide, and splitting the plan into sections refuses to start until your decision is on record. The same applies when a reviewer's conclusion could not be read, or when only one of the two answered: neither is agreement. Two reviewers exist so a disagreement gets noticed, which a single count of findings cannot show
@@ -936,7 +936,7 @@ A round claiming it changed a requirement is refused unless a requirements file 
 - A `work_completed` event in `shipwright_events.jsonl` (commit hash, test results, affected FRs, review data)
 - Updated `.shipwright/agent_docs/decision_log.md` with implementation decisions
 - Updated `.shipwright/agent_docs/build_dashboard.md` with progress tracking
-- `.shipwright/agent_docs/session_handoff.md` (generated on context pressure or phase completion)
+- `.shipwright/agent_docs/session_handoff.md` (generated at the end of a session or on phase completion)
 - Updated `.shipwright/agent_docs/conventions.md` with implementation learnings (when new patterns or gotchas discovered)
 - SQL migration files with both `up.sql` and `down.sql` (when applicable)
 
@@ -957,7 +957,7 @@ A round claiming it changed a requirement is refused unless a requirements file 
 - Optionally cascades an external LLM code review (Step 6c) unless `external_code_review.enabled: false` is set in `shipwright_build_config.json`. Default on, same as iterate. Reuses the diff from the internal subagent and writes its outcome to `external_code_review_state.json`. See `External LLM Review` in Chapter 6 for the diff-exposure caveat.
 - Applies accepted review fixes, re-runs tests to confirm no regressions
 - Commits with Conventional Commits format (e.g., `feat(auth): implement magic link authentication`)
-- Logs decisions, updates the build dashboard, and checks context pressure -- if the context window is getting full, it saves progress and stops cleanly so you can resume in a fresh session
+- Logs decisions and updates the build dashboard
 
 **In an autonomous run the plan settles such disagreements itself.** When a brief package with approved mockups governs the run (or autonomy is autonomous/unattended, while the run is not yet `complete`), the Plan phase compares each section with the approved screens and applies a fixed rule: the approved screen wins over the section text, and a value the brief states in its own words wins over both, also when no screen shows it ("the cap is shown" means visible, not only in a tooltip). The outcome is written into the section as a `Design decision:` line and into the decision log, and Build accepts it without asking; Build and its spec reviewer apply the same order when they find such a conflict later. When two stated constraints cannot both hold ("the controls add no height" and "show the mode and the count" in a narrow width band), the hard requirement (nothing moves, no height change) is kept, the visible extra gives way where it does not fit, and the measured result is recorded as a known difference. Installing test tooling the project already declares (`npm install --ignore-scripts` of its `package.json`, so no package runs its own install scripts, and `npx playwright install chromium` when Playwright is declared) is recorded as an ADR instead of asked, but only while the files that decide what gets installed (`package.json`, lockfiles, `.npmrc`, `pyproject.toml` and similar) are unchanged since the section started: a section that edited one of them cannot approve its own install. Only a case the rule cannot decide (the brief silent or contradicting itself with no screen covering it, two hard requirements in conflict, or tooling the project does not declare) still stops with a question. The same holds for a section's soft size target ("keep it under ~250 lines"): when the required behaviour does not fit, an autonomous run splits it into further modules (each within the 300-line guideline) and records the decision, instead of asking whether to cut behaviour or raise the limit; the spec reviewer passes the split. Interactive runs behave as described next.
 
@@ -1042,7 +1042,7 @@ Every layer must report an explicit result (`pass`, `fail`, or `skipped: {reason
 
 **Tag your tests so they count as coverage.** A test only shows up in the traceability matrix (Section 4.10) if it carries the canonical `@FR-XX.YY` token -- `@FR-`, two digits, a dot, two digits -- in the form idiomatic to its runner: `@pytest.mark.covers("FR-01.03")` in Python, a `// @covers FR-01.03` comment on the line immediately before a JS/TS test, a Playwright `tag: ['@FR-01.03']`, or a `@FR-01.03` suffix on a Vitest title. Tagged-but-skipped tests close nothing -- coverage requires the tag on a test that is enabled **and** executed-passing. `/shipwright-compliance` regenerates `.shipwright/compliance/test-traceability.json` (per-FR, per-layer coverage) from these tags; a spec clean-up can fold a fine-grained FR into a broader one via a `## FR-Fold-Map` table without having to rewrite existing tags.
 
-**Committing a skipped or `.only`/`fit` test is a hygiene gate, not a style note.** A silently skipped test (no CI guard), an unconditional `.only`/`fit`, or a quarantined test past its stated expiry fails the mechanical test-hygiene probe (`scan_test_hygiene.py`), enforced at `/shipwright-iterate`'s F0.5 / Self-Review Step 8 on the diff you're about to commit -- not retroactively on the whole suite.
+**Committing a skipped or `.only`/`fit` test is a hygiene gate, not a style note.** A silently skipped test (no CI guard), an unconditional `.only`/`fit`, or a quarantined test past its stated expiry fails the mechanical test-hygiene probe (`scan_test_hygiene.py`), enforced at `/shipwright-iterate`'s F0.5 (and, at trivial and small, Self-Review item 8) on the diff you're about to commit -- not retroactively on the whole suite.
 
 **Standalone usage:** Yes. You can run `/shipwright-test` at any time against any project with a recognized profile. It works independently of the pipeline. The `--fix` flag and `--e2e-only` flag give you targeted control outside the pipeline.
 
@@ -1723,7 +1723,7 @@ When using skills individually, provide the input artifact (spec file, section f
 
 ### 7.4 Session Recovery and Handoff
 
-Claude Code has a finite context window. During long builds, Shipwright monitors context pressure and, when the window is filling up, automatically generates a **session handoff** document (`.shipwright/agent_docs/session_handoff.md`) containing the current phase, split, section, completed work, and next steps.
+Claude Code has a finite context window. Shipwright generates a **session handoff** document (`.shipwright/agent_docs/session_handoff.md`) containing the current phase, split, section, completed work, and next steps.
 
 To resume after a pause or context limit:
 
@@ -1743,7 +1743,7 @@ The **constitution** (`shared/constitution.md`) defines behavioral boundaries fo
 - Use Conventional Commits (`feat:`, `fix:`, `refactor:`, etc.).
 - Use parameterized queries -- never interpolate user input into SQL.
 - Validate input at system boundaries.
-- Run the self-review checklist before committing.
+- Run the self-review checklist before committing (in `/shipwright-iterate` only at trivial and small size).
 - Log deviating decisions in `.shipwright/agent_docs/decision_log.md`.
 - Keep files under **300 lines (source / tests) / 400 lines (runtime-prompts: `SKILL.md`, `CLAUDE.md`, plugin agents, shared prompts)**, split if larger. The bloat anti-ratchet hard-blocks commits and pull requests that grow an allowlisted entry past its frozen `current`, or that newly push a file over the limit without a baseline entry; files already over and unlisted are advisory and surfaced by the Group H detective audit. Exceptions go through `.shipwright/planning/adr/_template-bloat-exception.md` with mandatory Ousterhout / YAGNI / Chesterton-Fence / Re-Review-Date / Incident-Reference fields. Allowlist / Ratchet / Anti-Ratchet vocabulary lives in `shared/glossary.md`.
 - Fix the code, not the test -- never weaken assertions to pass.
@@ -1810,7 +1810,7 @@ The result is one of four levels:
 |------------|----------|-----------|
 | **Trivial** | 1 FR, 1-2 files, no risk flags | spec update → build → self-review → unit test (`--related`) → finalize |
 | **Small** | 1-2 FRs, 3-5 files, or risk flags present | + confirmation question, design text (if UI), mini-plan (features), conditional full review (risk flag or >100 changed lines) |
-| **Medium** | 2-4 FRs, 5-10 files, or cross-split | + scoping interview (2-3 Qs), iterate spec file, mini-plan with work breakdown, user approval gate, external LLM review (mini-plan), full code review, **external LLM code-review cascade** (default on, Branch A/B/C opt-out), full test suite, **E2E Verification (author + execute)** |
+| **Medium** | 2-4 FRs, 5-10 files, or cross-split | + scoping interview (2-3 Qs), no self-review (independent reviewers replace it), iterate spec file, mini-plan with work breakdown, user approval gate, external LLM review (mini-plan), full code review, **external LLM code-review cascade** (default on, Branch A/B/C opt-out), full test suite, **E2E Verification (author + execute)** |
 | **Large** | 4+ FRs, 10+ files, cross-split + risk flags | **Escape hatch** -- recommends switching to the full pipeline |
 
 Users can override complexity (`--complexity medium`) and adjust phases before execution ("skip design", "make it small"). However, safety floors enforced by risk flags cannot be bypassed without explicit acknowledgment.
@@ -1929,7 +1929,7 @@ Not all phases can be skipped. Iterate defines three categories:
 
 | Category | Includes | User Can Skip? |
 |----------|----------|----------------|
-| **Mandatory** | Self-review, unit test, commit, ADR, compliance, test results JSON, iterate entry (file-per-iterate), **Confidence Calibration at medium+**, **E2E Verification at medium+** (F0.5, author + execute), **Test Completeness Ledger** and **review record** at every complexity (F5 / reviews produce → F11 gate), **a requirement tag on every added or edited test** | Never |
+| **Mandatory** | Self-review (trivial and small only; from medium upwards independent reviewers replace it), unit test, commit, ADR, compliance, test results JSON, iterate entry (file-per-iterate), **Confidence Calibration at medium+**, **E2E Verification at medium+** (F0.5, author + execute), **Test Completeness Ledger** and **review record** at every complexity (F5 / reviews produce → F11 gate), **a requirement tag on every added or edited test** | Never |
 | **Safety-enforced** | Full review (when risk flags), full test suite (when shared infra), down.sql (when migrations), **E2E Verification at small with `touches_io_boundary` or UI** | Only with explicit risk acknowledgment |
 | **Advisory** | Design check, mini-plan, design fidelity, external LLM review | Freely skippable |
 
@@ -1979,8 +1979,8 @@ When metadata is incomplete, iterate degrades gracefully rather than failing:
 
 - **No sync config:** defaults to medium complexity, runs full test suite
 - **No visual-guidelines.md:** skips design check, notes in ADR
-- **External review unavailable (medium+ only):** Branch B prompts the user; on opt-out, falls back to the mandatory self-review and logs the decision in `external_review_state.json`. Trivial/small iterate runs skip external review by default. An autonomous or campaign run cannot prompt: it records the pass as `not_run` with reason code `unavailable`, which F11 accepts only with the adapter's captured error committed alongside the record; the PR body and F12 summary name the pass, and the re-run triage card is filed by `review_unavailable_note.py --file-triage`.
-- **Code reviewer unavailable:** self-review only, flagged as "review-limited"
+- **External review unavailable (medium+ only):** Branch B prompts the user; on opt-out, the internal review cascade carries the review and the decision is logged in `external_review_state.json`. Trivial/small iterate runs skip external review by default. An autonomous or campaign run cannot prompt: it records the pass as `not_run` with reason code `unavailable`, which F11 accepts only with the adapter's captured error committed alongside the record; the PR body and F12 summary name the pass, and the re-run triage card is filed by `review_unavailable_note.py --file-triage`.
+- **Code reviewer unavailable:** at medium and above the external code review carries the pass; where neither can run, the self-review is recorded and the run is flagged "review-limited"
 - **Browser verify fails:** falls back to test-only verification
 
 All degraded conditions are recorded in `shipwright_test_results.json` and noted in the final summary.
@@ -2142,7 +2142,7 @@ If a previous run's worktree still exists, B1 detects it and offers
 worktree and continues; Abandon removes the worktree + branch. B1 also reads
 the run's `reviews.json` directly (not the auto-generated handoff snapshot,
 which a run killed mid-phase never gets written) to tell whether the review
-cascade — Self-Review, spec/code/doubt-reviewer, external code review —
+cascade — the `self` row, spec/code/doubt-reviewer, external code review —
 started and was interrupted, so a resumed run picks it back up instead of
 silently skipping it.
 
@@ -2255,11 +2255,10 @@ its result. The only session-lifecycle hook left in this area is:
 |------|---------|-----------------|
 | `check_drift.py` | SessionStart | CLAUDE.md vs filesystem drift (Structure block, package.json scripts) |
 | `check_artifact_drift.py` | SessionStart | Cross-artifact drift detection (configs, planning, .shipwright/agent_docs) |
-| `track_tool_calls.py` | PostToolUse | Counts tool calls for context-pressure detection |
-| `track_context_cost.py` | Stop | Recomputes the session's real, priced API cost from the transcript (dedup by `requestId`, priced per token type) and writes `.shipwright/compliance/context-cost/<session_id>.json` — additive alongside `track_tool_calls.py` above, not a replacement |
+| `track_context_cost.py` | Stop | Recomputes the session's real, priced API cost from the transcript (dedup by `requestId`, priced per token type) and writes `.shipwright/compliance/context-cost/<session_id>.json` |
 | `audit_phase_quality_on_stop.py` | Stop | Runs the 36-check Phase-Quality audit (see Section 9 below) |
 | `generate_handoff_on_stop.py` | Stop | Writes the **gitignored runtime mirror** `.shipwright/agent_docs/runtime/session_handoff.md`; also the local `session_handoff.md` where git neither tracks nor sees it, and only when the file is absent or still the session end's own unedited output |
-| `suggest_iterate.py` | UserPromptSubmit | Multilingual phase router; auto-suggests `/shipwright-iterate` for post-test code changes |
+| `suggest_iterate.py` | UserPromptSubmit | Hints at `/shipwright-iterate` when a prompt asks for a code change (completed pipeline, or after the test phase); it names no other phase skill |
 | `write_terminal_marker.py` | SessionStart | Writes a terminal marker the WebUI Command Center watches |
 
 Hooks use **exit code 2 (soft-block)**: you can say "Continue anyway," but the override is logged to `.shipwright/agent_docs/compliance_overrides.log` and the entry stays in the log. For the coverage and security gates, the block message names the exact line to log; that entry lets the same hook's next blocked command through once, within 30 minutes (the whole command, however many commits it holds; the next command needs a new entry). The agent can write that line itself: the log records who released which block and why after the fact, it is not a human approval step. The log is a tracked file, so the override lines can be committed along with your changes (`git commit -a`). It is not `.shipwright/compliance/compliance_overrides.log`, which the security verifier reads.
@@ -2268,7 +2267,7 @@ Hooks use **exit code 2 (soft-block)**: you can say "Continue anyway," but the o
 
 - `uv run shared/scripts/tools/context_cost_summary.py show --project-root . --session-id <id>` -- print the current session's totals and per-phase breakdown on demand.
 - Point your own `statusLine.command` (in `~/.claude/settings.json` or the project's `.claude/settings.json`) at `shared/scripts/tools/context_cost_statusline.py` for a running `$cost (N calls)` in the prompt line.
-- `uv run shared/scripts/tools/estimate_context_pressure.py --source context-cost` -- the same checkpoint-recommendation `/shipwright-build` and `/shipwright-run` already compute from tool-call count, against measured cost instead (opt-in; tool-call count stays the default source).
+- `uv run shared/scripts/tools/estimate_context_pressure.py` -- whether the current session is getting full, judged by its measured exchange count. On demand only; no skill pauses on it.
 - `uv run shared/scripts/tools/context_cost_readiness.py [--model <id>] [--effort <level>]` -- a `verify_local.py`-shaped check for whether `autoCompactWindow` is set and sized for the model, plus an honest report of the effort level you passed (never fabricated when you don't pass one).
 
 **Cost as a quality dimension.** Measuring context cost is one thing; keeping
@@ -2438,7 +2437,7 @@ caches (never tracked → idle `main` stays clean):
 | Flag | Default | Effect |
 |---|---|---|
 | `SHIPWRIGHT_PHASE_QUALITY` | `1` (on) | `0` → hook disabled entirely (rollback lever) |
-| `SHIPWRIGHT_PHASE_QUALITY_MODE` | `audit_inject` (on) | `audit_only` → disables SessionStart injection, findings only in dashboard files. Default injects ≤5 Tier-1 FAILs as `additionalContext` at next session start |
+| `SHIPWRIGHT_PHASE_QUALITY_MODE` | `audit_inject` (on) | `audit_only` → disables SessionStart injection, findings only in dashboard files. Default injects ≤5 Tier-1 FAILs as `additionalContext` at next session start, as information only |
 | `SHIPWRIGHT_ENFORCE_CRITICAL_GATES` | `0` | `1` → orchestrator blocks phase-transition on `W5`/`W6`/`W7` FAIL |
 | `SHIPWRIGHT_SKIP_QUALITY_CHECK` | — | comma-separated check ids to mark as SKIP (e.g. `C4,S9`) |
 | `SHIPWRIGHT_AUDIT_OVERRIDE_REASON` | — | required when using `SHIPWRIGHT_SKIP_QUALITY_CHECK` |
@@ -2635,7 +2634,7 @@ The price is that you read 2–3 files to onboard instead of 1. The benefit is t
 | "Python version too old" | System Python is below 3.11 | Run `uv python install 3.11` -- uv manages Python versions for you. |
 | Hooks fail with "permission denied" | Python/shell scripts not executable | Run `chmod +x ~/shipwright/plugins/*/scripts/**/*.py ~/shipwright/plugins/*/scripts/**/*.sh` |
 | Context window exceeded during large project | Project too large for a single session | Type `/clear` in Claude Code. Shipwright saves state to config files and resumes from the handoff document. |
-| External review prompt appears every run | No API key set for OpenRouter or OpenAI | The skill prompts in Step 5 Branch B rather than silently skipping. Fix: add `OPENROUTER_API_KEY=...` to `.env.local` at the repo root. To permanently opt out, set `external_review.feedback_iterations: 0` in `shipwright_iterate_config.json` (the only file the resolver reads for this setting -- a `shipwright_plan_config.json` copy of the key has no reader). Both `/shipwright-plan` and medium+ `/shipwright-iterate` then rely on the internal reviewers (`opus-plan-reviewer` and `architecture-internal-reviewer`), which already ran (`opus-plan-reviewer` carries the gate). `/shipwright-plan`'s self-review fallback only applies if `opus-plan-reviewer` itself could not run; `/shipwright-iterate`'s self-review always runs regardless, at every complexity. |
+| External review prompt appears every run | No API key set for OpenRouter or OpenAI | The skill prompts in Step 5 Branch B rather than silently skipping. Fix: add `OPENROUTER_API_KEY=...` to `.env.local` at the repo root. To permanently opt out, set `external_review.feedback_iterations: 0` in `shipwright_iterate_config.json` (the only file the resolver reads for this setting -- a `shipwright_plan_config.json` copy of the key has no reader). Both `/shipwright-plan` and medium+ `/shipwright-iterate` then rely on the internal reviewers (`opus-plan-reviewer` and `architecture-internal-reviewer`), which already ran (`opus-plan-reviewer` carries the gate). `/shipwright-plan`'s self-review fallback only applies if `opus-plan-reviewer` itself could not run; `/shipwright-iterate` runs a self-review at trivial and small size only; from medium upwards the internal reviewers carry the review. |
 | Git operations fail (PR creation, changelog) | GitHub CLI not authenticated | Run `gh auth login` and follow the prompts. |
 | Deploy fails with auth error | Jelastic token expired or invalid | Generate a new token in the Infomaniak Jelastic Dashboard under Settings > Access Tokens. |
 | `/shipwright-security` reports "no backend available" | No scanner installed | Install OSS tools (semgrep, trivy, gitleaks; recommended). Aikido credentials (`AIKIDO_CLIENT_ID`, `AIKIDO_CLIENT_SECRET`) work as a legacy fallback. |
@@ -2783,7 +2782,7 @@ If you encountered an unfamiliar term in this guide, this is the fast way in. Ea
 | **IREB** | International Requirements Engineering Board. Shipwright aligns its requirements specs with IREB practices: structured requirements with acceptance criteria that map directly to tests. |
 | **Agent Docs** | The `.shipwright/agent_docs/` directory containing architecture, conventions, decision log, session handoff, and build dashboard documents. These files provide context for AI agents working on the project. |
 | **Feature Branch** | A Git branch created during the build phase (`build/{slug}-{session-id}`, one per build session) or by an iterate (`iterate/<slug>`), merged to `main` via PR. |
-| **Context Pressure** | A measure of how full Claude Code's context window is. Shipwright monitors tool call counts and estimates remaining capacity. When pressure is high, it triggers a session handoff. |
+| **Context Pressure** | A measure of how full Claude Code's context window is. Shipwright can report it on demand from the measured exchange count; it pauses nothing. |
 | **Session Handoff** | An auto-generated document (`.shipwright/agent_docs/session_handoff.md`) containing current state, completed work, and next steps. Written before context compaction so a new session can resume seamlessly. |
 
 ---
@@ -2833,5 +2832,5 @@ these is worth reaching for.
 |---------|-------|---------|
 | `context_cost_summary.py show` | `--project-root <path>` · `--session-id <id>` | Print the current session's measured cost totals and per-phase breakdown, from the file `track_context_cost.py`'s Stop hook already wrote. |
 | `context_cost_statusline.py` | -- | Point `statusLine.command` at this (in `~/.claude/settings.json` or the project's `.claude/settings.json`) for a running `$cost (N calls)` in the prompt line. |
-| `estimate_context_pressure.py` | `--source toolcall\|context-cost` (default `toolcall`) · `--mode builder\|orchestrator` · `--threshold <n>` · `--counter-file <path>` | The same checkpoint-recommendation `/shipwright-build` and `/shipwright-run` compute from tool-call count, optionally run against measured cost instead. |
+| `estimate_context_pressure.py` | `--mode builder\|orchestrator` · `--threshold <n>` | On-demand checkpoint recommendation from the current session's measured exchange count. |
 | `context_cost_readiness.py` | `--model <id>` · `--effort <level>` | `verify_local.py`-shaped readiness check: is `autoCompactWindow` set and sized for the model, and what effort level is in force. Never guesses a default for either -- omit a flag and it reports "unknown" for that check rather than fabricate one. |

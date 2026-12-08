@@ -58,6 +58,13 @@ def _skip_external_plan_review(complexity: str, risk_flags: list[str]) -> str | 
     return None
 
 
+def _skip_self_review(complexity: str, risk_flags: list[str]) -> str | None:
+    # §6 Self-Review: always | always | skip — independent reviewers follow at medium+.
+    if complexity not in _LOW:
+        return "self-review is trivial/small only; independent reviewers follow (§6)"
+    return None
+
+
 def _skip_code_review(complexity: str, risk_flags: list[str]) -> str | None:
     # §6 Full Code Review: "only if risk flags" | "only if risk flags" | always.
     if complexity in _LOW and not risk_flags:
@@ -77,7 +84,7 @@ def _skip_confidence_calibration(complexity: str, risk_flags: list[str]) -> str 
 # Ordered iterate phase catalog. Each entry: (phase_id, group, skip_fn|None).
 # `group` follows the narrator grouping (concept §5a): scope -> build -> review
 # -> test -> finalize. skip_fn(complexity, risk_flags) -> reason | None; None
-# means the phase always runs (§6 rows: Repo Scout / Build / Self-Review /
+# means the phase always runs (§6 rows: Repo Scout / Build /
 # Unit Test / Test Results JSON are unconditional). Deliberately small — only
 # the phases whose presence a reader of the Plan-Card cares about.
 _PHASE_CATALOG = [
@@ -86,7 +93,7 @@ _PHASE_CATALOG = [
     ("iterate_spec", "scope", _skip_iterate_spec),
     ("build", "build", None),
     ("external_plan_review", "review", _skip_external_plan_review),
-    ("self_review", "review", None),
+    ("self_review", "review", _skip_self_review),
     ("code_review", "review", _skip_code_review),
     ("confidence_calibration", "review", _skip_confidence_calibration),
     ("test", "test", None),

@@ -181,7 +181,7 @@ See [implementation-loop](references/implementation-loop.md) for guidance.
 
 **Apply migrations immediately** if migration files were created — preflight / apply / verify / post-apply manual steps per [migrations-apply](references/migrations-apply.md).
 
-**Checkpoint:** All tests pass. Run integration / pgTAP tests if files exist. Capture `tests_passed` / `tests_total` for Step 10. Dashboard update + context pressure check per [migrations-apply](references/migrations-apply.md).
+**Checkpoint:** All tests pass. Run integration / pgTAP tests if files exist. Capture `tests_passed` / `tests_total` for Step 10. Dashboard update per [migrations-apply](references/migrations-apply.md).
 
 ---
 
@@ -230,7 +230,7 @@ git commit -m "<message>"
 
 **Auto-push** (if enabled): `git push -u origin {branch_name}`.
 
-Dashboard update + context pressure check (same pattern as Step 4 — see [migrations-apply](references/migrations-apply.md)). Pre-commit hook failures: see [error-handling](references/error-handling.md) + [pre-commit-handling](references/pre-commit-handling.md).
+Dashboard update (same pattern as Step 4 — see [migrations-apply](references/migrations-apply.md)). Pre-commit hook failures: see [error-handling](references/error-handling.md) + [pre-commit-handling](references/pre-commit-handling.md).
 
 ---
 
@@ -296,4 +296,4 @@ Verify: all tests pass, code review complete, commit on feature branch, decision
 
 ## Error Handling
 
-See [error-handling](references/error-handling.md) for test failures, pre-commit hook failures, and context-window-pressure checkpoint procedure (Steps 4 and 8 fire `estimate_context_pressure.py`).
+See [error-handling](references/error-handling.md) for test failures and pre-commit hook failures.

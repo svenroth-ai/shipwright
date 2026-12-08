@@ -87,12 +87,12 @@
             },
             "self_review": {
               "type": "object",
-              "description": "Self-Review (Step 3.6 of sub-iterate-runner contract, post-ADR-029 follow-up). Mandatory at every complexity. Maps to references/iteration-reviews.md 7-item Self-Review Checklist (item 7 'Affected Boundaries' from ADR-024).",
+              "description": "Self-Review (Step 3.6 of sub-iterate-runner contract, post-ADR-029 follow-up). Trivial/small: completed. Medium+: not_applicable (independent reviewers follow). Maps to references/iteration-reviews.md 7-item Self-Review Checklist (item 7 'Affected Boundaries' from ADR-024).",
               "required": ["status"],
               "properties": {
                 "status": {
                   "type": "string",
-                  "enum": ["completed"]
+                  "enum": ["completed", "not_applicable"]
                 },
                 "items_failed": { "type": "integer", "minimum": 0, "maximum": 7 },
                 "items_passed": { "type": "integer", "minimum": 0, "maximum": 7 },

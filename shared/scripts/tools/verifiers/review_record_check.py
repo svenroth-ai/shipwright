@@ -152,7 +152,7 @@ def check_review_record(project_root: Path, run_id: str, commit_hash: str = "") 
             f"{', '.join(outstanding)} — {_remediation(run_id, outstanding)}",
         )
 
-    closure = (self_review_recorded(record, run_id) or reason_codes_closed(record, complexity, run_id)
+    closure = (self_review_recorded(record, run_id, complexity, entry) or reason_codes_closed(record, complexity, run_id)
                or unavailable_evidence(project_root, record, run_id, commit_hash))
     if closure is not None:
         return closure

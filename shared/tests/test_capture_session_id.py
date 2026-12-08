@@ -12,6 +12,8 @@ import sys
 import time
 from pathlib import Path
 
+import pytest
+
 CAPTURE_SCRIPT = str(
     Path(__file__).resolve().parent.parent / "scripts" / "hooks" / "capture_session_id.py"
 )
@@ -225,3 +227,31 @@ def test_phase_quality_block_re_emits_after_ttl(monkeypatch, tmp_path):
     old = time.time() - 120
     os.utime(claim, (old, old))
     assert _PQ_MARKER in _ctx(_run(json.dumps({"session_id": "ttl-sess"})))
+
+
+@pytest.mark.covers("FR-01.11/AC138")
+@pytest.mark.parametrize("root,name", [
+    ("/cache/shipwright/shipwright-design/0.2.1", "shipwright-design"),
+    ("/repo/plugins/shipwright-compliance", "shipwright-compliance"),
+])
+def test_plugin_root_line_names_its_plugin(monkeypatch, root, name):
+    monkeypatch.delenv("SHIPWRIGHT_SESSION_ID", raising=False)
+    monkeypatch.delenv("SHIPWRIGHT_PLUGIN_ROOT", raising=False)
+    monkeypatch.setenv("CLAUDE_PLUGIN_ROOT", root)
+
+    result = _run(json.dumps({"session_id": "s-1"}))
+    context = json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
+
+    assert f"SHIPWRIGHT_PLUGIN_ROOT={root} (install folder of {name})" in context.splitlines()
+
+
+@pytest.mark.covers("FR-01.11/AC138")
+def test_plugin_root_line_without_a_plugin_folder_stays_unlabelled(monkeypatch):
+    monkeypatch.delenv("SHIPWRIGHT_SESSION_ID", raising=False)
+    monkeypatch.delenv("SHIPWRIGHT_PLUGIN_ROOT", raising=False)
+    monkeypatch.setenv("CLAUDE_PLUGIN_ROOT", "/bundle/root")
+
+    result = _run(json.dumps({"session_id": "s-1"}))
+    context = json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
+
+    assert "SHIPWRIGHT_PLUGIN_ROOT=/bundle/root" in context.splitlines()

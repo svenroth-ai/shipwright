@@ -10,72 +10,9 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from tools.estimate_context_pressure import estimate_pressure, estimate_pressure_context_cost
+from tools.estimate_context_pressure import estimate_pressure_context_cost
 
 _MODULE = Path(__file__).resolve().parent.parent / "tools" / "estimate_context_pressure.py"
-
-
-def _make_counter(tmp_path: Path) -> Path:
-    """Create the .shipwright/ parent dir and return the counter-file path."""
-    counter = tmp_path / ".shipwright" / "toolcall_count"
-    counter.parent.mkdir(parents=True, exist_ok=True)
-    return counter
-
-
-class TestEstimatePressure:
-    """@covers FR-01.20/AC05 — "it still counts tool calls by default until
-    a follow-up change compares the two and switches over — this one only
-    adds the choice." This is the DEFAULT half of that conjunction."""
-
-    @pytest.mark.covers("FR-01.20/AC05")
-    def test_below_threshold(self, tmp_path):
-        counter = _make_counter(tmp_path)
-        counter.write_text("50", encoding="utf-8")
-        result = estimate_pressure(counter, threshold=120)
-        assert result["tool_calls"] == 50
-        assert result["threshold"] == 120
-        assert result["recommend_checkpoint"] is False
-        assert result["source"] == "toolcall"
-
-    def test_at_threshold(self, tmp_path):
-        counter = _make_counter(tmp_path)
-        counter.write_text("120", encoding="utf-8")
-        result = estimate_pressure(counter, threshold=120)
-        assert result["recommend_checkpoint"] is True
-
-    def test_above_threshold(self, tmp_path):
-        counter = _make_counter(tmp_path)
-        counter.write_text("200", encoding="utf-8")
-        result = estimate_pressure(counter, threshold=120)
-        assert result["tool_calls"] == 200
-        assert result["recommend_checkpoint"] is True
-
-    def test_missing_file(self, tmp_path):
-        # Deliberately do NOT create the parent dir — exercise the
-        # missing-file path (reader returns 0).
-        counter = tmp_path / ".shipwright" / "toolcall_count"
-        result = estimate_pressure(counter, threshold=120)
-        assert result["tool_calls"] == 0
-        assert result["recommend_checkpoint"] is False
-
-    def test_corrupt_file(self, tmp_path):
-        counter = _make_counter(tmp_path)
-        counter.write_text("not-a-number", encoding="utf-8")
-        result = estimate_pressure(counter, threshold=120)
-        assert result["tool_calls"] == 0
-        assert result["recommend_checkpoint"] is False
-
-    def test_empty_file(self, tmp_path):
-        counter = _make_counter(tmp_path)
-        counter.write_text("", encoding="utf-8")
-        result = estimate_pressure(counter, threshold=120)
-        assert result["tool_calls"] == 0
-
-    def test_custom_threshold(self, tmp_path):
-        counter = _make_counter(tmp_path)
-        counter.write_text("30", encoding="utf-8")
-        result = estimate_pressure(counter, threshold=25)
-        assert result["recommend_checkpoint"] is True
 
 
 def _write_context_cost_summary(project_root: Path, session_id: str, summary: dict) -> None:
@@ -85,13 +22,8 @@ def _write_context_cost_summary(project_root: Path, session_id: str, summary: di
 
 
 class TestEstimatePressureContextCost:
-    """--source context-cost: reads the CURRENT session's measured-cost
-    summary instead of the toolcall counter, at the same thresholds.
-
-    @covers FR-01.20/AC05 — the OPT-IN half: "when it is asked to use this
-    measured exchange count instead of its original count of tool calls,
-    then it does so at the same two thresholds it already used."
-    """
+    """The on-demand figure: the CURRENT session's measured exchange count,
+    at the same thresholds as before."""
 
     @pytest.mark.covers("FR-01.20/AC05")
     def test_reads_current_session_only_by_env_var(self, tmp_path, monkeypatch):
@@ -166,46 +98,40 @@ class TestEstimatePressureContextCost:
         assert result["no_data"] is True
 
 
-class TestCLIDefaultSource:
-    """@covers FR-01.20/AC05 — proves BOTH clauses meet at the one caller a
-    human/agent actually invokes: with no ``--source`` flag the CLI reads
-    the toolcall counter (the default, unchanged); an explicit
-    ``--source context-cost`` switches it to the measured count — at the
-    SAME mode-derived threshold either way. `TestEstimatePressure` and
-    `TestEstimatePressureContextCost` above prove each function in
-    isolation; this is the dispatch between them that a unit test of either
-    function alone cannot show.
-    """
+class TestCLI:
+    """The one entry point a person or agent invokes: no tool-call count is
+    read, and a left-over counter file never pauses anything."""
 
-    @pytest.mark.covers("FR-01.20/AC05")
-    def test_no_source_flag_defaults_to_toolcall(self, tmp_path):
-        counter = tmp_path / ".shipwright" / "toolcall_count"
-        counter.parent.mkdir(parents=True, exist_ok=True)
-        counter.write_text("5", encoding="utf-8")
+    def _cli(self, cwd, *args, **env):
         proc = subprocess.run(
-            [sys.executable, str(_MODULE), "--counter-file", str(counter)],
-            capture_output=True, text=True, cwd=tmp_path, check=True,
+            [sys.executable, str(_MODULE), *args],
+            capture_output=True, text=True, cwd=cwd,
+            env={**os.environ, **env}, check=True,
         )
-        out = json.loads(proc.stdout)
-        assert out["source"] == "toolcall"
-        assert out["tool_calls"] == 5
-        assert out["threshold"] == 120  # builder default — same threshold either source
+        return json.loads(proc.stdout)
 
     @pytest.mark.covers("FR-01.20/AC05")
-    def test_explicit_source_flag_switches_to_context_cost(self, tmp_path, monkeypatch):
-        monkeypatch.setenv("SHIPWRIGHT_SESSION_ID", "sess-cli")
+    def test_default_reads_the_measured_count_at_the_builder_threshold(self, tmp_path):
         _write_context_cost_summary(
             tmp_path, "sess-cli",
             {"calls": 9, "cost_usd": 0.5, "unpriced_calls": 0, "cost_complete": True, "by_phase": {}},
         )
-        proc = subprocess.run(
-            [sys.executable, str(_MODULE), "--source", "context-cost"],
-            capture_output=True, text=True, cwd=tmp_path,
-            env={**os.environ, "SHIPWRIGHT_PROJECT_ROOT": str(tmp_path),
-                 "SHIPWRIGHT_SESSION_ID": "sess-cli"},
-            check=True,
-        )
-        out = json.loads(proc.stdout)
+        out = self._cli(tmp_path, SHIPWRIGHT_PROJECT_ROOT=str(tmp_path), SHIPWRIGHT_SESSION_ID="sess-cli")
         assert out["source"] == "context-cost"
         assert out["tool_calls"] == 9
-        assert out["threshold"] == 120  # same threshold as the default source
+        assert out["threshold"] == 120
+
+    @pytest.mark.covers("FR-01.20/AC05")
+    def test_old_counter_call_never_recommends_a_pause(self, tmp_path):
+        counter = tmp_path / ".shipwright" / "toolcall_count"
+        counter.parent.mkdir(parents=True, exist_ok=True)
+        counter.write_text("1153", encoding="utf-8")
+        out = self._cli(tmp_path, "--counter-file", str(counter), "--threshold", "120")
+        assert out["recommend_checkpoint"] is False
+        assert out["source"] == "retired"
+
+    @pytest.mark.covers("FR-01.20/AC05")
+    def test_the_old_source_value_still_runs_and_recommends_nothing(self, tmp_path):
+        out = self._cli(tmp_path, "--source", "toolcall")
+        assert out["recommend_checkpoint"] is False
+        assert out["source"] == "retired"

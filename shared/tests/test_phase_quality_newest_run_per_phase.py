@@ -44,12 +44,22 @@ def test_superseded_fail_not_reported_once_newer_run_passes(inject):
     assert inject(digest) == ""
 
 
+@pytest.mark.covers("FR-01.10/AC29")
 def test_fail_of_newest_run_is_still_reported(inject):
     digest = _run("iterate", "new", "2026-09-26T10:00:00+00:00", _STALE_FAIL) + _run(
         "iterate", "old", "2026-08-06T10:00:00+00:00"
     )
     out = inject(digest)
-    assert "W3" in out and "1 offene" in out
+    assert "W3" in out and "1 open" in out
+
+
+@pytest.mark.covers("FR-01.10/AC29")
+def test_banner_is_information_not_an_order(inject):
+    out = inject(_run("iterate", "new", "2026-09-26T10:00:00+00:00", _STALE_FAIL))
+    assert "For information" in out
+    assert "do not block or reorder the current task" in out
+    for order in ("Bitte", "override", "SHIPWRIGHT_SKIP_QUALITY_CHECK"):
+        assert order not in out
 
 
 def test_newest_chosen_by_audited_at_not_file_order(inject):
@@ -110,6 +120,7 @@ def test_sentinel_newest_run_does_not_retire_real_run_fail(inject):
     assert "W3" in inject(digest)
 
 
+@pytest.mark.covers("FR-01.10/AC29")
 def test_session_start_hook_end_to_end_retires_superseded_fail(monkeypatch, tmp_path):
     """Integration: the real SessionStart hook (capture_session_id.py, run as a
     subprocess) announces the current FAIL and NOT the superseded one."""
@@ -142,5 +153,5 @@ def test_session_start_hook_end_to_end_retires_superseded_fail(monkeypatch, tmp_
     )
     ctx = json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
 
-    assert "W2" in ctx and "1 offene" in ctx
+    assert "W2" in ctx and "1 open" in ctx
     assert "W3" not in ctx and "768219" not in ctx

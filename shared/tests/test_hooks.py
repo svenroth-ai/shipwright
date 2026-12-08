@@ -6,6 +6,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from shared.tests.bash import bash
 HOOKS_DIR = Path(__file__).resolve().parent.parent / "scripts" / "hooks"
 def run_hook(script_name: str, stdin_data: str = "", env_extra: dict = None) -> subprocess.CompletedProcess:
@@ -183,6 +185,7 @@ class TestCheckFileSize:
             "tool_input": {"file_path": file_path, "content": content},
         })
 
+    @pytest.mark.covers("FR-01.11/AC139")
     def test_never_blocks_even_when_over_limit(self, tmp_path):
         """Crossing the limit emits a nudge but must never exit 2 / block."""
         f = tmp_path / "big.py"
@@ -191,7 +194,7 @@ class TestCheckFileSize:
         payload = self._edit_payload(str(f), old="x", new="x" + "\n" * 700)
         result = run_python_hook("check_file_size.py", payload, cwd=str(tmp_path))
         assert result.returncode == 0
-        assert "blocked" not in result.stdout
+        assert '"decision"' not in result.stdout
 
     def test_small_file_no_nudge(self, tmp_path):
         f = tmp_path / "small.py"

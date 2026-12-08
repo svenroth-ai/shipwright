@@ -23,6 +23,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 _SCRIPTS_ROOT = Path(__file__).resolve().parent.parent / "scripts"
 if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
@@ -42,6 +44,7 @@ def _run_stop_hook(cwd: Path) -> subprocess.CompletedProcess:
     )
 
 
+@pytest.mark.covers("FR-01.11/AC10")
 def test_stop_hook_seeds_phase_tasks_that_suggest_iterate_then_prefers_over_legacy(
     tmp_path,
 ):
@@ -81,20 +84,12 @@ def test_stop_hook_seeds_phase_tasks_that_suggest_iterate_then_prefers_over_lega
     test_tasks = [t for t in phase_tasks if t.get("phase") == "test"]
     assert test_tasks and test_tasks[0].get("status") == "done"
 
-    # Feed suggest_iterate the SAME on-disk config, prompting about "test"
-    # again. A wrongly-consulted legacy read would see current_step="test"
-    # (matching the prompt's detected intent) and stay silent. The real
-    # phase_tasks[]-first read reports NO current phase (test just
-    # finished, nothing beyond it ever claimed) -- an intent/step mismatch
-    # -- proving suggest_iterate consumed the fresh signal the Stop hook's
-    # real subprocess call just wrote, not the stale legacy fields still
-    # sitting (unchanged) on this same dict.
+    # Feed suggest_iterate the SAME on-disk config. The stale legacy fields
+    # still sitting on this dict list no completed "test", so a legacy read
+    # would stay silent; only the fresh phase_tasks[] entry opens the
+    # post-test hint.
     output = handle_in_progress_pipeline(
-        "run the tests now please", tmp_path, updated,
+        "please fix the broken login page", tmp_path, updated,
     )
-    assert output is not None, (
-        "a legacy-field read would have matched current_step='test' "
-        "against the detected 'test' intent and stayed silent"
-    )
-    message = output["hookSpecificOutput"]["additionalContext"]
-    assert "pipeline is at step 'unknown'" in message, message
+    assert output is not None, "the phase_tasks[] signal the Stop hook wrote was not read"
+    assert "/shipwright-iterate" in output["hookSpecificOutput"]["additionalContext"]
