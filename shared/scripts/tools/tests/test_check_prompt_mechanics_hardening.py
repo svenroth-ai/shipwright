@@ -126,7 +126,12 @@ def test_the_real_registry_is_pinned() -> None:
     """Widening the registry (a command, a substitution, an escape, the budget) is a test edit, seen in review."""
     registry = cpm.load_registry(cpm.DEFAULT_REGISTRY)
     assert registry["escape_budget"] == 0  # P8a (F2): the preview and the real aggregate call are two blocks now, the one escape went
-    (entry,) = registry["skills"]
+    entry, grade = registry["skills"]
+    assert grade == {
+        "path": "plugins/shipwright-grade/skills/grade/SKILL.md",
+        "commands": ["uv run ${CLAUDE_PLUGIN_ROOT}/scripts/tools/grade.py <path-or-url> [--format <format>] [--allow-network] [--allow-network-private] [--no-clone]"],
+        "escapes": [],
+    }
     assert entry["path"] == "plugins/shipwright-changelog/skills/changelog/SKILL.md"
     assert entry["commands"] == [
         "uv run {plugin_root}/scripts/release.py prepare",
@@ -152,7 +157,7 @@ def test_every_head_push_block_of_the_changelog_skill_is_exactly_the_no_follow_t
     """P8a fix round: the registry keys a command by the words before its first flag, so `git push origin HEAD --tags` would pass
     the gate as the same command. The changelog's head push must never carry the release tag before the merge."""
     registry = cpm.load_registry(cpm.DEFAULT_REGISTRY)
-    (entry,) = registry["skills"]
+    entry = registry["skills"][0]  # the changelog skill
     text = (cpm.DEFAULT_REGISTRY.parents[2] / entry["path"]).read_text(encoding="utf-8")
     pushes = [c for _, lang, body in cpm.fenced_blocks(text) if cpm.is_shell_block(lang, body)
               for c in cpm.logical_commands(body) if cpm.command_key(c) == "git push origin HEAD"]

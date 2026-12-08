@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-08-tr-grade-ratchet",
+  "date": "2026-12-08",
+  "section": "dfp-grade Tr",
+  "title": "The prompt-mechanics ratchet keys a uv run --project command by its script",
+  "context": "Registering the grade skill: its one command starts with uv run --project <dir>, and the gate cut the key at the first flag, so any script would have passed as 'uv run'.",
+  "decision": "command_key reads a leading --project <dir> through, and keys otherwise as before, so the registered key is the whole usage line with its bracketed options. The grade command block writes --format <format>; the four values stand below it. No escape; escape_budget stays 0.",
+  "consequences": "The registered key names grade.py. Any other flag before the script still yields 'uv run', which no skill registers, so it is refused.",
+  "rationale": "A ratchet that accepts any script keeps nothing converted.",
+  "rejected": "An escapes entry for the block (raises the budget, which only falls); registering the bare key 'uv run'.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

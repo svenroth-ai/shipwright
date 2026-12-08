@@ -1,0 +1,103 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-08-tr-grade-ratchet",
+    "date": "2026-12-08",
+    "unit": {
+      "status": "passed",
+      "passed": 32048,
+      "skipped": 95,
+      "total": 32143
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 714,
+      "skipped": 1,
+      "total": 715
+    },
+    "pgtap": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "e2e": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "design_fidelity": {
+      "status": "not_run",
+      "passed": 0,
+      "total": 0
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "the ratchet checks the real grade skill and passes it",
+          "disposition": "tested",
+          "evidence": "shared/scripts/tools/tests/test_check_prompt_mechanics.py::test_the_real_registry_passes_the_real_thin_skills PASSED"
+        },
+        {
+          "behavior": "a second script added to the grade skill is refused",
+          "disposition": "tested",
+          "evidence": "test_check_prompt_mechanics.py::test_the_real_grade_skill_with_a_second_script_is_refused PASSED"
+        },
+        {
+          "behavior": "uv run --project is read through so the key names the script; other flag forms and extra words are refused",
+          "disposition": "tested",
+          "evidence": "test_check_prompt_mechanics.py::test_uv_run_project_is_read_through_so_the_key_names_the_script PASSED"
+        },
+        {
+          "behavior": "the registry is pinned: two skills, no escape, budget 0",
+          "disposition": "tested",
+          "evidence": "test_check_prompt_mechanics_hardening.py::test_the_real_registry_is_pinned PASSED"
+        },
+        {
+          "behavior": "the promises FR-01.18.AC01 to AC09 behave as before (no grade code changed)",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests PASSED in F0 (483 cases, golden promises and trace freeze included)"
+        }
+      ],
+      "counts": {
+        "testable": 5,
+        "tested": 5,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 9,
+        "covered_acs": 9
+      }
+    },
+    "surface_verification": {
+      "surface": "none",
+      "runner": "",
+      "exit_code": 0,
+      "tests_run": 0,
+      "evidence_path": "",
+      "timestamp": "2026-12-08T14:20:55.121599+00:00",
+      "attempts": 0,
+      "justification": "Docs, a registry entry, one wording change in a skill usage line and a CI check; no product surface changes.",
+      "reason_code": "no-behavior-change"
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-08-tr-grade-ratchet",
+    "commit": "013951c3ce1f7ed7840da8d4c793b17265623535",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}

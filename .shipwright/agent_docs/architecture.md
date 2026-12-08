@@ -366,6 +366,8 @@ Converting a skill from prose to code is tool-driven: `conversion_tools.py`
 waves), `conversion_panel.py` (test removal by three voices),
 `check_plugin_conversion.py` and the CI gate `check_prompt_mechanics.py`. Run
 harnesses in `shared/testkit/` replay a plugin against recorded traces.
+Registered as converted (`shared/config/converted_skills.json`): changelog
+(CLI `release.py`) and grade (CLI `grade.py`).
 
 ### Test execution and CI
 
