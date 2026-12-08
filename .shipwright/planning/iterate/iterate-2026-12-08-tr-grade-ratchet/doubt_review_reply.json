@@ -1,0 +1,24 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "cross-plugin boundary (shared CI gate keyed on a plugin's SKILL.md) + gate-logic change",
+  "doubts": [
+    {
+      "severity": "medium",
+      "lens": "boundary & contract",
+      "claim_under_doubt": "the command_key change only narrows what the gate accepts",
+      "disproof_attempt": "The stop at '[-' accepted any words after a bracketed flag. Resolved in f784e1d17: the stop is removed and the registered grade key is the whole usage line.",
+      "file": "shared/scripts/tools/check_prompt_mechanics.py:170-175",
+      "what_would_resolve_it": "Done and re-checked."
+    },
+    {
+      "severity": "low",
+      "lens": "hidden coupling & blast radius",
+      "claim_under_doubt": "docs are updated in the same diff",
+      "disproof_attempt": "The registry _comment still gave the old key rule. Resolved in f784e1d17: it names the 'uv run --project' read-through.",
+      "file": "shared/config/converted_skills.json:2",
+      "what_would_resolve_it": "Done and re-checked."
+    }
+  ],
+  "summary": "Two doubts on 7706f6c95, both addressed; re-check on the final commit f784e1d17 left no open doubt."
+}

@@ -1,0 +1,6 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "summary": "Full review on fb3c53549, re-checked by delta on 7706f6c95 and on the final commit f784e1d17. AC1: ratchet registration (one command, no escapes, escape_budget stays 0), guide, glossary and architecture rows are in one diff. AC2: no shipwright-grade entry exists in the bloat baseline, so nothing is lowered or raised. On the final commit the key rule is the old one plus the 'uv run --project' read-through; the registered grade command is the whole usage line and was checked by hand; changelog keys are unchanged; guide, docstring, registry comment and mini-plan describe the final rule. The command_key change falls under the shared-touch carve-out. The reviewer ran no gates; F0 and F11 confirm 'gates green'."
+}
