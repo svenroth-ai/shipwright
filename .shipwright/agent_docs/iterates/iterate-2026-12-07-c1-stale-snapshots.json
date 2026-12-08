@@ -1,6 +1,6 @@
 {
   "run_id": "iterate-2026-12-07-c1-stale-snapshots",
-  "date": "2026-12-08T01:35:21.561206Z",
+  "date": "2026-12-08T01:57:00.272553Z",
   "event_at": "2026-12-08T00:12:06.010054+00:00",
   "type": "change",
   "complexity": "medium",
@@ -96,11 +96,22 @@
         "behavior": "the held bytes are on disk before the checkout replaces them",
         "disposition": "tested",
         "evidence": "test_local_views_rebuild.py::test_the_held_bytes_are_on_disk_before_the_checkout_replaces_them PASSED"
+      },
+      {
+        "behavior": "a session end keeps a hand-written, build, finalization or edited note and refreshes only its own output",
+        "disposition": "tested",
+        "evidence": "test_local_views_rebuild.py::test_a_session_end_leaves_everyone_elses_note_alone (4 cases) and ::test_stop_hooks_rebuild_a_view_git_neither_tracks_nor_sees PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "a failed dashboard restore is reported and the step still ends with its status",
+        "disposition": "tested",
+        "evidence": "test_release_dashboard.py::test_a_failed_restore_is_reported_and_the_step_still_ends_properly PASSED"
       }
     ],
     "counts": {
-      "testable": 16,
-      "tested": 16,
+      "testable": 18,
+      "tested": 18,
       "untestable": 0,
       "untested_testable": 0
     },
@@ -114,9 +125,9 @@
     "surface": "cli",
     "runner": "uv run pytest shared/tests/test_local_views.py shared/tests/test_local_views_merge.py shared/tests/test_local_views_rebuild.py shared/tests/test_release_dashboard.py -q -p no:cacheprovider",
     "exit_code": 0,
-    "tests_run": 34,
+    "tests_run": 39,
     "evidence_path": ".shipwright/runs/iterate-2026-12-07-c1-stale-snapshots/surface_verification.log",
-    "timestamp": "2026-12-08T01:35:05.537Z",
+    "timestamp": "2026-12-08T01:56:42.425Z",
     "attempts": 1
   },
   "declared_removals": [

@@ -48,13 +48,33 @@ def test_stop_hooks_rebuild_a_view_git_neither_tracks_nor_sees(tmp_path):
     _stop_handoff(root, "rebuilt note\n")
     _stop_inbox(root)
 
-    assert (root / HANDOFF).read_text(encoding="utf-8") == "rebuilt note\n"
+    assert (root / HANDOFF).read_text(encoding="utf-8").startswith("rebuilt note\n")
     assert (root / INBOX).is_file()
     assert not git(root, "status", "--porcelain", "--", HANDOFF, INBOX)
 
-    write(root, HANDOFF, CANON)
+    _stop_handoff(root, "a later note\n")  # its own earlier output is refreshed
+    assert (root / HANDOFF).read_text(encoding="utf-8").startswith("a later note\n")
+
+
+@pytest.mark.covers("FR-01.11/AC130")
+@pytest.mark.parametrize("theirs", ["my own hand-written note\n", "# Build handoff\nsection 3 of 7\n", CANON, "edited"],
+                         ids=["hand-written", "build-handoff", "finalization", "edited-session-end-note"])
+def test_a_session_end_leaves_everyone_elses_note_alone(tmp_path, theirs):
+    root = project(tmp_path)
+    git(root, "rm", "-q", "--cached", HANDOFF, INBOX)
+    git(root, "commit", "-qm", "chore: stop tracking")
+    if theirs == "edited":
+        (root / HANDOFF).unlink()
+        _stop_handoff(root, "rebuilt note\n")
+        theirs = "added by hand\n" + (root / HANDOFF).read_text(encoding="utf-8")
+    write(root, HANDOFF, theirs)
+    write(root, INBOX, theirs)
+
     _stop_handoff(root, "a session-end note\n")
-    assert (root / HANDOFF).read_text(encoding="utf-8") == CANON
+    _stop_inbox(root)
+
+    assert (root / HANDOFF).read_text(encoding="utf-8") == theirs
+    assert (root / INBOX).read_text(encoding="utf-8") == theirs
 
 
 @pytest.mark.covers("FR-01.11/AC130")

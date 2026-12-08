@@ -28,20 +28,34 @@ def snapshot(root: Path, git) -> tuple[bytes | None, str]:
     return (path.read_bytes() if path.is_file() else None), " ".join(listed[:2])
 
 
-def rewind(root: Path, before: tuple[bytes | None, str] | None, git) -> None:
-    """A release that is not delivered leaves the dashboard as it found it. ``None``: nothing was staged."""
+def rewind(root: Path, before: tuple[bytes | None, str] | None, git, result: dict) -> None:
+    """A release that is not delivered leaves the dashboard as it found it. ``before=None``: nothing was staged.
+
+    Never raises: what could not be put back is named in ``result["dashboard_rewind_failed"]``.
+    """
     if before is None:
         return
     content, entry = before
-    if entry:
-        mode, sha = entry.split()
-        git(root, "update-index", "--add", "--cacheinfo", f"{mode},{sha},{REL}")
-    else:
-        git(root, "update-index", "--force-remove", "--", REL)
-    if content is None:
-        (root / REL).unlink(missing_ok=True)
-    else:
-        (root / REL).write_bytes(content)
+    failed = []
+    try:
+        if entry:
+            mode, sha = entry.split()
+            done = git(root, "update-index", "--add", "--cacheinfo", f"{mode},{sha},{REL}")
+        else:
+            done = git(root, "update-index", "--force-remove", "--", REL)
+        if done.returncode != 0:
+            failed.append(f"index: {(done.stderr or '').strip()[:200]}")
+    except OSError as exc:
+        failed.append(f"index: {exc}"[:200])
+    try:
+        if content is None:
+            (root / REL).unlink(missing_ok=True)
+        else:
+            (root / REL).write_bytes(content)
+    except OSError as exc:
+        failed.append(f"file: {exc}"[:200])
+    if failed:
+        result["dashboard_rewind_failed"] = "; ".join(failed)
 
 
 def stage(root: Path, release: str, git) -> str | None:

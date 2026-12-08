@@ -7,7 +7,8 @@ Run: iterate-2026-12-07-c1-stale-snapshots (campaign agent-docs, unit C1, decisi
 - `session_handoff.md` and `triage_inbox.md` are gitignored. A project that still tracks them gets the
   removal staged at its next iterate setup (`lib/local_views.py`); files stay on disk, nothing is committed
   on its own.
-- Where git neither tracks nor sees a view, the Stop hooks rebuild it at its usual path.
+- Where git neither tracks nor sees a view, the Stop hooks rebuild it at its usual path, only over an absent
+  file or their own unedited output.
 - `build_dashboard.md` stays tracked (pipeline phases still commit it; iterates do not). The release evidence step writes it before the release commit with
   `Release: vX.Y.Z (changelog)` in the header and at most 20 history rows. This narrows decision F10 of the
   changelog conversion for this one file.
@@ -47,6 +48,8 @@ a release tolerate a staged removal, because the removal is only staged in itera
 
 - Committed compliance documents keep the old inbox link until the next release regenerates them.
 - Pulling the merged removal deletes the two files in other checkouts until a producer rewrites them.
+- Accepted: a process killed between holding and restaging the removal leaves the view tracked (its bytes are in
+  `.shipwright/runtime/untracked-views/`); the next iterate setup stages the removal again.
 - WebUI end-to-end cases A16/A16b: 5 of 5 pass on shipwright-webui `origin/main` 3a279fac2, run natively on
   Windows (WSL there lacks a browser library). The specs seed stub content; the WebUI lists the dashboard and
   never parses it (`server/src/core/shipslog-docs-reader.ts:43`).

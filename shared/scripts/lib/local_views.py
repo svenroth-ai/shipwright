@@ -17,7 +17,7 @@ import hashlib
 import subprocess
 from pathlib import Path
 
-from lib.canon_frontmatter import parse_canon_frontmatter
+from lib.atomic_write import durable_atomic_write
 
 __all__ = [
     "LOCAL_VIEWS",
@@ -77,21 +77,34 @@ def committed_rule_covers(root: Path, rel: str, commit: str = "HEAD") -> bool:
     return pattern in lines and lines == [line.strip() for line in current.splitlines() if line.strip()]
 
 
+#: Last line of a view the session end wrote; the checksum covers the text above it, so an edit ends the ownership.
+SESSION_END_MARK = "<!-- written at session end, replaced at the next one while unedited: "
+
+
+def _marked(body: str) -> str:
+    body = body.rstrip("\n") + "\n"
+    return f"{body}{SESSION_END_MARK}{hashlib.sha256(body.encode('utf-8')).hexdigest()[:16]} -->\n"
+
+
 def refresh_local_view(root: Path, rel: str, content: str) -> bool:
     """A Stop hook rebuilds the view at its usual path, ONLY where git neither tracks nor sees it.
 
-    In a project that still tracks it, writing would dirty the checkout. A note a phase finalization wrote
-    (canon marker) is not replaced by a session-end one. Returns whether the file was written.
+    In a project that still tracks it, writing would dirty the checkout. Git holds no copy of an untracked
+    view, so only an absent file or the session end's own unedited output is written; anything else stays.
+    Returns whether the file was written.
     """
     root = Path(root)
     try:
         if rel not in LOCAL_VIEWS or not is_untracked_view(root, rel):
             return False
         path = root / rel
-        if path.is_file() and parse_canon_frontmatter(path.read_text(encoding="utf-8", errors="replace")):
-            return False
+        if path.exists():
+            old = path.read_bytes().decode("utf-8", errors="replace").replace("\r\n", "\n")
+            body = old[: old.rfind(SESSION_END_MARK)] if SESSION_END_MARK in old else None
+            if body is None or old != _marked(body):
+                return False
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content, encoding="utf-8")
+        durable_atomic_write(path, _marked(content))
     except OSError:
         return False
     return True

@@ -1317,7 +1317,7 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-07-c1-stale-snapshots)
 - (E) [AC131] Given a change that removes an ignored, locally rebuilt view from version control, when it is finished, then the finishing check accepts the removal, and bringing the branch up to date with the main line neither re-adds the view nor deletes the operator's staged removal.
   (iterate-2026-12-07-c1-stale-snapshots)
-- (E) [AC132] Given a release is made, when its release commit is written, then that commit carries the project's activity dashboard rebuilt for this release, naming the release version where a working session would name its run and listing at most the twenty newest changes, and nothing rewrites the dashboard after the commit. A release that is refused or breaks off before delivery leaves the dashboard as it found it, and one whose dashboard could not be rebuilt says so.
+- (E) [AC132] Given a release is made, when its release commit is written, then that commit carries the project's activity dashboard rebuilt for this release, naming the release version where a working session would name its run and listing at most the twenty newest changes, and nothing rewrites the dashboard after the commit. A release that is refused or broken off while its evidence is written leaves the dashboard as it found it, and one whose dashboard could not be rebuilt says so.
   (iterate-2026-12-07-c1-stale-snapshots)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing

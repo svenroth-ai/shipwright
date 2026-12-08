@@ -271,7 +271,7 @@ def main(argv: list[str] | None = None) -> int:
         if delivered.get("status") != ("pr_opened" if args.pr else "ok"):
             if not args.pr:   # the seven are staged by deliver_stage: unstage them; the tree still holds the regenerated documents
                 delivered["unstaged"], delivered["unstage_failed"] = restore_index(root, index_before)
-                release_dashboard.rewind(root, dashboard_before, git)
+                release_dashboard.rewind(root, dashboard_before, git, delivered)
             audit_flow.unpromote(root, slot_before)
     except Exception as exc:  # noqa: BLE001 — a crash must still leave a clean tree
         # HEAD-resetting, and deliberately, even though `produce` argues the
@@ -283,12 +283,11 @@ def main(argv: list[str] | None = None) -> int:
         # The cost is stated rather than hidden: an uncommitted operator edit to
         # one of the seven does not survive a crash here.
         moved, unresolved = restore_to_head(root)
-        release_dashboard.rewind(root, dashboard_before, git)
+        crashed = {"status": "crashed", "error": f"{type(exc).__name__}: {exc}"[:400],
+                   "restored": moved, "unresolved": unresolved}
+        release_dashboard.rewind(root, dashboard_before, git, crashed)
         audit_flow.unpromote(root, slot_before)
-        print(json.dumps({
-            "status": "crashed", "error": f"{type(exc).__name__}: {exc}"[:400],
-            "restored": moved, "unresolved": unresolved,
-        }, indent=2))
+        print(json.dumps(crashed, indent=2))
         return 1
     print(json.dumps(delivered, indent=2))
     return 0 if delivered["status"] in ("ok", "noop", "pr_opened") else 1

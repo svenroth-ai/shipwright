@@ -114,3 +114,38 @@ def test_a_release_that_is_not_delivered_leaves_the_dashboard_as_it_was(tmp_path
     if committed:
         assert path.read_text(encoding="utf-8") == "the committed one" + chr(10)
     assert not git(root, "status", "--porcelain", "--", release_dashboard.REL).stdout.strip()
+
+
+@pytest.mark.covers("FR-01.11/AC132")
+def test_a_failed_restore_is_reported_and_the_step_still_ends_properly(tmp_path, monkeypatch, capsys):
+    root = seed_repo(tmp_path / "repo")
+    real_git, unpromoted = docs.git, []
+
+    def failing_git(where, *args):
+        if args[0] == "update-index":
+            return subprocess.CompletedProcess(args, 128, "", "index.lock exists")
+        return real_git(where, *args)
+
+    monkeypatch.setattr(docs.audit_flow, "unpromote", lambda *a: unpromoted.append(a))
+    original_write, original_unlink = Path.write_bytes, Path.unlink
+
+    def refusing(original):
+        def call(path, *args, **kwargs):
+            if path.name == "build_dashboard.md":
+                raise PermissionError("held open")
+            return original(path, *args, **kwargs)
+        return call
+
+    def candidate_then_break(*_args, **_kwargs):
+        monkeypatch.setattr(docs, "git", failing_git)
+        monkeypatch.setattr(Path, "write_bytes", refusing(original_write))
+        monkeypatch.setattr(Path, "unlink", refusing(original_unlink))
+        return {"status": "audit_refused"}
+
+    monkeypatch.setattr(docs.candidate, "run", candidate_then_break)
+
+    assert docs.main(["--project-root", str(root), "--stage", "--release", "v1.2.3"]) == 1
+
+    out = json.loads(capsys.readouterr().out)
+    assert out["status"] == "audit_refused" and unpromoted
+    assert "index.lock exists" in out["dashboard_rewind_failed"] and "held open" in out["dashboard_rewind_failed"]
