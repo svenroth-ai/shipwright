@@ -199,9 +199,10 @@ def test_main_exit_codes_and_output(tmp_path: Path, capsys) -> None:
 
 def test_uv_run_project_is_read_through_so_the_key_names_the_script(tmp_path: Path) -> None:
     """Before: the key stopped at the first flag, so every ``uv run --project ...`` command read as ``uv run``."""
-    run = 'uv run --project "${ROOT}" "${ROOT}/tool.py" <target> [--format <format>] [--no-clone]'
-    assert cpm.command_key(run) == "uv run ${ROOT}/tool.py <target>"
+    run = 'uv run --project "${ROOT}" "${ROOT}/tool.py" <target> [--format <format>]'
+    assert cpm.command_key(run) == "uv run ${ROOT}/tool.py <target> [--format <format>]"
     keys = [cpm.command_key(run)]
+    assert _kinds(_run(tmp_path, fenced(run + " extra"), commands=keys)) == ["new-command"]
     assert _run(tmp_path, fenced(run), commands=keys) == []
     assert _kinds(_run(tmp_path, fenced(run.replace("tool.py", "other.py")), commands=keys)) == ["new-command"]
     # any other flag before the script still ends the key at "uv run", which no skill registers

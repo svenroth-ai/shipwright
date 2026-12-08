@@ -129,7 +129,7 @@ def test_the_real_registry_is_pinned() -> None:
     entry, grade = registry["skills"]
     assert grade == {
         "path": "plugins/shipwright-grade/skills/grade/SKILL.md",
-        "commands": ["uv run ${CLAUDE_PLUGIN_ROOT}/scripts/tools/grade.py <path-or-url>"],
+        "commands": ["uv run ${CLAUDE_PLUGIN_ROOT}/scripts/tools/grade.py <path-or-url> [--format <format>] [--allow-network] [--allow-network-private] [--no-clone]"],
         "escapes": [],
     }
     assert entry["path"] == "plugins/shipwright-changelog/skills/changelog/SKILL.md"

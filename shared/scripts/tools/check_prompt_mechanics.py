@@ -9,7 +9,7 @@ reads ``shared/config/converted_skills.json`` and checks the registered skills o
 * **multi** - a fenced shell block with more than one command;
 * **substitution** - a ``$(...)``, backtick or ``<(...)`` command substitution (double quotes included) the
   skill's ``substitutions`` list does not name;
-* **new-command** (second-pass C5) - a fenced shell command whose key (the words before its first flag or ``[-optional]``, for
+* **new-command** (second-pass C5) - a fenced shell command whose key (the words before its first flag, for
   example ``uv run {plugin_root}/scripts/release.py prepare``; ``uv run --project <dir>`` is read through)
   is not in the skill's ``commands`` list.
 
@@ -168,11 +168,11 @@ def scan(command: str) -> tuple[list[str], list[str]]:
 
 
 def command_key(command: str) -> str:
-    """The words before the first flag or ``[-optional]``, quotes removed; ``ValueError`` when it does not parse."""
+    """The words before the first flag, quotes removed; ``ValueError`` when the line does not parse."""
     tokens = shlex.split(command, comments=True)
     if tokens[:3] == ["uv", "run", "--project"]:  # read through, so the key still names the script
         del tokens[2:4]
-    return " ".join(takewhile(lambda token: not token.startswith(("-", "[-")), tokens))
+    return " ".join(takewhile(lambda token: not token.startswith("-"), tokens))
 
 
 def check_skill(entry: dict, text: str) -> tuple[list[Finding], set[int]]:
