@@ -1,0 +1,242 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-08-t1-grade-trace-harness",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T09:45:25.910104+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": "openrouter",
+      "completed_at": "2026-12-08T08:58:50.033453+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "unstructured",
+      "raw_excerpt": "[glm] ## Findings\n\n**Category: edge-case — Severity: medium**\nThe plan says \"any real `gh` process is refused\" but doesn't specify how. If enforcement is a path/name check on `argv[0]`, the skill could invoke `gh` via a shell, alias, or absolute path and slip past the guard. Suggestion: enforce via environment (scrub PATH so only the stand-in binary directory is present) rather than argument inspection, and assert in the trace that the stand-in was the only process spawned.\n\n**Category: approach — Severity: medium**\nCross-platform identical traces (the plan's own top risk) has no stated mitigation beyond pinning identity/dates/LF. Path separators, `file://` URL normalization, and git's platform-specific output (e.g. quoting rules differ) will diverge. Suggestion: name the concrete mitigations — normalize paths in the recorder (e.g. record repo-relative or POSIX-form paths), pin `git` output where it embeds paths, and either run the harness on both OSes in CI from unit 1 or explicitly declare one platform canonical with the other skipped.\n\n**Category: risk — Severity: medium**\n\"Traces contain strings authored by the compliance engine... a rubric change elsewhere changes them\" is acknowledged but unhandled. Since the stated purpose is freezing behaviour before conversion, a concurrent rubric edit will silently invalidate the goldens or, worse, mask a conversion-caused diff as a \"known flake.\" Suggestion: have the freeze test pin the shared rubric (hash or recorded revision) so a rubric change fails loudly with a distinguishable message.\n\n**Category: edge-case — Severity: low**\nS5 (per the conversion definition's five scenarios) presumably includes the \"grades the plugin itself\" case — `grade.py .` run from the plugin directory. Scratch-repo fixtures are uniform, so this scenario needs different setup (running against the real plugin tree). The plan's scenario description (\"a list of labelled runs\") doesn't distinguish it. Suggestion: confirm S5's fixture is the […truncated]\n\n[openai] 1. **Category** dependency · **Severity** high  \n   **Finding** The plan places every new file under `plugins/shipwright-grade/tests/golden/`, while the acceptance criterion allows only test seams that have already merged to differ under the plugin root.  \n   **Suggestion** Use an existing test location outside the plugin root. If the conversion rules require the suite to live inside the plugin, treat the conflict as a STRICT-STOP.\n\n2. **Category** approach · **Severity** medium  \n   **Finding** Calling `grade.run(...)` captures the Python function’s behavior. The plan does not show how it verifies that the command prescribed by the skill reaches that function with the same arguments, working directory, stdin, and process exit status.  \n   **Suggestion** Use the merged seam to run the prescribed entry point if it supports that. Otherwise, retain the function-level traces and add a focused entry-point check with immediate EOF and a bounded timeout.\n\n3. **Category** approach · **Severity** medium  \n   **Finding** The plan names three coverage checks but leaves the reverse check unspecified. A complete-looking mapping could still pass if a scenario is listed without reaching its branch or asserting the corresponding behavior.  \n   **Suggestion** Derive the expected items from the required inventory, pinned prose, and acceptance criteria. Require observed runs and assertions for every expected item, and fail on coverage entries that reference unknown items or unexecuted runs.\n\n4. **Category** risk · **Severity** medium  \n   **Finding** Pinned fixture inputs do not stabilize absolute scratch paths, file URIs, or platform-dependent Git diagnostics. Exact trace comparison could fail across Windows and Linux even when the plugin behaves identically.  \n   **Suggestion** Canonicalize fixture-owned path prefixes and platform line endings at the trace boundary, preserve meaningful report text and call ordering, and verify the same committed replay on both platforms […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T09:29:18.540388+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "d8eb21c1af038bf45d582a47981061563b03fba2",
+      "reviewer_notes": "Both round-2 findings are closed. (1) launcher.py:105 now writes the refused real gh call to the log with exit UNSEAMED (98) before it raises. oracle.py:166 already counts any call logged with exit UNANSWERED or UNSEAMED as stray, so a gh call that the grade command catches and swallows still fails the scenario. The new test test_a_real_gh_call_is_logged_even_when_the_command_swallows_the_refusal (test_scenarios.py:75-82) pins this: it calls the guard directly and asserts the exact logged entry. (2) test_scenarios.py:56 now compares the truth-table cells to the full itertools.product of both axes as a set, so a duplicate cell can no longer stand in for a missing one. Observation, not a finding: the refused gh argv is logged raw, without _logged() masking. That is acceptable here because the entry only marks a failure and is never compared against a golden trace. Architecture rules check: not re-run for this test-only delta. The diff does not touch the rules block or any profile."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T09:29:32.467041+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "d8eb21c1af038bf45d582a47981061563b03fba2"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": null,
+          "category": null,
+          "file": "entire diff (expected at `plugins/shipwright-grade/tests/golden/S1.trace.json` … `S5.trace.json`)",
+          "line": null,
+          "finding": "The acceptance criterion is \"the reference replay of every scenario is recorded\", but no `.trace.json` trace files and no `pinned_prose/SKILL.md.pin` appear in the diff. `test_scenarios.test_replay_equals_the_committed_trace` reads `SCENARIOS[sid].trace_path` and `test_trace_freeze.REQUIRED` asserts `pinned_prose/SKILL.md.pin` exists; as shown, the suite fails with FileNotFoundError.",
+          "suggestion": "If the trace files and pin were committed separately, verify they are actually in the tree; otherwise they must be added (recorded via `record_traces.py`) before this can merge.  2. Category: bug — Severity: medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": "plugins/shipwright-grade/tests/golden/launcher.py:65-78` (`_answer`)",
+          "line": null,
+          "finding": "When `spec[\"gh\"]` is `\"public\"`/`\"private\"` and the skill issues a gh subcommand the stand-in doesn't recognise, `_answer` raises `AssertionError` from inside the `gh` seam. If `grade.py` treats an unexpected exception from `gh()` as a subprocess `CalledProcessError`-style failure it will record a misleading exit; if it doesn't catch it, the launcher dies with a traceback and the trace records nothing about the call. Either way the trace's exit code/stderr is not a faithful record of what a real gh would have done, and the failure mode is indistinguishable from a real bug in the skill.",
+          "suggestion": "Have the seam return a `GhResult(ok=False, ...)` (and log it) for unrecognised commands, or record the unexpected call to the log before raising.  3. Category: bug — Severity: medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": "plugins/shipwright-grade/tests/golden/coverage_check.py:55-56` (`check_p8b`)",
+          "line": null,
+          "finding": "The condition `bool(entry.get(\"replayed\")) == bool(entry.get(\"not_replayed\", \"\").strip())` flags an entry with `\"replayed\": []` and no `not_replayed` — correct — but it also flags an entry with both `\"replayed\": [...]` and a non-empty `not_replayed` (intent), and, more importantly, it lets a mapping entry whose value is `{\"note\": \"...\"}` (like the inventory entries use) pass silently: both booleans are False → flagged. That's fine, but the same \"note\" key pattern as `coverage_map.json`'s inventory section invites a `{\"note\": ...}` line entry that would be flagged as needing one of the two — inconsistent with how a reader would expect \"note\" to work. Ambiguity only; the mechanical bug is that an empty `\"replayed\": []` plus a reason string is treated as \"one of the two\" satisfied? No — `bool([]) == bool(reason)` is False ≠ True, so it passes. An empty replayed list with a reason is accepted, which is intended. The real defect: `prose_lines()` computes `wanted` from a regex over the pin, but the pin is only checked for content equality elsewhere; if the pin and the live SKILL.md diverge (the very thing this harness should detect), nothing in this file compares pin to live file.",
+          "suggestion": "Add a check that the pinned prose matches the live `skills/grade/SKILL.md` (or record an approved reason for divergence), otherwise line coverage can silently be measured against a stale pin while the skill drifts.  4. Category: edge-case — Severity: medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": "plugins/shipwright-grade/tests/golden/test_scenarios.py:38-49` (`test_the_prescribed_command_itself_answers_like_the_replay`)",
+          "line": null,
+          "finding": "This test runs the real `grade.py` with `--format json` on `sample` and `dot` outside the seam. If today's `grade.py` attempts any `gh` call in those runs (e.g. an enrichment probe), it will hit the dead proxy (`http://127.0.0.1:9`) and fail with a network error rather than replay-matching output — the test would then only pass because the sample path happens to stay fully offline. The test doesn't assert why the real command stayed offline, so a future skill change that adds one online call in the offline mode breaks this test in a confusing way (socket/timeout) rather than a clear assertion.",
+          "suggestion": "Either give the real run a same-shaped `gh` stub path or assert on the specific offline guarantee (e.g. `network_enabled` false in the JSON report) so the failure mode is legible.  5. Category: edge-case — Severity: low",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": "plugins/shipwright-grade/tests/golden/scenarios.py:82` / `driver_replay.py",
+          "line": 31,
+          "finding": "argv` puts the target path first and flags after, matching the pinned prose — but for `_remote` runs the target is a URL string, and `driver_replay` stores the raw URL in `argv` and the trace. Fine; but for `http-scheme` (`clones=()`) the run records exit-code-agnostic output where stdout is masked only by `_GENERATED_AT`; if `grade.py` prints any other absolute scratch path or PID in an error message, traces are unrecorded-variable and the committed-trace equality test flakes per machine.",
+          "suggestion": "If flakes appear, normalise scratch-root paths in `stdout`/`stderr` (like `_GENERATED_AT`) before trace comparison.  6. Category: test — Severity: low",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": "plugins/shipwright-grade/tests/golden/coverage_map.json:5` (`pinned_sha256`) vs `coverage_check.py",
+          "line": null,
+          "finding": "The sha is checked only in `test_coverage_map.py:31`, i.e. the same file's own test suite — good — but the check reads `coverage_map()[\"pinned_sha256\"]`, and nothing verifies the live skill file's hash against the pin (see finding 3). A change to `skills/grade/SKILL.md` after freeze would not be caught by P8b, only by the replay traces if behaviour changed — exactly the class of \"prose drifted, behaviour didn't\" change this unit is meant to detect.",
+          "suggestion": "Add a test comparing `gt.file_sha256(skills/grade/SKILL.md)` to the pinned copy (or an approved-delta record).",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-08T09:17:32.758432+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n**1. Category: spec — Severity: high**\nFile: entire diff (expected at `plugins/shipwright-grade/tests/golden/S1.trace.json` … `S5.trace.json`)\nFinding: The acceptance criterion is \"the reference replay of every scenario is recorded\", but no `.trace.json` trace files and no `pinned_prose/SKILL.md.pin` appear in the diff. `test_scenarios.test_replay_equals_the_committed_trace` reads `SCENARIOS[sid].trace_path` and `test_trace_freeze.REQUIRED` asserts `pinned_prose/SKILL.md.pin` exists; as shown, the suite fails with FileNotFoundError.\nSuggestion: If the trace files and pin were committed separately, verify they are actually in the tree; otherwise they must be added (recorded via `record_traces.py`) before this can merge.\n\n**2. Category: bug — Severity: medium**\nFile: `plugins/shipwright-grade/tests/golden/launcher.py:65-78` (`_answer`)\nFinding: When `spec[\"gh\"]` is `\"public\"`/`\"private\"` and the skill issues a gh subcommand the stand-in doesn't recognise, `_answer` raises `AssertionError` from inside the `gh` seam. If `grade.py` treats an unexpected exception from `gh()` as a subprocess `CalledProcessError`-style failure it will record a misleading exit; if it doesn't catch it, the launcher dies with a traceback and the trace records nothing about the call. Either way the trace's exit code/stderr is not a faithful record of what a real gh would have done, and the failure mode is indistinguishable from a real bug in the skill.\nSuggestion: Have the seam return a `GhResult(ok=False, ...)` (and log it) for unrecognised commands, or record the unexpected call to the log before raising.\n\n**3. Category: bug — Severity: medium**\nFile: `plugins/shipwright-grade/tests/golden/coverage_check.py:55-56` (`check_p8b`)\nFinding: The condition `bool(entry.get(\"replayed\")) == bool(entry.get(\"not_replayed\", \"\").strip())` flags an entry with `\"replayed\": []` and no `not_replayed` — correct — but it also flags an entry with both `\"replayed\": [...]` and a non-empty […truncated]\n\n[openai] 1. **Category** spec · **Severity** high · `plugins/shipwright-grade/tests/golden/test_scenarios.py:32`  \n   **Finding** The diff contains none of the five reference traces. The replay test reads `S1.trace.json` through `S5.trace.json` unconditionally, so a clean checkout of this change cannot compare any replay against a committed baseline.  \n   **Suggestion** Record and commit all five traces against the unchanged skill, then verify that every replay matches its committed trace.\n\n2. **Category** spec · **Severity** high · `plugins/shipwright-grade/tests/golden/coverage_check.py:32`  \n   **Finding** The diff omits `pinned_prose/SKILL.md.pin`. Both the prose coverage check and the hash test require that file, so P8 cannot pass on the supplied change.  \n   **Suggestion** Commit the unchanged skill snapshot used to build the map and verify that it matches the recorded hash.\n\n3. **Category** test · **Severity** medium · `plugins/shipwright-grade/tests/golden/coverage_check.py:69`  \n   **Finding** P8c checks that each spec criterion appears in the scenario declarations and judge registry, but it accepts unknown criteria in either collection. A scenario that adds a nonexistent criterion alongside its valid ones passes P8c and later fails with a `KeyError` in `oracle.judge`.  \n   **Suggestion** Check both collections for IDs absent from the spec and add a negative test with an invented criterion.\n\n4. **Category** test · **Severity** medium · `plugins/shipwright-grade/tests/golden/oracle.py:40`  \n   **Finding** The AC01 oracle accepts any nonzero exit with the expected stderr prefix, even for runs intended to produce a report. For example, a broken S4 `other-host` run that exits with a prefixed error and makes no GitHub calls passes both independent oracles. Re-recording would then preserve that failure as the baseline.  \n   **Suggestion** Declare the expected exit code for each run and assert it before validating the report or error output.\n\n**Overall assessm […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T09:24:47.877133+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "b77137a30d48533d01e8d0abb24528f2b929e040",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.18.AC01",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/tests/golden/oracle.py:449",
+          "reason": "The diff adds only test files and does not change grade behaviour; the oracle checks the promise (report with score, detail and provenance, target tree unchanged, scratch clone purged).",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC02",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/tests/golden/oracle.py:465",
+          "reason": "No production code is changed; the oracle checks that json, json-again and dot give the same report.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC03",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/tests/golden/oracle.py:470",
+          "reason": "No production code is changed; the oracle checks that a managed repository and an unmanaged one get the same rubric keys, weights and schema version.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC04",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/tests/golden/oracle.py:480",
+          "reason": "No production code is changed; the oracle checks that an unmeasured dimension is marked n/a and left out of the weighted score.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC05",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/tests/golden/oracle.py:489",
+          "reason": "No production code is changed; the oracle checks that an empty repository gets '?' and gradeable false, not F.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC06",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/tests/golden/oracle.py:495",
+          "reason": "No production code is changed; the oracle checks that the headline is capped and the cap's reason is stated even when the weighted score is 100.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC07",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/tests/golden/oracle.py:502",
+          "reason": "No production code is changed; the oracle checks that the unmeasured dimensions are named in controls_shipwright_would_light.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC08",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/tests/golden/oracle.py:509",
+          "reason": "No production code is changed; the oracle checks the two-consent rule for a private repository and pins today's deviation for a web address as recorded finding F-03 instead of changing it.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC09",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/tests/golden/oracle.py:523",
+          "reason": "No production code is changed; the oracle checks that every text form says intent is not applicable and that the grade is the same with and without an intent file.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T08:58:50.383765+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T08:58:50.832139+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}
