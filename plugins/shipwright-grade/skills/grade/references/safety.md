@@ -1,0 +1,22 @@
+# Safety
+
+Read-only. All `git` calls go through one hardened runner: list-argument
+(`shell=False`, never string-concatenated), with the target repo's fsmonitor,
+pager and hooks disabled and `safe.directory=*` so grading another user's repo
+can't fail on "dubious ownership". Every `gh` call is likewise list-argument and
+gated behind `--allow-network`. **Untrusted input is first-class:** repo-derived
+strings are ANSI/control-stripped before printing, and untrusted **CI JUnit XML
+is parsed with a hardened parser** (`defusedxml`, DTDs rejected → XXE /
+billion-laughs safe). A `403`/rate-limit/auth-failure/absent-`gh` degrades
+deterministically to the next tier or `n/a`, never a crash and never a false
+clean. Deterministic caps bound the grader's own traversal and git output (max
+commits, files, bytes-per-file, log bytes).
+
+**Untrusted-clone hardening.** A URL target is cloned by the same list-argument
+runner into a `tempfile.TemporaryDirectory` purged on exit (even on a crash). The
+clone is **scheme-allowlisted** (only `https://`, `git@host:owner/repo`, or
+`owner/repo`; `http://`/`git://`/`file://`/`ext::…` are rejected), **shallow +
+single-branch + no-tags + no-submodule-recursion**, with the `ext` and `file` git
+transports disabled — so a hostile `.gitmodules` or `ext::` remote can neither
+execute a command nor read local files. Time- and size-caps bound a slow or huge
+remote.
