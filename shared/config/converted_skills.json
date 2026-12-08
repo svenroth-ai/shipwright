@@ -23,6 +23,13 @@
       ],
       "substitutions": ["$(pwd)"],
       "escapes": []
+    },
+    {
+      "path": "plugins/shipwright-grade/skills/grade/SKILL.md",
+      "commands": [
+        "uv run ${CLAUDE_PLUGIN_ROOT}/scripts/tools/grade.py <path-or-url>"
+      ],
+      "escapes": []
     }
   ]
 }

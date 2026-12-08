@@ -10,7 +10,8 @@ reads ``shared/config/converted_skills.json`` and checks the registered skills o
 * **substitution** - a ``$(...)``, backtick or ``<(...)`` command substitution (double quotes included) the
   skill's ``substitutions`` list does not name;
 * **new-command** (second-pass C5) - a fenced shell command whose key (the words before its first flag, for
-  example ``uv run {plugin_root}/scripts/release.py prepare``) is not in the skill's ``commands`` list.
+  example ``uv run {plugin_root}/scripts/release.py prepare``; ``uv run --project <dir>`` is read through)
+  is not in the skill's ``commands`` list.
 
 A chain or a multi-command block passes only when the registry names that exact block in ``escapes`` (one
 escape excuses one block). ``escape_budget`` must equal the number of escapes, so it only falls unless the
@@ -30,6 +31,7 @@ import re
 import shlex
 import sys
 from dataclasses import asdict, dataclass
+from itertools import takewhile
 from pathlib import Path
 
 DEFAULT_REGISTRY = Path(__file__).resolve().parents[2] / "config" / "converted_skills.json"
@@ -166,13 +168,11 @@ def scan(command: str) -> tuple[list[str], list[str]]:
 
 
 def command_key(command: str) -> str:
-    """The words before the first flag, quotes removed; ``ValueError`` when the line does not parse."""
-    words: list[str] = []
-    for token in shlex.split(command, comments=True):
-        if token.startswith("-"):
-            break
-        words.append(token)
-    return " ".join(words)
+    """The words before the first flag or ``[-optional]``, quotes removed; ``ValueError`` when it does not parse."""
+    tokens = shlex.split(command, comments=True)
+    if tokens[:3] == ["uv", "run", "--project"]:  # read through, so the key still names the script
+        del tokens[2:4]
+    return " ".join(takewhile(lambda token: not token.startswith(("-", "[-")), tokens))
 
 
 def check_skill(entry: dict, text: str) -> tuple[list[Finding], set[int]]:

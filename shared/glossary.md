@@ -31,7 +31,7 @@
   file a change newly pushes over its limit without an entry. **Two exist**, on different subjects —
   the bloat one above (files, LOC) and the Suppression-Baseline below.
 - **Converted skill** — A skill whose mechanics moved into one CLI, leaving a thin `SKILL.md` of judgement,
-  questions and one command per outward call. Listed in `shared/config/converted_skills.json`.
+  questions and one command per outward call. Listed in `shared/config/converted_skills.json` (changelog, grade).
 - **Prompt-Mechanics Ratchet** — `check_prompt_mechanics.py`: for converted skills only, fails on a fenced shell
   block that chains or holds several commands and on a command the registry does not list. Registry
   `escapes` must equal `escape_budget`; a stale one fails, so the cap only falls unless the registry itself is

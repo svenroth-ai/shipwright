@@ -197,10 +197,30 @@ def test_main_exit_codes_and_output(tmp_path: Path, capsys) -> None:
     assert "unreadable" in capsys.readouterr().err
 
 
-def test_the_real_registry_passes_the_real_thin_skill() -> None:
+def test_uv_run_project_is_read_through_so_the_key_names_the_script(tmp_path: Path) -> None:
+    """Before: the key stopped at the first flag, so every ``uv run --project ...`` command read as ``uv run``."""
+    run = 'uv run --project "${ROOT}" "${ROOT}/tool.py" <target> [--format <format>] [--no-clone]'
+    assert cpm.command_key(run) == "uv run ${ROOT}/tool.py <target>"
+    keys = [cpm.command_key(run)]
+    assert _run(tmp_path, fenced(run), commands=keys) == []
+    assert _kinds(_run(tmp_path, fenced(run.replace("tool.py", "other.py")), commands=keys)) == ["new-command"]
+    # any other flag before the script still ends the key at "uv run", which no skill registers
+    assert _kinds(_run(tmp_path, fenced('uv run --with x "${ROOT}/tool.py"'), commands=keys)) == ["new-command"]
+
+
+def test_the_real_registry_passes_the_real_thin_skills() -> None:
     registry = cpm.load_registry(cpm.DEFAULT_REGISTRY)
-    assert [e["path"] for e in registry["skills"]] == ["plugins/shipwright-changelog/skills/changelog/SKILL.md"]
+    assert [e["path"] for e in registry["skills"]] == [
+        "plugins/shipwright-changelog/skills/changelog/SKILL.md", "plugins/shipwright-grade/skills/grade/SKILL.md"]
     assert cpm.check_registry(registry, REPO) == []
+
+
+def test_the_real_grade_skill_with_a_second_script_is_refused() -> None:
+    entry = cpm.load_registry(cpm.DEFAULT_REGISTRY)["skills"][1]
+    text = (REPO / entry["path"]).read_text(encoding="utf-8")
+    seeded = text + '\n```bash\nuv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/lib/clone.py"\n```\n'
+    found, _ = cpm.check_skill(entry, seeded)
+    assert _kinds(found) == ["new-command"]
 
 
 def test_the_real_skill_with_a_seeded_chain_is_refused(tmp_path: Path) -> None:
