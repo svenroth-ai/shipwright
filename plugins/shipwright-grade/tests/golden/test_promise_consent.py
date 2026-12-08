@@ -6,8 +6,10 @@ command, every other program and every socket), not from the resulting setting.
 One question is allowed after the first consent, the visibility of the repository (finding F-01,
 operator decision at gate 1). Unproven here, by finding: a repository on another GitHub server is
 asked about on github.com once enrichment is requested (F-02), and an ``owner/name`` input that is
-no folder is fetched from github.com without any flag (F-15). For a full github.com address the
-typed address counts as the first consent (F-03); these tests give both flags and do not rely on it.
+no folder is fetched from github.com without any flag (F-15). Typing a full github.com address
+counts as the first consent for fetching it (F-03, operator decision at gate 1): the web-address
+test allows that one fetch without a flag. Questions beyond the fetch are asked for with a flag or
+not at all.
 """
 
 from __future__ import annotations
