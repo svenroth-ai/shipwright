@@ -6,6 +6,7 @@ globs: "**/migrations/**,**/*.sql"
 ## Migration Rules
 
 - Every migration must have a corresponding down/rollback migration
+- In a Supabase project the rollback file goes in `supabase/migrations/_rollback/`, never in `supabase/migrations/` itself: the Supabase CLI runs every `.sql` file there as a forward migration
 - Never use DROP TABLE, DROP COLUMN, or ALTER TYPE without explicit user confirmation
 - Test migrations on a copy of production data before applying
 - Use transactions for multi-statement migrations where supported
@@ -83,7 +84,7 @@ comment on column public.profiles.theme is 'UI theme preference: light, dark, or
 ```
 
 ```sql
--- supabase/migrations/20260402_add_user_preferences_down.sql (down.sql)
+-- supabase/migrations/_rollback/20260402_add_user_preferences_down.sql (down.sql)
 alter table public.profiles
   drop column if exists notification_email,
   drop column if exists theme;

@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-08-rollback-template-and-enforcement-table",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T20:08:39.928185+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T20:08:58.856520+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T20:12:12.735418+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewer_notes": "Diff checked against spec items (1), (2), FR-01.05 AC11/AC12/AC16. (1) shared/templates/rules/migrations.md.template: the new rule at line 9 and the example path at line 87 now match shared/constitution.md:45 and shared/profiles/supabase-nextjs.json:174/339 (supabase/migrations/_rollback/). No other rollback path is left in the template. (2) shared/constitution.md: only the validate_command.sh row changed. Its claims match plugins/shipwright-build/scripts/hooks/validate_command.sh lines 13, 153-154 and 212-215: reset --hard and --no-verify are blocked via git_bypass_guard.py, and a project can switch them off (AC12). The table sits under 'Programmatic Enforcement', which shared/scripts/lib/constitution_register.py:41 leaves out of the rule register, so the conventions.json constitution register needs no change. No copy of the row exists in docs/ that would go stale. Tests: shared/tests/test_rollback_location_and_enforcement_table.py has focused assertions with a covers mar […truncated]"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T20:09:00.617626+00:00",
+      "disposition": "text-only diff (rule template, one table row, a test); no migration, concurrency or irreversible operation is touched",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T20:09:00.312522+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T20:11:11.241446+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.05.AC16",
+          "verdict": "matches",
+          "diff_location": "shared/templates/rules/migrations.md.template:9",
+          "reason": "The shipped migration rules now say a Supabase rollback file goes in supabase/migrations/_rollback/ and never in supabase/migrations/ itself (line 9), and the only rollback example uses that folder (line 87), so an assistant following them puts the file in the separate rollback folder.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T20:08:59.718731+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T20:09:00.034776+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}
