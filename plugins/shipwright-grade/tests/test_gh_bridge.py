@@ -18,7 +18,8 @@ from gh_bridge import (
     ("https://github.com/octocat/Hello-World", ("octocat", "Hello-World")),
     ("git@github.com:octocat/Hello-World.git", ("octocat", "Hello-World")),
     ("ssh://git@github.com/octocat/Hello-World", ("octocat", "Hello-World")),
-    ("https://github.example.com/org/proj.git", ("org", "proj")),
+    ("ssh://git@github.com:22/octocat/Hello-World.git", ("octocat", "Hello-World")),
+    ("https://user:token@GitHub.com/octocat/Hello-World/", ("octocat", "Hello-World")),
 ])
 def test_owner_repo_parsed(url, expected):
     assert owner_repo_from_remote(url) == expected
@@ -39,8 +40,7 @@ def test_is_github_com_remote_true_for_github_com(url):
     "",
     "   ",
     None,
-    # GHE / other hosts — owner_repo_from_remote matches these (broad), but the
-    # network-on DEFAULT must not, so their slug never leaks to github.com.
+    # GHE / other hosts — their slug never goes to github.com.
     "https://github.example.com/org/proj.git",
     "https://github.mycorp.com/o/r",
     "git@github.enterprise.io:o/r.git",
@@ -56,9 +56,33 @@ def test_is_github_com_remote_false_for_non_github_com(url):
     assert is_github_com_remote(url) is False
 
 
-@pytest.mark.parametrize("url", ["", "https://gitlab.com/o/r.git", "not a url", "/local/path"])
+@pytest.mark.parametrize("url", [
+    "", "https://gitlab.com/o/r.git", "not a url", "/local/path",
+    "https://github.example.com/org/proj.git",
+    "https://github.com/o/r/extra",  # deeper than owner/repo
+])
 def test_non_github_remote_is_none(url):
     assert owner_repo_from_remote(url) is None
+
+
+@pytest.mark.covers("FR-01.18/AC08")
+def test_run_gh_asks_github_com_even_when_the_environment_names_another_server(monkeypatch):
+    seen = {}
+
+    class P:
+        returncode = 0
+        stdout = "{}"
+        stderr = ""
+
+    def fake(_cmd, **kwargs):
+        seen.update(kwargs["env"])
+        return P()
+
+    monkeypatch.setenv("GH_HOST", "github.mycorp.invalid")
+    monkeypatch.setattr("gh_bridge.subprocess.run", fake)
+    assert run_gh(["repo", "view", "o/r"]).ok
+    assert seen["GH_HOST"] == "github.com"
+    assert "PATH" in {name.upper() for name in seen}  # the rest of the environment is kept
 
 
 @pytest.mark.parametrize("url", [

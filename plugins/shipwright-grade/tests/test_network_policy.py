@@ -82,7 +82,7 @@ def test_no_github_remote_is_local_only():
         allow_network=True, allow_private=False,
         remote_url="https://gitlab.com/o/r.git", gh=_gh())
     assert p.enabled is False
-    assert "no GitHub remote" in p.note
+    assert "no github.com remote" in p.note
 
 
 def test_record_dedupes_enrichments():
@@ -108,3 +108,32 @@ def test_the_one_exception_is_a_single_visibility_question_after_the_first_conse
         allow_network=True, allow_private=False, remote_url=_REMOTE, gh=recording)
     assert asked == [["repo", "view", "octocat/Hello-World", "--json", "visibility"]]
     assert p.enabled is False
+
+
+@pytest.mark.covers("FR-01.18/AC08")
+@pytest.mark.parametrize("remote_url", [
+    "https://github.mycorp.com/acme/app.git",
+    "git@github.mycorp.com:acme/app.git",
+    "ssh://git@github.mycorp.com:2222/acme/app.git",
+    "https://code.example.invalid/github-team/acme/app",
+    "https://code.example.invalid/github/acme/app",
+    "/srv/mirrors/github/acme/app",
+    "C:\\mirrors\\github/acme/app",
+    "github.com/acme/app",  # no scheme and no colon: git reads this as a folder
+    "https://github.com.example.invalid/acme/app",
+    "https://github.com:token@code.example.invalid/acme/app",
+    "https://code.example.invalid#@github.com/acme/app",
+])
+def test_a_remote_that_is_not_on_github_com_is_never_asked_about(remote_url):
+    asked = []
+
+    def recording(args, *, timeout=30):
+        asked.append(list(args))
+        return GhResult(ok=True, stdout='{"visibility": "PUBLIC"}')
+
+    p = resolve_network_policy(
+        allow_network=True, allow_private=True, remote_url=remote_url, gh=recording)
+    assert asked == []
+    assert p.enabled is False
+    assert (p.owner, p.repo) == (None, None)
+    assert "no github.com remote" in p.note

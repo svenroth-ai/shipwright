@@ -148,7 +148,7 @@ class TestGradeCli:
         # NOT attempt any network call — it degrades to local-only, no crash.
         rc = run([str(well_run_repo), "--allow-network"])
         assert rc == 0
-        assert "no GitHub remote" in capsys.readouterr().out
+        assert "no github.com remote" in capsys.readouterr().out
 
 
 class TestPublicUrlDefaultsNetworkOn:
