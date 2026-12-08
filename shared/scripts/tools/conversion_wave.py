@@ -35,7 +35,7 @@ for _p in (_SCRIPTS, Path(__file__).resolve().parent):
         sys.path.insert(0, str(_p))
 
 from conversion_report import Unusable, t0_dir_for, _read_json as read_json  # noqa: E402
-from conversion_wave_inputs import entries_with_aliases, opt, orphans, parse_json, rel_in, same_as_head, savings  # noqa: E402
+from conversion_wave_inputs import entries_with_aliases, fresh_export, opt, orphans, parse_json, rel_in, same_as_head, savings  # noqa: E402
 from conversion_wave_final_tests import tests_section  # noqa: E402
 from conversion_wave_merge_tree import recorded_definition  # noqa: E402
 from conversion_wave_test_removal import facts_for as removal_facts  # noqa: E402
@@ -163,6 +163,7 @@ def cmd_check(a) -> int:
            "head_refs": [t for t in (head_view.read(src["path"]) for src in d["enforcement_sources"] if src.get("kind") != "hooks") if t],   # always the commit under review, even with --use-pin
            "baseline": conversion_baseline.load_context(d, base_view, a.required_check or None), "probes": parse_json(head_view.read(f"{t0_rel}/probe_records.json"), "probe_records.json at HEAD"),
            "probes_base": parse_json(base_view.read(f"{t0_rel}/probe_records.json"), "probe_records.json at the branch point"),
+           "fresh_export": fresh_export(repo_root, d["plugin"], base_view, head_view) if a.unit.startswith("Wf-") else None,   # only a finding fix has the exception, so no other unit depends on the lookup
            "lock_tests": set(lock_json.get("promises", {})), "closure_ok": closed["ok"],
            "tz_merged": any(u.get("id") == "Tz" and u.get("status") == "merged" for u in state.get("units", []))}
     known = {n for e in ctx["base_entries"] if e.get("kind") == "ci_job" for n in (e["name"], *e.get("aliases", []))}

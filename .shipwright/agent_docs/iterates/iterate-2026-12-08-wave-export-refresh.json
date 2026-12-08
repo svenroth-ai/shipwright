@@ -1,0 +1,83 @@
+{
+  "run_id": "iterate-2026-12-08-wave-export-refresh",
+  "date": "2026-12-08T16:49:01.374000Z",
+  "event_at": "2026-12-08T16:48:40.468600+00:00",
+  "type": "bug",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/fix-wave-export-refresh",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-08-wave-export-refresh",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "a finding fix that commits the refreshed export of its plugin passes the whole wave check",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_wave_export.py::test_a_finding_fix_that_refreshes_the_export_passes_the_whole_check PASSED"
+      },
+      {
+        "behavior": "a stale, hand-edited, newline-less or deleted export is refused",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_wave_export.py::test_an_export_that_differs_from_the_committed_promise_list_is_refused PASSED"
+      },
+      {
+        "behavior": "the promise list is read from the checked commit, not the working tree",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_wave_export.py::test_the_promise_list_is_read_from_the_commit_not_from_the_working_tree PASSED"
+      },
+      {
+        "behavior": "a broken or missing promise list accepts nothing",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_wave_export.py::test_a_promise_list_that_cannot_be_turned_into_an_export_accepts_nothing PASSED"
+      },
+      {
+        "behavior": "another plugin's export, other files, weight and orphan lists stay refused",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_wave_export.py::test_another_plugins_export_and_every_other_file_of_the_folder_stay_refused PASSED"
+      },
+      {
+        "behavior": "a unit cannot register an export for itself (registry read at the branch point)",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_wave_export.py::test_a_unit_cannot_register_an_export_for_itself_the_registry_is_read_at_the_branch_point PASSED"
+      },
+      {
+        "behavior": "a unit cannot point its export at another promise list",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_wave_export.py::test_a_unit_cannot_point_the_export_at_another_promise_list PASSED"
+      },
+      {
+        "behavior": "a weight unit may not write the export even when it is fresh",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_wave_export.py::test_a_weight_unit_may_not_write_the_export_even_when_it_is_fresh PASSED"
+      },
+      {
+        "behavior": "a weight unit never depends on the export lookup",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_wave_export.py::test_a_weight_unit_never_depends_on_the_export_lookup PASSED"
+      },
+      {
+        "behavior": "Windows line ends are read like the conversion check reads them",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_wave_export.py::test_windows_line_ends_are_read_like_the_conversion_check_reads_them PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 10,
+      "tested": 10,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

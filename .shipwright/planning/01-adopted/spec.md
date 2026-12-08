@@ -1362,6 +1362,8 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-08-c3-hooks-doc-sections)
 - (E) [AC136] Given any project that works with Shipwright, when someone reads the list that says how each shared rule is enforced, then the rules against a hard reset and against skipping the commit checks are shown as stopped by a command check, and a check that holds only inside the Shipwright repository itself is marked as such, so that no project reads it as protecting its own code.
   (iterate-2026-12-08-k3-register-backlog)
+- (E) [AC137] Given a fix-wave unit of a plugin conversion campaign that changes what the converted plugin promises, when the wave checker runs, then it accepts the rewritten export of that plugin's own promise list among the first unit's results as long as the committed export is exactly what the committed promise list produces, and it still refuses an export that differs, an export registered for another plugin and every other file there that it refused before.
+  (iterate-2026-12-08-wave-export-refresh)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user

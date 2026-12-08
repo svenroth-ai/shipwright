@@ -1,0 +1,22 @@
+{
+  "section": "iterate-2026-12-08-wave-export-refresh",
+  "review": [
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "shared/scripts/lib/conversion_wave.py",
+      "line": 63,
+      "finding": "A Wf unit that commits its own registered export with stale, hand-edited or deleted content gets only the generic allowlist refusal ('under T0's folder a wave unit writes only ... a finding fix may also write its plugin's registered export when it equals what the committed promise list produces'). The message never says that this path is the registered export or that it is out of date, which is exactly the case the operator has to fix. check_export already has the useful message ('differs from the promise list (re-run with --write-export)'), but fresh_export throws it away and returns None.",
+      "suggestion": "Pass the registered export path through ctx (or have fresh_export return (path, problems)). When the touched path is the registered export but not fresh, emit check_export's own message, e.g. '<export>: differs from the promise list at HEAD (re-run check_plugin_conversion.py --write-export and commit)'. The gate still fails closed."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/scripts/tools/conversion_wave_inputs.py",
+      "line": 138,
+      "finding": "Fail-closed is right in both cases, but the two are handled differently. A missing registry, or one with no entry for the plugin, silently returns None (the write is refused with no hint why). A malformed registry ({\"plugins\": null}, or an entry that is not a dict) raises a bare TypeError/AttributeError outside the try block, and main turns that into exit 2 with 'conversion_wave: TypeError: 'NoneType' object is not iterable'. test_a_weight_unit_never_depends_on_the_export_lookup (shared/tests/test_conversion_wave_export.py:258) then pins that raw TypeError text as the contract.",
+      "suggestion": "Raise Unusable(f\"{REGISTRY_REL} at the branch point has no readable plugins list\") when registry.get('plugins') is not a list, or entries are not dicts, and assert on that message in the test rather than on 'TypeError'."
+    }
+  ],
+  "notes": "Gate security checked, no bypass found. The definition's plugin cannot be changed by the unit; the registry is read at the branch point; the exception applies only to Wf units and is checked twice; weight.json and orphans.json stay refused even if the registry pointed the export at them; export and promise list are both read from the HEAD commit with CRLF normalised like check_plugin_conversion.read; a deleted export or a missing or broken promise list refuses the write; the promise list stays under the frozen-file and cited-id rules, so the exception widens nothing beyond what was already approved. Architecture rules read, none violated. All touched files under the 300-line cap. Reusing check_export through the injected reader avoids duplicating the comparison. No external LLM review was run from this agent."
+}
