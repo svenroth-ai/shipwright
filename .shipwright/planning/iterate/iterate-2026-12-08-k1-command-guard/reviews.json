@@ -32,29 +32,54 @@
     },
     "code": {
       "review_type": "code",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-build/scripts/hooks/validate_command.sh",
+          "line": 23,
+          "finding": "The off switch needs Python 3.9+; an older first interpreter on PATH keeps the guard on.",
+          "suggestion": "Accepted for this unit (fails toward blocking); follow-up in the campaign summary.",
+          "source": "code-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-08T09:18:25.446031+00:00",
-      "disposition": "campaign unit: the orchestrator runs the cascade before the merge",
-      "recorded_by": "none",
+      "completed_at": "2026-12-08T10:40:57.198747+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "7c26f63aa79b0cdbfba657bee7905ae16fd83046",
+      "reviewer_notes": "One medium and three lows closed in the fix round."
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": null,
+          "file": "plugins/shipwright-build/scripts/hooks/validate_command.sh",
+          "line": 117,
+          "finding": "Claim under doubt: the off switch can always free a customer — With neither Python nor uv the fallback does not read it.",
+          "suggestion": "Accepted and stated in the ADR; the fallback now judges one simple command only.",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-08T09:18:25.582567+00:00",
-      "disposition": "campaign unit: the orchestrator runs the cascade before the merge",
-      "recorded_by": "none",
+      "completed_at": "2026-12-08T10:40:57.354594+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "7c26f63aa79b0cdbfba657bee7905ae16fd83046"
     },
     "external_code": {
       "review_type": "external_code",
@@ -174,16 +199,41 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-08T09:18:25.325065+00:00",
-      "disposition": "campaign unit: the orchestrator runs the cascade before the merge",
-      "recorded_by": "none",
+      "completed_at": "2026-12-08T10:40:57.046830+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "7c26f63aa79b0cdbfba657bee7905ae16fd83046",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.05.AC11",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-build/scripts/hooks/validate_command.sh",
+          "reason": "Precise guard and per-command fallback stop the named forms with their rule ids.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.05.AC12",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-build/scripts/hooks/git_bypass_guard.py",
+          "reason": "On by default; only a literal enabled:false switches it off.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.05.AC13",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-iterate/skills/iterate/references/campaign-mode.md",
+          "reason": "Inventoried resets use reset --keep, which the guard allows.",
+          "weakens": false
+        }
+      ]
     },
     "plan_internal": {
       "review_type": "plan_internal",
