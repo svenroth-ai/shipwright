@@ -26,7 +26,9 @@
 - **Anti-Ratchet** — The hard rule that ratchets must not land. The
   pre-commit hook (this iterate, A.defense), the Stop hook
   (A.foundation), and the Group H detective audit (A.review) all
-  enforce it at different gates. **Two exist**, on different subjects —
+  enforce it at different gates.
+  The pre-commit hook and the CI check (not the other two) also refuse a
+  file a change newly pushes over its limit without an entry. **Two exist**, on different subjects —
   the bloat one above (files, LOC) and the Suppression-Baseline below.
 - **Converted skill** — A skill whose mechanics moved into one CLI, leaving a thin `SKILL.md` of judgement,
   questions and one command per outward call. Listed in `shared/config/converted_skills.json`.

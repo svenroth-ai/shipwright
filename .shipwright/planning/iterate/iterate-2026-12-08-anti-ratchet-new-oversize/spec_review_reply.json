@@ -1,0 +1,15 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "summary": "All 8 acceptance criteria of the iterate spec are present and faithful: staged and --base refusal, old-debt exemption including renames, refusal of moved or dropped entries, merge parents including octopus, fail-closed base handling, the workflow passing the event base, and no second checker. No out-of-scope behaviour. Every test named in the ledger exists in the diff.",
+  "ac_verdicts": [
+    {
+      "ac": "item-1",
+      "verdict": "matches",
+      "diff_location": "shared/scripts/lib/anti_ratchet_diff.py:483",
+      "reason": "Both the commit check and the merge check refuse and name a file newly pushed over its limit without a baseline entry; the per-parent filter exempts a file already over and unlisted in a parent.",
+      "weakens": false
+    }
+  ]
+}

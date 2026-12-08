@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-08-anti-ratchet-new-oversize",
+  "date": "2026-12-08",
+  "section": "Iterate - change: size gate refuses newly over-long files",
+  "title": "The anti-ratchet also refuses a file a change newly pushes over its limit unlisted",
+  "context": "13 over-long files reached main without a baseline entry (compliance finding H1). The commit hook blocked only growth of entries that already existed.",
+  "decision": "The existing checker gets a second rule: files in the diff (plus dropped entries) that are over the limit, unlisted and not already so in a parent are refused. Staged compares with HEAD and MERGE_HEAD, CI with the merge-base of the event base.",
+  "consequences": "New debt needs a split or a listed exception. Old unlisted debt is untouched; reverting its deletion counts as new. build/ now skips whole directories only; three old files are listed.",
+  "rationale": "Judging only the diff blocks no existing repository retroactively. Internal reviews: plan and architecture approve; spec, code and doubt findings addressed.",
+  "rejected": "A second checker; blocking every unlisted over-long file. External plan finding that deleting the baseline bypasses: hook and CI already pass --require-baseline.",
+  "commit": "",
+  "architecture_impact": "convention",
+  "spec_ref": ""
+}

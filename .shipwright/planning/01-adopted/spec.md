@@ -1714,6 +1714,10 @@ A nested run uses its parent's grant.
   collecting job merges them, then a report that declares a document type or entities is refused
   with a clear error instead of being expanded or followed, so a tampered report can neither exhaust
   the job nor read files.
+- (E) [AC10] Given a change that makes a file longer than the project's size limit for the first time without
+  listing it as an accepted exception, when the change is committed with the Shipwright commit check installed or
+  is proposed for merge, then it is refused and the file is named; a file that was already too long and unlisted
+  before the change is not held against it. (iterate-2026-12-08-anti-ratchet-new-oversize)
 
 <a id="fr-0118"></a>
 ### FR-01.18 — /shipwright-grade

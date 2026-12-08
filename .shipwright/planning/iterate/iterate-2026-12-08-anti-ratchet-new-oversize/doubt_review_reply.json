@@ -1,0 +1,21 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "doubts": [
+    {"severity": "high", "lens": "blast radius", "claim_under_doubt": "the workflow change is local",
+     "disproof_attempt": "A test in shared/tests pins the exact old command text of the bloat check workflow and goes red.",
+     "file": "shared/tests/test_shipwright_paths_silent_gates.py:171", "what_would_resolve_it": "update the pinned text and run the root"},
+    {"severity": "medium", "lens": "boundary", "claim_under_doubt": "no unlisted file newly over its limit gets through",
+     "disproof_attempt": "The unanchored build/ skip segment also matches plugins/shipwright-build/, so that plugin is never judged.",
+     "file": "shared/scripts/lib/bloat_baseline.py:61", "what_would_resolve_it": "anchor the segments to whole path components, with a test"},
+    {"severity": "medium", "lens": "reversibility", "claim_under_doubt": "old debt is never held against a change",
+     "disproof_attempt": "A revert that re-adds a deleted unlisted over-limit file is refused.",
+     "file": "shared/scripts/lib/anti_ratchet_diff.py", "what_would_resolve_it": "document it, or show no such file exists"},
+    {"severity": "low", "lens": "ordering", "claim_under_doubt": "push runs always have a usable base",
+     "disproof_attempt": "An unreachable previous tip after a force push turns main red.",
+     "file": ".github/workflows/bloat-check.yml", "what_would_resolve_it": "confirm force pushes are forbidden"},
+    {"severity": "low", "lens": "boundary", "claim_under_doubt": "the local hook judges each commit's own files",
+     "disproof_attempt": "An amend of a commit made without the hook is exempt locally.",
+     "file": "shared/scripts/lib/anti_ratchet_diff.py", "what_would_resolve_it": "state that CI is the real gate"}
+  ]
+}
