@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 a committed golden-trace suite in the tool's existing test root is the right standing mechanism for a \"behaviour must not change\" restructuring, and it adds no new runtime machinery at all.\n\n2. **The smallest thing that would do.** Option A, exactly as described: five recorded scenario outputs plus coverage checks, living inside the already-existing test run. No new service, credential, schedule, or data store \u2014 the only permanent obligation is the committed trace files and the checks that compare against them.\n\n3. **What it costs to keep.** Every future change to the tool's output format or the shared rubric that intentionally changes behaviour must regenerate the traces (post-approval, per the freeze mechanism). Someone who changes a report string and gets a hash mismatch needs to know the traces exist and how to re-record them; the freeze-by-hash step must be documented where such a change author will actually look.\n\n4. **What it forecloses.** None identified. Traces can be re-recorded after approval, so future intentional changes are not blocked \u2014 only surprised.\n\n5. **Findings**\n\n- Category: proportionality\n- Severity: low\n- Finding: Option B (property checks only) is genuinely cheaper to maintain, but it defeats the purpose of this step: a 1:1 conversion with \"including what looks wrong\" preserved can only be verified by full-output comparison; selected properties can pass while unrelated observable behaviour drifts.\n- Suggestion: Take A, and keep the scenario count at the minimum that maps every command and condition of the instructions \u2014 the coverage check is what bounds the cost, not the recording itself.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "**Choose A.** Recorded traces are proportionate for a behavior-preserving conversion because the existing unit tests and targeted property checks leave unlisted changes in reports, exit codes, and GitHub calls undetected.\n\n**Smallest thing that would do.** Use the shared recorder and existing injection points to capture those three outputs across S1\u2013S5 on the unchanged skill. Replay the frozen baseline offline in the existing test suite and use the acceptance and coverage checks to establish what the five traces exercise.\n\n**What it costs to keep.** Changes to observable behavior or the shared rubric require maintainers to inspect trace differences and get operator approval before replacing the frozen baseline. The test suite detects drift automatically.\n\n**What it forecloses.** Report formatting and GitHub payload wording become harder to change casually because both are part of the recorded behavior.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-08-t1-grade-trace-harness",
+    "at": "2026-12-08T08:56:33.700523+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

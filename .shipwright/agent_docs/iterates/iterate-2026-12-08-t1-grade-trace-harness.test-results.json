@@ -1,0 +1,95 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-08-t1-grade-trace-harness",
+    "date": "2026-12-08",
+    "unit": {
+      "status": "passed",
+      "passed": 30711,
+      "skipped": 94,
+      "total": 30805
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 710,
+      "skipped": 1,
+      "total": 711
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "each of S1 to S5 keeps the criteria it declares and ends every run with the declared exit code",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/golden/test_scenarios.py::test_replay_keeps_the_promises (5 cases) PASSED"
+        },
+        {
+          "behavior": "each replay equals its committed trace, recorded on Windows and replayed on Linux",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/golden/test_scenarios.py::test_replay_equals_the_committed_trace (5 cases) PASSED"
+        },
+        {
+          "behavior": "the prescribed command itself answers like the replay through the seam",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/golden/test_scenarios.py::test_the_prescribed_command_itself_answers_like_the_replay (4 cases) PASSED"
+        },
+        {
+          "behavior": "every truth-table cell is what its runs do",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/golden/test_scenarios.py::test_every_truth_table_cell_is_what_its_runs_do PASSED"
+        },
+        {
+          "behavior": "a real gh call is logged even when the command swallows the refusal",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/golden/test_scenarios.py::test_a_real_gh_call_is_logged_even_when_the_command_swallows_the_refusal PASSED"
+        },
+        {
+          "behavior": "inventory, prose and criteria coverage are complete and a gap or invented entry is reported",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/golden/test_coverage_map.py (5 tests) PASSED"
+        },
+        {
+          "behavior": "an unfrozen tree passes, a frozen tree fails on a changed or added trace, and every harness file is listed",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/golden/test_trace_freeze.py (4 tests) PASSED"
+        }
+      ],
+      "counts": {
+        "testable": 7,
+        "tested": 7,
+        "untestable": 0,
+        "untested_testable": 0
+      }
+    },
+    "surface_verification": {
+      "surface": "none",
+      "justification": "test-only change: no web, desktop or service surface; the command itself is run by the golden tests",
+      "tests_run": 0
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-08-t1-grade-trace-harness",
+    "commit": "d8eb21c1af038bf45d582a47981061563b03fba2",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

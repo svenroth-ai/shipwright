@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-08-t1-grade-trace-harness",
+  "date": "2026-12-08",
+  "section": "Iterate - change: golden traces of shipwright-grade",
+  "title": "Grade baseline is recorded outputs through the two existing seams",
+  "context": "The deterministic-first conversion of shipwright-grade must keep behaviour 1:1, and no test recorded the whole observable behaviour.",
+  "decision": "Five scenarios replay the prescribed command through the gh and clone seams; traces, per-criterion oracles and prose coverage live in the plugin's test root. No file the plugin runs changed.",
+  "consequences": "A report, exit code or GitHub call that changes now fails a test. Session questions and the licence line are not covered: a unit changing them first adds a scenario.",
+  "rationale": "Property tests alone would let an unlisted change pass a one-to-one conversion.",
+  "rejected": "Relying on the existing unit tests; a new input seam for the session questions.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-t1-grade-trace-harness.md"
+}

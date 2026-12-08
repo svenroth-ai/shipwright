@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "1. **Category** dependency \u00b7 **Severity** high  \n   **Finding** The plan places every new file under `plugins/shipwright-grade/tests/golden/`, while the acceptance criterion allows only test seams that have already merged to differ under the plugin root.  \n   **Suggestion** Use an existing test location outside the plugin root. If the conversion rules require the suite to live inside the plugin, treat the conflict as a STRICT-STOP.\n\n2. **Category** approach \u00b7 **Severity** medium  \n   **Finding** Calling `grade.run(...)` captures the Python function\u2019s behavior. The plan does not show how it verifies that the command prescribed by the skill reaches that function with the same arguments, working directory, stdin, and process exit status.  \n   **Suggestion** Use the merged seam to run the prescribed entry point if it supports that. Otherwise, retain the function-level traces and add a focused entry-point check with immediate EOF and a bounded timeout.\n\n3. **Category** approach \u00b7 **Severity** medium  \n   **Finding** The plan names three coverage checks but leaves the reverse check unspecified. A complete-looking mapping could still pass if a scenario is listed without reaching its branch or asserting the corresponding behavior.  \n   **Suggestion** Derive the expected items from the required inventory, pinned prose, and acceptance criteria. Require observed runs and assertions for every expected item, and fail on coverage entries that reference unknown items or unexecuted runs.\n\n4. **Category** risk \u00b7 **Severity** medium  \n   **Finding** Pinned fixture inputs do not stabilize absolute scratch paths, file URIs, or platform-dependent Git diagnostics. Exact trace comparison could fail across Windows and Linux even when the plugin behaves identically.  \n   **Suggestion** Canonicalize fixture-owned path prefixes and platform line endings at the trace boundary, preserve meaningful report text and call ordering, and verify the same committed replay on both platforms.\n\nOverall, the stand-ins and shared recorder are a proportionate way to freeze current behavior. Resolve the file-placement conflict and make the entry-point and coverage checks explicit before recording the baseline.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "## Findings\n\n**Category: edge-case \u2014 Severity: medium**\nThe plan says \"any real `gh` process is refused\" but doesn't specify how. If enforcement is a path/name check on `argv[0]`, the skill could invoke `gh` via a shell, alias, or absolute path and slip past the guard. Suggestion: enforce via environment (scrub PATH so only the stand-in binary directory is present) rather than argument inspection, and assert in the trace that the stand-in was the only process spawned.\n\n**Category: approach \u2014 Severity: medium**\nCross-platform identical traces (the plan's own top risk) has no stated mitigation beyond pinning identity/dates/LF. Path separators, `file://` URL normalization, and git's platform-specific output (e.g. quoting rules differ) will diverge. Suggestion: name the concrete mitigations \u2014 normalize paths in the recorder (e.g. record repo-relative or POSIX-form paths), pin `git` output where it embeds paths, and either run the harness on both OSes in CI from unit 1 or explicitly declare one platform canonical with the other skipped.\n\n**Category: risk \u2014 Severity: medium**\n\"Traces contain strings authored by the compliance engine... a rubric change elsewhere changes them\" is acknowledged but unhandled. Since the stated purpose is freezing behaviour before conversion, a concurrent rubric edit will silently invalidate the goldens or, worse, mask a conversion-caused diff as a \"known flake.\" Suggestion: have the freeze test pin the shared rubric (hash or recorded revision) so a rubric change fails loudly with a distinguishable message.\n\n**Category: edge-case \u2014 Severity: low**\nS5 (per the conversion definition's five scenarios) presumably includes the \"grades the plugin itself\" case \u2014 `grade.py .` run from the plugin directory. Scratch-repo fixtures are uniform, so this scenario needs different setup (running against the real plugin tree). The plan's scenario description (\"a list of labelled runs\") doesn't distinguish it. Suggestion: confirm S5's fixture is the live plugin directory, not a clone, and that the harness refuses to mutate it (it already asserts \"graded repositories unchanged\" \u2014 make sure that assertion covers this case too, since a bug here would modify the plugin root, violating AC2).\n\n**Category: dependency \u2014 Severity: low**\nThe plan references \"test seams already merged\" (`grade.run(argv, gh=, clone_git=)`) but doesn't state what happens if the seam's signature or the stand-in contract drifts before T2 lands. Minor, but a pinned assertion on the seam signature (in the REQUIRED list) would make drift fail as a harness error rather than a confusing trace mismatch.\n\n**Category: edge-case \u2014 Severity: low**\nDead proxies and scrubbed environment are good, but git can still pick up `.gitconfig` from `$HOME` if HOME isn't explicitly set, and `XDG_CONFIG_HOME` similarly. Suggestion: set HOME/XDG_CONFIG_HOME to the scratch fixture explicitly, not just pass `-c` overrides or `GIT_CONFIG_NOSYSTEM`.\n\n## Overall assessment\n\nThe approach is sound: freezing observable behaviour via golden traces before conversion, with oracles on runs rather than committed traces, is the right shape, and the \"record, don't fix\" discipline is correctly preserved. The findings are refinements around enforcement of the `gh` refusal, cross-platform trace determinism, and rubric-pinning \u2014 worth addressing in the unit itself but none change the design.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-08-t1-grade-trace-harness",
+    "at": "2026-12-08T08:56:15.489157+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}
