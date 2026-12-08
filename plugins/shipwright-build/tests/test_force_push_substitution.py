@@ -31,7 +31,7 @@ def _validate(command: str) -> subprocess.CompletedProcess:
     return subprocess.run(
         [_bash(), str(SCRIPT)],
         input=json.dumps({"tool_input": {"command": command}}),
-        capture_output=True, text=True, encoding="utf-8",
+        capture_output=True, text=True, encoding="utf-8", timeout=60,
     )
 
 
@@ -48,6 +48,9 @@ def _validate(command: str) -> subprocess.CompletedProcess:
     "eval 'echo \"$(git push -f origin main)\"'",
     "bash <<EOF\ngit push -f origin main\nEOF",
     "sh -s <<'EOF'\ngit push --force origin main\nEOF",
+    "bash -o errexit <<'EOF'\necho \"$(git push -f origin main)\"\nEOF",
+    # many nested levels must not stall the hook (a timeout would not block)
+    "eval " * 40 + "true; git push -f origin main",
     # unreadable for the second reader: the coarse check decides
     'echo "$(git push -f origin main',
 ])
@@ -63,6 +66,7 @@ def test_a_push_run_by_a_substitution_or_nested_shell_is_blocked(command):
     "cat <<'EOF'\n$(git push -f origin main)\nEOF",
     'echo "\\$(git push -f origin main)"',
     'echo "$(git push -f origin feature/x)"',
+    "bash -n <<'EOF'\necho \"$(git push -f origin main)\"\nEOF",
 ])
 def test_substitution_text_that_runs_no_forced_push_is_allowed(command):
     result = _validate(command)

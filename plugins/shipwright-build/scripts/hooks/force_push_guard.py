@@ -61,12 +61,12 @@ def _basename(tok):
     return tok.replace("\\", "/").rsplit("/", 1)[-1]
 
 
-def _emit(seg):
+def _emit(seg, seen):
     yield seg
-    yield from _nested(seg)
+    yield from _nested(seg, seen)
 
 
-def segments(cmd):
+def segments(cmd, seen):
     """Yield token lists, one per simple command (recursing into -c strings)."""
     heredoc_end = None  # delimiter of the heredoc body being skipped
     cmd = re.sub(r"\\\r?\n", " ", cmd)  # backslash line continuations
@@ -87,7 +87,7 @@ def segments(cmd):
                     break
         except ValueError:  # unbalanced quotes: fall back to a plain split
             for part in re.split(r"&&|\|\||[;|&]", line):
-                yield from _emit(part.split())
+                yield from _emit(part.split(), seen)
             continue
         seg, skip, want_delim = [], False, False
         for tok in tokens:
@@ -103,26 +103,50 @@ def segments(cmd):
                 if seg and seg[-1].isdigit():  # and the fd number before it
                     seg.pop()
             elif tok and set(tok) <= set("&|;()"):
-                yield from _emit(seg)
+                yield from _emit(seg, seen)
                 seg = []
             else:
                 seg.append(tok)
-        yield from _emit(seg)
+        yield from _emit(seg, seen)
 
 
-def commands(cmd):
-    """Both readings of ``cmd``: the line reader's, then every substitution's."""
-    yield from segments(cmd)
+def commands(cmd, seen=None):
+    """Both readings of ``cmd``: the line reader's, then every substitution's.
+
+    ``seen``: each nested text is read once. Both readings find the same
+    ``eval``/``-c`` strings, so reading them twice per level would double the
+    work at every level until the hook times out, which lets the command run.
+    """
+    seen = set() if seen is None else seen
+    if cmd in seen:
+        return
+    seen.add(cmd)
+    yield from segments(cmd, seen)
     for simple in shell_commands.split(cmd):
-        yield from _emit(simple.words)
+        yield from _emit(simple.words, seen)
         exe = _exe_index(simple.words)
         if (exe is not None and _basename(simple.words[exe]).lower() in SHELLS
-                and all(a.startswith("-") for a in simple.words[exe + 1:])):
-            for text in simple.stdin:  # the shell reads its script from stdin
-                yield from commands(text)
+                and _runs_stdin(simple.words[exe + 1:])):
+            for text in simple.stdin:
+                yield from commands(text, seen)
 
 
-def _nested(seg):
+def _runs_stdin(args):
+    """True when a shell called with ``args`` executes the script on its stdin."""
+    value_next = False
+    for arg in args:
+        if value_next:  # the name after -o / -O
+            value_next = False
+        elif arg[:1] not in ("-", "+"):
+            return False  # a script file, or the string of -c
+        elif not arg.startswith("--"):
+            if arg.startswith("-") and "n" in arg:
+                return False  # -n: syntax check only
+            value_next = arg[-1] in "oO"
+    return True
+
+
+def _nested(seg, seen):
     """Commands passed as a string to a shell (``bash -c "..."``) or eval."""
     exe = _exe_index(seg)
     if exe is None:
@@ -130,11 +154,11 @@ def _nested(seg):
     head = _basename(seg[exe])
     rest = seg[exe + 1:]
     if head == "eval":
-        yield from commands(" ".join(rest))
+        yield from commands(" ".join(rest), seen)
     elif head in SHELLS:
         for prev, tok in zip(rest, rest[1:]):
             if prev.startswith("-") and not prev.startswith("--") and "c" in prev[1:]:
-                yield from commands(tok)
+                yield from commands(tok, seen)
 
 
 def _exe_index(seg):

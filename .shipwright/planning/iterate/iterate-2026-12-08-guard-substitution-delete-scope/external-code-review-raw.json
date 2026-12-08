@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "Findings:\n\n- Category: edge-case | Severity: low\n  File: plugins/shipwright-build/scripts/hooks/force_push_guard.py (new `commands()`, stdin branch)\n  Finding: The stdin-script reading applies only when every argument after the shell name starts with `-`. A command like `bash -c 'echo hi' <<EOF\\ngit push -f origin main\\nEOF` has a non-flag argument (`-c`'s value), so the heredoc script is never read, and the line reader treats the heredoc body as data \u2014 the forced push passes both readings and is only caught (if at all) by the coarse check. Same for `bash file.sh <<EOF` style tails.\n  Suggestion: Allow the stdin read whenever a `-s`-style or flag-only invocation is present, or read `simple.stdin` for any shell invocation that also satisfies `_nested`'s conditions; add a test case.\n\n- Category: test | Severity: low\n  File: plugins/shipwright-build/tests/test_powershell_guard_hook.py (`test_continued_commands_reach_every_check`)\n  Finding: The test previously exercised two backtick-continued commands reaching two distinct checks; now it covers a single case (DROP DATABASE only). The claim in the test name (\"every check\") is no longer validated, and the reset-hard/no-verify continued-command path lost its AC-14 coverage here (other tests still cover the plain forms, so AC-4 is not broken, but the continued \u00d7 each-check combination is untested).\n  Suggestion: Parametrize over the continued forms of force push, reset-hard and DROP DATABASE again.\n\n- Category: edge-case | Severity: low\n  File: plugins/shipwright-build/scripts/hooks/force_push_guard.py (`commands()` recursion)\n  Finding: `commands()` recurses on stdin scripts without a depth guard. A self-feeding construction (`bash <<EOF\\nbash <<EOF ...`) or a `cat <<EOF | bash`-shaped payload could in principle drive deep recursion. Practically `simple.stdin` is bounded by the parsed input, so this is a robustness nit rather than a production failure \u2014 flagging only so it is a conscious decision.\n  Suggestion: A small depth parameter (stop after e.g. 5 levels) is enough if this is ever a concern.\n\nPositives worth noting for the record:\n\n- AC-1/AC-2 are genuinely tested through the real hook process with both shells, including nested `bash -c \"echo \\\"$(...)\\\"\"` and `eval`, and the single-quoted/quoted-heredoc allow-cases confirm the second reading doesn't over-block.\n- The unreadable-text case (`echo \"$(git push -f origin main`) correctly falls to UNDECIDED (exit 4 in force_push_guard, caught by main's try) and the coarse check, matching the disclosed over-block.\n- AC-3/AC-5 are complete: rule removed in both shells, both fallback paths cleaned, every doc/register/README/CHANGELOG mention of the delete rule updated, and `never-recursive-delete-root` correctly marked `unimplemented` with the host-check dependency stated. No stale claim that the plugin stops a delete was found.\n- The PowerShell guard's exit-3 branch removal is consistent \u2014 validate_command.sh no longer inspects `PS_RC -eq 3`.\n- The reworked integration test (`powershell_guard.py` exit 0, rewrite on stdout) actually validates the rewritten output, so it would fail on a broken rewrite.\n\nNo security regressions: the change removes an enforcement layer, but that is the operator's explicit decision, recorded in the register and guide with the known cost (folders below home unprotected).\n\nOverall: the change implements the spec faithfully and the tests are real-process and behavior-asserting; only the heredoc-after-arguments edge and reduced continued-command coverage need attention, neither blocking.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category:** spec\n- **Severity:** medium\n- **File:line** `plugins/shipwright-build/scripts/hooks/force_push_guard.py:119`\n- **Finding:** The guard skips stdin scripts when a shell option takes a separate value. For example, `bash -o errexit` reads and executes its stdin, but `errexit` fails the `startswith(\"-\")` check. With a quoted heredoc containing `echo \"$(git push -f origin main)\"` as the script, the outer shell passes the body literally and the inner Bash executes the substitution. The new stdin scan skips it, and the legacy reader treats the double-quoted substitution as text.\n- **Suggestion:** Parse supported shell options and their operands before deciding whether stdin supplies the script. Add a hook test for a stdin script invoked with `bash -o errexit`.\n\n- **Category:** regression\n- **Severity:** medium\n- **File:line** `plugins/shipwright-build/scripts/hooks/force_push_guard.py:119`\n- **Finding:** The same check treats `bash -n` as executing its stdin. A syntax check of a quoted heredoc containing `echo \"$(git push -f origin main)\"` now exits 2 even though Bash parses the script without running the substitution. This changes the prior verdict for a valid syntax-check command.\n- **Suggestion:** Recognize Bash\u2019s no-execution option in both standalone and clustered forms. Add a hook test that expects exit 0 for the same script under `bash -n`.\n\n**Overall assessment:** Ship-with-fixes. The diff removes the plugin\u2019s delete rule and covers the basic substitution cases, but the new stdin handling misses commands that execute and blocks a syntax-only invocation. I reviewed the supplied diff statically because local command execution was blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-08-guard-substitution-delete-scope",
+    "at": "2026-12-08T20:08:01.817767+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}
