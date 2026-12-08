@@ -69,8 +69,20 @@ External, both reviewers: approve, no findings. Nothing permanent is added.
 | the untrusted-input and clone rules are no longer always in the skill's context | accepted: `SKILL.md` has a short "Safety" section again (read-only, no shell, stripping, clone allowlist), each line checked against the code; the full text stays in `references/safety.md` |
 | no test run is shown for the diff | run on the tree with that section: 55 passed (`shared/tests`: cross-repo contract, events reference guard, documented script environment, shipwright paths); 71 passed (grade golden and promise suites, report model contract). CI runs every test on the head |
 
-Two sentences of the moved safety text claim more than the code does (finding F-17); the new section states only
+Three sentences of the moved safety text claim more than the code does (finding F-17); the new section states only
 what holds, and the reference is not reworded here.
+
+Reviews of that commit (spec, code and doubt: pass):
+
+| Finding | Answer |
+|---|---|
+| doubt medium: the `gh` gating sentence of the reference is also too wide | accepted: added to F-17 as (c) |
+| code low: skill and reference differ; old line numbers in the findings file | accepted: both written into the findings file |
+| code low: clone rules are partly repeated | rejected: the pull request review asked for them in the safety section |
+| doubt low: the reference behind the safety section has known overclaims | deferred with F-17 |
+| doubt low: name the session questions in a read condition | rejected: optional; the link sits next to that judgement |
+
+The external reviews were not repeated for the safety section.
 
 ## Self-Review
 

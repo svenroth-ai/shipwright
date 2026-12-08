@@ -1,1 +1,30 @@
-{"section": "Tw-thin-skill", "review": [], "notes": "Re-review on the final code commit, clean. The three low findings of the first pass (an added sentence claiming one single judgement, template wording about a pipeline phase task, an outdated mini-plan line) are resolved. Removed passages reappear word for word in the references; description, cross-repo contract and network bullets unchanged."}
+{
+  "section": "Tw-thin-skill",
+  "review": [
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "plugins/shipwright-grade/skills/grade/references/safety.md",
+      "line": 7,
+      "finding": "SKILL.md and the reference now differ on JSON stripping and on the one hardened git runner.",
+      "suggestion": "Let finding F-17 name the difference so both places are changed together."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+      "line": 166,
+      "finding": "Clone hardening is partly repeated in the contract, Targets and Safety sections.",
+      "suggestion": "Optional: shorten the Safety bullet, or keep it on purpose."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": ".shipwright/planning/campaigns/dfp-grade-FINDINGS.md",
+      "line": 110,
+      "finding": "SKILL.md line references in the findings file point at other lines in the new file.",
+      "suggestion": "Say that they are pinned to commit 7ee3443e5."
+    }
+  ],
+  "notes": "Pass. Every new sentence checked against the code; links resolve; description unchanged."
+}

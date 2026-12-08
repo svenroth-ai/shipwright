@@ -70,43 +70,89 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 0,
-      "findings": [],
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-grade/skills/grade/references/safety.md",
+          "line": 7,
+          "finding": "SKILL.md and the reference now differ on JSON stripping and on the one hardened git runner.",
+          "suggestion": "Let finding F-17 name the difference so both places are changed together.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+          "line": 166,
+          "finding": "Clone hardening is partly repeated in the contract, Targets and Safety sections.",
+          "suggestion": "Optional: shorten the Safety bullet, or keep it on purpose.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": ".shipwright/planning/campaigns/dfp-grade-FINDINGS.md",
+          "line": 110,
+          "finding": "SKILL.md line references in the findings file point at other lines in the new file.",
+          "suggestion": "Say that they are pinned to commit 7ee3443e5.",
+          "source": "code-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-08T12:35:21.515613+00:00",
+      "completed_at": "2026-12-08T13:40:08.614622+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "1c2181ddd9bafa05993a1f0aac7c343eb4fa89d6",
-      "reviewer_notes": "Re-review on the final code commit, clean. The three low findings of the first pass (an added sentence claiming one single judgement, template wording about a pipeline phase task, an outdated mini-plan line) are resolved. Removed passages reappear word for word in the references; description, cross-repo contract and network bullets unchanged."
+      "reviewed_commit": "d03622682b78e3dfeb9563514c966e280c382c47",
+      "reviewer_notes": "Pass. Every new sentence checked against the code; links resolve; description unchanged."
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 1,
+      "findings_count": 3,
       "findings": [
         {
           "severity": "medium",
-          "category": "hidden coupling & blast radius",
-          "file": ".shipwright/planning/campaigns/dfp-grade-t0/inventory.json",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-grade/skills/grade/references/safety.md",
           "line": null,
-          "finding": "Claim under doubt: no test, guard or registry that depends on the old file is affected — The conversion check unit reads only SKILL.md (prose_inputs) and T0's inventory, which still name the old headings; on the live tree it would report orphaned sections and could count moved reference lines as saved.",
-          "suggestion": "Write the handover where the conversion check unit reads it.",
+          "finding": "Claim under doubt: F-17 lists every overclaim — references/safety.md says every gh call is gated behind --allow-network; a github.com URL target has enrichment on by default.",
+          "suggestion": "Add it to F-17.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+          "line": null,
+          "finding": "Claim under doubt: the Safety section states only what holds — It holds, but links to a reference with known overclaims.",
+          "suggestion": "Fix F-17 later.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "blast radius",
+          "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+          "line": null,
+          "finding": "Claim under doubt: nothing is harder to reach — The read condition of how-it-grades.md does not name the enrichment questions.",
+          "suggestion": "Optional: widen the read condition.",
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-08T12:37:44.425786+00:00",
+      "completed_at": "2026-12-08T13:40:08.766036+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "1c2181ddd9bafa05993a1f0aac7c343eb4fa89d6"
+      "reviewed_commit": "d03622682b78e3dfeb9563514c966e280c382c47"
     },
     "external_code": {
       "review_type": "external_code",
@@ -167,76 +213,76 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-08T12:34:58.464736+00:00",
+      "completed_at": "2026-12-08T13:40:08.463373+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "1c2181ddd9bafa05993a1f0aac7c343eb4fa89d6",
+      "reviewed_commit": "d03622682b78e3dfeb9563514c966e280c382c47",
       "ac_verdicts": [
         {
           "ac": "FR-01.18.AC01",
           "verdict": "matches",
-          "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:93",
-          "reason": "Skill prose only; read-only promise, provenance and mode label still stated.",
+          "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:160",
+          "reason": "Documentation only; read-only promise restated in Safety and holds in the code.",
           "weakens": false
         },
         {
           "ac": "FR-01.18.AC02",
           "verdict": "matches",
-          "diff_location": "plugins/shipwright-grade/skills/grade/references/how-it-grades.md:33",
-          "reason": "Determinism statement moved word for word and still stated under Standalone.",
+          "diff_location": "plugins/shipwright-grade/skills/grade/references/how-it-grades.md:31",
+          "reason": "Determinism statement moved verbatim; no grading code changed.",
           "weakens": false
         },
         {
           "ac": "FR-01.18.AC03",
           "verdict": "matches",
           "diff_location": "plugins/shipwright-grade/skills/grade/references/how-it-grades.md:7",
-          "reason": "Same engine for both modes still stated.",
+          "reason": "Same-engine text moved verbatim; engine untouched.",
           "weakens": false
         },
         {
           "ac": "FR-01.18.AC04",
           "verdict": "matches",
           "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:23",
-          "reason": "n/a statement unchanged.",
+          "reason": "n/a handling unchanged in prose and code.",
           "weakens": false
         },
         {
           "ac": "FR-01.18.AC05",
           "verdict": "matches",
           "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:23",
-          "reason": "Nothing about the unmeasurable case changed.",
+          "reason": "No runtime change; the no-false-F behaviour is untouched.",
           "weakens": false
         },
         {
           "ac": "FR-01.18.AC06",
           "verdict": "matches",
-          "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:88",
-          "reason": "Capping logic untouched.",
+          "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:105",
+          "reason": "No scoring or cap code touched.",
           "weakens": false
         },
         {
           "ac": "FR-01.18.AC07",
           "verdict": "matches",
           "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:24",
-          "reason": "Controls-to-light-up statement still present.",
+          "reason": "Controls-to-light-up text and code unchanged.",
           "weakens": false
         },
         {
           "ac": "FR-01.18.AC08",
           "verdict": "matches",
-          "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:150",
-          "reason": "Both consents stated word for word.",
+          "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:141",
+          "reason": "Both consents stated; network policy code unchanged.",
           "weakens": false
         },
         {
           "ac": "FR-01.18.AC09",
           "verdict": "matches",
-          "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:88",
-          "reason": "Intent note code path untouched.",
+          "diff_location": "plugins/shipwright-grade/scripts/lib/render_markdown.py:82",
+          "reason": "No intent-note code touched.",
           "weakens": false
         }
       ]
