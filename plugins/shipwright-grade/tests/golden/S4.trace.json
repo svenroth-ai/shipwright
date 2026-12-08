@@ -440,7 +440,7 @@
           "na_count": 5,
           "network_enabled": false,
           "network_enrichments": [],
-          "network_note": "network requested but no GitHub remote detected — local-only",
+          "network_note": "network requested but no github.com remote detected — local-only",
           "reasons": [
             "Requirement traceability: 1/2 FRs covered; 4/4 changes traced (FR-linked or classified no-FR)"
           ],
@@ -656,9 +656,12 @@
         "cwd": "<repo>",
         "label": "company-github-asked",
         "report": {
-          "band_label": "Weak control — untraceable or untested changes.",
+          "band_label": "Mostly controlled — verification gaps.",
           "controls_shipwright_would_light": [
+            "Test health",
+            "Change traceability",
             "Change reconciliation",
+            "Security",
             "Dependency hygiene"
           ],
           "dimensions": [
@@ -682,39 +685,44 @@
             },
             {
               "anchor": "automated tests pass (OpenSSF Scorecard)",
-              "detail": "1/2 recent merged PRs ran a passing test check in CI (Scorecard CI-Tests)",
+              "detail": "1 test file across 1 framework (pytest) — present, not executed; CI workflow present",
               "key": "test_health",
               "label": "Test health",
               "provenance": {
-                "disabled_enrichments": [],
-                "freshness": "<sha>",
-                "mode": "heuristic",
+                "disabled_enrichments": [
+                  "ci-junit-pass-ratio",
+                  "scorecard-check-runs"
+                ],
+                "freshness": "n/a",
+                "mode": "unavailable",
                 "sampled": false,
-                "source": "CI test signal — scorecard-checks",
+                "source": "static test inventory — present, not executed",
                 "truncated": false
               },
-              "score": 0.5,
-              "status": "gap",
+              "score": null,
+              "status": "n/a",
               "weight": 0.2,
-              "would_light_up": false
+              "would_light_up": true
             },
             {
               "anchor": "change provenance (SLSA)",
-              "detail": "75% of recent commits introduced by a reviewed, merged PR (SLSA code-review provenance)",
+              "detail": "not measurable without --allow-network (reviewed-PR provenance)",
               "key": "change_traceability",
               "label": "Change traceability",
               "provenance": {
-                "disabled_enrichments": [],
-                "freshness": "<sha>",
-                "mode": "heuristic",
+                "disabled_enrichments": [
+                  "pr-association"
+                ],
+                "freshness": "n/a",
+                "mode": "unavailable",
                 "sampled": false,
-                "source": "PR-association (SLSA code-review, network)",
+                "source": "git-log PR/issue references (local)",
                 "truncated": false
               },
-              "score": 0.75,
-              "status": "gap",
+              "score": null,
+              "status": "n/a",
               "weight": 0.15,
-              "would_light_up": false
+              "would_light_up": true
             },
             {
               "anchor": "re-verify changed requirements (ISO/IEC/IEEE 12207)",
@@ -738,21 +746,23 @@
             },
             {
               "anchor": "no open high/critical vulns (NIST SSDF)",
-              "detail": "1 open high/critical (code-scanning)",
+              "detail": "no code-scanning ingested (local-only)",
               "key": "security",
               "label": "Security",
               "provenance": {
-                "disabled_enrichments": [],
-                "freshness": "<sha>",
-                "mode": "heuristic",
+                "disabled_enrichments": [
+                  "code-scanning-sarif"
+                ],
+                "freshness": "n/a",
+                "mode": "unavailable",
                 "sampled": false,
-                "source": "GitHub code-scanning SARIF (github-code-scanning)",
+                "source": "no code-scanning ingested (local-only)",
                 "truncated": false
               },
-              "score": 0.6599999999999999,
-              "status": "gap",
+              "score": null,
+              "status": "n/a",
               "weight": 0.1,
-              "would_light_up": false
+              "would_light_up": true
             },
             {
               "anchor": "bounded module size (ISO/IEC 25010)",
@@ -793,32 +803,26 @@
               "would_light_up": true
             }
           ],
-          "grade": "D",
+          "grade": "C",
           "gradeable": true,
           "honest_ceiling_note": "Heuristic estimate from the outside — it inspects history and structure, it does not verify behaviour. A cold-repo grade cannot certify correctness.",
-          "measurable_count": 5,
+          "measurable_count": 2,
           "mode": "heuristic",
-          "na_count": 2,
-          "network_enabled": true,
-          "network_enrichments": [
-            "PR check-runs (acme/app)",
-            "code-scanning SARIF (acme/app)",
-            "PR-association (acme/app)"
-          ],
-          "network_note": "network enrichment enabled for acme/app (public)",
+          "na_count": 5,
+          "network_enabled": false,
+          "network_enrichments": [],
+          "network_note": "network requested but no github.com remote detected — local-only",
           "reasons": [
-            "Test health: 1/2 recent merged PRs ran a passing test check in CI (Scorecard CI-Tests)",
-            "Requirement traceability: 1/2 FRs covered; 4/4 changes traced (FR-linked or classified no-FR)",
-            "Change traceability: 75% of recent commits introduced by a reviewed, merged PR (SLSA code-review provenance)"
+            "Requirement traceability: 1/2 FRs covered; 4/4 changes traced (FR-linked or classified no-FR)"
           ],
           "routing_reason": "no .shipwright/ directory",
           "routing_state": "absent",
           "schema_version": "1.0",
-          "score": 69.2,
+          "score": 78.6,
           "static_test_inventory": "1 test file across 1 framework (pytest) — present, not executed; CI workflow present",
           "target_display": "repo",
-          "verdict": "Weak control — untraceable or untested changes. Primarily capped by test health.",
-          "verified_from": "shipwright-grade heuristic @ <sha> (network-enriched)"
+          "verdict": "Mostly controlled — verification gaps. Primarily capped by requirement traceability.",
+          "verified_from": "shipwright-grade heuristic @ <sha> (local-only)"
         },
         "scratch_purged": true,
         "stderr": "",
@@ -933,128 +937,6 @@
           "--",
           "https://github.example.invalid/acme/app",
           "<clone-dest>"
-        ],
-        "exit": 0
-      },
-      {
-        "argv": [
-          "gh",
-          "repo",
-          "view",
-          "acme/app",
-          "--json",
-          "visibility"
-        ],
-        "exit": 0
-      },
-      {
-        "argv": [
-          "gh",
-          "repo",
-          "view",
-          "acme/app",
-          "--json",
-          "defaultBranchRef"
-        ],
-        "exit": 0
-      },
-      {
-        "argv": [
-          "gh",
-          "run",
-          "list",
-          "-R",
-          "acme/app",
-          "-b=main",
-          "-s",
-          "completed",
-          "-L",
-          "1",
-          "--json",
-          "databaseId"
-        ],
-        "exit": 0
-      },
-      {
-        "argv": [
-          "gh",
-          "run",
-          "download",
-          "5",
-          "-R",
-          "acme/app",
-          "-D",
-          "<download-dir>"
-        ],
-        "exit": 0
-      },
-      {
-        "argv": [
-          "gh",
-          "api",
-          "graphql",
-          "-f",
-          "query=<sha256:041398f6411a>",
-          "-f",
-          "owner=acme",
-          "-f",
-          "repo=app"
-        ],
-        "exit": 0
-      },
-      {
-        "argv": [
-          "gh",
-          "repo",
-          "view",
-          "acme/app",
-          "--json",
-          "defaultBranchRef"
-        ],
-        "exit": 0
-      },
-      {
-        "argv": [
-          "gh",
-          "api",
-          "/repos/acme/app/code-scanning/analyses?per_page=1&ref=refs/heads/main"
-        ],
-        "exit": 0
-      },
-      {
-        "argv": [
-          "gh",
-          "api",
-          "/repos/acme/app/code-scanning/analyses/7",
-          "-H",
-          "Accept: application/sarif+json"
-        ],
-        "exit": 0
-      },
-      {
-        "argv": [
-          "gh",
-          "repo",
-          "view",
-          "acme/app",
-          "--json",
-          "defaultBranchRef"
-        ],
-        "exit": 0
-      },
-      {
-        "argv": [
-          "gh",
-          "api",
-          "graphql",
-          "-f",
-          "query=<sha256:826043c1ce86>",
-          "-f",
-          "owner=acme",
-          "-f",
-          "repo=app",
-          "-f",
-          "branch=main"
         ],
         "exit": 0
       }
