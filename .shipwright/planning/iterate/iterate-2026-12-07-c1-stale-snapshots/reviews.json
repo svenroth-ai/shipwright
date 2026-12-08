@@ -105,29 +105,44 @@
     },
     "code": {
       "review_type": "code",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-07T23:32:50.569773+00:00",
-      "disposition": "closed by reason_code delegated-to-orchestrator",
-      "recorded_by": "none",
+      "completed_at": "2026-12-08T02:04:06.665471+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "c2772269f173ba76655ba31fe485f23cdaf8dd26",
+      "reviewer_notes": "Two mediums (refused release left the dashboard staged; dashboard problem not reported) and lows, all closed over three fix commits. Nothing open at c2772269f."
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": null,
+          "file": "shared/scripts/lib/local_views.py",
+          "line": 1,
+          "finding": "Claim under doubt: a staged removal survives integrate_main — A process killed between hold and restage leaves the view tracked; the bytes are safe in the spare folder.",
+          "suggestion": "Accepted and stated in the ADR; the next iterate setup stages it again.",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-07T23:32:50.794188+00:00",
-      "disposition": "closed by reason_code delegated-to-orchestrator",
-      "recorded_by": "none",
+      "completed_at": "2026-12-08T02:04:06.791622+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "c2772269f173ba76655ba31fe485f23cdaf8dd26"
     },
     "external_code": {
       "review_type": "external_code",
@@ -265,16 +280,41 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-07T23:32:50.347543+00:00",
-      "disposition": "closed by reason_code delegated-to-orchestrator",
-      "recorded_by": "none",
+      "completed_at": "2026-12-08T02:04:06.543434+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "c2772269f173ba76655ba31fe485f23cdaf8dd26",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.11.AC130",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/local_views.py",
+          "reason": "Removal staged under committed ignore rules only, bytes kept; session end writes only an absent file or its own unedited output.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.11.AC131",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/tools/verifiers/derived_snapshot_gate.py",
+          "reason": "The gate accepts only the removal of the two ignored views; restore and merge paths keep it.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.11.AC132",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/tools/release_dashboard.py",
+          "reason": "The release writes and commits the dashboard; a refused or broken evidence step restores it.",
+          "weakens": false
+        }
+      ]
     },
     "plan_internal": {
       "review_type": "plan_internal",
