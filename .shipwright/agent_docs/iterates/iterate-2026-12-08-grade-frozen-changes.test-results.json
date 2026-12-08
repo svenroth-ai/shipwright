@@ -1,0 +1,56 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-08-grade-frozen-changes",
+    "date": "2026-12-08",
+    "unit": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "n/a",
+      "reason_code": "trivial-auto"
+    },
+    "surface_verification": {
+      "surface": "none",
+      "runner": "",
+      "exit_code": 0,
+      "tests_run": 0,
+      "evidence_path": "",
+      "timestamp": "2026-12-08T20:19:34.041636+00:00",
+      "attempts": 0,
+      "justification": "Only a campaign brief (markdown) changed; no runnable surface",
+      "reason_code": "docs-only-surface"
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-08-grade-frozen-changes",
+    "commit": "afaad983d0c7a904df2f3ae57bb1eb246f04c50d",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}
