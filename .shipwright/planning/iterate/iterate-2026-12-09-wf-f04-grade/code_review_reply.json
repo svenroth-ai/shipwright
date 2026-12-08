@@ -1,0 +1,54 @@
+{
+  "section": "Wf-F-04 (shipwright-grade: the report names everything a run sent off the machine, FR-01.18/AC08)",
+  "review": [
+    {
+      "severity": "low",
+      "category": "architecture",
+      "file": "plugins/shipwright-grade/scripts/lib/report_model.py",
+      "line": 147,
+      "finding": "The wire field `network_enrichments` now means something different, but its shape is unchanged, so `schema_version` stays 1.0 and the contract test cannot notice. Before, it held only the signals that scored, and only when `network_enabled` was true. Now it is filled when `network_enabled` is false, holds the fetch entry, and can carry '(no answer)' suffixes. The WebUI renders this model field by field (SKILL.md:50). If the WebUI shows the list only when `network_enabled` is true, or labels it 'enriched via', it will hide or mislabel exactly the entries AC08 now requires.",
+      "suggestion": "Check the WebUI's rendering of `network_enrichments`. If it depends on `network_enabled` or uses an 'enriched' label, bump the minor version and add a one-line meaning note in the model comment. Otherwise state in the mini-plan or ADR that the WebUI already renders the field as-is."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "plugins/shipwright-grade/tests/golden/promise_list.json",
+      "line": 174,
+      "finding": "The AC08 promise sentence was extended ('The report names everything a run sent off the machine.') and its status stays 'passing'. But `check` and `more_checks` still list only the three consent tests, and none of them asserts the new clause. The proof lives only in the free-text `note` (test_sent_off_machine), so the promise machinery cannot see what backs the new clause.",
+      "suggestion": "Add a test from test_sent_off_machine.py to `more_checks` if the format accepts tests outside the golden folder (the trace.json copy needs the same change). If it does not, record that limit in the finding or disposition so the gap is explicit rather than hidden in a note."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "plugins/shipwright-grade/scripts/lib/network_policy.py",
+      "line": 57,
+      "finding": "`record_fetch` changes `self.note` by matching the literal note texts written by `resolve_network_policy`: `startswith(\"local-only (default)\")` and `.replace(\"— local-only\", ...)`. If either text is reworded, the fetch note silently goes back to calling a run that fetched a repository 'local-only'. That would contradict the list printed right below it.",
+      "suggestion": "Make the dependency structural. One way is to pass `fetched: bool` into `resolve_network_policy` / `_local_only` and pick the right note there. Another is to keep the note texts as module constants used by both sites. At the least, add a test that fails when the default note changes without `record_fetch` changing too (S4 golden partly covers this)."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "plugins/shipwright-grade/scripts/lib/network_policy.py",
+      "line": 96,
+      "finding": "The `run` wrapper returned by `recording_gh` accepts only `timeout`. The real runner `run_gh` also accepts the keyword argument `input_text`. No caller uses it today, but once every gh call goes through this wrapper, a future caller passing `input_text` gets a TypeError, and that error is then recorded as a '(no answer)' request.",
+      "suggestion": "Change the signature to `def run(args, *, timeout=30, **kwargs)` and call `gh(args, timeout=timeout, **kwargs)`."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "plugins/shipwright-grade/tests/test_test_health_signal.py",
+      "line": 966,
+      "finding": "Two test names no longer describe what they check. `test_tier1_records_enrichment` (test_test_health_signal.py) and `test_compute_records_enrichment` (test_provenance_signal.py) now check that a failed default-branch request is listed, not that tier 1 or PR association recorded an enrichment. The new line in test_test_health_signal.py is also well over the length of its neighbours. (The line number above is the diff line; the test is near line 66 of the file.)",
+      "suggestion": "Rename both, for example to `test_a_failed_default_branch_request_is_listed`, and wrap the long `recording_gh(...)` call."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "plugins/shipwright-grade/tests/test_sent_off_machine.py",
+      "line": 26,
+      "finding": "The new test imports the private helper `_canonical_repo` from another test module (`test_authoritative`). Test modules then depend on each other's private helpers.",
+      "suggestion": "Move `_canonical_repo` into the plugin's tests/conftest.py as a fixture, or into a shared test helper module, and import or use it from there."
+    }
+  ],
+  "notes": "No correctness defect found against FR-01.18/AC08. Every gh call goes through `recording_gh`: the visibility question in resolve_network_policy, and every signal call through grade_context_captured. A grep found no other run_gh or gh_json caller that bypasses the wrapper. A missing gh program is not listed, which is correct. Timeouts, other errors and exceptions are listed as '(no answer)'. The fetch is listed first. The authoritative path receives the same list. No credentials can leak through the fetch entry: `_HTTPS_RE` in clone.py rejects a user or password inside the address, and the query string and fragment are stripped. The golden traces S2-S5 are consistent with the stand-in gh behaviour. tests/golden has no golden lock yet, so editing the traces breaks no freeze. promise.lock.json hashes only the promise tests, which are unchanged. pinned_prose/SKILL.md.pin keeps the old 'stamps exactly which enrichments ran' wording on purpose (it is a frozen pin, not a finding). Size: network_policy.py is 166 lines and test_sent_off_machine.py 196, both under 300. The net diff is about 300 lines with one concern, which is acceptable. Architecture rules: the block in .shipwright/agent_docs/conventions.md was read. None of the rules I could read applies to or is broken by this diff. Several rule lines were too long to read here, so they were not checked one by one. I did not compare the rule ids with the project profile, and the diff does not edit the block or the profile. No external LLM review was run, so the review type is Claude-only (full-review). Reviewed worktree: C:\\01_Development\\shipwright\\.worktrees\\campaign-dfp-grade--Wf-F-04-a1."
+}

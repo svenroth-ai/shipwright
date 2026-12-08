@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"FR-01.18/AC08: fetch and every gh request are listed, answered or not, on both grading paths; nothing beyond F-04."},
+{"name":"Error Handling","verdict":"pass","note":"A failed or raising gh call is listed as (no answer); only a missing gh program (FileNotFoundError, gh_bridge not_found) is skipped."},
+{"name":"Security Basics","verdict":"pass","note":"User info in https or ssh addresses is refused by normalize_url (probed); query and fragment are stripped; request labels are fixed text."},
+{"name":"Test Quality","verdict":"pass","note":"test_sent_off_machine compares the listed entries with the calls a stand-in gh received; changed tests carry the AC08 tag."},
+{"name":"Performance Basics","verdict":"pass","note":"One wrapper call per gh request; the list is deduplicated and stays at a handful of entries."},
+{"name":"Naming and Structure","verdict":"pass","note":"One wrapper beside the policy replaces three per-signal record calls; changed files are at most 300 lines."},
+{"name":"Boundary / Affected Surface","verdict":"pass","note":"Wire shape unchanged. The Command Center shows the list only when network_enabled is true; that gap predates this change, lives in another repository and is reported to the orchestrator."},
+{"name":"Docs","verdict":"pass","note":"guide.md Appendix B and the grade SKILL.md state what the report lists; hooks-and-pipeline needs no change (no hook, phase or artifact write moved)."}
+]}

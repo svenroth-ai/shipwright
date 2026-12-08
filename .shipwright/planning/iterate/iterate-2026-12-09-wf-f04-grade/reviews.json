@@ -1,0 +1,333 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-wf-f04-grade",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T23:56:10.665293+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The plan repurposes the existing wire field `network_enrichments` to carry a different kind of content (request names + the clone address instead of signal names), while explicitly rejecting a schema bump as \"a minor\" alternative. Reusing a documented field with changed semantics is silent schema drift: any consumer, golden trace differ, or downstream check keyed to the old meaning (\"exactly what left the machine\" as enrichment names) will now see different data with no version marker. The mini-plan even acknowledges its own documented meaning changes.",
+          "suggestion": "Take the \"alternative considered\": add the new field (e.g. `network_requests`) and keep `network_enrichments` as-is, or bump the wire version if `network_enrichments` really must change meaning. Don't redefine a documented field as an implementation shortcut.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Step 5 removes the three per-signal \"record on success\" calls on the argument that \"each dimension's provenance already says what the grade rests on.\" But provenance says what was used, not what was attempted and returned nothing. A request that ran but produced no score is exactly the case F-04 is about — removing the per-signal records while centralizing in the wrapper must be verified to actually capture those cases, or the fix partially regresses the finding's intent.",
+          "suggestion": "Confirm the wrapper records requests that return no score (GH returns data but no grade signal), not only hard failures. Keep a golden-trace case for \"request succeeded, no score, still listed.\"",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Step 2 lists the clone \"without query string or fragment.\" The criterion promises the reader can tell what was sent away — the query string is part of what was sent. Stripping it is an information loss that contradicts the finding's goal (though it may be deliberate to avoid leaking tokens in the report). This trade-off is unstated.",
+          "suggestion": "State the rationale explicitly (presumably credential redaction in query strings) and consider redacting only sensitive params rather than dropping the whole query string; if the operator's intent is \"everything sent,\" this needs a STRICT-STOP, not a silent choice.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "\"A missing `gh` program is not listed because nothing was started\" is a defensible line but leaves a gap: the grade proceeding with zero network records when `gh` was absent looks identical to \"no network activity\" — a reader can't distinguish \"never sent\" from \"couldn't send.\"",
+          "suggestion": "If cheap, record the missing-`gh` condition once (e.g. a note in the policy list or provenance) so the report stays honest about why nothing left the machine.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "Step 6 bundles criterion text, skill text, guide, and golden-trace updates, but the spec says the checker reads the commit and the conversion must be 1:1 with findings recorded. Trace/golden updates depend on the new field content being stable; if the F-04 disposition line closure requires the checker run, the ordering (code → traces → commit → check) isn't stated.",
+          "suggestion": "State the commit/checkout order explicitly and run the conversion_wave check before final commit as the spec requires, per the Wf-F-04 unit definition.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The wrapper wraps \"the single `gh` runner\" — if any other path calls `gh` or the clone directly (e.g. a fallback command path, git clone invoked through subprocess rather than the runner), the recording guarantee breaks.",
+          "suggestion": "Verify there is exactly one call site for `gh` and one for the clone; if not, route them through the wrapped path or note the exceptions in the finding disposition.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-08T23:36:38.698838+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review findings\n\n**Category: approach — Severity: high**\n**Finding:** The plan repurposes the existing wire field `network_enrichments` to carry a different kind of content (request names + the clone address instead of signal names), while explicitly rejecting a schema bump as \"a minor\" alternative. Reusing a documented field with changed semantics is silent schema drift: any consumer, golden trace differ, or downstream check keyed to the old meaning (\"exactly what left the machine\" as *enrichment names*) will now see different data with no version marker. The mini-plan even acknowledges its own documented meaning changes.\n**Suggestion:** Take the \"alternative considered\": add the new field (e.g. `network_requests`) and keep `network_enrichments` as-is, or bump the wire version if `network_enrichments` really must change meaning. Don't redefine a documented field as an implementation shortcut.\n\n**Category: risk — Severity: medium**\n**Finding:** Step 5 removes the three per-signal \"record on success\" calls on the argument that \"each dimension's provenance already says what the grade rests on.\" But provenance says *what was used*, not *what was attempted and returned nothing*. A request that ran but produced no score is exactly the case F-04 is about — removing the per-signal records while centralizing in the wrapper must be verified to actually capture those cases, or the fix partially regresses the finding's intent.\n**Suggestion:** Confirm the wrapper records requests that return no score (GH returns data but no grade signal), not only hard failures. Keep a golden-trace case for \"request succeeded, no score, still listed.\"\n\n**Category: edge-case — Severity: medium**\n**Finding:** Step 2 lists the clone \"without query string or fragment.\" The criterion promises the reader can tell *what was sent away* — the query string is part of what was sent. Stripping it is an information loss that contradicts the finding's goal (though it may be deliberate to avoi […truncated]\n\n[openai] 1. **Security · High**  \n   **Finding.** Stripping the query and fragment can still leave credentials in URL userinfo or secrets in path segments. Printing the clone entry in text reports and storing it in `network_enrichments` could expose those values.  \n   **Suggestion.** Record the operation and a sanitized host. Include repository identity only where the URL format is known to be safe. Use fixed operation labels for GitHub requests and keep raw arguments and stderr out of the report.\n\n2. **Edge-case · Medium**  \n   **Finding.** “No answer” conflates a timeout with an HTTP rejection, a command that failed before contacting GitHub, or a response the plugin could not parse. A subprocess result alone cannot establish what actually left the machine.  \n   **Suggestion.** Describe entries as outbound operations the plugin attempted. Distinguish launch failure, command failure, and timeout where the runner can observe them. Add a regression case for a failed clone, since that can terminate the run before the normal report is built.\n\n3. **Risk · Medium**  \n   **Finding.** Keeping the field shape still changes its semantics. A consumer that matches existing signal names or treats a nonempty list as proof that external data contributed to the score could silently misinterpret the new entries.  \n   **Suggestion.** Check readers of `network_enrichments`, including text renderers and trace assertions. Move any scoring inference to dimension provenance and verify the authoritative path reports its outbound operations.\n\n4. **Dependency · Medium**  \n   **Finding.** The plan mentions updated golden traces but leaves the P21 `change` item, the closed disposition, and the required `F-04` citations implicit. The checker reads the commit, and its inputs include campaign state outside the unit worktree.  \n   **Suggestion.** Make those deliverables explicit, resolve the campaign and state paths before editing, and run the specified checker after committing. Confirm the cr […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "architecture",
+          "file": "plugins/shipwright-grade/scripts/lib/report_model.py",
+          "line": 147,
+          "finding": "The wire field `network_enrichments` now means something different, but its shape is unchanged, so `schema_version` stays 1.0 and the contract test cannot notice. Before, it held only the signals that scored, and only when `network_enabled` was true. Now it is filled when `network_enabled` is false, holds the fetch entry, and can carry '(no answer)' suffixes. The WebUI renders this model field by field (SKILL.md:50). If the WebUI shows the list only when `network_enabled` is true, or labels it 'enriched via', it will hide or mislabel exactly the entries AC08 now requires.",
+          "suggestion": "Check the WebUI's rendering of `network_enrichments`. If it depends on `network_enabled` or uses an 'enriched' label, bump the minor version and add a one-line meaning note in the model comment. Otherwise state in the mini-plan or ADR that the WebUI already renders the field as-is.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-grade/tests/golden/promise_list.json",
+          "line": 174,
+          "finding": "The AC08 promise sentence was extended ('The report names everything a run sent off the machine.') and its status stays 'passing'. But `check` and `more_checks` still list only the three consent tests, and none of them asserts the new clause. The proof lives only in the free-text `note` (test_sent_off_machine), so the promise machinery cannot see what backs the new clause.",
+          "suggestion": "Add a test from test_sent_off_machine.py to `more_checks` if the format accepts tests outside the golden folder (the trace.json copy needs the same change). If it does not, record that limit in the finding or disposition so the gap is explicit rather than hidden in a note.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-grade/scripts/lib/network_policy.py",
+          "line": 57,
+          "finding": "`record_fetch` changes `self.note` by matching the literal note texts written by `resolve_network_policy`: `startswith(\"local-only (default)\")` and `.replace(\"— local-only\", ...)`. If either text is reworded, the fetch note silently goes back to calling a run that fetched a repository 'local-only'. That would contradict the list printed right below it.",
+          "suggestion": "Make the dependency structural. One way is to pass `fetched: bool` into `resolve_network_policy` / `_local_only` and pick the right note there. Another is to keep the note texts as module constants used by both sites. At the least, add a test that fails when the default note changes without `record_fetch` changing too (S4 golden partly covers this).",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-grade/scripts/lib/network_policy.py",
+          "line": 96,
+          "finding": "The `run` wrapper returned by `recording_gh` accepts only `timeout`. The real runner `run_gh` also accepts the keyword argument `input_text`. No caller uses it today, but once every gh call goes through this wrapper, a future caller passing `input_text` gets a TypeError, and that error is then recorded as a '(no answer)' request.",
+          "suggestion": "Change the signature to `def run(args, *, timeout=30, **kwargs)` and call `gh(args, timeout=timeout, **kwargs)`.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-grade/tests/test_test_health_signal.py",
+          "line": 966,
+          "finding": "Two test names no longer describe what they check. `test_tier1_records_enrichment` (test_test_health_signal.py) and `test_compute_records_enrichment` (test_provenance_signal.py) now check that a failed default-branch request is listed, not that tier 1 or PR association recorded an enrichment. The new line in test_test_health_signal.py is also well over the length of its neighbours. (The line number above is the diff line; the test is near line 66 of the file.)",
+          "suggestion": "Rename both, for example to `test_a_failed_default_branch_request_is_listed`, and wrap the long `recording_gh(...)` call.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-grade/tests/test_sent_off_machine.py",
+          "line": 26,
+          "finding": "The new test imports the private helper `_canonical_repo` from another test module (`test_authoritative`). Test modules then depend on each other's private helpers.",
+          "suggestion": "Move `_canonical_repo` into the plugin's tests/conftest.py as a fixture, or into a shared test helper module, and import or use it from there.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-08T23:56:11.126818+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "411d55dcb33bc117c2790e8fc3aa1f96bf3da1ae",
+      "reviewer_notes": "No correctness defect found against FR-01.18/AC08. Every gh call goes through `recording_gh`: the visibility question in resolve_network_policy, and every signal call through grade_context_captured. A grep found no other run_gh or gh_json caller that bypasses the wrapper. A missing gh program is not listed, which is correct. Timeouts, other errors and exceptions are listed as '(no answer)'. The fetch is listed first. The authoritative path receives the same list. No credentials can leak through the fetch entry: `_HTTPS_RE` in clone.py rejects a user or password inside the address, and the query string and fragment are stripped. The golden traces S2-S5 are consistent with the stand-in gh behaviour. tests/golden has no golden lock yet, so editing the traces breaks no freeze. promise.lock.json hashes only the promise tests, which are unchanged. pinned_prose/SKILL.md.pin keeps the old 'stamps exactly which enrichments ran' wording on purpose (it is a frozen pin, not a finding) […truncated]"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-grade/scripts/lib/network_policy.py",
+          "line": null,
+          "finding": "Claim under doubt: the list names request kinds per repository once each — NetworkPolicy.record dedupes on the full string, and recording_gh adds ' (no answer)' to a failed request. If the same kind of request is answered once and fails once in one run, both entries appear. That happens with 'default branch', which test_health_signal._tier1_ci_junit and provenance_signal both call through gh_bridge.default_branch, when a rate limit hits between them. It also happens with repeated 'code-scanning SARIF' or 'CI run artifacts' calls. The report would then show 'default branch (o/r)' and 'default branch (o/r) (no answer)' together. test_requests_that_produce_no_score_are_named only covers runs where every request fails, so it never sees the mixed case.",
+          "suggestion": "Dedupe on the request name, and let an answered entry replace a '(no answer)' entry (or the reverse, as you decide). Add a test where the same kind of request gets one answer and one failure. Or rebut: two lines for one kind are acceptable because both are true.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "reversibility",
+          "file": "plugins/shipwright-grade/scripts/lib/clone.py; plugins/shipwright-grade/scripts/tools/grade.py",
+          "line": null,
+          "finding": "Claim under doubt: whatever consent was given, the report of a run names everything the run sent off the machine — Some runs fetch the repository and then never produce a report. The clone can succeed and then break the size cap (clone.clone_repo raises TargetError after _run_clone, exit 2). The engine can be unavailable after resolve_network_policy has already asked GitHub for the visibility (EngineUnavailableError, exit 3). The clone, and possibly the visibility question, have then left the machine, but no report lists them. Strictly the claim only covers a report, so this is a scope edge, not a contradiction. Separately, and not new in this diff: the TargetError text that goes to stderr names the full raw URL, query string included ('clone exceeds the ... size cap: {url}', 'clone failed (...): {url}'). record_fetch strips the query string as a possible token carrier, but that error text does not.",
+          "suggestion": "State in the criterion note or SKILL.md that a run that ends without a report has no list. Optionally strip the query string and fragment from the URL in the clone error messages too, the same way record_fetch does. Or rebut: a stderr error message is not 'the report', and the user typed that URL themselves.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-08T23:56:11.299052+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "411d55dcb33bc117c2790e8fc3aa1f96bf3da1ae"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 9,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "plugins/shipwright-grade/scripts/lib/network_policy.py` — `recording_gh`, `if result.error != \"not_found\": policy.record(...)",
+          "line": null,
+          "finding": "A request whose `GhResult.error == \"not_found\"` is never listed. If `gh_bridge` maps an HTTP 404 (not just \"gh binary missing\") to `not_found` — e.g. the code-scanning analyses endpoint 404s on a public repo with no CodeQL setup — then a request that genuinely left the machine and came back empty is silently omitted from the \"Sent off this machine\" list. The spec (FR-01.18/AC08) requires naming \"every request to GitHub, one that brought nothing back included\". Only the \"gh program absent\" case is legitimate to skip, and skipping should be decided by what `not_found` provably means in `gh_bridge`, not by an error-code coincidence.",
+          "suggestion": "Distinguish \"gh executable missing\" (skip recording) from HTTP 404 (record with \"(no answer)\" or \"(404)\") explicitly, e.g. return a dedicated `gh_missing` error from `gh_bridge`, and add a test where code-scanning returns 404 asserting it is still named.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "plugins/shipwright-grade/scripts/lib/network_policy.py` — `recording_gh`, `except BaseException:",
+          "line": null,
+          "finding": "Catching `BaseException` means a `KeyboardInterrupt`/`SystemExit` raised while a request is in flight is recorded as \"(no answer)\" and then re-raised. Recording on `KeyboardInterrupt` is harmless-ish, but the broad catch also swallows-and-re-raises through policy mutation on control-flow exceptions, and more importantly the `except`-then-`raise` around arbitrary user-supplied `gh` implementations makes it easy to mask generator/context-manager teardown bugs. The spec's requirement is about failed requests; `Exception` would cover it.",
+          "suggestion": "Catch `Exception` instead of `BaseException`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "plugins/shipwright-grade/scripts/lib/network_policy.py` — `record_fetch`, note rewriting",
+          "line": null,
+          "finding": "record_fetch` mutates `self.note` via fragile string matching (`startswith(\"local-only (default)\")` and `.replace(\"— local-only\", ...)`). Two concrete paths: (1) for a URL target on a private github.com remote without the second consent, `resolve_network_policy` has already replaced the note with \"private/internal remote (o/r) — enrichment auto-disabled…\"; neither branch matches, which is fine, but for `--allow-network` on a local path the note is `requested` variants that don't match either pattern — so the promise \"stop calling the run local-only\" is not honored for those notes; (2) the \"gh CLI not available\" note ends in \"— local-only\" and becomes \"— no GitHub enrichment\", producing the odd text \"network requested but the gh CLI is not available — no GitHub enrichment\" for a github.com fetch where enrichment is in fact unavailable for a different reason. Any future note wording change silently breaks the rewrite.",
+          "suggestion": "Set an explicit boolean/state on the policy (e.g. `fetched=True`) and compose the note from state at render time, rather than string-matching prose.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-grade/scripts/lib/network_policy.py` — `record_fetch",
+          "line": null,
+          "finding": "record_fetch` uses `insert(0, ...)` with no dedupe (unlike `record`). If it were ever called twice — or called after a policy that already listed the fetch — the fetch entry is duplicated, and the spec's list is \"what left, once\".",
+          "suggestion": "Dedupe the \"repository fetched from …\" entry before inserting.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "regression",
+          "file": "plugins/shipwright-grade/scripts/lib/render_markdown.py` / `render_terminal.py` / `html_report.py` + `grade.py`'s versioned-contract comment",
+          "line": null,
+          "finding": "The JSON wire shape is a versioned contract (\"minor = additive\"). The shape is unchanged, but `network_enrichments` now carries content when `network_enabled` is `false` (visibility-question-only runs, fetch-only runs), a semantic the previous consumers were not designed for — the Command Center WebUI renders \"field-for-field\" and may gate enrichment rendering on `network_enabled`. Whether the WebUI misrenders this state is not addressed in the diff.",
+          "suggestion": "Verify the WebUI rendering path for `network_enabled == false && network_enrichments.length > 0`, and consider a minor `schema_version` bump to signal the semantic change.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "plugins/shipwright-grade/tests/test_sent_off_machine.py` — `_fake_clone` (`clone._run_clone(str(source), dest, allow_local=True)`)",
+          "line": null,
+          "finding": "The test reaches into the private `clone._run_clone` with a keyword argument; if that internal signature drifts, the whole scenario suite fails with an opaque error rather than the test meaningfully catching a behavior break. Also `test_a_grade_from_the_repositorys_own_records_keeps_the_list` monkeypatches with a fake routing object lacking `reason`/other attributes, coupling to the projector's field usage.",
+          "suggestion": "Use the public clone seam (`clone_repo` via a documented seam parameter) or assert through a thinner indirection.  Positive note: the new test suite is genuinely behavioral — it counts requests a stand-in `gh` actually received and compares against the named list, and covers no-answer, answered-but-empty, missing-gh, token-in-URL redaction, ordering, and all three text formats. That is the strongest part of this diff.  Overall: the change implements the spec's core (naming fetch + every gh request, including unanswered ones, in all text forms and the authoritative path), but the `not_found` conflation and the string-matched note rewriting are real correctness risks against the exact AC wording.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": ".shipwright/planning/01-adopted/spec.md",
+          "line": 1804,
+          "finding": "The diff adds the reporting requirement and changes the grader, but it contains no F-04 disposition closure, P21 `change` item, or F-04 trace and lock deltas. The behavior change alone leaves the wave’s explicit acceptance criteria incomplete.",
+          "suggestion": "Close the F-04 disposition and include the P21 change item and required deltas in the commit. Cite `F-04` for each moved trace field or lock entry and verify the commit with the prescribed wave checker.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "plugins/shipwright-grade/scripts/lib/network_policy.py",
+          "line": 97,
+          "finding": "The report deduplicates by request label, repository, and outcome. Distinct requests can share all three. For example, successful SARIF downloads for two different analysis IDs both become `code-scanning SARIF (o/r)`, so only one is listed. The test at `plugins/shipwright-grade/tests/test_sent_off_machine.py:90` expects fewer entries than calls and would miss this omission.",
+          "suggestion": "Distinguish requests with different destinations or parameters using safe identifiers, such as the analysis ID. Add a test that issues two SARIF requests for different analyses with the same outcome and verifies that both appear.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "security",
+          "file": "plugins/shipwright-grade/scripts/lib/network_policy.py",
+          "line": 55,
+          "finding": "Fetch reporting strips query strings and fragments but preserves URL user information. If a credential-bearing HTTPS URL such as `https://user:TOKEN@host/org/repo` reaches this method, the token is copied into every report format. The added redaction test covers query tokens only.",
+          "suggestion": "Parse the URL and remove user information along with the query and fragment before storing the display address. Add a test that verifies a credential in the authority never appears in the report.  Overall assessment: ship-with-fixes. The diff covers the main reporting paths, including authoritative grades and failed GitHub calls, but the wave artifacts and request-level reporting need correction. Local repository inspection was blocked, so this assessment is based on the supplied diff.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-08T23:52:21.188718+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: bug\n  Severity: medium\n  File: `plugins/shipwright-grade/scripts/lib/network_policy.py` — `recording_gh`, `if result.error != \"not_found\": policy.record(...)`\n  Finding: A request whose `GhResult.error == \"not_found\"` is never listed. If `gh_bridge` maps an HTTP 404 (not just \"gh binary missing\") to `not_found` — e.g. the code-scanning analyses endpoint 404s on a public repo with no CodeQL setup — then a request that genuinely left the machine and came back empty is silently omitted from the \"Sent off this machine\" list. The spec (FR-01.18/AC08) requires naming \"every request to GitHub, one that brought nothing back included\". Only the \"gh program absent\" case is legitimate to skip, and skipping should be decided by what `not_found` provably means in `gh_bridge`, not by an error-code coincidence.\n  Suggestion: Distinguish \"gh executable missing\" (skip recording) from HTTP 404 (record with \"(no answer)\" or \"(404)\") explicitly, e.g. return a dedicated `gh_missing` error from `gh_bridge`, and add a test where code-scanning returns 404 asserting it is still named.\n\n- Category: bug\n  Severity: medium\n  File: `plugins/shipwright-grade/scripts/lib/network_policy.py` — `recording_gh`, `except BaseException:`\n  Finding: Catching `BaseException` means a `KeyboardInterrupt`/`SystemExit` raised while a request is in flight is recorded as \"(no answer)\" and then re-raised. Recording on `KeyboardInterrupt` is harmless-ish, but the broad catch also swallows-and-re-raises through policy mutation on control-flow exceptions, and more importantly the `except`-then-`raise` around arbitrary user-supplied `gh` implementations makes it easy to mask generator/context-manager teardown bugs. The spec's requirement is about failed requests; `Exception` would cover it.\n  Suggestion: Catch `Exception` instead of `BaseException`.\n\n- Category: edge-case\n  Severity: medium\n  File: `plugins/shipwright-grade/scripts/lib/network_policy.py` — `record_fetch`, note r […truncated]\n\n[openai] - **Category:** spec  \n  **Severity:** high  \n  **File:line:** `.shipwright/planning/01-adopted/spec.md:1804`  \n  **Finding:** The diff adds the reporting requirement and changes the grader, but it contains no F-04 disposition closure, P21 `change` item, or F-04 trace and lock deltas. The behavior change alone leaves the wave’s explicit acceptance criteria incomplete.  \n  **Suggestion:** Close the F-04 disposition and include the P21 change item and required deltas in the commit. Cite `F-04` for each moved trace field or lock entry and verify the commit with the prescribed wave checker.\n\n- **Category:** spec  \n  **Severity:** medium  \n  **File:line:** `plugins/shipwright-grade/scripts/lib/network_policy.py:97`  \n  **Finding:** The report deduplicates by request label, repository, and outcome. Distinct requests can share all three. For example, successful SARIF downloads for two different analysis IDs both become `code-scanning SARIF (o/r)`, so only one is listed. The test at `plugins/shipwright-grade/tests/test_sent_off_machine.py:90` expects fewer entries than calls and would miss this omission.  \n  **Suggestion:** Distinguish requests with different destinations or parameters using safe identifiers, such as the analysis ID. Add a test that issues two SARIF requests for different analyses with the same outcome and verifies that both appear.\n\n- **Category:** security  \n  **Severity:** medium  \n  **File:line:** `plugins/shipwright-grade/scripts/lib/network_policy.py:55`  \n  **Finding:** Fetch reporting strips query strings and fragments but preserves URL user information. If a credential-bearing HTTPS URL such as `https://user:TOKEN@host/org/repo` reaches this method, the token is copied into every report format. The added redaction test covers query tokens only.  \n  **Suggestion:** Parse the URL and remove user information along with the query and fragment before storing the display address. Add a test that verifies a credential in the authority never a […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T23:56:10.929134+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "411d55dcb33bc117c2790e8fc3aa1f96bf3da1ae"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T23:36:44.563081+00:00",
+      "disposition": "effective complexity is small; the internal planning reviews run at medium and above",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T23:36:44.820886+00:00",
+      "disposition": "effective complexity is small; the internal planning reviews run at medium and above",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    }
+  }
+}
