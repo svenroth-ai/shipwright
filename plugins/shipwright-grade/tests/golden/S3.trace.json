@@ -244,9 +244,15 @@
           "na_count": 2,
           "network_enabled": true,
           "network_enrichments": [
-            "PR check-runs (example/app)",
+            "repository fetched from https://github.com/example/app",
+            "visibility question (example/app)",
+            "default branch (example/app)",
+            "CI run list (example/app)",
+            "CI run artifacts (example/app)",
+            "merged-pull-request checks (example/app)",
+            "code-scanning analyses (example/app)",
             "code-scanning SARIF (example/app)",
-            "PR-association (example/app)"
+            "commit-to-pull-request links (example/app)"
           ],
           "network_note": "network enrichment enabled for example/app (public)",
           "reasons": [
@@ -425,9 +431,15 @@
           "na_count": 2,
           "network_enabled": true,
           "network_enrichments": [
-            "PR check-runs (example/app)",
+            "repository fetched from https://github.com/example/app",
+            "visibility question (example/app)",
+            "default branch (example/app)",
+            "CI run list (example/app)",
+            "CI run artifacts (example/app)",
+            "merged-pull-request checks (example/app)",
+            "code-scanning analyses (example/app)",
             "code-scanning SARIF (example/app)",
-            "PR-association (example/app)"
+            "commit-to-pull-request links (example/app)"
           ],
           "network_note": "network enrichment enabled for example/app (public)",
           "reasons": [

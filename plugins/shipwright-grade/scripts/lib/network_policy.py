@@ -13,13 +13,15 @@ names ``owner/repo``. It needs the first consent only, never
 Only a github.com remote is ever asked about: for any other address no consent
 turns enrichment on.
 
-The policy also accumulates a provenance log of *exactly which* enrichments left
-the machine (:meth:`NetworkPolicy.record`), which the report stamps.
+The policy also holds the list of what the run sent off the machine, which the
+report stamps (FR-01.18/AC08): every ``gh`` request is named by
+:func:`recording_gh` at the moment it is made, answered or not, and the fetch of a
+web address by :meth:`NetworkPolicy.record_fetch`.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from gh_bridge import GhRunner, gh_json, owner_repo_from_remote
 
@@ -41,9 +43,68 @@ class NetworkPolicy:
         return f"{self.owner}/{self.repo}" if self.owner and self.repo else "?"
 
     def record(self, what: str) -> None:
-        """Log an enrichment that actually ran (what left the machine)."""
+        """Log something that left the machine, once."""
         if what not in self.enrichments:
             self.enrichments.append(what)
+
+    def record_fetch(self, url: str) -> None:
+        """List the clone of ``url`` first, and stop calling the run local-only.
+
+        A query string or fragment is not printed: it can carry a token.
+        """
+        address = url.split("?", 1)[0].split("#", 1)[0]
+        self.enrichments.insert(0, f"repository fetched from {address}")
+        if self.note.startswith("local-only (default)"):
+            # A fetched target is only left without consent when it is not on github.com.
+            self.note = "no GitHub enrichment — the address is not a github.com one"
+        else:
+            self.note = self.note.replace("— local-only", "— no GitHub enrichment")
+
+
+def _request_name(args: list[str]) -> str:
+    """What a ``gh`` request asks for, in a reader's words.
+
+    An unknown request is named by its command, so it is never left out.
+    """
+    head, text = args[:2], " ".join(args)
+    if head == ["repo", "view"] and args[-1] == "visibility":
+        return "visibility question"
+    if head == ["repo", "view"] and args[-1] == "defaultBranchRef":
+        return "default branch"
+    if head == ["run", "list"]:
+        return "CI run list"
+    if head == ["run", "download"]:
+        return "CI run artifacts"
+    if "associatedPullRequests" in text:
+        return "commit-to-pull-request links"
+    if "pullRequests(" in text:
+        return "merged-pull-request checks"
+    if "/code-scanning/analyses?" in text:
+        return "code-scanning analyses"
+    if "/code-scanning/analyses/" in text:
+        return "code-scanning SARIF"
+    return "GitHub request: gh " + " ".join(head)
+
+
+def recording_gh(gh: GhRunner, policy: NetworkPolicy) -> GhRunner:
+    """``gh``, with every request listed on ``policy``.
+
+    A request that brings nothing back is listed too. Only a missing ``gh``
+    program is not: then nothing was started.
+    """
+
+    def run(args: list[str], *, timeout: int = 30):
+        entry = f"{_request_name(args)} ({policy.slug})"
+        try:
+            result = gh(args, timeout=timeout)
+        except BaseException:
+            policy.record(f"{entry} (no answer)")
+            raise
+        if result.error != "not_found":
+            policy.record(entry if result.ok else f"{entry} (no answer)")
+        return result
+
+    return run
 
 
 def _local_only(note: str, *, requested: bool) -> NetworkPolicy:
@@ -75,7 +136,12 @@ def resolve_network_policy(
     # An authorized metadata probe (the user opted into the network with
     # --allow-network): reads only the repo's visibility, never code/findings.
     # A private result auto-disables the *signal* enrichments below.
-    result, data = gh_json(gh, ["repo", "view", f"{owner}/{repo}", "--json", "visibility"])
+    asked = NetworkPolicy(
+        enabled=False, requested=True, owner=owner, repo=repo,
+        visibility="unknown", note="")
+    result, data = gh_json(
+        recording_gh(gh, asked),
+        ["repo", "view", f"{owner}/{repo}", "--json", "visibility"])
     if result.error == "not_found":
         return _local_only(
             "network requested but the gh CLI is not available — local-only",
@@ -89,13 +155,11 @@ def resolve_network_policy(
     if not is_public and not allow_private:
         reason = "private/internal" if visibility in ("private", "internal") else \
             "unverifiable"
-        return NetworkPolicy(
-            enabled=False, requested=True, owner=owner, repo=repo,
-            visibility=visibility,
+        return replace(
+            asked, visibility=visibility,
             note=(f"{reason} remote ({owner}/{repo}) — enrichment auto-disabled; "
                   "re-run with --allow-network-private to override"))
 
-    return NetworkPolicy(
-        enabled=True, requested=True, owner=owner, repo=repo,
-        visibility=visibility,
+    return replace(
+        asked, enabled=True, visibility=visibility,
         note=f"network enrichment enabled for {owner}/{repo} ({visibility})")

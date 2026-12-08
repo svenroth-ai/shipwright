@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import json
 
-from network_policy import NetworkPolicy
+import pytest
+
+from network_policy import NetworkPolicy, recording_gh
 from security_signal import compute_security_signal
 
 _CLEAN = {"runs": [{"tool": {"driver": {"name": "CodeQL", "rules": []}}, "results": []}]}
@@ -72,9 +74,11 @@ def test_clean_scan_is_zero_high_critical():
     assert sig.open_high_critical == 0
 
 
+@pytest.mark.covers("FR-01.18/AC08")
 def test_findings_counted_and_suppressed_dropped():
     policy = _enabled_policy()
-    sig = compute_security_signal(policy, _gh(sarif=json.dumps(_WITH_FINDINGS)))
+    sig = compute_security_signal(
+        policy, recording_gh(_gh(sarif=json.dumps(_WITH_FINDINGS)), policy))
     assert sig.measurable is True
     # critical R1 (one live, one suppressed→dropped) + high R2 = 2; medium excluded.
     assert sig.open_high_critical == 2

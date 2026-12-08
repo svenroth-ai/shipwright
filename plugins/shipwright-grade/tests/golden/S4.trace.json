@@ -253,8 +253,10 @@
           "mode": "heuristic",
           "na_count": 5,
           "network_enabled": false,
-          "network_enrichments": [],
-          "network_note": "local-only (default) — pass --allow-network to enrich via GitHub",
+          "network_enrichments": [
+            "repository fetched from https://code.example.invalid/acme/app"
+          ],
+          "network_note": "no GitHub enrichment — the address is not a github.com one",
           "reasons": [
             "Requirement traceability: 1/2 FRs covered; 4/4 changes traced (FR-linked or classified no-FR)"
           ],
@@ -439,8 +441,10 @@
           "mode": "heuristic",
           "na_count": 5,
           "network_enabled": false,
-          "network_enrichments": [],
-          "network_note": "network requested but no github.com remote detected — local-only",
+          "network_enrichments": [
+            "repository fetched from https://code.example.invalid/acme/app"
+          ],
+          "network_note": "network requested but no github.com remote detected — no GitHub enrichment",
           "reasons": [
             "Requirement traceability: 1/2 FRs covered; 4/4 changes traced (FR-linked or classified no-FR)"
           ],
@@ -624,8 +628,10 @@
           "mode": "heuristic",
           "na_count": 5,
           "network_enabled": false,
-          "network_enrichments": [],
-          "network_note": "local-only (default) — pass --allow-network to enrich via GitHub",
+          "network_enrichments": [
+            "repository fetched from https://github.example.invalid/acme/app"
+          ],
+          "network_note": "no GitHub enrichment — the address is not a github.com one",
           "reasons": [
             "Requirement traceability: 1/2 FRs covered; 4/4 changes traced (FR-linked or classified no-FR)"
           ],
@@ -810,8 +816,10 @@
           "mode": "heuristic",
           "na_count": 5,
           "network_enabled": false,
-          "network_enrichments": [],
-          "network_note": "network requested but no github.com remote detected — local-only",
+          "network_enrichments": [
+            "repository fetched from https://github.example.invalid/acme/app"
+          ],
+          "network_note": "network requested but no github.com remote detected — no GitHub enrichment",
           "reasons": [
             "Requirement traceability: 1/2 FRs covered; 4/4 changes traced (FR-linked or classified no-FR)"
           ],

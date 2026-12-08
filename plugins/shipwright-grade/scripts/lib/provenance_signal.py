@@ -102,7 +102,6 @@ def compute_provenance_signal(
     if policy.enabled and policy.owner and policy.repo:
         ratio = assoc(gh, policy.owner, policy.repo)
         if ratio is not None:
-            policy.record(f"PR-association ({policy.owner}/{policy.repo})")
             return ProvenanceSignal(
                 measurable=True, ratio=ratio, tier="pr-association",
                 detail=(f"{round(ratio * 100)}% of recent commits introduced by a "

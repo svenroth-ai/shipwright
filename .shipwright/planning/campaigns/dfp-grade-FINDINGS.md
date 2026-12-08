@@ -35,7 +35,7 @@ Disposition: F-03: unit dfp-grade/Wf-F-03 (gate 1: a typed github.com address is
   - Expected: the criterion "it states exactly what was fetched" (today filed as FR-01.19/AC09, see F-05) and `SKILL.md:50`, "Exactly what left the machine".
   - Severity: ac-violation.
   - Proposed fix: record every outgoing call and the clone at the moment it is made, on both grading paths.
-Disposition: F-04: later (awaiting the gate answer)
+Disposition: F-04: unit dfp-grade/Wf-F-04 (gate 1: the report names everything a run sent off the machine, named in FR-01.18/AC08)
 
 - **F-05: Two grade promises are filed under the broken-shared-branch requirement and fall outside this conversion**
   - Today: `.shipwright/planning/01-adopted/spec.md`, FR-01.19/AC09 ("states exactly what was fetched") and AC10 ("claims only which controls a repository visibly has") are about the grade. They sat under FR-01.18 until commit `24a56158f` (PR #497, 29 July 2026) inserted the FR-01.19 heading above them. No test proves either (`.shipwright/config/shipwright_ac_coverage_baseline.json`, `.shipwright/planning/iterate/2026-09-11-req3-05-seam-survey.md`, Exception 11, and `.shipwright/planning/adr/iterate-2026-09-15-t9-contract-cihost-repair-contextcost-ac-bindings.md`).
