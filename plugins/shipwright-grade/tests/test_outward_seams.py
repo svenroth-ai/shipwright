@@ -7,6 +7,7 @@ kind starts, and the report is the same.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 import sys
@@ -42,6 +43,14 @@ _GH_CALLS = {
     "gh-pr-association": (["api", "graphql", "-f", f"query={_PR_ASSOCIATION_QUERY}",
                            "-f", "owner=example", "-f", "repo=repo",
                            "-f", "branch=main"], 30),
+}
+
+
+# The two GraphQL texts as they were before the seams: the constants above alone
+# would let a changed query change the expectation with it.
+_QUERY_SHA256 = {
+    "gh-merged-pr-checks": "041398f6411a405b12b5a98524f28066e372cf6d337c91bd9d33a357723050b1",
+    "gh-pr-association": "826043c1ce8665f2547eec38607e41c5eaeee2b4ac99c04f3b490a434a080917",
 }
 
 
@@ -128,6 +137,9 @@ def test_gh_call_is_unchanged_by_default_and_redirected_by_the_seam(
     default_report = _report(capsys, argv)
     default_calls = list(boundary.gh)
     assert _GH_CALLS[call] in default_calls
+    if call in _QUERY_SHA256:
+        query = _GH_CALLS[call][0][3].removeprefix("query=")
+        assert hashlib.sha256(query.encode()).hexdigest() == _QUERY_SHA256[call]
 
     seen: list[tuple[list[str], int]] = []
 

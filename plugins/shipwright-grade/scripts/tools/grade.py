@@ -95,7 +95,7 @@ def run(
     caller can set them; no argument, environment variable or file of the graded
     repository does. Unset, the real ``gh`` and ``git`` run.
     """
-    gh = gh or run_gh
+    gh = run_gh if gh is None else gh
     _force_utf8_stdio()
     args = _parse_args(argv)
     # A remote target is shallow-cloned into a throwaway tempdir that is purged

@@ -112,7 +112,8 @@ def _run_clone(
         "clone", "--depth", str(_HISTORY_DEPTH), "--no-tags", "--single-branch",
         "--no-recurse-submodules", "--", url, str(dest),
     ]
-    rc, _out = (git or run_git)(args, cwd=dest.parent, timeout=timeout)
+    runner = run_git if git is None else git
+    rc, _out = runner(args, cwd=dest.parent, timeout=timeout)
     if rc != 0 or not (dest / ".git").exists():
         raise TargetError(
             f"clone failed (unreachable, private, or invalid remote): {url}")
