@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-08-shell-guards-both-shells",
+  "date": "2026-12-08",
+  "section": "Iterate — change: shell guards cover both shells",
+  "title": "Shell hooks judge PowerShell through a POSIX rewrite",
+  "context": "Harness audit F1, F2, L2: the command guard and the commit and deploy gates were registered for Bash only, three of four blocks sent no reason on stderr, and a second unregistered guard copy was shipped.",
+  "decision": "Register Bash|PowerShell, rewrite PowerShell text to the POSIX spelling the existing readers parse, add a recursive-delete rule, route every block through one function that writes stderr, delete the unused copy.",
+  "consequences": "Both shells share one policy. It stays a denylist over shell text, not a sandbox; variables, .NET calls, cmd /c and pipelines into Remove-Item are not seen. A new Bash hook must also name PowerShell or be listed as an exception.",
+  "rationale": "A rewrite keeps one set of git guards instead of a second PowerShell implementation.",
+  "rejected": "Changing only the matcher (backtick continuation and script blocks bypassed it); judging raw and rewritten text (blocks commit messages); blocking every PowerShell call when the rewrite fails.",
+  "commit": "",
+  "architecture_impact": "convention",
+  "spec_ref": ""
+}

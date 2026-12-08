@@ -16,7 +16,8 @@ included, leaves it on.
 Known limits (a denylist over shell text, not a sandbox): git aliases,
 ``core.hooksPath`` or environment variables that disable hooks, calls made from
 inside a script or program, a command piped into a shell, and tools other than
-Bash are not seen.
+Bash and PowerShell are not seen (PowerShell text arrives already rewritten by
+powershell_guard.py).
 """
 import importlib.util
 import json

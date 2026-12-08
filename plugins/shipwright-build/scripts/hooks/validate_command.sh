@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # PreToolUse hook: Block dangerous commands.
 #
-# Reads JSON payload from stdin, checks Bash command for dangerous patterns.
+# Reads JSON payload from stdin, checks a Bash or PowerShell command for
+# dangerous patterns. A PowerShell command is rewritten to POSIX spellings first
+# (powershell_guard.py, which also judges recursive Remove-Item of a drive, root
+# or home folder), so the checks below read both.
 # Exit 0 = allow, Exit 2 = block (soft block with message).
 #
 # Blocked patterns:
@@ -80,6 +83,47 @@ if [ -z "$COMMAND" ]; then
     exit 0  # No command found, allow
 fi
 
+# Exit 2 shows stderr to the assistant; stdout keeps the hook JSON shape.
+_block() {
+    echo "$1" >&2 || true
+    printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"%s"}}\n' "$1"
+    exit 2
+}
+
+GUARD_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
+# 0. PowerShell. CHECKED is what every check below reads.
+CHECKED="$COMMAND"
+IS_PS=0
+if grep -qE '"tool_name"[[:space:]]*:[[:space:]]*"PowerShell"' <<<"$INPUT"; then
+    IS_PS=1
+    PS_RC=127
+    REWRITTEN=""
+    if [ -n "$PYTHON" ] && [ -f "$GUARD_DIR/powershell_guard.py" ]; then
+        PS_RC=0
+        REWRITTEN=$(printf '%s' "$INPUT" | "$PYTHON" "$GUARD_DIR/powershell_guard.py" 2>/dev/null | tr -d '\r') || PS_RC=$?
+    fi
+    DELETE_MSG="BLOCKED [never-recursive-delete-root]: recursive delete of a drive, root or home folder is not allowed."
+    if [ "$PS_RC" -eq 3 ]; then
+        _block "$DELETE_MSG"
+    elif [ "$PS_RC" -eq 0 ]; then  # empty: nothing runs (a comment)
+        CHECKED="$REWRITTEN"
+    else
+        # Coarse: join backtick continuations, open up script blocks.
+        CHECKED=$(printf '%s\n' "$COMMAND" \
+            | awk '{ if (sub(/`[ \t]*$/, " ")) printf "%s", $0; else print }' | tr '`{}' '   ') \
+            || CHECKED="$COMMAND"
+        ROOT='((~|\$\{?home\}?|\$env:userprofile|\$env:systemdrive|[a-z]:)[\\/]*|[\\/]+)\*?'
+        if grep -qiE '(^|[^a-z-])(remove-item|rm|ri|del|erase|rd|rmdir)[[:space:]].*-r' <<<"$CHECKED" \
+           && grep -qiE "(^|[[:space:],\"'])${ROOT}([[:space:],;\"')]|\$)" <<<"$CHECKED"; then
+            _block "$DELETE_MSG"
+        fi
+        WHY="PowerShell reader unavailable"
+        [ "$PS_RC" -eq 4 ] && WHY="PowerShell command not readable"
+        echo "validate_command: $WHY, used the coarse fallback check" >&2 || true
+    fi
+fi
+
 # Check for dangerous patterns
 # 1. force-push to main/master (allowed on feature branches). The precise
 #    inspection lives in force_push_guard.py (unit-testable): exit 3 = block,
@@ -88,24 +132,22 @@ fi
 #    push, a force flag (-f cluster, --force, +refspec) and the word main/master
 #    anywhere in the string — so a broken guard produces a false alarm rather
 #    than a silent pass.
-GUARD_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 GUARD_RC=127
 if [ -n "$PYTHON" ] && [ -f "$GUARD_DIR/force_push_guard.py" ]; then
     GUARD_RC=0
-    printf '%s' "$COMMAND" | "$PYTHON" "$GUARD_DIR/force_push_guard.py" 2>/dev/null || GUARD_RC=$?
+    printf '%s' "$CHECKED" | "$PYTHON" "$GUARD_DIR/force_push_guard.py" 2>/dev/null || GUARD_RC=$?
 fi
 if [ "$GUARD_RC" -ne 0 ] && [ "$GUARD_RC" -ne 3 ]; then
     GUARD_RC=0
-    if echo "$COMMAND" | grep -qE 'git\b.*\bpush\b' \
-       && echo "$COMMAND" | grep -qE '([[:space:]]-[A-Za-z]*f|--force|[[:space:]:]\+)' \
-       && echo "$COMMAND" | grep -qE '[[:space:]:+/](main|master)\b'; then
+    if echo "$CHECKED" | grep -qE 'git\b.*\bpush\b' \
+       && echo "$CHECKED" | grep -qE '([[:space:]]-[A-Za-z]*f|--force|[[:space:]:]\+)' \
+       && echo "$CHECKED" | grep -qE '[[:space:]:+/](main|master)\b'; then
         GUARD_RC=3
     fi
     echo "validate_command: force-push guard unavailable, used the coarse fallback check" >&2 || true
 fi
 if [ "$GUARD_RC" -eq 3 ]; then
-    echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"BLOCKED: git push --force to main/master is not allowed."}}'
-    exit 2
+    _block "BLOCKED: git push --force to main/master is not allowed."
 fi
 
 # 1b. git reset --hard and --no-verify: git_bypass_guard.py (exit 3 = block with
@@ -117,8 +159,8 @@ fi
 # Without an interpreter the command is re-read from the payload, because the
 # sed extractor above joins its lines; its JSON escapes are decoded here.
 _simple_commands() {
-    local raw="$COMMAND" json=0
-    if [ -z "$PYTHON" ]; then
+    local raw="$CHECKED" json=0
+    if [ -z "$PYTHON" ] && [ "$IS_PS" -eq 0 ]; then
         raw=$(printf '%s' "$INPUT" \
             | sed -nE 's/.*"command"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)".*/\1/p' | head -1)
         json=1
@@ -152,12 +194,12 @@ BYPASS_RC=127
 BYPASS_MSG=""
 if [ -n "$PYTHON" ] && [ -f "$GUARD_DIR/git_bypass_guard.py" ]; then
     BYPASS_RC=0
-    BYPASS_MSG=$(printf '%s' "$COMMAND" | "$PYTHON" "$GUARD_DIR/git_bypass_guard.py" 2>/dev/null | tr -d '\r') || BYPASS_RC=$?
+    BYPASS_MSG=$(printf '%s' "$CHECKED" | "$PYTHON" "$GUARD_DIR/git_bypass_guard.py" 2>/dev/null | tr -d '\r') || BYPASS_RC=$?
 fi
 if [ "$BYPASS_RC" -ne 0 ] && [ "$BYPASS_RC" -ne 3 ]; then
     BYPASS_RC=0
     # No awk: judge the whole string, which over-blocks and never passes more.
-    SIMPLE=$(_simple_commands 2>/dev/null) || SIMPLE="$COMMAND"
+    SIMPLE=$(_simple_commands 2>/dev/null) || SIMPLE="$CHECKED"
     SQ="'"
     Q="[\"$SQ]?"
     VAL="(\"[^\"]*\"|$SQ[^$SQ]*$SQ|[^[:space:]]+)"
@@ -175,22 +217,17 @@ if [ "$BYPASS_RC" -ne 0 ] && [ "$BYPASS_RC" -ne 3 ]; then
     echo "validate_command: git bypass guard unavailable, used the coarse fallback check" >&2 || true
 fi
 if [ "$BYPASS_RC" -eq 3 ]; then
-    # Exit 2 shows stderr to the assistant; stdout keeps the shape of the others.
-    echo "$BYPASS_MSG" >&2 || true
-    printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"%s"}}\n' "$BYPASS_MSG"
-    exit 2
+    _block "$BYPASS_MSG"
 fi
 
 # 2. rm -rf with root or home
-if echo "$COMMAND" | grep -qE 'rm\s+-rf\s+(/|~|\$HOME)'; then
-    echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"BLOCKED: rm -rf on root/home directory is not allowed."}}'
-    exit 2
+if echo "$CHECKED" | grep -qE 'rm\s+-rf\s+(/|~|\$HOME)'; then
+    _block "BLOCKED: rm -rf on root/home directory is not allowed."
 fi
 
 # 3. DROP DATABASE
-if echo "$COMMAND" | grep -qiE 'DROP\s+DATABASE'; then
-    echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"BLOCKED: DROP DATABASE detected. This requires manual execution."}}'
-    exit 2
+if echo "$CHECKED" | grep -qiE 'DROP\s+DATABASE'; then
+    _block "BLOCKED: DROP DATABASE detected. This requires manual execution."
 fi
 
 exit 0

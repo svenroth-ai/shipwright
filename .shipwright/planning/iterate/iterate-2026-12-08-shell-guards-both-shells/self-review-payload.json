@@ -1,0 +1,10 @@
+{"items": [
+{"name": "Spec Compliance", "verdict": "pass", "note": "All seven iterate ACs implemented; nothing beyond audit F1, F2, L2 and the span matcher the triage item names."},
+{"name": "Error Handling", "verdict": "pass", "note": "Rewrite unavailable: coarse over-blocking check (build) or raw command with a stderr note (compliance)."},
+{"name": "Security Basics", "verdict": "pass", "note": "Denylist limits are documented; no secrets; command text is data only, never executed."},
+{"name": "Test Quality", "verdict": "pass", "note": "Real hook processes with real payloads, blocked and allowed cases, degraded paths."},
+{"name": "Performance Basics", "verdict": "pass", "note": "One extra interpreter start per PowerShell call."},
+{"name": "Naming & Structure", "verdict": "pass", "note": "check_rtm_coverage stays at its baseline size; new files under 300 lines."},
+{"name": "Affected Boundaries", "verdict": "pass", "note": "Hook payload JSON piped end to end into each consumer."},
+{"name": "Test Hygiene Probe", "verdict": "pass", "note": "scan_test_hygiene run on the diff."}
+]}

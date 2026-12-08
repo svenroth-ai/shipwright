@@ -83,45 +83,6 @@ class TestCheckDestructiveMigration:
         assert "DESTRUCTIVE" in result.stderr
 
 
-class TestValidateCommand:
-    def test_allows_normal_git_push(self):
-        result = run_hook(
-            "validate_command.sh",
-            stdin_data='{"command": "git push origin main"}',
-        )
-        assert result.returncode == 0
-
-    def test_blocks_git_push_force(self):
-        result = run_hook(
-            "validate_command.sh",
-            stdin_data='{"command": "git push --force origin main"}',
-        )
-        assert result.returncode == 2
-        assert "BLOCKED" in result.stderr
-
-    def test_blocks_git_push_f(self):
-        result = run_hook(
-            "validate_command.sh",
-            stdin_data='{"command": "git push -f origin main"}',
-        )
-        assert result.returncode == 2
-
-    def test_blocks_rm_rf(self):
-        result = run_hook(
-            "validate_command.sh",
-            stdin_data='{"command": "rm -rf /some/path"}',
-        )
-        assert result.returncode == 2
-        assert "BLOCKED" in result.stderr
-
-    def test_allows_rm_single_file(self):
-        result = run_hook(
-            "validate_command.sh",
-            stdin_data='{"command": "rm file.txt"}',
-        )
-        assert result.returncode == 0
-
-
 class TestCheckSecrets:
     """Tests for secret scanning hook."""
 

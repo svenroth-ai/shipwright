@@ -89,9 +89,11 @@ _DEPLOY_PATTERNS = ("deploy", "jelastic", "vercel", "fly deploy", "railway up")
 # prose live. Stripped BEFORE matching so a deploy-family word inside an
 # argument *value* never false-triggers the gate.
 _QUOTED_SPAN_RE = re.compile(r'"[^"]*"|\'[^\']*\'')
+# a rewritten PowerShell command carries embedded quotes as \" inside "..."
+_REWRITTEN_SPAN_RE = re.compile(r'"(?:[^"\\]|\\.)*"|\'[^\']*\'')
 
 
-def _is_deploy_command(command: str) -> bool:
+def _is_deploy_command(command: str, spans: re.Pattern[str] = _QUOTED_SPAN_RE) -> bool:
     """True iff the command *structure* (not a quoted argument value) names a
     deploy.
 
@@ -104,7 +106,7 @@ def _is_deploy_command(command: str) -> bool:
     (``vercel``, ``jelastic ...``, ``bash deploy.sh``, ``railway up``) stays
     visible and still triggers the gate.
     """
-    unquoted = _QUOTED_SPAN_RE.sub(" ", command).lower()
+    unquoted = spans.sub(" ", command).lower()
     return any(p in unquoted for p in _DEPLOY_PATTERNS)
 
 
@@ -114,10 +116,19 @@ def main() -> int:
     except (json.JSONDecodeError, Exception):
         return 0
 
-    # Only check Bash tool calls that actually invoke a deploy (quoted argument
+    # Only check shell tool calls that actually invoke a deploy (quoted argument
     # values are ignored — see _is_deploy_command).
-    command = payload.get("tool_input", {}).get("command", "")
-    if not _is_deploy_command(command):
+    lib_dir = Path(__file__).resolve().parent.parent / "lib"
+    if str(lib_dir) not in sys.path:
+        sys.path.insert(0, str(lib_dir))
+    try:
+        from shell_payload import command_of  # noqa: PLC0415
+
+        command = command_of(payload)
+    except ImportError:  # a missing reader must not switch the gate off
+        command = payload.get("tool_input", {}).get("command", "")
+    spans = _REWRITTEN_SPAN_RE if payload.get("tool_name") == "PowerShell" else _QUOTED_SPAN_RE
+    if not _is_deploy_command(command, spans):
         return 0
 
     project_root = _resolve_project_root()
@@ -126,9 +137,6 @@ def main() -> int:
     # An import failure here must NOT reach the fail-open wrapper: being unable
     # to evaluate a security gate is not the same as passing it, so it blocks.
     try:
-        lib_dir = Path(__file__).resolve().parent.parent / "lib"
-        if str(lib_dir) not in sys.path:
-            sys.path.insert(0, str(lib_dir))
         from security_gate import decide  # noqa: PLC0415
     except Exception as exc:  # noqa: BLE001
         return _hook_block(

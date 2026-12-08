@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- **Category: security / Severity: high** \u2014 The hand-rolled `to_posix` translator is the load-bearing component of a *security guard*, and its failure mode degrades to \"raw command + coarse grep.\" That's a reasonable fallback, but it means any translator gap silently weakens blocking. The `to_posix` rule list is short for a language as quote-context-heavy as PowerShell. Most important gap: `$( ... )` subexpressions inside double-quoted strings *execute* in PowerShell. If the translator folds double-quoted strings into a single POSIX argument, `git reset --hard` inside `$()` disappears from the guards' view. Either the translator must preserve subexpression contents in the rewritten output, or the guards must grep raw double-quoted string bodies as a second pass.\n- **Category: edge-case / Severity: high** \u2014 The acceptance criteria require blocking `Remove-Item` *and its aliases* with `-Recurse`, but the mini-plan never implements alias handling (`ri`, `rm`, `del`, `rd`, `erase`) or parameter abbreviation (`-r`, `-rec`). Also, matching is only called out as case-insensitive for `git` in `force_push_guard.py` \u2014 PowerShell is case-insensitive across the board, so `validate_command.sh`'s new PowerShell branch and any delete rule must be case-insensitive too. State these explicitly in the rules list.\n- **Category: edge-case / Severity: medium** \u2014 The `&` call-operator case (\"quoted Windows path\") is in the acceptance criteria but not in the `to_posix` rule list. The rules say a backslash is doubled outside single quotes \u2014 but a quoted *executable path* like `& 'C:\\Program Files\\Git\\bin\\git.exe' reset --hard` needs the rule \"a single-quoted path ending in the git binary resolves to `git`\", otherwise the guard never sees the git command. Spell out how `&` + quoted path is rewritten.\n- **Category: edge-case / Severity: medium** \u2014 Drive root / home detection needs a defined path set: `C:\\`, `C:/`, `\\`, `/`, `~`, `$env:USERPROFILE`, `$HOME`, and case variants of the drive letter. The \"recursive delete of a project folder exits 0\" criterion implies path-prefix logic against the working directory \u2014 say how the root/home set is computed on the host running the hook (Windows drive letters vs POSIX `/`).\n- **Category: risk / Severity: medium** \u2014 The translator is shared by the compliance gates (`check_rtm_coverage.py`, `check_security_scan.py`) via import. If `powershell_command.py` lives in `shared/scripts/lib/`, confirm those plugins' hook scripts can import it at their runtime path (plugin hooks may run with a different CWD/sys.path). A missing dependency at gate runtime falls back to raw command silently \u2014 that should at least log to stderr like the build guard's fallback does (the plan only says \"the raw command is used\" without the stderr notice).\n- **Category: dependency / Severity: low** \u2014 Deleting `shared/scripts/hooks/validate_command.sh` needs a grep for any other reference (docs, hooks.json, CI) beyond its tests, which the plan already covers \u2014 just make sure the reference search includes non-test files.\n- **Category: risk / Severity: low** \u2014 The `to_posix` \"backslash doubled outside single quotes\" rule will also fire inside the *comment/here-string* handling if ordering isn't fixed; specify that comment stripping and here-string collapsing happen before backslash handling, with a unit test for a backslash inside a `<# #>` block.\n- **Category: approach / Severity: low** \u2014 The rejected alternative (pwsh parser per command) is correctly rejected on availability grounds. A cheap middle ground worth one sentence in the plan: when `pwsh` *is* present, it could be used in tests to cross-check `to_posix` output (differential testing), keeping runtime dependency-free. Optional, not required.\n\nOverall: the direction is right \u2014 matcher-only would be fake coverage, and the probe results justify a translator \u2014 but the plan's rule list doesn't yet cover several constructs its own acceptance criteria demand (subexpressions in strings, call-operator paths, aliases/abbreviation/case). Tighten the rule spec and fallback logging before building.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** \u2014 approach \u00b7 **Severity** \u2014 high  \n   **Finding** \u2014 The proposed rewrite can change the command the guards inspect. A backtick followed by a newline removes the line break without inserting a space. Inserting a space can split an executable name, flag, or path continued mid-token. Rewriting braces and invocation syntax without tracking their context can also change where the existing readers see command boundaries.  \n   **Suggestion** \u2014 Remove escaped line breaks without inserting whitespace. Define the supported PowerShell syntax and normalize only the command boundaries, invocation forms, and arguments needed by the existing readers. Verify that quoted executable paths invoked through `&` resolve to the same Git command identity in the guard and compliance gates.\n\n2. **Category** \u2014 security \u00b7 **Severity** \u2014 high  \n   **Finding** \u2014 Falling back to raw text when translation fails can let a PowerShell command proceed without the intended safety, coverage, or scan check. A diagnostic on stderr reports the failure but leaves the gate open.  \n   **Suggestion** \u2014 Make translator availability and execution part of the installed hook contract. On translator failure, return a blocking status with a concise stderr reason from the affected PowerShell PreToolUse hook. Test missing imports and translator crashes through the registered entry points.\n\n3. **Category** \u2014 edge-case \u00b7 **Severity** \u2014 medium  \n   **Finding** \u2014 The recursive-delete rule needs to account for equivalent spellings of protected paths and for commands with multiple targets. A raw string comparison can miss a root spelled with a trailing separator or dot segment. A check that inspects only the first target can miss a protected path later in the list.  \n   **Suggestion** \u2014 Define the supported literal path forms, including home shorthand, and normalize each supported target before comparison. Cover positional targets, `-Path`, `-LiteralPath`, and multiple literal targets. Verify that a project directory inside the home folder still passes.\n\n4. **Category** \u2014 risk \u00b7 **Severity** \u2014 medium  \n   **Finding** \u2014 Case-insensitive executable matching in the shared force-push guard could widen Bash blocking, contrary to the stated scope. The matcher test also needs to account for the intentionally Bash-only stdin guard.  \n   **Suggestion** \u2014 Apply executable case normalization in the PowerShell path and preserve the Bash matcher\u2019s current behavior. Assert the expected tool matcher per hook, including the stdin guard exception.\n\n5. **Category** \u2014 dependency \u00b7 **Severity** \u2014 medium  \n   **Finding** \u2014 Checkout-based tests can pass even if the installed build or compliance plugin cannot import the new shared module. An unregistered guard script can also still have direct callers.  \n   **Suggestion** \u2014 Exercise the registered hooks from the installed plugin layout and verify that both plugins can import the shared module there. Search for direct references to the old script before deleting it. In the compliance tests, assert that the commit gate uses the intended Windows repository and that the deploy gate applies its scan decision to a PowerShell command.\n\nThe dual-shell registration and reuse of existing checks are proportionate. Before implementation, tighten the translation contract and failure behavior, then verify both through the installed hooks. This review is based on the supplied plan because the workspace inspection command was blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-08-shell-guards-both-shells",
+    "at": "2026-12-08T14:35:32.230469+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}
