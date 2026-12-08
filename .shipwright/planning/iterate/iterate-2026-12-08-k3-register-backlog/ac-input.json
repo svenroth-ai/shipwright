@@ -1,0 +1,11 @@
+{
+ "items": [
+  {
+   "kind": "add",
+   "ac": "FR-01.11.AC136",
+   "owner_fr": "FR-01.11",
+   "new_text": "Given any project that works with Shipwright, when someone reads the list that says how each shared rule is enforced, then the rules against a hard reset and against skipping the commit checks are shown as stopped by a command check, and a check that holds only inside the Shipwright repository itself is marked as such, so that no project reads it as protecting its own code.",
+   "files": ["shared/config/conventions.json", "shared/config/constitution_register.md"]
+  }
+ ]
+}

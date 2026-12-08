@@ -114,3 +114,41 @@ def test_check_rejects_duplicate_hash_and_tier_mismatch(tmp_path: Path) -> None:
     a, b = _entry(rules[0], id="a"), _entry(rules[0], id="b")
     assert any("declared twice" in p for p in cr.check(rules, [a, b], tmp_path))
     assert any("declared as tier" in p for p in cr.check(rules, [{**a, "tier": "never"}], tmp_path))
+
+
+_REPO_ONLY = ("scripts/", ".github/")  # no installed plugin carries these paths
+
+
+def _by_id() -> dict[str, dict]:
+    return {e["id"]: e for e in cr.load_register(CONVENTIONS)}
+
+
+@pytest.mark.covers("FR-01.11/AC136")
+def test_a_check_that_only_this_repository_runs_is_marked_monorepo_only() -> None:
+    unmarked = []
+    for e in cr.load_register(CONVENTIONS):
+        mech, note = e.get("mechanism") or [], e.get("note") or ""
+        repo_only = [m for m in mech if m.startswith(_REPO_ONLY)]
+        if not repo_only:
+            continue
+        if len(repo_only) == len(mech):  # the whole row: say so up front
+            marked = note.startswith("monorepo-only")
+        else:  # a mixed row: say which part
+            marked = "monorepo-only" in note and all(m in note for m in repo_only)
+        if not marked:
+            unmarked.append(e["id"])
+    assert unmarked == []
+
+
+@pytest.mark.covers("FR-01.11/AC136")
+def test_the_command_rules_are_declared_as_hooks_and_the_rollback_rule_is_not_enforced() -> None:
+    rows = _by_id()
+    for rule_id in ("never-reset-hard", "never-no-verify"):
+        assert rows[rule_id]["enforcement"] == "hook"
+        assert "plugins/shipwright-build/scripts/hooks/git_bypass_guard.py" in rows[rule_id]["mechanism"]
+    for rule_id in ("conventional-commits", "never-commit-env"):
+        assert rows[rule_id]["enforcement"] == "validator"
+        assert "scripts/commit_checks.py" in rows[rule_id]["mechanism"]
+    # this repository has no migrations folder and no rollback check ships to a project
+    assert rows["down-sql-rollback"]["enforcement"].startswith("prompt-only")
+    assert rows["down-sql-rollback"]["mechanism"] == []

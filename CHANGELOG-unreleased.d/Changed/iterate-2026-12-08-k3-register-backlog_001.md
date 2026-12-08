@@ -1,0 +1,1 @@
+The constitution enforcement register now shows the hard-reset and skipped-hooks rules as checked by the command hook, and marks the commit-format and env-file checks as holding in the Shipwright repository only

@@ -19,9 +19,9 @@
 | id | enforcement | mechanism | note |
 |---|---|---|---|
 | `tests-before-commit` | prompt-only (mechanisable) | - | Iterate F0 runs the suite; no commit-time gate. |
-| `down-sql-rollback` | prompt-only (mechanisable) | - | A commit-time check that every up.sql has a down.sql is possible. |
+| `down-sql-rollback` | prompt-only (mechanisable) | - | Not enforced. The Shipwright repository's pre-commit carries a rollback-file check, but that repository has no migrations folder, so it guards no real file, and no such check ships to projects. |
 | `apply-migrations-before-tests` | prompt-only (mechanisable) | - |  |
-| `conventional-commits` | prompt-only (mechanisable) | - | A commit-msg hook could check the prefix. |
+| `conventional-commits` | validator | `scripts/commit_checks.py`<br>`scripts/hooks/commit-msg` | monorepo-only: holds in the Shipwright repository itself, not in projects that use it. The commit-msg hook (git hooks installed) checks each commit's first line; the CI step 'Conventional commit line on main (gate)' in .github/workflows/ci.yml checks, on a pull request, only the line that lands on main. Exemptions are listed in scripts/commit_checks.py. A title edited after that run, a rewritten merge message and a direct push to main are not checked. |
 | `parameterized-queries` | prompt-only (judgement) | - |  |
 | `validate-at-boundaries` | prompt-only (judgement) | - |  |
 | `new-commit-after-hook-fail` | prompt-only (mechanisable) | - |  |
@@ -30,7 +30,7 @@
 | `browser-verify-frontend` | prompt-only (mechanisable) | - |  |
 | `log-deviations` | prompt-only (judgement) | - |  |
 | `compliance-after-phase` | prompt-only (mechanisable) | - | The Stop audit hook is diagnostic and never blocks; the per-phase update is the orchestrator calling update_compliance.py (run pipeline only). |
-| `file-size-caps` | hook | `shared/scripts/hooks/check_file_size.py`<br>`shared/scripts/hooks/bloat_gate_on_stop.py`<br>`scripts/hooks/pre-commit`<br>`shared/scripts/lib/anti_ratchet.py`<br>`shared/scripts/lib/anti_ratchet_diff.py` | check_file_size.py is advisory; the hard block is the pre-commit anti-ratchet (growth of allowlisted entries, and files newly over the limit without one). |
+| `file-size-caps` | hook | `shared/scripts/hooks/check_file_size.py`<br>`shared/scripts/hooks/bloat_gate_on_stop.py`<br>`scripts/hooks/pre-commit`<br>`shared/scripts/lib/anti_ratchet.py`<br>`shared/scripts/lib/anti_ratchet_diff.py` | check_file_size.py is advisory; the hard block is the pre-commit anti-ratchet (growth of allowlisted entries, and files newly over the limit without one). monorepo-only part: that commit-time block in scripts/hooks/pre-commit holds in the Shipwright repository itself, not in projects that use it, where only bloat_gate_on_stop.py, a Claude Code Stop hook, blocks on the same two conditions for the files the session was marked for. That hook passes silently in a project without a bloat baseline, fails open on errors and sees only the main session's Write and Edit changes, not a subagent's. |
 | `ac-at-falsifying-layer` | prompt-only (mechanisable) | - | Parts are mechanisable (a criterion with no test); which layer can falsify it needs judgement. The drift test test_constitution_ac_layer_rule_drift.py only pins the wording. |
 | `fix-code-not-test` | prompt-only (judgement) | - |  |
 | `defect-test-seen-failing` | prompt-only (judgement) | - | Whether a test fails for the defect it names needs the fix taken out by hand. |
@@ -67,14 +67,14 @@
 |---|---|---|---|
 | `never-recursive-delete-root` | hook | `plugins/shipwright-build/scripts/hooks/powershell_guard.py`<br>`plugins/shipwright-build/scripts/hooks/validate_command.sh` | Matches the literal form rm -rf followed by / ~ or $HOME only; other flag spellings and orders pass, and any absolute path is over-blocked. PowerShell: a recursive Remove-Item (and aliases) of a drive, root or home folder, in powershell_guard.py; paths held in variables pass. |
 | `never-force-push-main` | hook | `plugins/shipwright-build/scripts/hooks/force_push_guard.py`<br>`plugins/shipwright-build/scripts/hooks/validate_command.sh` |  |
-| `never-reset-hard` | prompt-only (mechanisable) | - | No hook found that blocks it. |
-| `never-no-verify` | prompt-only (mechanisable) | - | The pre-commit hook exists, but nothing stops bypassing it. |
+| `never-reset-hard` | hook | `plugins/shipwright-build/scripts/hooks/git_bypass_guard.py`<br>`plugins/shipwright-build/scripts/hooks/powershell_guard.py`<br>`plugins/shipwright-build/scripts/hooks/validate_command.sh` | Holds only where the shipwright-build plugin is enabled in Claude Code (its PreToolUse hook on the Bash and PowerShell tools, on by default there); do not rely on it for other agents or tools. A project switches it off with command_guard.enabled false in its iterate settings file, which an agent can write. A deny list over shell text: git aliases, variable indirection, calls inside scripts, a command piped into a shell or into iex, and one handed to cmd /c, pwsh -Command or Start-Process are not seen; other ways to lose work (git checkout, restore, clean) are not covered. |
+| `never-no-verify` | hook | `plugins/shipwright-build/scripts/hooks/git_bypass_guard.py`<br>`plugins/shipwright-build/scripts/hooks/powershell_guard.py`<br>`plugins/shipwright-build/scripts/hooks/validate_command.sh` | Holds only where the shipwright-build plugin is enabled in Claude Code (its PreToolUse hook on the Bash and PowerShell tools, on by default there); do not rely on it for other agents or tools. A project switches it off with command_guard.enabled false in its iterate settings file, which an agent can write. A deny list over shell text: git aliases, variable indirection, calls inside scripts, a command piped into a shell or into iex, and one handed to cmd /c, pwsh -Command or Start-Process are not seen; neither are core.hooksPath or environment variables that disable hooks. |
 | `never-drop-database` | hook | `plugins/shipwright-build/scripts/hooks/validate_command.sh` | Reads Bash and PowerShell commands only; the statement inside a .sql file run by a tool is not seen. |
 | `never-skip-or-weaken-tests` | prompt-only (judgement) | - |  |
 | `never-paper-over-flaky-tests` | prompt-only (judgement) | - | Whether a retry or sleep hides a root cause needs judgement; a mechanical check would flag legitimate waits. |
 | `never-yagni` | prompt-only (judgement) | - |  |
 | `never-hardcode-secrets` | hook | `shared/scripts/hooks/check_secrets.sh` | PostToolUse on Write/Edit (file already written); skips fixtures; pattern-based; fails open without Python. |
-| `never-commit-env` | prompt-only (mechanisable) | - |  |
+| `never-commit-env` | validator | `scripts/commit_checks.py`<br>`scripts/hooks/pre-commit` | monorepo-only: holds in the Shipwright repository itself, not in projects that use it. Refused at commit time when the git hooks are installed; example, sample, template and dist files pass. No CI counterpart. |
 | `never-sensitive-detail` | prompt-only (judgement) | - |  |
 | `never-triage-own-work` | prompt-only (judgement) | - |  |
 | `never-bare-python-stdin` | hook | `plugins/shipwright-iterate/scripts/hooks/bare_python_stdin_guard.py` | Bash tool only; the PowerShell tool is not guarded. |

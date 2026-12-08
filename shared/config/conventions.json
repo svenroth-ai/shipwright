@@ -305,7 +305,7 @@
           "text_hash": "27b5b4f1bb9f",
           "enforcement": "prompt-only (mechanisable)",
           "mechanism": [],
-          "note": "A commit-time check that every up.sql has a down.sql is possible."
+          "note": "Not enforced. The Shipwright repository's pre-commit carries a rollback-file check, but that repository has no migrations folder, so it guards no real file, and no such check ships to projects."
         },
         {
           "id": "apply-migrations-before-tests",
@@ -319,9 +319,12 @@
           "id": "conventional-commits",
           "tier": "always",
           "text_hash": "344835895d9c",
-          "enforcement": "prompt-only (mechanisable)",
-          "mechanism": [],
-          "note": "A commit-msg hook could check the prefix."
+          "enforcement": "validator",
+          "mechanism": [
+            "scripts/commit_checks.py",
+            "scripts/hooks/commit-msg"
+          ],
+          "note": "monorepo-only: holds in the Shipwright repository itself, not in projects that use it. The commit-msg hook (git hooks installed) checks each commit's first line; the CI step 'Conventional commit line on main (gate)' in .github/workflows/ci.yml checks, on a pull request, only the line that lands on main. Exemptions are listed in scripts/commit_checks.py. A title edited after that run, a rewritten merge message and a direct push to main are not checked."
         },
         {
           "id": "parameterized-queries",
@@ -403,7 +406,7 @@
             "shared/scripts/lib/anti_ratchet.py",
             "shared/scripts/lib/anti_ratchet_diff.py"
           ],
-          "note": "check_file_size.py is advisory; the hard block is the pre-commit anti-ratchet (growth of allowlisted entries, and files newly over the limit without one)."
+          "note": "check_file_size.py is advisory; the hard block is the pre-commit anti-ratchet (growth of allowlisted entries, and files newly over the limit without one). monorepo-only part: that commit-time block in scripts/hooks/pre-commit holds in the Shipwright repository itself, not in projects that use it, where only bloat_gate_on_stop.py, a Claude Code Stop hook, blocks on the same two conditions for the files the session was marked for. That hook passes silently in a project without a bloat baseline, fails open on errors and sees only the main session's Write and Edit changes, not a subagent's."
         },
         {
           "id": "ac-at-falsifying-layer",
@@ -633,17 +636,25 @@
           "id": "never-reset-hard",
           "tier": "never",
           "text_hash": "0ac6d683f6c7",
-          "enforcement": "prompt-only (mechanisable)",
-          "mechanism": [],
-          "note": "No hook found that blocks it."
+          "enforcement": "hook",
+          "mechanism": [
+            "plugins/shipwright-build/scripts/hooks/git_bypass_guard.py",
+            "plugins/shipwright-build/scripts/hooks/powershell_guard.py",
+            "plugins/shipwright-build/scripts/hooks/validate_command.sh"
+          ],
+          "note": "Holds only where the shipwright-build plugin is enabled in Claude Code (its PreToolUse hook on the Bash and PowerShell tools, on by default there); do not rely on it for other agents or tools. A project switches it off with command_guard.enabled false in its iterate settings file, which an agent can write. A deny list over shell text: git aliases, variable indirection, calls inside scripts, a command piped into a shell or into iex, and one handed to cmd /c, pwsh -Command or Start-Process are not seen; other ways to lose work (git checkout, restore, clean) are not covered."
         },
         {
           "id": "never-no-verify",
           "tier": "never",
           "text_hash": "cf07d9677ae6",
-          "enforcement": "prompt-only (mechanisable)",
-          "mechanism": [],
-          "note": "The pre-commit hook exists, but nothing stops bypassing it."
+          "enforcement": "hook",
+          "mechanism": [
+            "plugins/shipwright-build/scripts/hooks/git_bypass_guard.py",
+            "plugins/shipwright-build/scripts/hooks/powershell_guard.py",
+            "plugins/shipwright-build/scripts/hooks/validate_command.sh"
+          ],
+          "note": "Holds only where the shipwright-build plugin is enabled in Claude Code (its PreToolUse hook on the Bash and PowerShell tools, on by default there); do not rely on it for other agents or tools. A project switches it off with command_guard.enabled false in its iterate settings file, which an agent can write. A deny list over shell text: git aliases, variable indirection, calls inside scripts, a command piped into a shell or into iex, and one handed to cmd /c, pwsh -Command or Start-Process are not seen; neither are core.hooksPath or environment variables that disable hooks."
         },
         {
           "id": "never-drop-database",
@@ -693,9 +704,12 @@
           "id": "never-commit-env",
           "tier": "never",
           "text_hash": "fae6045eae38",
-          "enforcement": "prompt-only (mechanisable)",
-          "mechanism": [],
-          "note": ""
+          "enforcement": "validator",
+          "mechanism": [
+            "scripts/commit_checks.py",
+            "scripts/hooks/pre-commit"
+          ],
+          "note": "monorepo-only: holds in the Shipwright repository itself, not in projects that use it. Refused at commit time when the git hooks are installed; example, sample, template and dist files pass. No CI counterpart."
         },
         {
           "id": "never-sensitive-detail",
