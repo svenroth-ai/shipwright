@@ -56,6 +56,7 @@
 - Keep files under 300 lines (Source/Tests) / 400 lines (Runtime-Prompts: SKILL.md, CLAUDE.md, plugin agents, shared prompts). Hard CI block on Anti-Ratchet (existing baseline entry growing past `current`); new crossings advisory. Exception path: `.shipwright/planning/adr/_template-bloat-exception.md` (mandatory Ousterhout / YAGNI / Chesterton-Fence / Re-Review-Date / Incident-Reference fields). See `shared/glossary.md` for Allowlist / Ratchet / Anti-Ratchet vocabulary.
 - Test every acceptance criterion at the layer that can actually falsify it: a promise about what a user can do needs an end-to-end test, a promise about a calculation needs a unit test, a promise about who may read a row needs a database test, a promise that the app is reachable needs a smoke test. Testing one layer too low looks like coverage and proves nothing. A criterion with no test is unfinished work, not a coverage percentage — in a project built from a plan it blocks completion; in an adopted (brownfield) one the inherited gap becomes a tracked follow-up rather than a silent absence. (The layer set and which layers block are the Test Layer Boundaries table below.)
 - Fix the code, not the test — never weaken assertions to make tests pass
+- Before trusting a test written for a defect, see it fail without the fix (put the defect back, or remove the call that applies the fix), then restore the fix and see it pass
 - Never weaken RLS policies to make integration tests pass — fix the test or auth context instead
 - Service-role client is for test setup/teardown ONLY — never use it for test assertions
 - Integration tests must only run against localhost/127.0.0.1 Supabase instances
@@ -65,6 +66,8 @@
 - Re-read files before editing in long sessions (10+ messages) — do not trust cached content after auto-compaction
 - State explicitly when search results may be truncated — never silently work with incomplete data
 - Read state from where it is authoritative, not from the copy nearest to hand. Several things Shipwright tracks are kept **per tree or per clone** — the triage log, the plugin cache, the compliance snapshots — so the copy inside a worktree can be behind what `main` knows, ahead of what anyone else can see, or both at once. Two observed failures of this, both in one round: an item dismissed on `main` still read as open inside a worktree (reported to the operator as live work, when the Command Center showed it closed), and items filed inside a worktree stayed invisible in the Command Center until the PR merged. When you report such state, say which tree you read it from
+- Check a claim taken from a triage item, decision record or document at its source before relying on it: a suggested fix is a hypothesis and a cited id may not exist
+- Say that something was filed or fixed only after seeing it: a deferral is a triage item that exists before a record names it, and a finding is fixed only when the change is in the diff
 
 ## ASK FIRST (require user confirmation)
 

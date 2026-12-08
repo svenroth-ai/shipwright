@@ -421,6 +421,14 @@
           "note": ""
         },
         {
+          "id": "defect-test-seen-failing",
+          "tier": "always",
+          "text_hash": "0a0f0f4927b0",
+          "enforcement": "prompt-only (judgement)",
+          "mechanism": [],
+          "note": "Whether a test fails for the defect it names needs the fix taken out by hand."
+        },
+        {
           "id": "never-weaken-rls",
           "tier": "always",
           "text_hash": "ae63e1ae6bf5",
@@ -488,6 +496,22 @@
           "id": "read-authoritative-state",
           "tier": "always",
           "text_hash": "440761ef83c5",
+          "enforcement": "prompt-only (judgement)",
+          "mechanism": [],
+          "note": ""
+        },
+        {
+          "id": "claim-checked-at-source",
+          "tier": "always",
+          "text_hash": "5dfef91f35df",
+          "enforcement": "prompt-only (judgement)",
+          "mechanism": [],
+          "note": ""
+        },
+        {
+          "id": "filed-or-fixed-only-after-seeing",
+          "tier": "always",
+          "text_hash": "075676532590",
           "enforcement": "prompt-only (judgement)",
           "mechanism": [],
           "note": ""
