@@ -21,14 +21,14 @@ Disposition: F-01: unit dfp-grade/Wf-F-01 (gate 1: the one visibility question i
   - Expected: FR-01.18/AC08.
   - Severity: ac-violation.
   - Proposed fix: enrich only a literal github.com remote, or pass the remote's host to every `gh` call.
-Disposition: F-02: later (awaiting the gate answer)
+Disposition: F-02: unit dfp-grade/Wf-F-02 (gate 1: only a github.com remote is asked about, named in FR-01.18/AC08)
 
 - **F-03: For a web address, the private-repository flag works alone although the help says it needs the network flag**
   - Today: a github.com address switches enrichment on by itself (`scripts/tools/grade.py:108-109`), so `--allow-network-private` alone enriches a private repository. The help at `grade.py:74-78` says "Requires --allow-network".
   - Expected: help text and FR-01.18/AC08.
   - Severity: contradiction. The other side: typing the address can count as the first consent.
   - Proposed fix: say in the help and the criterion that a github.com address is the first consent, or require both flags.
-Disposition: F-03: later (awaiting the gate answer)
+Disposition: F-03: unit dfp-grade/Wf-F-03 (gate 1: a typed github.com address is the first consent, named in FR-01.18/AC08)
 
 - **F-04: The report does not state everything that left the machine**
   - Today: the visibility question is never listed (`network_policy.py:71`, no `record`). A `gh` call is listed only when it produced a score (`security_signal.py:126`, `test_health_signal.py:193` and `:201`, `provenance_signal.py:105`). The clone of a web address is not stated; for a non-github.com address the report reads "local-only (default)". A report graded from the project's own records replaces the network note altogether (`authoritative.py:140-141`), also after a visibility question was sent.

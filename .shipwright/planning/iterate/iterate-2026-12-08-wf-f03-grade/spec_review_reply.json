@@ -1,0 +1,15 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "summary": "Second round, whole diff re-reviewed. Finding F-03 is fixed as the operator decided: behaviour unchanged, and a typed github.com address is now named as the first consent in every required place. (1) FR-01.18 requirement row: 'which one consent covers' became 'which the first consent covers; a github.com address typed as the thing to grade is that first consent' (spec.md L30). (2) AC08 gains the typed-address clause, both outcomes (no second consent: fetch plus the one visibility question, nothing more; second consent: nothing else needed) and the local-folder exclusion. (3) Help text in grade.py: both flags are labelled first/second consent, and the stale 'Requires --allow-network.' is gone. (4) SKILL.md and docs/guide.md say the same, and the stale word 'public' is removed from the network-on default. (5) Two new tests in test_grade_cli.py carry the FR-01.18/AC08 marker. The parametrised test shows: no flag means only the visibility question and no enrichment; --allow-network-private alone means enrichment. The help test checks that the phrase appears twice and that the old 'Requires' sentence is absent. Sub-iterate ACs: the F-03 disposition line is closed and names unit Wf-F-03 (FINDINGS.md L31). The moved trace fields cite F-03: the AC08 note in trace.json and promise_list.json, together with the sentence and the recomputed content_hash. Scope: safety.md and the owner/repo shorthand are untouched (F-14/F-17 and F-15 respectively). pinned_prose/SKILL.md.pin still says 'public github.com URL'. That is correct: it is the frozen T0 snapshot (test_trace_freeze), not live prose. The changelog drop is within the expected deliverables.",
+  "ac_verdicts": [
+    {
+      "ac": "FR-01.18.AC08",
+      "verdict": "matches",
+      "diff_location": "plugins/shipwright-grade/tests/test_grade_cli.py:196",
+      "reason": "The added text matches the unchanged behaviour: a typed github.com address enriches by default as the first consent. Without --allow-network-private only the visibility question is sent and enrichment stays off; with it alone, enrichment runs. A local path still needs an explicit --allow-network (grade.py comment and network_policy docstring), and the new parametrised test exercises both typed-address branches.",
+      "weakens": false
+    }
+  ]
+}

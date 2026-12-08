@@ -1,0 +1,22 @@
+{
+  "section": "Wf-F-03 (finding F-03, shipwright-grade)",
+  "review": [
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "plugins/shipwright-grade/scripts/lib/network_policy.py",
+      "line": 75,
+      "finding": "A comment in a file this diff already touches still assumes the old wording. The comment says the visibility question is sent because 'the user opted into the network with --allow-network'. The module docstring above it was rewritten (lines 3-14) to say a typed github.com address is also the first consent, so the two now disagree. This is the same kind of stale wording the round-2 fix for 'public' targeted.",
+      "suggestion": "Reword it to '(the user gave the first consent: --allow-network or a typed github.com address)'. Optional: line 65's hint 'pass --allow-network to enrich via GitHub' is still accurate, because only a local path or a non-github.com URL reaches that branch. Leave it as it is."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "plugins/shipwright-grade/tests/test_grade_cli.py",
+      "line": 262,
+      "finding": "`help_text.count(\"github.com address typed as the target\") == 2` checks that the phrase appears exactly twice in the help text. That ties the test to exact wording rather than to what it means: if someone adds a third mention, or shortens one of the two help strings, the test fails even though the help is still correct. This is optional and does not block.",
+      "suggestion": "Optional: check `>= 2`, or check each option's help text separately (both --allow-network and --allow-network-private must name the typed address)."
+    }
+  ],
+  "notes": "Round 2, whole diff re-read. Correctness: the code behaves the same as before. The diff only changes the docstring, the comment and the argparse help in grade.py and network_policy.py. At grade.py:124 a typed github.com URL already counts as the first consent, and with --allow-network-private alone the visibility question is asked and enrichment then runs. The new parametrized test checks both sides against the real run(): without the flag, only the visibility question is asked; with the flag, more questions follow. FR-01.18 row, AC08 body, trace.json, promise_list.json (same sentence and hash in both), guide.md Appendix B, SKILL.md, FINDINGS disposition and the changelog drop all say the same thing, and the 'public' wording is gone from SKILL.md and guide.md. AC08 correctly excludes a local folder whose remote is on github.com, which matches input_kind == 'url' in grade.py. Out-of-scope items (safety.md, the owner/repo shorthand F-15, golden oracle/scenarios comments) were left untouched as instructed. Architecture rules: the block in .shipwright/agent_docs/conventions.md was read; this diff breaks none of the rules I could read (doc and test changes only, no hooks, no scripts invoked). Several rule lines came back truncated ('Omitted long context line') and were not checked one by one. I did not compare rule ids against the profile. External LLM review was not run."
+}

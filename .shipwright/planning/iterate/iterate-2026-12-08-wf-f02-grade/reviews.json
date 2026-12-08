@@ -1,0 +1,243 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-08-wf-f02-grade",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T20:25:10.275875+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Host matching needs to be case-insensitive and slash-tolerant. Remotes like `GitHub.com/owner/repo.git`, `https://github.com/owner/repo/`, `.git` suffixes, and embedded credentials (`https://user:token@github.com/...`) are all valid git remote URLs. If the anchored pattern rejects or mis-parses any of these, existing github.com users lose enrichment — a regression beyond the finding's intent.",
+          "suggestion": "Normalize host to lowercase before matching; strip `.git` and trailing slashes; accept userinfo in both URL and scp forms. Add tests for each shape.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "SCP-form git remotes don't carry a port, but URL-form `https://github.com:443/owner/repo` does. The plan mentions `[:port]` for URL form only — confirm scp-with-port (invalid in git anyway) is explicitly excluded rather than accidentally matched by a loose regex.",
+          "suggestion": "A small table of \"matches / doesn't match\" test cases would pin this down and double as documentation.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Pinning `GH_HOST=github.com` silently changes behavior for users who only had an enterprise token configured: previously their `gh` calls may have targeted the enterprise host (even if incorrectly for github.com remotes); now those calls will hit github.com unauthenticated and fail. The consequence line covers \"no GitHub data,\" but the plan should distinguish \"skipped, no owner/repo extracted\" from \"attempted and failed\" in output so users can tell why enrichment is empty.",
+          "suggestion": "When a `gh` call fails (auth or otherwise), surface a short reason in the grade output rather than a silent empty result.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The rejected alternative (passing the remote's own host to `gh`) would preserve enterprise enrichment and is arguably the \"right\" fix, but the chosen fix is the safer minimal one given the 1:1 conversion rules — the enterprise gap is now a recorded limitation, not a hidden wrong answer (a same-named public repo on github.com can no longer silently enter the grade). That trade is sound; just make sure the limitation is recorded as a new finding/disposition note per the campaign rules rather than left implicit.",
+          "suggestion": "Add the enterprise-enrichment gap to the findings doc as a follow-up finding, so it isn't lost.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "The plan touches the definition, tests, golden scenario S4, help text, skill text, guide, and the FR-01.18/AC08 criterion — several files that the `conversion_wave.py check` gate validates. The plan doesn't state the order or that the commit must precede the check run (the spec says the checker reads the commit). A missed citation (e.g., a delta line not citing `F-02`, or S4 updated without a cited delta) will cause a refusal cycle.",
+          "suggestion": "Ensure every modified file lands in the same commit with deltas citing `F-02`, and run the checker against the commit, not the working tree, before finishing.  Overall: the fix directly and minimally addresses F-02, correctly closes the wrong-host `gh` query hole, and the consequence is honestly stated; the main work is precision in URL parsing and keeping all citations/golden updates consistent with the checker.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-08T20:29:20.649684+00:00",
+      "disposition": "Address shapes are covered by tests. GH_REPO concern rejected: every gh call names its repository explicitly. Closeout items are done and the wave check exits 0. A follow-up finding cannot be added by a wave unit.",
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] Findings:\n\n- **Category: edge-case — Severity: medium**\n  Finding: Host matching needs to be case-insensitive and slash-tolerant. Remotes like `GitHub.com/owner/repo.git`, `https://github.com/owner/repo/`, `.git` suffixes, and embedded credentials (`https://user:token@github.com/...`) are all valid git remote URLs. If the anchored pattern rejects or mis-parses any of these, existing github.com users lose enrichment — a regression beyond the finding's intent.\n  Suggestion: Normalize host to lowercase before matching; strip `.git` and trailing slashes; accept userinfo in both URL and scp forms. Add tests for each shape.\n\n- **Category: edge-case — Severity: low**\n  Finding: SCP-form git remotes don't carry a port, but URL-form `https://github.com:443/owner/repo` does. The plan mentions `[:port]` for URL form only — confirm scp-with-port (invalid in git anyway) is explicitly excluded rather than accidentally matched by a loose regex.\n  Suggestion: A small table of \"matches / doesn't match\" test cases would pin this down and double as documentation.\n\n- **Category: risk — Severity: low**\n  Finding: Pinning `GH_HOST=github.com` silently changes behavior for users who *only* had an enterprise token configured: previously their `gh` calls may have targeted the enterprise host (even if incorrectly for github.com remotes); now those calls will hit github.com unauthenticated and fail. The consequence line covers \"no GitHub data,\" but the plan should distinguish \"skipped, no owner/repo extracted\" from \"attempted and failed\" in output so users can tell why enrichment is empty.\n  Suggestion: When a `gh` call fails (auth or otherwise), surface a short reason in the grade output rather than a silent empty result.\n\n- **Category: approach — Severity: low**\n  Finding: The rejected alternative (passing the remote's own host to `gh`) would preserve enterprise enrichment and is arguably the \"right\" fix, but the chosen fix is the safer minimal one given the 1:1 conversion rule […truncated]\n\n[openai] 1. **Security — medium**\n   - **Finding.** The plan tests that the runner sets `GH_HOST`, but that only verifies the default host. If an enrichment command resolves its repository from local context, `GH_REPO` can supply a different host or repository. [GitHub CLI environment variables](https://cli.github.com/manual/gh_help_environment)\n   - **Suggestion.** Check every enrichment invocation for implicit repository selection. Pass `github.com/OWNER/REPO` explicitly where the command accepts a repository and `--hostname github.com` for `gh api` calls, if any. Test with conflicting `GH_HOST` and `GH_REPO` values and assert that the command targets the repository parsed from the remote. [GitHub CLI repo view](https://cli.github.com/manual/gh_repo_view) · [GitHub CLI API](https://cli.github.com/manual/gh_api)\n\n2. **Edge-case — medium**\n   - **Finding.** The proposed grammar leaves compatibility details implicit, and the test plan covers only rejected remotes. Tightening the matcher could silently drop enrichment for ordinary clones, such as `git@github.com:owner/repo.git`, or misread a URL whose username contains `github.com`.\n   - **Suggestion.** Add table-driven cases that assert the exact owner and repo for HTTPS, scp-style SSH, and `ssh://` URLs with a port. Cover `.git` suffix handling and case-insensitive hostname matching. Assert zero `gh` calls for `https://github.com@other.example/owner/repo`, host suffixes such as `github.com.example`, and remote paths with extra segments.\n\n3. **Dependency — medium**\n   - **Finding.** The mini-plan names the acceptance criterion and S4 update but leaves the required conversion closeout implicit. A correct code change can still fail the wave gate if the P21 `change` item, disposition, or moved trace and lock entries are incomplete.\n   - **Suggestion.** Add the P21 `change` item, close the F-02 disposition, and cite F-02 on each moved trace field or lock entry. Commit before running the specified Wf-F-02 checker with […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-grade/scripts/lib/gh_bridge.py",
+          "line": 100,
+          "finding": "The two host checks no longer agree on github.com addresses with a deeper path. is_github_com_remote('https://github.com/o/r/extra') is True, so grade.py:120-121 turns network on by default for a URL target. owner_repo_from_remote then returns None, so resolve_network_policy reports 'network requested but no github.com remote detected', which is false for a github.com remote. Nothing leaves the machine, so this is not a privacy defect. The user-facing note is misleading, and the two functions now give two different answers to 'is this a github.com repository'.",
+          "suggestion": "Define is_github_com_remote as `owner_repo_from_remote(url) is not None`, so the default and the policy use one test. Or reword the local-only note to say 'no github.com owner/repository found in the remote'. Add the '/extra' case to test_is_github_com_remote_false_for_non_github_com, or to a consistency test.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-grade/tests/test_gh_bridge.py",
+          "line": 48,
+          "finding": "This comment describes the removed _GITHUB_COM_HOST_RE: \"github.com not immediately followed by ':' or '/'\". The new _GITHUB_COM_RE also accepts ':port/' in URL form and requires '/' or ':' in specific places. The comment no longer states the rule that applies.",
+          "suggestion": "Reword it to 'lookalike hosts: github.com must be the whole host'.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-08T21:27:14.041489+00:00",
+      "disposition": "Two low findings, no code change. A github.com address with a deeper path sends nothing and cannot be cloned as a repository, only the local-only note is imprecise there. The test comment still states a true rule for the cases it heads. Stale scenario title and pinned prose are frozen files, reported to the orchestrator.",
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "3021e3136c7b4b51e76dd2b254846a963f7b4613",
+      "reviewer_notes": "Both findings are minor. The diff is about 60 net lines of code and tests, and the rest is documentation and records. Checked: the old broad _REMOTE_RE (any 'github*' host) is fully removed. Its only consumer was network_policy.resolve_network_policy, and owner_repo_from_remote is now restricted to github.com. GH_HOST is pinned in run_gh while the rest of the environment is kept, and a test covers this. Every gh call site (network_policy:77, gh_bridge.default_branch, provenance_signal:75, security_signal:56/73, test_health_signal:86/94/148) names owner/repo or -R, so the ADR's reason for leaving GH_REPO alone holds. The userinfo, fragment and lookalike-host bypass cases in test_network_policy reject correctly against the regex. Architecture rules block (conventions.md:26-40): read, no violation found. Repo rule conventions.md:54 says a change is made in every place that states it. Two places still carry the old wording, both frozen golden harness files listed in test_trace […truncated]"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-grade/scripts/lib/gh_bridge.py",
+          "line": null,
+          "finding": "Claim under doubt: github.com repositories are still handled as before — The old broad pattern `github[^/@:]*[:/]owner/repo` (removed in plugins/shipwright-grade/scripts/lib/gh_bridge.py) took owner and name from `git+ssh://git@github.com/o/r`, `ssh+git://...`, `https://www.github.com/o/r` and `ssh://git@ssh.github.com:443/o/r`. The new anchored `_GITHUB_COM_RE` rejects all of these, so a local repository with one of these remotes plus --allow-network used to be enriched and is now local-only. The same goes for a user whose environment sets GH_HOST to a company server: their github.com remotes used to be asked of that server, and are now asked of github.com, which can lead to an auth failure and a local fallback. Both changes fail safe: the grade shows n/a and no wrong data is shown. The ADR 'Known limits' section lists the alias forms. The claim's 'as before' half is therefore literally false for these forms.",
+          "suggestion": "Either narrow the claim and the changelog drop to the canonical github.com forms (https/ssh/git scheme, scp form) and cite the ADR Known limits section as the accepted regression, or accept `git+ssh`/`ssh+git` in the URL-form scheme group with a test. The rebuttal is enough here; no code change is required.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-08T21:27:14.231019+00:00",
+      "disposition": "Rebutted, no code change. Alias spellings of github.com are graded local-only, which fails safe and is listed in the ADR under Known limits.",
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "3021e3136c7b4b51e76dd2b254846a963f7b4613"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-grade/scripts/lib/gh_bridge.py (`_GITHUB_COM_RE` scp alternative)",
+          "line": null,
+          "finding": "The scp alternative `(?:[^@/:\\\\]+@)?github\\.com:/?` also matches a scheme-less URL like `github.com:8080/o/r`, where git's scp syntax treats `8080` as the first path segment — the code would extract `owner=\"8080\"`. Harmless (it's still literally github.com and `gh repo view 8080/o` would just fail), but the extraction is semantically wrong for that form.",
+          "suggestion": "Acceptable to leave; if tightened, require a non-numeric first segment or document the form as unsupported.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "regression",
+          "file": "plugins/shipwright-grade/scripts/lib/gh_bridge.py (`owner_repo_from_remote`)",
+          "line": null,
+          "finding": "owner_repo_from_remote` previously accepted any `github` host (including GHE) and now returns `None` for them. This is exactly what F-02 requires for the enrichment path, but any out-of-diff caller that used it to extract owner/repo from an enterprise remote for a non-network purpose (display, provenance labelling) would silently lose that data.",
+          "suggestion": "If the checker confirms unit scope, this is fine; otherwise verify no other module imports `owner_repo_from_remote` expecting GHE support.  Test quality is good: the new oracle assertion flips from recording the bug to asserting the fixed behavior (and would fail if the fix regressed), the env-pinning test inspects the actual subprocess environment rather than a mock of the wrapper, and the parametrized never-asked tests assert both `asked == []` and the policy note. Error paths (`no github.com remote`) are covered in both CLI and unit tests. Acceptance criteria appear met: F-02 fixed, dispositions cited in comments, golden oracle updated.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "line — `.shipwright/planning/01-adopted/spec.md",
+          "line": 1786,
+          "finding": "The diff adds the expected github.com-only behavior under AC08, but omits the required P21 `change` item and the update closing F-02’s disposition in `dfp-grade-FINDINGS.md`. The runtime change and tests therefore leave the first acceptance criterion incomplete.",
+          "suggestion": "Add the P21 `change` item and close the F-02 disposition.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "line — `plugins/shipwright-grade/tests/golden/oracle.py",
+          "line": 143,
+          "finding": "The `company-github-asked` scenario changes from expecting a GitHub call to requiring zero calls. The diff contains no corresponding conversion delta citing F-02 for the changed trace, leaving that change unaccounted for under the second acceptance criterion.",
+          "suggestion": "Record the unit’s trace and lock deltas with F-02 citations for every affected field or entry. Commit the complete unit and verify that the required conversion-wave check exits zero.  Overall assessment: ship-with-fixes. The supplied diff addresses the reported leak for the remote forms covered by its tests. The required closure and trace artifacts are missing, and the conversion-wave result is unverified.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-08T20:29:20.881254+00:00",
+      "disposition": "Both high findings rejected: the AC change item and the disposition line exist but were outside the diff sent; grade has no golden.lock.json so no delta is due, and the wave check exits 0. Two low edge notes, no change.",
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] The core fix is sound and well-tested. I traced the regexes against the adversarial cases in the tests and they hold: `github.com.evil.tld`, `token@…github.com`, `#@github.com`, deep paths, and scheme-less folder paths are all correctly rejected, and `GH_HOST` pinning prevents environment-level redirection to a company host.\n\nTwo minor observations, neither blocking:\n\n- Category: edge-case\n- Severity: low\n- File: plugins/shipwright-grade/scripts/lib/gh_bridge.py (`_GITHUB_COM_RE` scp alternative)\n- Finding: The scp alternative `(?:[^@/:\\\\]+@)?github\\.com:/?` also matches a scheme-less URL like `github.com:8080/o/r`, where git's scp syntax treats `8080` as the first path segment — the code would extract `owner=\"8080\"`. Harmless (it's still literally github.com and `gh repo view 8080/o` would just fail), but the extraction is semantically wrong for that form.\n- Suggestion: Acceptable to leave; if tightened, require a non-numeric first segment or document the form as unsupported.\n\n- Category: regression\n- Severity: low\n- File: plugins/shipwright-grade/scripts/lib/gh_bridge.py (`owner_repo_from_remote`)\n- Finding: `owner_repo_from_remote` previously accepted any `github*` host (including GHE) and now returns `None` for them. This is exactly what F-02 requires for the enrichment path, but any out-of-diff caller that used it to extract owner/repo from an enterprise remote for a non-network purpose (display, provenance labelling) would silently lose that data.\n- Suggestion: If the checker confirms unit scope, this is fine; otherwise verify no other module imports `owner_repo_from_remote` expecting GHE support.\n\nTest quality is good: the new oracle assertion flips from recording the bug to asserting the fixed behavior (and would fail if the fix regressed), the env-pinning test inspects the actual subprocess environment rather than a mock of the wrapper, and the parametrized never-asked tests assert both `asked == []` and the policy note. Error paths (`no github […truncated]\n\n[openai] - Category: spec\n- Severity: high\n- File:line — `.shipwright/planning/01-adopted/spec.md:1786`\n- Finding: The diff adds the expected github.com-only behavior under AC08, but omits the required P21 `change` item and the update closing F-02’s disposition in `dfp-grade-FINDINGS.md`. The runtime change and tests therefore leave the first acceptance criterion incomplete.\n- Suggestion: Add the P21 `change` item and close the F-02 disposition.\n\n- Category: spec\n- Severity: high\n- File:line — `plugins/shipwright-grade/tests/golden/oracle.py:143`\n- Finding: The `company-github-asked` scenario changes from expecting a GitHub call to requiring zero calls. The diff contains no corresponding conversion delta citing F-02 for the changed trace, leaving that change unaccounted for under the second acceptance criterion.\n- Suggestion: Record the unit’s trace and lock deltas with F-02 citations for every affected field or entry. Commit the complete unit and verify that the required conversion-wave check exits zero.\n\n**Overall assessment: ship-with-fixes.** The supplied diff addresses the reported leak for the remote forms covered by its tests. The required closure and trace artifacts are missing, and the conversion-wave result is unverified.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T21:27:13.871861+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "3021e3136c7b4b51e76dd2b254846a963f7b4613",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.18.AC08",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/scripts/lib/gh_bridge.py:173",
+          "reason": "Only a literal github.com remote yields owner/repo, so resolve_network_policy stays local-only and asks gh nothing for a company GitHub server, another host or a folder on disk, whatever flags are set; GH_HOST is pinned to github.com; the existing two-consent rule and the one visibility question are unchanged.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T20:29:21.222656+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T20:29:21.463614+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

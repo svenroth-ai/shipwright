@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-08-d2-removed-fr-refs",
+  "date": "2026-12-09",
+  "section": "Iterate — bug: retired requirement ids in the D2 check",
+  "title": "D2 accepts retired requirement ids",
+  "context": "The event reference check compared recorded changes against live requirements only, so history recorded before a requirement was retired failed the audit for good.",
+  "decision": "D2 accepts every id the split specs list, live or under Removed Requirements, and still reports ids they do not list.",
+  "consequences": "Retiring a requirement no longer reddens the audit. A reference written after the retirement is accepted too.",
+  "rationale": "A recorded change is history and stays true after the requirement is retired.",
+  "rejected": "Accepting a retired id only for events older than its retirement: the spec records no retirement date.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

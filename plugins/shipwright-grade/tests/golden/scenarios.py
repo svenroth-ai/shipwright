@@ -1,8 +1,7 @@
 """The scenarios S1 to S5 of ``conversion_definition.json``, each a list of runs of the one command.
 
-A run is today's behaviour, including what looks wrong: S4 sends a company server's repository
-name to the stand-in for github.com once asked to (finding F-02), and S5 enriches a private
-repository given as a web address after the private flag alone (finding F-03).
+A run is today's behaviour, including what looks wrong: S5 enriches a private repository given as
+a web address after the private flag alone (finding F-03).
 """
 
 from __future__ import annotations

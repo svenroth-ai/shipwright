@@ -1,0 +1,22 @@
+{
+  "section": "dfp-grade/Wf-F-02 (FR-01.18/AC08: only a github.com remote is asked about)",
+  "review": [
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "plugins/shipwright-grade/scripts/lib/gh_bridge.py",
+      "line": 100,
+      "finding": "The two host checks no longer agree on github.com addresses with a deeper path. is_github_com_remote('https://github.com/o/r/extra') is True, so grade.py:120-121 turns network on by default for a URL target. owner_repo_from_remote then returns None, so resolve_network_policy reports 'network requested but no github.com remote detected', which is false for a github.com remote. Nothing leaves the machine, so this is not a privacy defect. The user-facing note is misleading, and the two functions now give two different answers to 'is this a github.com repository'.",
+      "suggestion": "Define is_github_com_remote as `owner_repo_from_remote(url) is not None`, so the default and the policy use one test. Or reword the local-only note to say 'no github.com owner/repository found in the remote'. Add the '/extra' case to test_is_github_com_remote_false_for_non_github_com, or to a consistency test."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "plugins/shipwright-grade/tests/test_gh_bridge.py",
+      "line": 48,
+      "finding": "This comment describes the removed _GITHUB_COM_HOST_RE: \"github.com not immediately followed by ':' or '/'\". The new _GITHUB_COM_RE also accepts ':port/' in URL form and requires '/' or ':' in specific places. The comment no longer states the rule that applies.",
+      "suggestion": "Reword it to 'lookalike hosts: github.com must be the whole host'."
+    }
+  ],
+  "notes": "Both findings are minor. The diff is about 60 net lines of code and tests, and the rest is documentation and records. Checked: the old broad _REMOTE_RE (any 'github*' host) is fully removed. Its only consumer was network_policy.resolve_network_policy, and owner_repo_from_remote is now restricted to github.com. GH_HOST is pinned in run_gh while the rest of the environment is kept, and a test covers this. Every gh call site (network_policy:77, gh_bridge.default_branch, provenance_signal:75, security_signal:56/73, test_health_signal:86/94/148) names owner/repo or -R, so the ADR's reason for leaving GH_REPO alone holds. The userinfo, fragment and lookalike-host bypass cases in test_network_policy reject correctly against the regex. Architecture rules block (conventions.md:26-40): read, no violation found. Repo rule conventions.md:54 says a change is made in every place that states it. Two places still carry the old wording, both frozen golden harness files listed in test_trace_freeze.REQUIRED, so they are not findings: plugins/shipwright-grade/conversion_definition.json:98 (S4 title '...without enrichment unless it is asked for') and tests/golden/pinned_prose/SKILL.md.pin:115. The S4 title now contradicts the behaviour and should be recorded for a later delta. The mini-plan path given (campaign-dfp-grade/.shipwright/planning/iterate/iterate-2026-12-08-wf-f02-grade/mini-plan.md) does not exist, so the review used the diff, the ADR and the code. No external LLM review was run."
+}

@@ -8,7 +8,7 @@ test-traceability manifest) against the project's spec table FRs (via
   explicit/post-rollout FR, a real manifest test link (TT2 hardening, two SEPARATE proofs
   — an untested 0/0 commit or a missing link no longer marks it covered; §2 false-green).
   Severity priority-driven: Must=HIGH, Should=MEDIUM, May=LOW.
-- D2 — Stale FR reference: ``affected_frs`` FR-IDs not in the current spec. MEDIUM.
+- D2 — Stale FR reference: ``affected_frs`` FR-IDs the spec lists neither live nor removed. MEDIUM.
 - D3 — Promised FR (``new_frs``) never delivered: no tested mint, and no
   same-event-or-later ``affected_frs``. MEDIUM.
 - D4 — Latest covering event landed in a FAILING build. Keys on genuine failures
@@ -36,6 +36,7 @@ from scripts.audit.audit_adapters import (
     Finding,
     load_shared_lib,
 )
+from scripts.audit.group_i_rows import scan_specs
 
 # Pollution-free import — see group_a.py for the rationale. Loads
 # ``shared/scripts/lib/drift_parsers.py`` under a sentinel module name
@@ -190,19 +191,18 @@ def _check_d2(
     if events is None:
         return "skip", "MEDIUM", "shipwright_events.jsonl not present", []
 
-    spec_ids = {fr.id for fr in spec_frs}
+    spec_ids = {fr.id for fr in spec_frs}  # live only: drives the empty-spec skip
+    known_ids = spec_ids | {r.id for r in scan_specs(project_root, include_retired=True).rows}  # + retired
 
     watermark = _watermark_ts(events)
     in_window = _filter_after_watermark(events, watermark)
 
-    # Every event carrying ``affected_frs`` is scanned, whatever its type: a stale FR-ID
-    # on task_created / event_amended is the same drift signal as on work_completed.
-    # FV-2 (S6): the `if not spec_frs: skip` guard used to sit ABOVE this loop, making the
-    # maximally-red state unreachable (zero spec FRs = every ref stale). Clean branch only.
+    # Every event type with ``affected_frs`` is scanned. FV-2 (S6): the empty-spec skip
+    # stays on the clean branch, else zero spec FRs (every ref stale) could never fail.
     stale: dict[str, int] = {}
     for ev in in_window:
         for fr in ev.get("affected_frs", []) or []:
-            if not isinstance(fr, str) or fr in spec_ids:
+            if not isinstance(fr, str) or fr in known_ids:
                 continue
             stale[fr] = stale.get(fr, 0) + 1
 
@@ -211,7 +211,7 @@ def _check_d2(
             return _empty_state.empty_requirements_skip(project_root)
         return "pass", "MEDIUM", "every event FR-ref exists in the current spec", []
 
-    detail, evidence = _empty_state.stale_ref_report(stale, spec_ids, project_root)
+    detail, evidence = _empty_state.stale_ref_report(stale, known_ids, project_root)
     return "fail", "MEDIUM", detail, evidence
 
 

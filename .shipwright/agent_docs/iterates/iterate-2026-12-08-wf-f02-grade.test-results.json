@@ -1,0 +1,85 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-08-wf-f02-grade",
+    "date": "2026-12-08",
+    "unit": {
+      "status": "passed",
+      "passed": 33040,
+      "skipped": 96,
+      "total": 33136
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "a remote that is not on github.com is never asked about, with both consents given",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_network_policy.py::test_a_remote_that_is_not_on_github_com_is_never_asked_about PASSED (11 cases)"
+        },
+        {
+          "behavior": "gh asks github.com even when the environment names another server",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_gh_bridge.py::test_run_gh_asks_github_com_even_when_the_environment_names_another_server PASSED"
+        },
+        {
+          "behavior": "github.com remotes in URL, scp and port form still resolve owner and name",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_gh_bridge.py::test_owner_repo_parsed PASSED"
+        },
+        {
+          "behavior": "a company server asked for with the network flag is graded locally end to end",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/golden/test_scenarios.py::test_replay_keeps_the_promises[S4] PASSED"
+        }
+      ],
+      "counts": {
+        "testable": 4,
+        "tested": 4,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run --directory plugins/shipwright-grade pytest tests/test_network_policy.py tests/test_gh_bridge.py -q",
+      "exit_code": 0,
+      "tests_run": 62,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-08-wf-f02-grade/surface_verification.log",
+      "timestamp": "2026-12-08T21:45:26.876Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-08-wf-f02-grade",
+    "commit": "8efb8b25504ee75880deaa67c61b3b85fb7db514",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}
