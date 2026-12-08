@@ -1,0 +1,1 @@
+- (2026-12-08) uv — offline with a cold cache, `--with <pkg>` does not resolve even after a `--project` sync cached that package; start audit-like children in an already provisioned project environment, with `--quiet` so uv warnings do not displace their message.

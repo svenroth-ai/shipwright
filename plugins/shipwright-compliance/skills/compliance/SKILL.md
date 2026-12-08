@@ -75,7 +75,7 @@ One flag is **not** passed through and is handled by this skill directly:
 ## Step 2: Run the Audit
 
 ```bash
-uv run "{plugin_root}/scripts/audit/run_audit.py" \
+uv run --project "{plugin_root}" "{plugin_root}/scripts/audit/run_audit.py" \
   --project-root "$(pwd)" \
   [--fix] [--only {groups}] [--format {format}]
 ```
@@ -91,7 +91,7 @@ Exit codes:
 ## Step 2b: Refresh the Evidence Documents
 
 ```bash
-uv run "{plugin_root}/scripts/tools/update_compliance.py" \
+uv run --project "{plugin_root}" "{plugin_root}/scripts/tools/update_compliance.py" \
   --project-root "$(pwd)" --phase compliance
 ```
 

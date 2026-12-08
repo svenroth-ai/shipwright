@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-08-uv-run-plugin-env",
+  "date": "2026-12-08",
+  "section": "Iterate — bug: script environment in target projects",
+  "title": "Script calls made from a target project bring their own packages",
+  "context": "A plain uv run takes its environment from the current directory. Skills run in the target project, so compliance, grade, delivery and Codex review lacked declared packages; grade and review_via_codex crashed.",
+  "decision": "Plugin scripts are called with --project, shared scripts declare inline dependencies, and the lifecycle audit runs quietly in the compliance environment. A test probes every documented call.",
+  "consequences": "The probe sees module-level imports only; late imports are pinned case by case. deliver_pr.py docstring was condensed to keep its line budget. boundary_coverage_report.py stays broken for another reason (trg-444046f7).",
+  "rationale": "--with jsonschema cannot resolve offline from a cold uv cache; the compliance environment is already provisioned and locked.",
+  "rejected": "Adding --project to every call: most scripts need the standard library only, and some must keep the target environment.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

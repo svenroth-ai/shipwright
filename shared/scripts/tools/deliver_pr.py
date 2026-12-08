@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["jsonschema>=4.18", "pyyaml>=6.0"]  # incl. the verifier it starts
+# ///
 """Deliver an iterate PR — the F11 capability ladder
 (iterate-2026-07-31-f11-delivery-truth).
 
@@ -14,15 +18,11 @@ check that exists is green.* Only the actor differs:
    Transient ⇒ keep watching, exactly as today.
 3. **Structurally impossible ⇒ deliver it here** (:mod:`lib.pr_self_merge`).
 
-Rung 3 exists because a base branch without protection cannot arm auto-merge at all
-(``Protected branch rules not configured for this branch``), so *nothing* merged the
-PR and every iterate on such a repo ended not-delivered after a 1800-second timeout. A
-private repo on GitHub Free cannot have rulesets, so it could never be delivered to.
+Rung 3: an unprotected base branch cannot arm auto-merge at all, so *nothing* merged the
+PR (a private repo on GitHub Free cannot have rulesets).
 
-Kept out of ``watch_pr_delivery.py`` deliberately: that tool's ``--once`` mode exists
-so a human can ask "why is this PR stuck?", and a diagnostic that can merge is not one
-you run casually. The pure decisions live in :mod:`lib.pr_delivery` and
-:mod:`lib.pr_readiness`, the host calls in :mod:`lib.pr_delivery_host`.
+Kept out of ``watch_pr_delivery.py``: a ``--once`` diagnostic must not be able to merge.
+Pure decisions: :mod:`lib.pr_delivery`, :mod:`lib.pr_readiness`; host: :mod:`lib.pr_delivery_host`.
 
 Exit codes: 0 delivered · 2 checks failed · 3 closed unmerged · 4 pending timeout ·
 5 host error · 6 no merger can exist (arming impossible, self-merge not permitted) ·

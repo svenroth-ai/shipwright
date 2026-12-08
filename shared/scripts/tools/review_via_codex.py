@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["jsonschema>=4.18"]
+# ///
 """CLI entry point for the Codex-CLI internal-review transport.
 
 The AC1 dispatch target: a driving harness that cannot spawn an independent

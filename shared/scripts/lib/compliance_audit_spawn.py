@@ -47,6 +47,17 @@ def _kill_tree(pid: int) -> bool:
         return False
 
 
+def lifecycle_argv(lifecycle: Path) -> list[str]:
+    """``uv run`` for ``audit_compliance_lifecycle.py`` in the compliance plugin's environment.
+
+    Never the target project's: a plain ``uv run`` takes its packages from the current
+    directory. ``<root>/plugins/`` is the same path the lifecycle script imports from.
+    """
+    plugin = Path(lifecycle).resolve().parents[3] / "plugins" / "shipwright-compliance"
+    # --quiet: a uv warning ahead of the audit output would push its reason out of the operator message.
+    return ["uv", "run", "--quiet", "--project", str(plugin), "python", str(lifecycle)]
+
+
 def spawn_compliance_audit(argv: list[str], *, timeout: int = 180) -> dict:
     """Run ``argv`` (a ``uv run ...`` compliance-audit invocation).
 

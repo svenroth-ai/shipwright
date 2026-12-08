@@ -1,0 +1,1 @@
+{"stage": "spec-compliance", "verdict": "PASS", "spec_citations": [], "summary": "All three acceptance criteria are met. Non-blocking: the import probe sees module-level imports only (late imports are pinned cases); F11.md prose still named the old audit invocation (fixed afterwards)."}

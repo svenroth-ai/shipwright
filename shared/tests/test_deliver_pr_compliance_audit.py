@@ -13,6 +13,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "shared" / "scripts"))
 
@@ -37,6 +39,7 @@ def test_nonzero_exit_reports_ran_false_and_warns(monkeypatch, tmp_path, capsys)
     assert "merge audit did not complete" in capsys.readouterr().err
 
 
+@pytest.mark.covers("FR-01.10/AC01")
 def test_builds_the_expected_merge_scope_argv(monkeypatch, tmp_path):
     seen = {}
 
@@ -48,6 +51,7 @@ def test_builds_the_expected_merge_scope_argv(monkeypatch, tmp_path):
     run_merge_compliance_audit(SCRIPTS_ROOT, tmp_path, "run-9", "42", "o/r")
     lifecycle = SCRIPTS_ROOT / "tools" / "audit_compliance_lifecycle.py"
     assert seen["argv"] == [
-        "uv", "run", "--with", "pyyaml", str(lifecycle), "--scope", "merge",
+        "uv", "run", "--quiet", "--project", str(SCRIPTS_ROOT.parents[1] / "plugins" / "shipwright-compliance"),
+        "python", str(lifecycle), "--scope", "merge",
         "--project-root", str(tmp_path), "--run-id", "run-9", "--pr", "42", "--repo", "o/r",
     ]

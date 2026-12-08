@@ -1,0 +1,61 @@
+{
+ "section": "iterate-2026-12-08-uv-run-plugin-env",
+ "review": [
+  {
+   "severity": "medium",
+   "category": "correctness",
+   "file": "shared/scripts/lib/deliver_pr_compliance_audit.py",
+   "line": 19,
+   "finding": "Fixed: the three lifecycle-audit starts lacked --no-project, so they still synced the target project's environment.",
+   "suggestion": "Superseded: the audit starts now run with --project on the compliance plugin."
+  },
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "shared/tests/test_documented_script_environment.py",
+   "line": 80,
+   "finding": "Fixed: the import probe passed a script that aborted for another reason.",
+   "suggestion": "Any non-zero probe exit now fails."
+  },
+  {
+   "severity": "low",
+   "category": "readability",
+   "file": "shared/tests/test_documented_script_environment.py",
+   "line": 52,
+   "finding": "Fixed: unexplained shipwright-security base in the path resolver.",
+   "suggestion": "Comment added."
+  },
+  {
+   "severity": "low",
+   "category": "readability",
+   "file": "shared/scripts/tools/deliver_pr.py",
+   "line": 12,
+   "finding": "Disclosed: docstring condensed to absorb the inline-metadata header within the line budget.",
+   "suggestion": "Recorded in the decision record."
+  },
+  {
+   "severity": "medium",
+   "category": "architecture",
+   "file": "docs/hooks-and-pipeline.md",
+   "line": 2303,
+   "finding": "Fixed (delta review): the hooks reference still described the old audit invocation.",
+   "suggestion": "Reworded."
+  },
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "shared/testkit/fullrun_tree.py",
+   "line": 80,
+   "finding": "Fixed (delta review): a warm-up probe used a shape nobody starts any more.",
+   "suggestion": "Probe removed."
+  },
+  {
+   "severity": "low",
+   "category": "readability",
+   "file": "shared/tests/test_documented_script_environment.py",
+   "line": 120,
+   "finding": "Fixed (delta review): a whole-file text exclusion was brittle.",
+   "suggestion": "Exclusion removed."
+  }
+ ]
+}

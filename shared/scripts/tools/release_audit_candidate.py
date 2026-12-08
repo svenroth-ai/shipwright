@@ -24,6 +24,7 @@ _SCRIPTS_DIR = Path(__file__).resolve().parent.parent  # shared/scripts
 sys.path.insert(0, str(_SCRIPTS_DIR))
 
 from lib import release_audit_record as record_lib  # noqa: E402
+from lib.compliance_audit_spawn import lifecycle_argv  # noqa: E402
 from lib.compliance_refresh import REFRESH_SET  # noqa: E402
 from lib.release_audit_summary import line as summary_line, read as read_summary  # noqa: E402
 from tools import release_audit_flow as flow, release_dashboard  # noqa: E402
@@ -35,7 +36,7 @@ _ALWAYS = (*sorted(REFRESH_SET), record_lib.REL, release_dashboard.REL)
 
 
 def _audit(root: Path, lifecycle: Path, spawn, paths: list[str]) -> tuple[dict, dict | None]:
-    argv = ["uv", "run", "--with", "pyyaml", str(lifecycle), "--scope", "candidate", "--project-root", str(root)]
+    argv = [*lifecycle_argv(lifecycle), "--scope", "candidate", "--project-root", str(root)]
     for rel in dict.fromkeys([*paths, *_ALWAYS] if paths else []):   # no caller pathspec: the scope refuses, the audit did not run
         argv += ["--release-path", rel]
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
