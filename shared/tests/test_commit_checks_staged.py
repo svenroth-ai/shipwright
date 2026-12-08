@@ -178,6 +178,7 @@ def test_a_real_merge_commit_passes_the_installed_hooks(tmp_path: Path) -> None:
     assert merged.returncode == 0, merged.stderr
 
 
+@pytest.mark.covers("FR-01.17")
 def test_the_installer_leaves_a_different_hooks_path_alone(tmp_path: Path) -> None:
     repo = _installed_clone(tmp_path)
     git(repo, "config", "--local", "core.hooksPath", "their/hooks")
@@ -185,6 +186,7 @@ def test_the_installer_leaves_a_different_hooks_path_alone(tmp_path: Path) -> No
     assert git(repo, "config", "--local", "--get", "core.hooksPath").stdout.strip() == "their/hooks"
 
 
+@pytest.mark.covers("FR-01.17/AC11")
 def test_the_commit_msg_hook_is_executable_in_the_index() -> None:
     listed = git(REPO_ROOT, "ls-files", "-s", "--", "scripts/hooks/commit-msg").stdout
     assert listed.startswith("100755")
