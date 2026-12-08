@@ -86,12 +86,12 @@ plugins/shipwright-{name}/
   `shipwright_` (`shipwright_*_config.json`, written to the target project)
 
 ### Hooks & Pipeline Reference
-`docs/hooks-and-pipeline.md` is the single source of truth for what fires when: the
-context-loading matrix (who reads what), the artifact-write matrix (who writes what), the hooks
-registry, config data flow, and between-phase actions. **ALWAYS read it first** when working on any
-plugin. **Rule:** modifying a hook (`hooks.json`), adding/removing a pipeline phase, changing phase
-validators or between-phase actions, or changing what a plugin reads at startup means you MUST
-update it in the same diff.
+`docs/hooks-and-pipeline.md` is the single source of truth for what fires when: the context-loading matrix (who reads what),
+the artifact-write matrix (who writes what), the hooks registry, config data flow, and between-phase actions. It is a reference
+**to look up, not to read first**: before changing a hook, a pipeline phase, a phase validator or between-phase action, or what a plugin
+reads or writes, list its headings (search for lines starting `##`), read every section the change touches (unclear which: search it for
+the changed file's name), and page through very large sections. **Rule:** modifying a hook (`hooks.json`), adding/removing a pipeline phase,
+changing phase validators or between-phase actions, or changing what a plugin reads at startup means you MUST update it in the same diff.
 
 ### When editing plugin-side files
 

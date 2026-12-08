@@ -1,0 +1,76 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-08-c3-hooks-doc-sections",
+    "date": "2026-12-08",
+    "unit": {
+      "status": "passed",
+      "passed": 31134,
+      "skipped": 95,
+      "total": 31229
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 710,
+      "skipped": 1,
+      "total": 711
+    },
+    "smoke": {
+      "status": "skipped"
+    },
+    "e2e": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "both root instruction files say when and how to look the hooks and pipeline reference up and keep the update duty",
+          "disposition": "tested",
+          "evidence": "test_hooks_reference_read_rule.py::test_the_rule_says_when_and_how_to_look_the_reference_up (2 cases) PASSED"
+        },
+        {
+          "behavior": "neither root instruction file tells the reader to read the whole reference first",
+          "disposition": "tested",
+          "evidence": "test_hooks_reference_read_rule.py::test_nothing_tells_the_reader_to_read_the_whole_reference_first (2 cases) PASSED"
+        },
+        {
+          "behavior": "the heading search the rule names finds headings in the reference",
+          "disposition": "tested",
+          "evidence": "test_hooks_reference_read_rule.py::test_the_headings_the_rule_tells_a_reader_to_search_for_exist PASSED"
+        },
+        {
+          "behavior": "CLAUDE.md stays within 200 lines",
+          "disposition": "tested",
+          "evidence": "test_hooks_reference_read_rule.py::test_claude_md_stays_within_its_line_limit PASSED"
+        }
+      ],
+      "counts": {
+        "testable": 4,
+        "tested": 4,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-08-c3-hooks-doc-sections",
+    "commit": "bf030dbdd952af76b409a73b60afcd019098821c",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}

@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"The operator's rescoped C3 (2026-12-08) is built: lookup rule in both root instruction files; the brief's tool and its two Done-when items are dropped by that decision."},
+{"name":"Error Handling","verdict":"pass","note":"Prose change only; no runtime path."},
+{"name":"Security Basics","verdict":"pass","note":"No input surface, no secrets."},
+{"name":"Test Quality","verdict":"pass","note":"The test pins each part of the when and how in both files, the update duty and the 200 line limit; it cannot show that an agent follows the rule."},
+{"name":"Performance Basics","verdict":"pass","note":"Nothing executes."},
+{"name":"Naming & Structure","verdict":"pass","note":"One small new test file; both instruction files carry the same rule wording."},
+{"name":"Affected Boundaries","verdict":"pass","note":"No serialized format changed."},
+{"name":"Test Hygiene Probe","verdict":"pass","note":"scan_test_hygiene --diff reports no findings."}
+]}

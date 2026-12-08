@@ -1,0 +1,53 @@
+{
+  "unattended": true,
+  "resolved_items": [
+    {
+      "kind": "add",
+      "ac": "FR-01.11.AC135",
+      "owner_fr": "FR-01.11",
+      "new_text": "Given an agent is about to change a hook, a pipeline phase, a phase validator, a between-phase action or what a plugin reads or writes in the Shipwright repository, when it reads the repository's instructions for Claude Code or for Codex, then both tell it to look the hooks and pipeline reference up at that point instead of reading it whole first, by listing its headings, reading every section the change touches, searching it for the changed file's name when that is unclear and reading very large sections in parts, and to update it in the same change.",
+      "files": [
+        "CLAUDE.md",
+        "AGENTS.md"
+      ],
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "ac_decisions": [
+    {
+      "ac": "FR-01.11.AC135",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "counts": {
+    "total": 1,
+    "auto": 1,
+    "asked": 0,
+    "exempt": 0,
+    "restore": 0,
+    "unchanged": 0,
+    "answered_inline": 0,
+    "unconfirmed": 0,
+    "exempt_share": 0.0,
+    "restore_share": 0.0
+  },
+  "status": "ok",
+  "ac_mode": {
+    "mode": "auto",
+    "source": "default (unattended)"
+  },
+  "run_id": "iterate-2026-12-08-c3-hooks-doc-sections",
+  "bind_id": "agent-docs--C3@2026-12-05T21:35:42.200746+00:00",
+  "exemption_check": "tested against the current diff (3 file(s), 3 not observable)",
+  "surface": {
+    "observable": false,
+    "files": [],
+    "ignored": 3
+  }
+}
