@@ -3,7 +3,7 @@
 Run:
 
 ```bash
-uv run "${CLAUDE_PLUGIN_ROOT}/scripts/tools/analyze_codebase.py" \
+uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/analyze_codebase.py" \
   --project-root <cwd> \
   [--exclude-path <p>]... \
   [--profile-hint <name>] \

@@ -1406,6 +1406,9 @@ A nested run uses its parent's grant.
   rewritten, and each element not yet confirmed comes with one plain question
   ("is it meant to be like this?") — what the code does is what exists, not what
   is wanted.
+- (E) [AC10] Given onboarding cannot produce all of the audit evidence, when that
+  step ends, then it reports failure and names what could not be produced, so an
+  incomplete evidence set is never taken for a complete one.
 
 <a id="fr-0114"></a>
 ### FR-01.14 — Triage Inbox

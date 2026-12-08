@@ -48,7 +48,7 @@ def generate(project_root: Path | str) -> Path:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI entrypoint: ``uv run baseline_generator.py [--project-root <p>]``."""
+    """CLI entrypoint: ``uv run --project <plugin-root> baseline_generator.py [--project-root <p>]``."""
     import argparse
 
     parser = argparse.ArgumentParser(description="Generate the bloat baseline")

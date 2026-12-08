@@ -32,7 +32,7 @@ behaves like a natively-built Shipwright project and all other skills
 
 The Kern below is the thin index — each step's authoritative procedure
 lives in `references/step-*.md`. Load the matching reference when the
-corresponding step fires.
+corresponding step fires. **Every Python call** (ad-hoc `python -c` too) carries `--project "${CLAUDE_PLUGIN_ROOT}"`: cwd is the TARGET repo. Only `dev_server.py` does not.
 
 ## Flags
 
@@ -61,7 +61,7 @@ Generate `.shipwright/config/shipwright_bloat_baseline.json` BEFORE any other ar
 the Stop-Gate hook has a baseline on the first Stop event:
 
 ```bash
-uv run "${CLAUDE_PLUGIN_ROOT}/scripts/lib/baseline_generator.py" \
+uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/lib/baseline_generator.py" \
   --project-root <cwd>
 ```
 
@@ -72,7 +72,7 @@ projects (default: Exclude) and existing artifacts (default: Continue —
 preservation is on by default):
 
 ```bash
-uv run "${CLAUDE_PLUGIN_ROOT}/scripts/checks/setup_adopt.py" \
+uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/checks/setup_adopt.py" \
   --project-root <cwd> [--exclude-path <p>]...
 ```
 
@@ -85,7 +85,7 @@ test frameworks, folder layers, AST features, git summary, nested
 projects. Pure read-only:
 
 ```bash
-uv run "${CLAUDE_PLUGIN_ROOT}/scripts/tools/analyze_codebase.py" \
+uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/analyze_codebase.py" \
   --project-root <cwd> [--exclude-path <p>]... [--profile-hint <name>] \
   --output <cwd>/.shipwright/adopt/snapshot.json
 ```
@@ -126,7 +126,7 @@ test/build commands). Also present `enrichment.product_description` for edit.
 skip prompts it pre-fills (`product_description` → `enrichment.product_description`),
 keep `profile`/`scope` scan-gated (detection over questions). No brief → unchanged.
 ```bash
-uv run "${CLAUDE_PLUGIN_ROOT}/scripts/lib/adopt_brief_intake.py" --brief "<path|payload>"
+uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/lib/adopt_brief_intake.py" --brief "<path|payload>"
 ```
 
 Full procedure → [references/step-c-interview.md](references/step-c-interview.md).
@@ -140,7 +140,7 @@ Full procedure → [references/step-d-dry-run.md](references/step-d-dry-run.md).
 ### Step E — Artifact Generation
 
 ```bash
-uv run "${CLAUDE_PLUGIN_ROOT}/scripts/tools/generate_adoption_artifacts.py" \
+uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/generate_adoption_artifacts.py" \
   --project-root <cwd> [--no-sync] [--no-backfill-events] \
   [--scope <full_app|library|cli>] [--profile <name>] [--split-name <name>]
 ```
@@ -153,7 +153,7 @@ spec · visual docs (Tier 5) · prior-art harvest · sibling-test ACs · TODO/FI
 inventory · cross-links · security / CI / CodeQL scaffolds ·
 `AUTOMERGE_SETUP.md` (LAST — its Required-Check names are parsed from the
 workflow files just written). Vite DX templates are offer-only, never
-auto-applied; existing configs are never overwritten. Immediately after the generator, seed deterministic brownfield ownership via `uv run "${CLAUDE_PLUGIN_ROOT}/../../shared/scripts/tools/area_catalog.py" seed-brownfield --project-root <cwd> --source adopt`; never overload the requirements-honesty artifact.
+auto-applied; existing configs are never overwritten. Immediately after the generator, seed deterministic brownfield ownership via `uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/../../shared/scripts/tools/area_catalog.py" seed-brownfield --project-root <cwd> --source adopt`; never overload the requirements-honesty artifact.
 
 Full procedure → [references/step-e-artifact-generation.md](references/step-e-artifact-generation.md).
 Template slot mapping → [references/artifact-templates.md](references/artifact-templates.md).
@@ -173,7 +173,7 @@ Full procedure → [references/step-e5-env-scaffold.md](references/step-e5-env-s
 ### Step E.6 — Canonical Gitignore Propagation (MANDATORY)
 
 ```bash
-uv run "${CLAUDE_PLUGIN_ROOT}/../../shared/scripts/lib/gitignore_canon.py" \
+uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/../../shared/scripts/lib/gitignore_canon.py" \
   --project-root <project_root>
 ```
 
@@ -188,7 +188,7 @@ Full procedure → [references/step-e-artifact-generation.md](references/step-e-
 ### Step E.16 — Triage Inbox Scaffold
 
 ```bash
-uv run "${CLAUDE_PLUGIN_ROOT}/../../shared/scripts/tools/scaffold_triage_inbox.py" \
+uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/../../shared/scripts/tools/scaffold_triage_inbox.py" \
   --project-root <project_root> --json
 ```
 
@@ -205,7 +205,7 @@ Establish the requirement→test traceability baseline (TT7) — after Step E, B
 Step F (whose collector emits the manifest from the tags this writes):
 
 ```bash
-uv run "${CLAUDE_PLUGIN_ROOT}/scripts/tools/seed_traceability_baseline.py" \
+uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/seed_traceability_baseline.py" \
   --project-root <cwd> [--split-name 01-adopted] [--decisions <fixture>] [--dry-run]
 ```
 
@@ -220,7 +220,7 @@ Full procedure → [references/step-e17-traceability-baseline.md](references/ste
 ### Step E.18 — Inherited Baseline + Confirmation Follow-up (before Step F)
 
 ```bash
-uv run "${CLAUDE_PLUGIN_ROOT}/scripts/tools/record_inherited_baseline.py"   --project-root <cwd> [--failures-json <path>] [--dry-run]
+uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/record_inherited_baseline.py"   --project-root <cwd> [--failures-json <path>] [--dry-run]
 ```
 
 Writes `.shipwright/config/shipwright_known_failures.json` in the shape the shared reader
@@ -238,11 +238,11 @@ Full procedure → [references/step-e18-inherited-baseline.md](references/step-e
 ### Step F — Compliance Seeding
 
 ```bash
-uv run "${CLAUDE_PLUGIN_ROOT}/scripts/tools/seed_adopt_compliance.py" \
+uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/seed_adopt_compliance.py" \
   --project-root <cwd>
 ```
 
-Populates SBOM, change-history, traceability-matrix, test-evidence, dashboard.
+Populates SBOM, change-history, traceability-matrix, test-evidence, dashboard. Non-zero exit = hard stop.
 Full procedure → [references/step-f-compliance-seeding.md](references/step-f-compliance-seeding.md).
 
 ### Step G — Layer-3 Review

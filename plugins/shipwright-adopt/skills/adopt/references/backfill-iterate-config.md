@@ -4,7 +4,7 @@ Projects adopted before 2026-05-05 ship without
 `.shipwright/config/shipwright_iterate_config.json`. To backfill:
 
 ```bash
-uv run python -c "
+uv run --project "${CLAUDE_PLUGIN_ROOT}" python -c "
 from pathlib import Path
 import sys
 sys.path.insert(0, '${CLAUDE_PLUGIN_ROOT}/scripts')
