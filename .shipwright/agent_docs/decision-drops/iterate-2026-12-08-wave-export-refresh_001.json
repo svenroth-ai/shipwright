@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-08-wave-export-refresh",
+  "date": "2026-12-08",
+  "section": "Iterate - bug: wave export refresh",
+  "title": "A finding-fix wave unit may commit its plugin's refreshed promise export",
+  "context": "The conversion check needs the registered export to equal the promise list, but the wave checker refused every write of it under the first unit's folder, so a fix that changes a criterion could pass only one of the two gates.",
+  "decision": "A Wf unit may write exactly its own plugin's registered export, only when check_export accepts it at the checked commit, with the registry read at the branch point. Ww and Wt units are unchanged.",
+  "consequences": "A finding fix regenerates the export with check_plugin_conversion.py --write-export and commits it. A hand-edited, stale or deleted export stays refused. The merge-time check is for Wt units only and never runs this rule.",
+  "rationale": "Equality with the generator output is checkable by code, so the exception opens nothing a person could write by hand.",
+  "rejected": "Allowing the file unconditionally (a hand edit would pass), and moving the export out of the folder (changes the generator and every registry entry).",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

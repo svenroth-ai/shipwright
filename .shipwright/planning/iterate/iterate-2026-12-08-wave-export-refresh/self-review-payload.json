@@ -1,0 +1,10 @@
+{"items": [
+  {"name": "Spec Compliance", "verdict": "pass", "note": "Implements AC137 only: a finding-fix unit may commit its plugin's registered export when it equals the committed promise list."},
+  {"name": "Error Handling", "verdict": "pass", "note": "A missing or unreadable promise list, export or registry entry leaves the write refused; an unreadable registry is exit 2."},
+  {"name": "Security Basics", "verdict": "pass", "note": "The registry is read at the branch point and the contents at the checked commit, so a unit cannot register another file or promise list for itself."},
+  {"name": "Test Quality", "verdict": "pass", "note": "End-to-end CLI tests against real git commits cover accepted, stale, hand-edited, deleted, foreign and weight-unit cases; seven failed before the fix."},
+  {"name": "Performance Basics", "verdict": "pass", "note": "Three extra git reads per wave check."},
+  {"name": "Naming & Structure", "verdict": "pass", "note": "Reuses check_export through a reader parameter; every touched file stays under 300 lines and ruff is clean."},
+  {"name": "Affected Boundaries", "verdict": "n/a", "note": "No serialized format changes: the checker reads the existing registry, promise list and export."},
+  {"name": "Test Hygiene Probe", "verdict": "pass", "note": "The new test file has no skip or conditional-skip pattern."}
+]}

@@ -138,9 +138,10 @@ def check_code(root: Path, entry: dict) -> list[str]:
     return problems
 
 
-def check_export(root: Path, entry: dict) -> list[str]:
-    promise_list = json.loads(read(root, entry["promise_list"]))
-    if read(root, entry["export"]) != jp.dump(jp.export_trace(promise_list)):
+def check_export(root: Path, entry: dict, reader=read) -> list[str]:
+    """``reader(root, rel)`` gives a file's text: the working tree by default, one commit for the wave checker."""
+    promise_list = json.loads(reader(root, entry["promise_list"]))
+    if reader(root, entry["export"]) != jp.dump(jp.export_trace(promise_list)):
         return [f"export: {entry['export']} differs from the promise list (re-run with --write-export)"]
     return []
 
