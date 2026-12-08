@@ -141,8 +141,9 @@ render the report); no step of it is done by hand:
 uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/grade.py" <path-or-url> [--format terminal|markdown|json|html] [--allow-network] [--allow-network-private] [--no-clone]
 ```
 
-Exit codes: `0` report printed; `2` target refused or wrong arguments (reason on
-stderr); `3` scoring engine unavailable.
+Exit codes: `0` report printed; `2` wrong arguments, or the target cannot be used
+(missing path, not a git repository, address refused, clone failed or too large);
+`3` scoring engine unavailable. The reason is on stderr; any other code is a crash.
 
 - `--format terminal` (default) prints a compact A–F card with the top reasons.
 - `--format markdown` emits the same view-model as Markdown.
