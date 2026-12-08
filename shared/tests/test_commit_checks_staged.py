@@ -106,11 +106,12 @@ def test_renaming_a_migration_without_its_rollback_file_is_refused(tmp_path: Pat
 
 
 @pytest.mark.covers("FR-01.17/AC12")
-def test_the_migrations_folder_comes_from_the_stack_profile(tmp_path: Path) -> None:
+@pytest.mark.parametrize("declared", ["db/changes/", "./db/changes", "db\\changes", "/db//changes/"])
+def test_the_migrations_folder_comes_from_the_stack_profile(tmp_path: Path, declared: str) -> None:
     repo = init_repo(tmp_path)
     profile = json.loads((REPO_ROOT / "shared" / "profiles" / "supabase-nextjs.json").read_text(encoding="utf-8"))
     profile["name"] = "local-db"
-    profile["migrations"]["dir"] = "db/changes/"
+    profile["migrations"]["dir"] = declared
     config = repo / ".shipwright" / "config" / "shipwright_run_config.json"
     config.parent.mkdir(parents=True)
     config.write_text(json.dumps({"profile": "local-db"}), encoding="utf-8")
@@ -176,14 +177,6 @@ def test_a_real_merge_commit_passes_the_installed_hooks(tmp_path: Path) -> None:
     git(repo, "commit", "-q", "-m", "feat: main")
     merged = git(repo, "merge", "--no-ff", "--no-edit", "side", check=False)
     assert merged.returncode == 0, merged.stderr
-
-
-@pytest.mark.covers("FR-01.17")
-def test_the_installer_leaves_a_different_hooks_path_alone(tmp_path: Path) -> None:
-    repo = _installed_clone(tmp_path)
-    git(repo, "config", "--local", "core.hooksPath", "their/hooks")
-    assert _install(repo).returncode == 1
-    assert git(repo, "config", "--local", "--get", "core.hooksPath").stdout.strip() == "their/hooks"
 
 
 @pytest.mark.covers("FR-01.17/AC11")

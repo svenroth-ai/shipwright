@@ -31,6 +31,10 @@ Fremdbausteine oder Auslöser?"
 - This repository has no migrations folder, so the rollback rule is proven by tests and guards nothing live here.
   A rule register must not list it as enforced on real files.
 - The migrations folder is read from the working tree; `commit.cleanup` and `--cleanup` are not read.
+- A clone whose `core.hooksPath` is an absolute path to the main checkout resolves the hooks from there, so they
+  switch on for all its worktrees as soon as that checkout is updated.
+- Amending a merge commit's message is refused (git's `Merge ...` subject is judged once the merge is over).
+- A branch whose only commit is a merge is refused by the local landed gate.
 
 ## Not taken
 

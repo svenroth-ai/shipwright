@@ -31,7 +31,7 @@ TYPES = ("feat", "fix", "docs", "style", "refactor", "perf", "test", "build", "c
 CONVENTIONAL = re.compile(rf"^(?:{'|'.join(TYPES)})(?:\([^()]+\))?!?: \S")
 #: Subjects git or this repository's release tooling writes itself; they may land on main.
 #: A new automated committer that cannot write a Conventional Commit is added here, with a test.
-EXEMPT = re.compile(r'^(?:Revert "|Reapply "|Release v\d+\.\d+\.\d+(?: \(#\d+\))?$)')
+EXEMPT = re.compile(r'^(?:Revert "|Reapply "|Release v\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?: \(#\d+\))?$)')
 #: Markers of a commit that is meant to be folded away: fine on a branch, never on main.
 AUTOSQUASH = re.compile(r"^(?:fixup|squash|amend)! ")
 #: The host's event payload and `gh` spell the bot differently.
@@ -57,7 +57,7 @@ def _git(*args: str, stdin: str | None = None) -> str:
 
 
 def _first_line(message: str) -> str:
-    return next((ln.rstrip() for ln in message.lstrip("﻿").splitlines() if ln.strip()), "")
+    return next((ln.rstrip() for ln in message.lstrip("\ufeff").splitlines() if ln.strip()), "")
 
 
 def lands_ok(line: str) -> bool:
@@ -197,7 +197,9 @@ def migrations_dir(root: Path) -> str:
         print(f"commit check: stack profile not read ({type(exc).__name__}); "
               f"migrations are looked for in {DEFAULT_MIGRATIONS_DIR}/", file=sys.stderr)
         declared = None
-    return str(declared or DEFAULT_MIGRATIONS_DIR).strip("/")
+    # git names paths with forward slashes and no "./", so the declared folder must read the same way
+    folder = PurePosixPath(str(declared or "").replace("\\", "/")).as_posix().strip("/")
+    return DEFAULT_MIGRATIONS_DIR if folder in ("", ".") else folder
 
 
 def _paths(*args: str) -> list[str]:

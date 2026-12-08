@@ -32,6 +32,8 @@ LEGITIMATE = [
     "amend! feat: x",
     "Release v0.38.0",
     "Release v0.38.0 (#1192)",
+    "Release v1.0.0-rc.1",
+    "Release v1.0.0-beta-2 (#1200)",
 ]
 VIOLATIONS = [
     "wip: hook reads utf-8",
@@ -69,7 +71,7 @@ def _message(repo: Path, text: bytes) -> int:
 def test_message_file_reads_the_first_line_git_would_keep(tmp_path: Path) -> None:
     repo = init_repo(tmp_path)
     assert _message(repo, b"# Please enter the message\n\nfeat: x\n\nbody\n") == 0
-    assert _message(repo, "﻿fix: byte order mark\r\n".encode("utf-8")) == 0
+    assert _message(repo, "\ufefffix: byte order mark\r\n".encode("utf-8")) == 0
     assert _message(repo, "docs: Umlaute äöü\n".encode("utf-8")) == 0
     assert _message(repo, b"\n# only comments\n") == 0  # git refuses an empty message itself
     assert _message(repo, b"quick fix\n") == 1
