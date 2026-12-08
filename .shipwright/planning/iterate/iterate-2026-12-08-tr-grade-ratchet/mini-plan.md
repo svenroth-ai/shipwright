@@ -10,7 +10,8 @@ Run-ID: iterate-2026-12-08-tr-grade-ratchet. Complexity: small. Intent: change.
    `terminal|markdown|json|html`, which the gate reads as a pipe. It becomes `<format>`; the four
    values are named directly below the block.
 3. The gate keyed `uv run --project <dir> <script>` as `uv run`, which would have accepted any
-   script. `command_key` reads `--project <dir>` through, so the key names the script.
+   script. `command_key` reads `--project <dir>` through, so the key names the script. It also
+   stops at a bracketed optional flag (`[-...]`), so the grade usage line keys to script and target.
 4. Guide, glossary and architecture rows in the same diff.
 5. Bloat entry: no baseline entry exists for any grade file, so there is nothing to lower and the
    baseline is not touched.

@@ -9,7 +9,7 @@ reads ``shared/config/converted_skills.json`` and checks the registered skills o
 * **multi** - a fenced shell block with more than one command;
 * **substitution** - a ``$(...)``, backtick or ``<(...)`` command substitution (double quotes included) the
   skill's ``substitutions`` list does not name;
-* **new-command** (second-pass C5) - a fenced shell command whose key (the words before its first flag, for
+* **new-command** (second-pass C5) - a fenced shell command whose key (the words before its first flag or ``[-optional]``, for
   example ``uv run {plugin_root}/scripts/release.py prepare``; ``uv run --project <dir>`` is read through)
   is not in the skill's ``commands`` list.
 

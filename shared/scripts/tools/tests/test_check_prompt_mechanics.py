@@ -206,6 +206,7 @@ def test_uv_run_project_is_read_through_so_the_key_names_the_script(tmp_path: Pa
     assert _kinds(_run(tmp_path, fenced(run.replace("tool.py", "other.py")), commands=keys)) == ["new-command"]
     # any other flag before the script still ends the key at "uv run", which no skill registers
     assert _kinds(_run(tmp_path, fenced('uv run --with x "${ROOT}/tool.py"'), commands=keys)) == ["new-command"]
+    assert _kinds(_run(tmp_path, fenced('uv run --project=x "${ROOT}/tool.py"'), commands=keys)) == ["new-command"]
 
 
 def test_the_real_registry_passes_the_real_thin_skills() -> None:
