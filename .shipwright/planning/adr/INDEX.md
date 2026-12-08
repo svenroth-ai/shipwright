@@ -290,6 +290,7 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project
 - [The panel asks GPT through a Codex program that has no tool](iterate-2026-12-07-panel-voices-codex-locked-down-codex-voice.md)
 - [Inventory of shipwright-grade recorded before its conversion](iterate-2026-12-07-t0-grade-inventory.md)
 - [Sealed empty test panel for shipwright-grade](iterate-2026-12-07-tq-grade-panel.md)
+- [A decision drop answers what it replaces and what it records](iterate-2026-12-08-a5-supersede-answer-required-answers.md)
 - [Two files stay over the 300-line limit as recorded exceptions](iterate-2026-12-08-compliance-g4-h1-bloat-exceptions.md)
 - [Command guard for hard resets and skipped git hooks (campaign agent-docs, unit K1)](iterate-2026-12-08-k1-command-guard-command-guard.md)
 - [CI checks the commit line that lands on main](iterate-2026-12-08-k2-commit-checks-landed-line.md)

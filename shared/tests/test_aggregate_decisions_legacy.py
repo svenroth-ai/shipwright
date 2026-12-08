@@ -24,6 +24,8 @@ def _drop(tmp_path, run_id, **over):
         context="ctx",
         decision="dec",
         consequences="cons",
+        supersedes="none",
+        kind="decision",
     )
     fields.update(over)
     return write_decision_drop(tmp_path, **fields)

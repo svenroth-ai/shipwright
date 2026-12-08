@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-08-a5-supersede-answer",
+  "date": "2026-12-08",
+  "section": "Iterate - change: required answers on a decision drop (agent-docs A5)",
+  "title": "A decision drop says what it replaces and whether it is a decision",
+  "context": "The supersedes flag was optional, so replaced decisions piled up again and records of finished work entered the in-force index.",
+  "decision": "The drop writer and finalize bundle require --supersedes (ids or none) and --kind (decision or finished-work). Finished work is folded as deprecated; older drops fold as decisions.",
+  "consequences": "Every caller must answer both. Finished work keeps its text but has no in-force line. Whether an answer is right stays with review.",
+  "rationale": "",
+  "rejected": "Warning only; deriving the kind in code; an escape hatch for old callers.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-a5-supersede-answer-required-answers.md",
+  "kind": "decision",
+  "supersedes_none": true
+}

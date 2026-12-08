@@ -26,6 +26,8 @@ def _fields(**over):
         context="why",
         decision="what",
         consequences="impact",
+        supersedes="none",
+        kind="decision",
     )
     base.update(over)
     return base

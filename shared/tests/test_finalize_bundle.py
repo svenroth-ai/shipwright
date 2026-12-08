@@ -29,6 +29,7 @@ def _payload(**over):
             "context": "why",
             "decision": "what",
             "consequences": "impact",
+            "supersedes": "none", "kind": "decision",
         },
         "changelog": [{"category": "Changed", "bullet": "did a thing"}],
         "iterate_entry": {

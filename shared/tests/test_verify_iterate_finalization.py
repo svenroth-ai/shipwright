@@ -317,6 +317,7 @@ def test_adr_check_passes_with_pending_decision_drop(tmp_path):
     assert "decision-drop" in result.detail
 
 
+@pytest.mark.covers("FR-01.11")
 def test_adr_check_finds_decision_drop_in_main_repo_from_worktree(
     git_origin_repo, make_worktree
 ):
@@ -339,6 +340,7 @@ def test_adr_check_finds_decision_drop_in_main_repo_from_worktree(
     write_decision_drop(
         wt, run_id=run_id, section="Iterate — bug: x", title="x",
         context="c", decision="d", consequences="k",
+        supersedes="none", kind="decision",
     )
     result = check_adr_in_iterate_history(wt, run_id)
     assert result.ok is True

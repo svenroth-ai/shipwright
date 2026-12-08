@@ -5,6 +5,7 @@
   "description": "Shape of a single ADR decision-drop JSON file written by shared/scripts/tools/write_decision_drop.py under <project>/.shipwright/agent_docs/decision-drops/<run_id>_<NNN>.json (NNN here is a 3-digit per-run_id counter, not a spec-folder number). Aggregated into decision_log.md at /shipwright-changelog release time by aggregate_decisions.py. Iterate A.3 introduces hard-rejection on the ~500-char per-field budget and the optional spec_ref pointer to .shipwright/planning/adr/<run_id_sanitized>-<slug>.md.",
   "type": "object",
   "additionalProperties": false,
+  "not": { "required": ["supersedes", "supersedes_none"] },
   "required": [
     "run_id",
     "date",
@@ -74,7 +75,16 @@
       "type": "array",
       "minItems": 1,
       "items": { "type": "string", "pattern": "^ADR-[0-9]+$" },
-      "description": "Optional ids of released decisions this one replaces. The aggregator marks each superseded, or keeps the drop and reports it."
+      "description": "Ids of released decisions this one replaces (absent when it replaces none: see supersedes_none). The aggregator marks each superseded, or keeps the drop and reports it."
+    },
+    "supersedes_none": {
+      "const": true,
+      "description": "The writer was told this replaces no earlier decision. Never together with supersedes. Drops written before the question carry neither key."
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["decision", "finished-work"],
+      "description": "What the drop records. finished-work is folded with its full text and Status deprecated, so it has no line in the in-force index. A drop without the key is a decision."
     },
     "spec_ref": {
       "type": "string",
