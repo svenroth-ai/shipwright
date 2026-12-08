@@ -20,5 +20,5 @@
       "what_would_resolve_it": "Rebutted: the accepted forms are stated in 'Scope in this version' of the same file; the spec asks for one call; the owner/repo shorthand example would be removed anyway by the fix for finding F-15."
     }
   ],
-  "summary": "0 high, 0 medium, 2 low. No concrete break found. Note for the conversion check unit: the frozen inventory still lists the removed section."
+  "summary": "Pass on the rebased final code commit: no new doubt. The two low doubts of the first pass stand, rebutted as recorded. Requirement tags do not touch the promise lock or the binding check; the newer main commit does not reach the grade plugin. Note for the conversion check unit: the frozen inventory still lists the removed section."
 }

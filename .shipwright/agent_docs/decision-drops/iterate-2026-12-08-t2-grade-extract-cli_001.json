@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-08-t2-grade-extract-cli",
+  "date": "2026-12-08",
+  "section": "Iterate - change: grade skill calls its one command",
+  "title": "The grade skill names one call, not the steps inside it",
+  "context": "The grade skill restated in prose the steps grade.py already performs.",
+  "decision": "The two mechanic sections are one call of grade.py with its exit codes; no second entry point or golden driver is added.",
+  "consequences": "Traces and promise lock are unchanged. The frozen inventory still lists the removed section.",
+  "rationale": "The command already did all of it; a second layer would only duplicate it.",
+  "rejected": "A separate CLI driver for the golden tests: it would run the same command as the replay driver.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-t2-grade-extract-cli-one-call.md"
+}
