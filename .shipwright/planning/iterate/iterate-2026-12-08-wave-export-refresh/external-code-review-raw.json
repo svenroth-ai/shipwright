@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "**Findings**\n\n- Category: test | Severity: low\n  File: shared/tests/test_conversion_wave_export.py \u2014 `test_a_checkout_with_windows_line_ends_is_read_like_the_conversion_check_reads_it`\n  Finding: This test only passes if the committed blob for the export literally contains CRLF bytes and `jp.dump` output is compared byte-for-byte against them \u2014 but a normal fresh export is written with LF, so a CRLF-committed export can never equal `jp.dump(...)` output unless something strips the CRs on read. Either the test is asserting an impossible acceptance (and would fail), or `head_view.read`/git is normalizing line endings in a way that makes the test vacuous (it would also pass with an implementation that ignores the equality check for this file). The assertion `t0_refusals(repo) == []` does not distinguish \"read correctly\" from \"comparison skipped\".\n  Suggestion: Assert the committed blob's bytes and the comparison result explicitly (e.g. check that a CRLF export is either refused or accepted for the stated reason), or drop the test if the intent can't be pinned down concretely.\n\n- Category: edge-case | Severity: low\n  File: shared/scripts/tools/conversion_wave.py:166 (`\"fresh_export\": fresh_export(...)` in `cmd_check`)\n  Finding: `fresh_export` is computed for every unit kind (including `Ww` and any unit whose id prefix isn't `Wf`), doing registry reads and a full export build whose result is then discarded. Harmless for correctness (the `prefix == \"Wf\"` gate in `wave.check` is what enforces it, and the Ww test covers that gate directly), but the extra work can raise `Unusable`/view errors for repos where the registry is absent even though no unit would ever use the value \u2014 the function itself swallows conversion errors, so this is only a cleanliness/perf note.\n  Suggestion: Optionally compute it only when the unit id starts with `Wf`; not required for correctness.\n\n**Spec compliance check**\n\n1. Own registered export allowed only when HEAD content equals export built from HEAD promise list, reusing `check_export` \u2014 implemented (`fresh_export` reads registry at branch point, compares both files via `head_view`, reuses `check_export` with an injected reader; default `read` preserves existing callers). \u2714\n2. weight.json, orphans.json, other plugins' exports, extra files \u2014 all still refused; tests cover each. \u2714\n3. `Wt`/`Ww` unchanged (`prefix == \"Wf\"` gate; merge-tree path never runs this rule since it's Wt-only and Wt uses the removal checker). \u2714\n4. Minimal \u2014 the change is small and additive. \u2714\n\n**Overall assessment:** The implementation matches the spec faithfully \u2014 registry pinned at the branch point, both sides of the comparison read from HEAD, existing builder/comparison reused, and the Wf-only gate unit-tested. The only real concern is the CRLF test, which may be either failing or vacuous; ship-with-fixes at most for that test.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category** regression\n- **Severity** medium\n- **File** `shared/scripts/tools/conversion_wave.py:166`\n- **Finding** The CLI evaluates `fresh_export` for Ww units even though only Wf units can use the result. This adds a failure path to existing Ww checks. For example, a branch-point registry containing `\"plugins\": null` raises `TypeError` during the lookup, before the helper\u2019s exception handler, even when the Ww unit touches no export.\n- **Suggestion** Evaluate `fresh_export` only for Wf units, preferably only when the diff touches the registered export. Add a CLI test that verifies Ww checks do not depend on the export lookup.\n\n- **Category** test\n- **Severity** low\n- **File** `shared/tests/test_conversion_wave_export.py:63`\n- **Finding** The positive CLI test accepts exit code 1 and filters away refusals outside T0. It can pass even if the checker rejects an otherwise valid Wf unit that commits a fresh export.\n- **Suggestion** Make the positive fixture satisfy the other wave requirements and assert exit code 0 with no refusals. Keep the filtered assertions for tests that isolate individual T0 refusals.\n\nShip-with-fixes. The diff reuses the conversion checker\u2019s comparison and limits the T0 exception to Wf units, but the CLI should also scope the lookup to Wf and the tests should prove a valid refresh passes end to end. This assessment is based on static review of the supplied diff because local command execution was blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-08-wave-export-refresh",
+    "at": "2026-12-08T16:33:21.047679+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

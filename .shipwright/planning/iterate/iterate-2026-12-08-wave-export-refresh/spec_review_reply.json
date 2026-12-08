@@ -1,0 +1,15 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "summary": "All 7 spec points are met. (1) A Wf unit may write exactly its own plugin's registered export, and only when that file at HEAD equals what the promise list at HEAD produces. This reuses check_export through a new reader parameter whose default keeps the working-tree behaviour, so the existing callers (check_plugin_conversion.py:227 and its tests) are unchanged. See shared/scripts/tools/conversion_wave_inputs.py:15-34 and shared/scripts/lib/conversion_wave.py:158-168,255. The registry is read at the branch point, so a unit cannot register a new export or point its export at another promise list for itself. (2) Everything else under T0's folder stays refused: weight.json and orphans.json keep their own refusal, and another plugin's export, extra files, a stale, hand-edited or deleted export, and a broken or missing promise list all leave fresh_export at None. (3) --merge-tree is refused for every unit except Wt (shared/scripts/tools/conversion_wave.py:128), so the merge-time path never reaches this Wf rule, and docs/plugin-conversion-rules.md says so. (4) Ww units always get export=None (lib/conversion_wave.py:255; the lookup also runs only for Wf- at tools/conversion_wave.py:166), and the Wt checker is untouched. (5) shared/tests/test_conversion_wave_export.py covers: accepted when equal (also as a whole check), refused when different (stale, hand-edited, missing final newline, deleted, uncommitted list), refused for another plugin's export, extra or nested files, weight.json and orphans.json, refused when a unit changes its own registry entry, refused for a Ww unit, and line endings handled like the conversion check (CRLF). (6) docs/plugin-conversion-rules.md now describes the exception. docs/hooks-and-pipeline.md does not state the allowlist (grep for probe_records.json, removed/W-nn and merge-tree: no hits), so leaving it alone is correct. (7) No generator change beyond the optional reader parameter on check_export. AC137 is added to .shipwright/planning/01-adopted/spec.md and its wording matches the behaviour. Not a divergence, for Stage 2: with a registry that cannot be read at the branch point ({\"plugins\": null}), a Wf check exits 2 (a TypeError outside fresh_export's try) rather than refusing the export write. The spec is silent on this, and the test pins it as intended. Code-reviewer may run.",
+  "ac_verdicts": [
+    {
+      "ac": "AC137",
+      "verdict": "matches",
+      "diff_location": "shared/scripts/lib/conversion_wave.py:65",
+      "reason": "The T0 allowlist admits fresh_export only for Wf units, and fresh_export (conversion_wave_inputs.py:15-34) returns the export of the unit's own plugin, taken from the registry at the branch point, only when check_export finds the committed export equal to what the committed promise list produces; any other export, other plugins' exports and every file refused before stay refused.",
+      "weakens": false
+    }
+  ]
+}

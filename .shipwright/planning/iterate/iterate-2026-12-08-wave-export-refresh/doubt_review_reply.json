@@ -1,0 +1,32 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "gate relaxation in shared conversion tooling (cross-module: conversion_wave_inputs now imports check_plugin_conversion and lib.conversion_definition)",
+  "doubts": [
+    {
+      "severity": "medium",
+      "lens": "hidden coupling & blast radius",
+      "claim_under_doubt": "the exception lets through only a legitimate refresh of the unit's own export",
+      "disproof_attempt": "The exception checks only that the committed export equals what the committed promise list produces, not that the promise-list change belongs to the unit. For grade there is no golden.lock.json, so the moved-frozen-file rule never fires for promise_list.json. Before this change the T0 refusal of the export incidentally blocked a Wf unit that edited the list; now any Wf unit can rewrite a promise, regenerate the export and pass with no citation tie.",
+      "file": "shared/scripts/tools/conversion_wave_inputs.py (fresh_export); shared/scripts/lib/conversion_wave.py (_t0_problems)",
+      "what_would_resolve_it": "Accept the export only when the list diff matches the unit's AC record, or rebut with what already binds the list and name which gate covers adding or dropping a whole entry."
+    },
+    {
+      "severity": "low",
+      "lens": "concurrency & ordering",
+      "claim_under_doubt": "the merged result keeps the export equal to the promise list",
+      "disproof_attempt": "The wave checker judges one unit's merge-base..HEAD, never the merged tree, and branches may merge while behind. Two Wf units that both change the list could leave main with export != list.",
+      "file": "shared/scripts/tools/conversion_wave.py (cmd_check)",
+      "what_would_resolve_it": "Rebut that Wf PRs are merged one at a time on a refreshed branch, or check the export on the merge result."
+    },
+    {
+      "severity": "low",
+      "lens": "boundary & contract",
+      "claim_under_doubt": "a broken registry at the branch point only withdraws the exception",
+      "disproof_attempt": "A registry whose 'plugins' is null raises outside fresh_export's try, so every Wf check exits 2 instead of reporting a refusal.",
+      "file": "shared/scripts/tools/conversion_wave_inputs.py",
+      "what_would_resolve_it": "Confirm exit 2 is intended and align the comment, or move the walk inside the try."
+    }
+  ],
+  "summary": "1 medium and 2 low doubts. Held up: registry read at the branch point; only the exact registered path allowed; Ww excluded twice; line ends read like check_plugin_conversion; the golden lock, stop function, final report, Wt checker and --merge-tree do not react to the export."
+}
