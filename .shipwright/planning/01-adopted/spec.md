@@ -1317,16 +1317,15 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-07-panel-voices-codex)
 - (E) [AC128] Given a project whose conventions or architecture document still holds the old dated update or learnings lists, when a change is finished, then no finishing check fails because of an entry that was already there, however long or oddly written it is, nothing in those lists is removed or rewritten, and only the notes still waiting to be filed are held to the one-line length and form rules.
   (iterate-2026-12-07-b4-distil-learnings)
+- (E) [AC129] Given a change records its review passes, when the change is committed, then the temporary lock beside the review record is ignored by the project's ignore rules and is not committed.
+  (iterate-2026-12-07-compliance-release-hygiene)
+- (E) [AC130] Given a change is completed and its test run was recorded by the test runner, when the change is written into the project's history, then it says whether every test group ran or only the groups the change could reach, taken from the record of the runner itself, and says nothing where there is no such record.
+  (iterate-2026-12-07-compliance-release-hygiene)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user
 manager stops new local test attempts instead of opening a second CPU pool.
 A nested run uses its parent's grant.
-
-- (E) [AC129] Given a change records its review passes, when the change is committed, then the temporary lock beside the review record is ignored by the project's ignore rules and is not committed.
-  (iterate-2026-12-07-compliance-release-hygiene)
-- (E) [AC130] Given a change is completed and its test run was recorded by the test runner, when the change is written into the project's history, then it says whether every test group ran or only the groups the change could reach, taken from the record of the runner itself, and says nothing where there is no such record.
-  (iterate-2026-12-07-compliance-release-hygiene)
 
 <a id="fr-0112"></a>
 ### FR-01.12 — Local project preview
