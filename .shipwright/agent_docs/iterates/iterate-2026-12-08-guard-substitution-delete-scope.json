@@ -1,0 +1,74 @@
+{
+  "run_id": "iterate-2026-12-08-guard-substitution-delete-scope",
+  "date": "2026-12-08T21:15:18.404011Z",
+  "event_at": "2026-12-08T20:28:35.696395+00:00",
+  "type": "bug",
+  "complexity": "medium",
+  "branch": "iterate/guard-substitution-delete-scope",
+  "spec": ".shipwright/planning/iterate/2026-12-08-guard-substitution-delete-scope.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-08-guard-substitution-delete-scope",
+  "risk_flags": [
+    "cross_component",
+    "touches_io_boundary"
+  ],
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "the registered hooks and the shared PowerShell rewrite compose in repo and plugin-cache layout",
+        "disposition": "tested",
+        "evidence": "integration-tests/test_shell_hooks_cover_both_tools.py PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "a forced push run by a substitution, nested shell string or shell stdin exits 2; literal text exits 0",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-build/tests/test_force_push_substitution.py PASSED"
+      },
+      {
+        "behavior": "unreadable nested text does not hide a later forced push",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-build/tests/test_force_push_substitution.py PASSED"
+      },
+      {
+        "behavior": "recursive deletes pass in both shells",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-build/tests/test_powershell_guard_hook.py PASSED"
+      },
+      {
+        "behavior": "forced push, hard reset, no-verify and DROP DATABASE blocks and fallbacks stay",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-build/tests/test_hooks.py PASSED"
+      },
+      {
+        "behavior": "the register matches the constitution after the delete rule left",
+        "disposition": "tested",
+        "evidence": "shared/tests PASSED in F0"
+      }
+    ],
+    "counts": {
+      "testable": 6,
+      "tested": 6,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 5,
+      "covered_acs": 5
+    }
+  },
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest integration-tests/test_shell_hooks_cover_both_tools.py -q",
+    "exit_code": 0,
+    "tests_run": 3,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\guard-substitution-delete-scope\\.shipwright\\runs\\iterate-2026-12-08-guard-substitution-delete-scope\\surface_verification.log",
+    "timestamp": "2026-12-08T21:15:06.879Z",
+    "attempts": 1
+  }
+}
