@@ -237,6 +237,7 @@ def main(argv: list[str] | None = None) -> int:
     # exception — would hand the operator a dirty index and a traceback, and the
     # NEXT run would then refuse preflight over changes they never made (Stage-2
     # code review, medium).
+    dashboard_before = None  # C1: set once the release writes the dashboard
     index_before = index_entries(root)  # F8: what the index held, so a refusal can unstage what this run staged
     slot_before = audit_flow.promote(root)[1]  # the documents render the record the commit carries
     try:
@@ -261,6 +262,7 @@ def main(argv: list[str] | None = None) -> int:
         if not args.pr:
             audit_flow.stage_record(root, delivered)
             if release and delivered.get("status") == "ok":   # A1b: the audit runs BEFORE the commit and the documents name it
+                dashboard_before = release_dashboard.snapshot(root, git)
                 dashboard = release_dashboard.stage(root, release, git)   # C1: written before the audit and the commit
                 delivered = candidate.run(root, delivered, release=release, run_id=args.run_id, base_sha=base_sha, paths=args.release_path,
                                           allow_shrink=args.allow_shrink, deliver=deliver_stage, spawn=spawn_compliance_audit,
@@ -269,6 +271,7 @@ def main(argv: list[str] | None = None) -> int:
         if delivered.get("status") != ("pr_opened" if args.pr else "ok"):
             if not args.pr:   # the seven are staged by deliver_stage: unstage them; the tree still holds the regenerated documents
                 delivered["unstaged"], delivered["unstage_failed"] = restore_index(root, index_before)
+                release_dashboard.rewind(root, dashboard_before, git)
             audit_flow.unpromote(root, slot_before)
     except Exception as exc:  # noqa: BLE001 — a crash must still leave a clean tree
         # HEAD-resetting, and deliberately, even though `produce` argues the
@@ -280,6 +283,7 @@ def main(argv: list[str] | None = None) -> int:
         # The cost is stated rather than hidden: an uncommitted operator edit to
         # one of the seven does not survive a crash here.
         moved, unresolved = restore_to_head(root)
+        release_dashboard.rewind(root, dashboard_before, git)
         audit_flow.unpromote(root, slot_before)
         print(json.dumps({
             "status": "crashed", "error": f"{type(exc).__name__}: {exc}"[:400],

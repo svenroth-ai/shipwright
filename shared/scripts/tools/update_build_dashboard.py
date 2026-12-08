@@ -9,13 +9,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from lib.config import collect_all_build_sections, read_config, read_events
+from lib.dashboard_recent_changes import recent_changes_lines
 from lib.events_log import latest_event_dt
 from lib.events_read import sorted_by_ts
 from lib.handoff_phase_status import FAILED_STATUSES, FINISHED_STATUSES, INTERRUPTED_STATUSES, status_of
 from lib.release_dashboard_header import RELEASE_MARK, is_release_dashboard, release_header
 from markdown_table import escape_cell
 import sys as _sys, pathlib as _pl; _p = str(_pl.Path(__file__).resolve().parents[1] / "lib"); _a = _p not in _sys.path; _a and _sys.path.append(_p); import shipwright_paths as _sp; _a and _sys.path.remove(_p); from tests_block import skip_suffix  # shared skip-vs-fail SSOT
-_p2 = str(_pl.Path(__file__).resolve().parents[1] / "lib"); _sys.path.append(_p2); from dashboard_recent_changes import recent_changes_lines; _sys.path.remove(_p2)
 
 
 def _cell_or_dash(value: str | None) -> str:

@@ -83,7 +83,8 @@ def run_canon_and_outbox_sweeps(
         if views["staged"]:
             text = ("staged the removal from git of " + ", ".join(views["staged"]) + " (ignored local views; the files "
                     "stay on disk, nothing is committed yet: it goes into this iterate's commit; `git restore --staged "
-                    f"<path>` keeps one tracked; a copy of the main checkout's file is in {SPARE_DIR}/, because pulling "
+                    "<path>` keeps one tracked for this iterate only, a committed `!/<path>` line after the Shipwright "
+                    f".gitignore block keeps it for good; a copy of the main checkout's file is in {SPARE_DIR}/, because pulling "
                     "the merged change removes it there, or refuses while that copy has local edits: then run "
                     "`git checkout -- <path>` there and pull again)")
             note(text)

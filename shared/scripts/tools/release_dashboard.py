@@ -16,9 +16,32 @@ sys.path.insert(0, str(_SCRIPTS_DIR))
 
 from lib.release_dashboard_header import release_run_id  # noqa: E402
 
-__all__ = ["REL", "stage", "report"]
+__all__ = ["REL", "report", "rewind", "snapshot", "stage"]
 
 REL = ".shipwright/agent_docs/build_dashboard.md"
+
+
+def snapshot(root: Path, git) -> tuple[bytes | None, str]:
+    """The file's bytes and index entry before :func:`stage`, for :func:`rewind`."""
+    path = root / REL
+    listed = (git(root, "ls-files", "-s", "--", REL).stdout or "").split()
+    return (path.read_bytes() if path.is_file() else None), " ".join(listed[:2])
+
+
+def rewind(root: Path, before: tuple[bytes | None, str] | None, git) -> None:
+    """A release that is not delivered leaves the dashboard as it found it. ``None``: nothing was staged."""
+    if before is None:
+        return
+    content, entry = before
+    if entry:
+        mode, sha = entry.split()
+        git(root, "update-index", "--add", "--cacheinfo", f"{mode},{sha},{REL}")
+    else:
+        git(root, "update-index", "--force-remove", "--", REL)
+    if content is None:
+        (root / REL).unlink(missing_ok=True)
+    else:
+        (root / REL).write_bytes(content)
 
 
 def stage(root: Path, release: str, git) -> str | None:

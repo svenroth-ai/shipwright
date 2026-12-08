@@ -11,8 +11,11 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "shared" / "scripts"))
+sys.path.append(str(Path(__file__).resolve().parent))
 
+from _compliance_refresh_fixtures import git, seed_repo  # noqa: E402
 from lib.release_dashboard_header import is_release_dashboard  # noqa: E402
+from tools import refresh_compliance_docs as docs  # noqa: E402
 from tools import release_dashboard  # noqa: E402
 
 TOOL = REPO_ROOT / "shared" / "scripts" / "tools" / "update_build_dashboard.py"
@@ -80,3 +83,34 @@ def test_a_producer_failure_keeps_the_committed_dashboard_and_never_stops_the_re
     assert delivered["status"] == "ok" and delivered["evidence_pathspec"] == ["a"]
     assert "index locked" in delivered["dashboard_problem"]
     assert release_dashboard.report({"status": "ok"}, None)["evidence_pathspec"] == [release_dashboard.REL]
+
+
+@pytest.mark.covers("FR-01.11/AC132")
+@pytest.mark.parametrize("committed", [True, False], ids=["committed-dashboard", "no-dashboard-yet"])
+@pytest.mark.parametrize("outcome", ["refused", "crashed"])
+def test_a_release_that_is_not_delivered_leaves_the_dashboard_as_it_was(tmp_path, monkeypatch, capsys, outcome, committed):
+    root = seed_repo(tmp_path / "repo")
+    path = root / release_dashboard.REL
+    git(root, "rm", "-q", "--ignore-unmatch", "--", release_dashboard.REL)
+    if committed:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("the committed one" + chr(10), encoding="utf-8", newline="")
+        git(root, "add", "-f", release_dashboard.REL)
+    git(root, "commit", "-q", "--allow-empty", "-m", "chore: dashboard state")
+    seen = []
+
+    def candidate_run(*_args, **_kwargs):
+        seen.append(path.read_text(encoding="utf-8"))
+        if outcome == "crashed":
+            raise RuntimeError("injected")
+        return {"status": "audit_refused"}
+
+    monkeypatch.setattr(docs.candidate, "run", candidate_run)
+
+    assert docs.main(["--project-root", str(root), "--stage", "--release", "v1.2.3"]) == 1
+
+    assert seen and "Release: v1.2.3" in seen[0], capsys.readouterr().out  # it was written before the refusal
+    assert path.is_file() is committed
+    if committed:
+        assert path.read_text(encoding="utf-8") == "the committed one" + chr(10)
+    assert not git(root, "status", "--porcelain", "--", release_dashboard.REL).stdout.strip()

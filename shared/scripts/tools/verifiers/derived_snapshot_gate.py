@@ -30,6 +30,7 @@ if str(_SCRIPTS_ROOT) not in sys.path:
 
 from lib.churn_merge import norm  # noqa: E402
 from lib import shipwright_paths as _sp  # noqa: E402
+from lib.local_views import LOCAL_VIEWS, committed_rule_covers  # noqa: E402
 from lib.derived_snapshots import (  # noqa: E402
     DERIVED_SNAPSHOTS,
     RESTORABLE_SNAPSHOTS,
@@ -119,31 +120,13 @@ def _is_ignored_removal(project_root: Path, commit_hash: str, path: str) -> bool
     """The branch stopped tracking an ignored view (agent-docs C1): present at the merge base, absent at the
     commit, and covered by an ignore rule the COMMIT carries (a local-only exclude does not count). A removal
     collides with nothing, and refusing it would make untracking impossible."""
+    if path not in LOCAL_VIEWS:  # the other derived snapshots stay tracked; removing one is not C1's untrack
+        return False
     # Without a resolvable base the offender list is the single commit's, so its parent is the matching side.
     base = _branch_base_commit(project_root, commit_hash) or f"{commit_hash}^"
     at_base, _, _ = _run_git(project_root, "cat-file", "-e", f"{base}:{path}")
     rc, listed, _ = _run_git(project_root, "ls-tree", "--name-only", commit_hash, "--", path)
-    return at_base == 0 and rc == 0 and not listed.strip() and _committed_rule_covers(project_root, commit_hash, path)
-
-
-def _committed_rule_covers(project_root: Path, commit_hash: str, path: str) -> bool:
-    """The rule that ignores ``path`` is in a ``.gitignore`` the commit itself holds, unchanged since."""
-    rc, out, _ = _run_git(project_root, "check-ignore", "--no-index", "-v", "--", path)
-    if rc != 0 or "\t" not in out:
-        return False
-    source, _, pattern = out.split("\t", 1)[0].split(":", 2)
-    if Path(source).is_absolute() or Path(source).name != ".gitignore" or pattern.startswith("!"):
-        return False
-    rc, committed, _ = _run_git(project_root, "show", f"{commit_hash}:{source}")
-    if rc != 0:
-        return False
-    try:
-        current = (Path(project_root) / source).read_text(encoding="utf-8", errors="replace")
-    except OSError:
-        return False
-    # Same file, so the same rule order: a negation present in only one of the two cannot be masked.
-    lines = [line.strip() for line in committed.splitlines() if line.strip()]
-    return pattern in lines and lines == [line.strip() for line in current.splitlines() if line.strip()]
+    return at_base == 0 and rc == 0 and not listed.strip() and committed_rule_covers(project_root, path, commit_hash)
 
 
 def check_no_derived_snapshots_committed(

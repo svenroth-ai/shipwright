@@ -59,6 +59,16 @@ def test_sync_stops_on_a_refusal_and_never_goes_on_to_the_next_tool(tmp_path, pl
     assert release_runstate.stored(tmp_path, VERSION) is None  # a refused sync records no pathspec
 
 
+@pytest.mark.covers("FR-01.11/AC132")
+@pytest.mark.parametrize("problem", ["OSError: disk full", None])
+def test_sync_says_when_the_release_ships_the_old_dashboard(tmp_path, plugin_root, problem):
+    info = {"status": "ok", "evidence_pathspec": [], **({"dashboard_problem": problem} if problem else {})}
+    fake = Fake(**{**OK_SYNC, "evidence": {"stdout": json.dumps(info)}})
+    code, out = release_sync.sync(rec(tmp_path, fake), plugin_root, version=VERSION)
+    assert code == 0 and out["evidence"].get("dashboard_problem") == problem
+    assert ("dashboard_problem" in out["evidence"]) is bool(problem)
+
+
 def test_a_fold_that_fails_never_blocks_the_release(tmp_path, plugin_root):
     code, out = release_sync.sync(rec(tmp_path, Fake(**{**OK_SYNC, "fold-events": {"exit": 1, "stdout": "{}"}})), plugin_root, version=VERSION)
     assert code == 0 and out["fold"] == {"status": "failed", "exit": 1}

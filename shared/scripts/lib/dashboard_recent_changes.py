@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from event_classification import normalize_intent
 from markdown_table import escape_cell
-from tests_block import skip_suffix  # shared skip-vs-fail SSOT (the caller puts shared/scripts/lib on sys.path)
+from tests_block import skip_suffix  # shared skip-vs-fail SSOT
 
 __all__ = ["RECENT_CHANGES_CAP", "recent_changes_lines"]
 

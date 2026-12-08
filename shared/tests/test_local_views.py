@@ -64,6 +64,8 @@ def test_nothing_is_untracked_without_the_ignore_rule_or_over_staged_work(tmp_pa
     assert tracked(root, HANDOFF)
 
     write(root, ".gitignore", f"/.shipwright/runtime/\n{RULES}")
+    git(root, "add", ".gitignore")
+    git(root, "commit", "-qm", "chore: ignore rules")
     write(root, "app.txt", "somebody's staged work\n")
     git(root, "add", "app.txt")
     result = untrack_local_views(root)

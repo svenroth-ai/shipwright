@@ -44,6 +44,7 @@ if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
 from lib.artifact_paths import runtime_dir  # noqa: E402
+from lib.local_views import refresh_local_view  # noqa: E402
 from lib.event_once import claim_once_for_event, event_claim_path  # noqa: E402
 from lib.project_root import is_shipwright_project, resolve_project_root  # noqa: E402
 
@@ -120,7 +121,9 @@ def main() -> int:
             "--out-dir", str(rt),
         ])
         ok = rc == 0
-        if ok:
+        if ok:  # agent-docs C1: also the usual path, only where git neither tracks nor sees it
+            refresh_local_view(project_root, ".shipwright/agent_docs/triage_inbox.md",
+                               (rt / "triage_inbox.md").read_text(encoding="utf-8"))
             sys.stderr.write("[aggregate_triage_on_stop] regenerated triage_inbox.md\n")
         else:
             sys.stderr.write(

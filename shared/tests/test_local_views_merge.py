@@ -101,7 +101,7 @@ def test_a_modify_delete_conflict_on_a_view_resolves_as_untracked(tmp_path, remo
         if (branch == "main") == (removed_on == "main"):
             git(root, "rm", "-q", "--cached", INBOX)
         else:
-            write(root, INBOX, "changed\n")
+            write(root, INBOX, f"changed on {branch}\n")
             git(root, "add", "-f", INBOX)
         git(root, "commit", "-qm", f"chore: {branch}")
     git(root, "checkout", "-q", "-f", "iterate/x")
@@ -112,3 +112,6 @@ def test_a_modify_delete_conflict_on_a_view_resolves_as_untracked(tmp_path, remo
 
     assert result.status == "resolved", result
     assert not tracked(root, INBOX)
+    # The bytes that stay are the version of the side that still tracked it.
+    kept = "iterate/x" if removed_on == "main" else "main"
+    assert (root / INBOX).read_text(encoding="utf-8") == f"changed on {kept}\n"

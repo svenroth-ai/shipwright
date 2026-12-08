@@ -25,6 +25,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from lib.campaign_graph import id_charset_ok
+from lib.local_views import refresh_local_view
 
 #: `campaign-{slug}--{unit_id}` or `campaign-{slug}--{unit_id}-a{attempt}` —
 #: the exact shape `lib.campaign_unit_worktree.composite_worktree_name`
@@ -155,6 +156,7 @@ def write_wave_aware_handoff(project_root: Path, session_id: str, content: str,
         return namespaced_path
     runtime_dir.mkdir(parents=True, exist_ok=True)
     handoff_path.write_text(content, encoding="utf-8")
+    refresh_local_view(Path(project_root), ".shipwright/agent_docs/session_handoff.md", content)  # agent-docs C1
     return handoff_path
 
 
