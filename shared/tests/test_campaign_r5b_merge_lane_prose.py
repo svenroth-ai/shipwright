@@ -16,6 +16,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _campaign_prose_harness import (  # noqa: E402
@@ -69,6 +71,7 @@ def test_head_deviation_uses_a_real_if_else_not_a_fallthrough_comment():
     )
 
 
+@pytest.mark.covers("FR-01.05/AC13")
 def test_commit_parent_mismatch_also_uses_a_real_if_else_not_a_fallthrough():
     """The second half of round 9's finding: the commit-parent fencing check
     had the identical `cond || { ...; # skip push and below }` shape, with
@@ -88,7 +91,7 @@ def test_commit_parent_mismatch_also_uses_a_real_if_else_not_a_fallthrough():
         "push must not appear inside the commit-parent-mismatch `if` branch "
         "itself -- it belongs only in the `else`"
     )
-    assert "reset --hard head^" in then_body
+    assert "reset --keep head^" in then_body
 
 
 def test_invalidated_pin_cannot_reach_reviewed_or_merging_without_a_fresh_cascade():

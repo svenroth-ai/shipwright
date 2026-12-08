@@ -2215,7 +2215,7 @@ Hooks are Python and shell scripts that fire on specific Claude Code events. The
 
 | Hook | Trigger | What It Prevents |
 |------|---------|-----------------|
-| `validate_command.sh` | PreToolUse Bash | Blocks `git push --force` to main, `rm -rf /`, `DROP DATABASE` |
+| `validate_command.sh` | PreToolUse Bash | Blocks `git push --force` to main, `git reset --hard`, `--no-verify` (also `git commit -n` / `git am -n`), `rm -rf /`, `DROP DATABASE`. The reset and no-verify guard can be switched off per project with `{"command_guard": {"enabled": false}}` in `.shipwright/config/shipwright_iterate_config.json` (the operator's decision; the other guards stay on). It reads Bash commands only: not the PowerShell tool, not calls made inside a script, not git aliases or `core.hooksPath` overrides. |
 | `check_secrets.sh` | PostToolUse Write/Edit | Detects API keys (`sk-...`, `AKIA...`, `ghp_...`), PEM keys, passwords, connection strings |
 | `check_destructive_migration.sh` | PostToolUse Write/Edit on .sql | Soft-blocks (exit 2) on destructive SQL patterns (`DROP TABLE`, `DROP COLUMN`, `ALTER TYPE`, `TRUNCATE`, `DELETE FROM` without `WHERE`) in migration/supabase `.sql` files; requires explicit confirmation |
 | `check_file_size.py` | PostToolUse Write/Edit | Non-blocking nudge when an edit pushes a source file past the line guideline (default 300); silent on edits to files already over the limit. Also records `.shipwright/locks/bloat_pending.<sid>.json` markers so the Stop-Gate fires in the same session that triggered the over-limit write. |

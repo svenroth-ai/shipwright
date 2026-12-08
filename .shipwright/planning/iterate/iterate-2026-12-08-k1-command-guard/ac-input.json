@@ -1,0 +1,26 @@
+{
+ "items": [
+  {
+   "kind": "add",
+   "ac": "FR-01.05.AC11",
+
+   "owner_fr": "FR-01.05",
+   "new_text": "Given an assistant is about to run a shell command, when that command would throw away uncommitted work with a hard git reset or would skip the checks git runs around a commit, push, merge, pull, rebase or patch import, then the shipwright-build plugin stops it and names the shared rule it breaks, also when git is pointed at another folder; a command that only mentions either one, in quotes or inside a commit message, runs untouched. When the precise check cannot reach a decision, a coarser check applies that errs towards stopping.",
+   "files": ["plugins/shipwright-build/scripts/hooks/git_bypass_guard.py", "plugins/shipwright-build/scripts/hooks/shell_commands.py", "plugins/shipwright-build/scripts/hooks/validate_command.sh"]
+  },
+  {
+   "kind": "add",
+   "ac": "FR-01.05.AC12",
+   "owner_fr": "FR-01.05",
+   "new_text": "Given a project that uses the shipwright-build plugin, when it has changed no settings, then the guard against a hard git reset and against skipping git's checks is active as soon as the update is installed; when the project's own settings switch that guard off, then both kinds of command run while the other command guards stay on.",
+   "files": ["plugins/shipwright-build/scripts/hooks/git_bypass_guard.py"]
+  },
+  {
+   "kind": "add",
+   "ac": "FR-01.05.AC13",
+   "owner_fr": "FR-01.05",
+   "new_text": "Given the instructions Shipwright gives an assistant to run while it builds or recovers a change, when the guard against a hard git reset and against skipping git's checks is active, then none of the commands they spell out is stopped by it.",
+   "files": ["plugins/shipwright-iterate/skills/iterate/references/campaign-mode.md", "plugins/shipwright-iterate/skills/iterate/references/worktree-setup.md"]
+  }
+ ]
+}

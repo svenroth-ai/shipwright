@@ -1,0 +1,1 @@
+- (2026-12-08) A command guard that reads shell text line by line blocks multi-line commit messages that only mention a command. Split the whole command with quote and heredoc awareness and judge argument lists; check the splitter against real bash with the command stubbed.
