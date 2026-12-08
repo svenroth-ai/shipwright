@@ -5,10 +5,33 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from check_plugin_conversion import ConversionError, check_export
 from conversion_report import Unusable, _no_duplicate_keys, _read_json as read_json
+from lib.conversion_definition import REGISTRY_REL
 from lib.conversion_ids import is_test_row
 
-__all__ = ["parse_json", "entries_with_aliases", "opt", "orphans", "rel_in", "same_as_head", "savings"]
+__all__ = ["parse_json", "entries_with_aliases", "fresh_export", "opt", "orphans", "rel_in", "same_as_head", "savings"]
+
+
+def fresh_export(repo_root: Path, plugin: str, base_view, head_view) -> str | None:
+    """The registered export of ``plugin`` when, at the commit under review, it is what ``check_export`` expects from the promise list, else ``None``.
+
+    The registry is read at the branch point, so a unit cannot register another file or promise list for itself."""
+    registry = parse_json(base_view.read(REGISTRY_REL), REGISTRY_REL) or {}
+    entry = next((e for e in registry.get("plugins", []) if e.get("plugin") == plugin), None)
+    if entry is None:
+        return None
+
+    def committed(_root: Path, rel: str) -> str:
+        text = head_view.read(rel)
+        if text is None:
+            raise ConversionError(f"{rel} is not in the commit under review")
+        return text
+
+    try:
+        return None if check_export(repo_root, entry, committed) else entry["export"]
+    except (ConversionError, ValueError, KeyError, TypeError):   # nothing to compare with: the write stays refused
+        return None
 
 
 def parse_json(text: str | None, what: str) -> dict | None:

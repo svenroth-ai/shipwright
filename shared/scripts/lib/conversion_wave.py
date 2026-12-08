@@ -21,9 +21,10 @@ brief forbids; it only reports, it never edits. It refuses:
 ``docs_updated``; ``findings_lines`` (the diff lines of the findings file, ``-old`` / ``+new``). ``ctx``: ``resolved`` (``conversion_decisions.resolve``),
 ``entries`` (T0's weight entries by id), ``baseline`` (``conversion_baseline.load_context``), ``probes`` (and ``probes_base``, the records at the branch point),
 ``lock_tests`` (ids of promise-locked tests), ``tz_merged``, ``closure_ok``, ``t0_rel`` (T0's folder), ``definition_rel`` and ``findings_rel`` (repo paths a
-unit may not edit or may change only on its own line). Two more refusals: under T0's folder a unit writes only ``probe_records.json`` (records of its own
-row, removing units only) and its own ``removed/<row>.json`` (a removing unit must write it; a row file without a removal is refused); in the findings file
-only the disposition line of the unit's own id may change. Pure functions.
+unit may not edit or may change only on its own line), ``fresh_export`` (the plugin's registered export when it equals the committed promise list, else
+None). Two more refusals: under T0's folder a unit writes only ``probe_records.json`` (records of its own row, removing units only), its own
+``removed/<row>.json`` (a removing unit must write it; a row file without a removal is refused) and, a ``Wf`` unit only, ``fresh_export``; in the
+findings file only the disposition line of the unit's own id may change. Pure functions.
 """
 
 from __future__ import annotations
@@ -154,15 +155,17 @@ def bloat_problems(change: dict, removed: set[str], out: list[str]) -> None:
             out.append(f"{p}: {n} lines, over {top} (the 300-line cap is unchanged; a baselined file may not grow)")
 
 
-def _t0_problems(touched: list, t0: str, own: str, removes: bool) -> list[str]:
-    """Under T0's folder a wave unit may write only ``probe_records.json`` and, when it removes a gate, its own ``removed/<row>.json`` (an allowlist)."""
+def _t0_problems(touched: list, t0: str, own: str, removes: bool, export: str | None = None) -> list[str]:
+    """Under T0's folder a wave unit may write only ``probe_records.json``, when it removes a gate its own ``removed/<row>.json``, and ``export``
+    (a finding fix's refreshed promise export, ``None`` otherwise): an allowlist."""
     if not t0:
         return []
     mine = f"{t0}/removed/{own}.json"
     out = [f"{p}: a wave unit never edits T0's own result (the weight list and orphan list are what the operator answered)" for p in touched
            if p.startswith(t0 + "/") and p.rsplit("/", 1)[-1] in ("weight.json", "orphans.json")]
-    out += [f"{p}: under T0's folder a wave unit writes only probe_records.json and, when it removes a gate, its own {mine}" for p in touched
-            if p.startswith(t0 + "/") and p not in (f"{t0}/probe_records.json", mine) and p.rsplit("/", 1)[-1] not in ("weight.json", "orphans.json")]
+    out += [f"{p}: under T0's folder a wave unit writes only probe_records.json and, when it removes a gate, its own {mine}; a finding fix may also write "
+            "its plugin's registered export when it equals what the committed promise list produces" for p in touched
+            if p.startswith(t0 + "/") and p not in (f"{t0}/probe_records.json", mine, export) and p.rsplit("/", 1)[-1] not in ("weight.json", "orphans.json")]
     if mine in touched and not removes:
         out.append(f"{mine}: only a unit that removes a gate (answered remove, and not falling back to later) writes a removal row")
     if removes and mine not in touched:
@@ -249,7 +252,7 @@ def check(change: dict, ctx: dict) -> dict:
     removes = removes_gate and bool(removals) and not flags["fallback_later"]   # a conditional row that falls back to later by deleting nothing writes no row
     if removes_gate and do == "remove" and not removals:
         out.append(f"{own} was answered remove but nothing was removed: no file deleted, no gate gone from an enforcement source, no --removals row")
-    out += _t0_problems(change.get("touched") or [], (ctx.get("t0_rel") or "").rstrip("/"), own, removes)
+    out += _t0_problems(change.get("touched") or [], (ctx.get("t0_rel") or "").rstrip("/"), own, removes, ctx.get("fresh_export") if prefix == "Wf" else None)
     if "probes_base" in ctx:
         out += _probe_diff_problems(ctx["probes_base"], ctx.get("probes"), own, removes)
     out += _findings_problems(change.get("findings_lines") or [], own, ctx.get("findings_rel"))
