@@ -1788,6 +1788,10 @@ A nested run uses its parent's grant.
   The one exception needs the first consent only: a single question to GitHub in
   a run, which names the repository's owner and name and asks only whether it is
   public. Without the second consent GitHub is asked nothing further.
+  GitHub here means github.com: given a repository whose remote address is
+  anywhere else, a company's own GitHub server or a folder on disk included,
+  when it is graded, then github.com is asked nothing about it and nothing from
+  github.com enters its grade, whatever consent was given.
 - (E) [AC09] Given a repository that does not declare a product intent, when it is graded, then every text form of the report says that intent is not applicable to it, no control is added or scored for intent and no failing mark is given for its absence, and the grade is the same as for the same repository with an intent declared.
 
 <a id="fr-0119"></a>

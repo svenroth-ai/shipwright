@@ -21,7 +21,7 @@ Disposition: F-01: unit dfp-grade/Wf-F-01 (gate 1: the one visibility question i
   - Expected: FR-01.18/AC08.
   - Severity: ac-violation.
   - Proposed fix: enrich only a literal github.com remote, or pass the remote's host to every `gh` call.
-Disposition: F-02: later (awaiting the gate answer)
+Disposition: F-02: unit dfp-grade/Wf-F-02 (gate 1: only a github.com remote is asked about, named in FR-01.18/AC08)
 
 - **F-03: For a web address, the private-repository flag works alone although the help says it needs the network flag**
   - Today: a github.com address switches enrichment on by itself (`scripts/tools/grade.py:108-109`), so `--allow-network-private` alone enriches a private repository. The help at `grade.py:74-78` says "Requires --allow-network".

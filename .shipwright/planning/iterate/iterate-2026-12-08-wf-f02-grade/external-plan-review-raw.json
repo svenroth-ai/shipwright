@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "Findings:\n\n- **Category: edge-case \u2014 Severity: medium**\n  Finding: Host matching needs to be case-insensitive and slash-tolerant. Remotes like `GitHub.com/owner/repo.git`, `https://github.com/owner/repo/`, `.git` suffixes, and embedded credentials (`https://user:token@github.com/...`) are all valid git remote URLs. If the anchored pattern rejects or mis-parses any of these, existing github.com users lose enrichment \u2014 a regression beyond the finding's intent.\n  Suggestion: Normalize host to lowercase before matching; strip `.git` and trailing slashes; accept userinfo in both URL and scp forms. Add tests for each shape.\n\n- **Category: edge-case \u2014 Severity: low**\n  Finding: SCP-form git remotes don't carry a port, but URL-form `https://github.com:443/owner/repo` does. The plan mentions `[:port]` for URL form only \u2014 confirm scp-with-port (invalid in git anyway) is explicitly excluded rather than accidentally matched by a loose regex.\n  Suggestion: A small table of \"matches / doesn't match\" test cases would pin this down and double as documentation.\n\n- **Category: risk \u2014 Severity: low**\n  Finding: Pinning `GH_HOST=github.com` silently changes behavior for users who *only* had an enterprise token configured: previously their `gh` calls may have targeted the enterprise host (even if incorrectly for github.com remotes); now those calls will hit github.com unauthenticated and fail. The consequence line covers \"no GitHub data,\" but the plan should distinguish \"skipped, no owner/repo extracted\" from \"attempted and failed\" in output so users can tell why enrichment is empty.\n  Suggestion: When a `gh` call fails (auth or otherwise), surface a short reason in the grade output rather than a silent empty result.\n\n- **Category: approach \u2014 Severity: low**\n  Finding: The rejected alternative (passing the remote's own host to `gh`) would preserve enterprise enrichment and is arguably the \"right\" fix, but the chosen fix is the safer minimal one given the 1:1 conversion rules \u2014 the enterprise gap is now a *recorded* limitation, not a hidden wrong answer (a same-named public repo on github.com can no longer silently enter the grade). That trade is sound; just make sure the limitation is recorded as a new finding/disposition note per the campaign rules rather than left implicit.\n  Suggestion: Add the enterprise-enrichment gap to the findings doc as a follow-up finding, so it isn't lost.\n\n- **Category: dependency \u2014 Severity: medium**\n  Finding: The plan touches the definition, tests, golden scenario S4, help text, skill text, guide, and the FR-01.18/AC08 criterion \u2014 several files that the `conversion_wave.py check` gate validates. The plan doesn't state the order or that the commit must precede the check run (the spec says the checker reads the commit). A missed citation (e.g., a delta line not citing `F-02`, or S4 updated without a cited delta) will cause a refusal cycle.\n  Suggestion: Ensure every modified file lands in the same commit with deltas citing `F-02`, and run the checker against the commit, not the working tree, before finishing.\n\nOverall: the fix directly and minimally addresses F-02, correctly closes the wrong-host `gh` query hole, and the consequence is honestly stated; the main work is precision in URL parsing and keeping all citations/golden updates consistent with the checker.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Security \u2014 medium**\n   - **Finding.** The plan tests that the runner sets `GH_HOST`, but that only verifies the default host. If an enrichment command resolves its repository from local context, `GH_REPO` can supply a different host or repository. [GitHub CLI environment variables](https://cli.github.com/manual/gh_help_environment)\n   - **Suggestion.** Check every enrichment invocation for implicit repository selection. Pass `github.com/OWNER/REPO` explicitly where the command accepts a repository and `--hostname github.com` for `gh api` calls, if any. Test with conflicting `GH_HOST` and `GH_REPO` values and assert that the command targets the repository parsed from the remote. [GitHub CLI repo view](https://cli.github.com/manual/gh_repo_view) \u00b7 [GitHub CLI API](https://cli.github.com/manual/gh_api)\n\n2. **Edge-case \u2014 medium**\n   - **Finding.** The proposed grammar leaves compatibility details implicit, and the test plan covers only rejected remotes. Tightening the matcher could silently drop enrichment for ordinary clones, such as `git@github.com:owner/repo.git`, or misread a URL whose username contains `github.com`.\n   - **Suggestion.** Add table-driven cases that assert the exact owner and repo for HTTPS, scp-style SSH, and `ssh://` URLs with a port. Cover `.git` suffix handling and case-insensitive hostname matching. Assert zero `gh` calls for `https://github.com@other.example/owner/repo`, host suffixes such as `github.com.example`, and remote paths with extra segments.\n\n3. **Dependency \u2014 medium**\n   - **Finding.** The mini-plan names the acceptance criterion and S4 update but leaves the required conversion closeout implicit. A correct code change can still fail the wave gate if the P21 `change` item, disposition, or moved trace and lock entries are incomplete.\n   - **Suggestion.** Add the P21 `change` item, close the F-02 disposition, and cite F-02 on each moved trace field or lock entry. Commit before running the specified Wf-F-02 checker with the campaign worktree and state paths, and require exit 0.\n\nExact host matching is a sound, proportionate fix. Workspace inspection was blocked, so the review is based on the supplied plan and GitHub CLI documentation. The plan should make CLI targeting and the required closeout explicit before implementation.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-08-wf-f02-grade",
+    "at": "2026-12-08T20:25:16.698630+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

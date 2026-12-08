@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-08-wf-f02-grade",
+  "date": "2026-12-08",
+  "section": "FR-01.18/AC08 (dfp-grade F-02)",
+  "title": "Only a github.com remote is ever asked about",
+  "context": "The grade read owner and name from any address containing 'github' and asked github.com, so a company repository's name left the machine and a stranger's data could enter its grade.",
+  "decision": "Only a literal github.com remote is enriched, and gh is pinned to github.com. The AC08 wording was written unattended and is unconfirmed.",
+  "consequences": "Company GitHub servers and alias spellings of github.com get no GitHub data, even with the network flag.",
+  "rationale": "The finding proposed it; it adds no host taken from an untrusted address and no new credential.",
+  "rejected": "Passing the remote's own host to every gh call; documenting the old behaviour.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-wf-f02-grade-github-com-only.md"
+}

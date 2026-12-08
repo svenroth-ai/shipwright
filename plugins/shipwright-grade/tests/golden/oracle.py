@@ -137,12 +137,11 @@ def _consent_by_scenario(sid: str, results: Results) -> None:
             assert results[label].output["report"]["network_enabled"], label
         assert results["unreachable"].exit_code == 2 and not _gh_calls(results["unreachable"])
     elif sid == "S4":
-        for label in ("other-host", "other-host-asked", "company-github", "no-clone", "http-scheme"):
+        for label in ("other-host", "other-host-asked", "company-github", "company-github-asked", "no-clone", "http-scheme"):
             assert _gh_calls(results[label]) == [], label
         assert _calls(results["no-clone"]) == _calls(results["http-scheme"]) == []
-        # Today, recorded and not endorsed (finding F-02): a company server's repository name is
-        # looked up on github.com once enrichment is asked for.
-        assert any("acme/app" in c for c in _gh_calls(results["company-github-asked"]))
+        # A company server's repository is not a github.com one, even when enrichment is asked for.
+        assert not results["company-github-asked"].output["report"]["network_enabled"]
 
 
 def _masked_in_the_trace(sid: str, results: Results) -> None:

@@ -127,7 +127,7 @@ Exit codes: `0` report printed; `2` wrong arguments, or the target cannot be use
   lead-magnet artifact. Redirect it: `… --format html > report.html`. Every
   repo-derived string is HTML-escaped and control/bidi-stripped (it renders
   untrusted input), so the report is inert by construction.
-- `--allow-network` opts into GitHub enrichment for the target's remote — already
+- `--allow-network` opts into GitHub enrichment for a **github.com** remote — already
   the **default for a URL / `owner/repo`** target, so the flag is only needed to
   force enrichment on for a **local path**. It **auto-disables on a private /
   unverifiable remote** unless you also pass `--allow-network-private`. The report
@@ -146,14 +146,15 @@ Exit codes: `0` report printed; `2` wrong arguments, or the target cannot be use
   A **github.com URL / `owner/repo`** target is fetched from github.com anyway —
   its identity is already sent there to clone it — so GitHub enrichment (CI-JUnit
   pass-ratio, Scorecard check-runs, code-scanning SARIF, reviewed-PR provenance)
-  defaults **on** for it. A **GitHub Enterprise / other host** is excluded from the
-  default (enrichment queries github.com, a host that clone never contacted, so its
-  slug must not leak) — pass `--allow-network` for it explicitly. A **private /
+  defaults **on** for it. A **GitHub Enterprise / other host** is never enriched, with
+  or without a flag: only a github.com remote is asked about, so another server's
+  owner and name never reach github.com and a same-named repository there cannot
+  enter the grade. A **private /
   unverifiable** remote still auto-disables enrichment unless you pass
   `--allow-network-private`, and when `gh` is unavailable/unauthed the grade falls
   back to the honest local projection — never a false `F`. Without enrichment the
   network-only dimensions render `n/a`. Learning whether a remote is public takes
-  **one question to github.com** when enrichment is requested for a GitHub remote: it names owner and
+  **one question to github.com** when enrichment is requested for a github.com remote: it names owner and
   repository and asks only for the visibility, and it is sent without
   `--allow-network-private` even when the repository then turns out to be private.
 

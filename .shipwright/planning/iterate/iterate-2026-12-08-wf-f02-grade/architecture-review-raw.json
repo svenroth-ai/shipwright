@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** No new standing mechanism is needed \u2014 this is a fix to existing machinery, and Option B is the smallest thing that does: pass the remote's own host to every `gh` call.\n\n2. **The smallest thing that would do.** Option B. When reading a remote URL, derive its host and use it for all `gh` invocations for that repository. No new config, no new credential, no new gate; the existing one-runner-per-repo flow just asks the right server.\n\n3. **What it costs to keep.** Nothing beyond the ordinary maintenance of the existing grader code path. Note that `gh` against a non-github.com host typically needs a host-scoped token; that credential obligation (if it doesn't already exist) is the one permanent cost, and it's the user's to supply, not a standing service.\n\n4. **What it forecloses.** none identified.\n\n5. **Findings.**\n\n- Category: simpler-alternative\n- Severity: medium\n- Finding: Option A (enrich only github.com remotes) is a whitelist-shaped patch that still silently degrades for every other host; it removes the disclosure but preserves the \"we only support github.com\" assumption inside the mechanism, which future maintainers will have to rediscover. Option C leaves an active privacy defect (stranger's data merged into a grade) documented rather than fixed \u2014 not acceptable for the cost of a one-line host propagation.\n- Suggestion: Take Option B: derive the host from the remote URL and pass it to every `gh` call. It is no larger than A, fixes the problem for all hosts, and honors the consent constraint because each server is only asked about repositories it already hosts.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Choose A. The existing grader should enrich only repositories whose remote host is `github.com`, with the existing consent requirement governing what it sends.\n\nThe ongoing obligation is to keep the remote-host check in place before enrichment.\n\nGitHub Enterprise enrichment would require a future change to this eligibility rule.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-08-wf-f02-grade",
+    "at": "2026-12-08T20:25:43.049698+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

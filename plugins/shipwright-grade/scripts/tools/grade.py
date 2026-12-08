@@ -68,8 +68,9 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
     )
     parser.add_argument(
         "--allow-network", action="store_true",
-        help="Opt into GitHub enrichment (CI test tiers + code-scanning). "
-             "Default OFF — private repos never leave the machine.",
+        help="Opt into GitHub enrichment (CI test tiers + code-scanning), for "
+             "github.com remotes only. Default OFF — private repos never leave "
+             "the machine.",
     )
     parser.add_argument(
         "--allow-network-private", action="store_true",
@@ -111,8 +112,7 @@ def run(
             # network enrichment ON for it. A LOCAL path stays local-only by
             # default (privacy-first: never send a private repo's identity without
             # an explicit --allow-network). A GitHub Enterprise / other host is
-            # EXCLUDED from the default: gh enrichment queries github.com, a host
-            # the clone never contacted, so its slug must not leak without a flag.
+            # never enriched, with or without a flag (resolve_network_policy).
             # resolve_network_policy still probes visibility and auto-disables on a
             # private/unverifiable remote (--allow-network-private stays opt-in),
             # and falls back to a local grade when gh is unavailable — so a URL

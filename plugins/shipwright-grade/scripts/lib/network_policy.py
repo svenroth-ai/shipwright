@@ -9,6 +9,8 @@ private repo can never silently leak just because the network switch was on.
 One exception (FR-01.18/AC08): learning the visibility takes one question that
 names ``owner/repo``. It needs enrichment to be requested (``--allow-network``,
 or by default for a typed github.com address), never ``--allow-network-private``.
+Only a github.com remote is ever asked about: for any other address no consent
+turns enrichment on.
 
 The policy also accumulates a provenance log of *exactly which* enrichments left
 the machine (:meth:`NetworkPolicy.record`), which the report stamps.
@@ -65,7 +67,7 @@ def resolve_network_policy(
     parsed = owner_repo_from_remote(remote_url)
     if parsed is None:
         return _local_only(
-            "network requested but no GitHub remote detected — local-only",
+            "network requested but no github.com remote detected — local-only",
             requested=True)
     owner, repo = parsed
 

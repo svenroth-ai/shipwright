@@ -143,20 +143,21 @@ class TestGradeCli:
         assert maint["score"] is not None            # G2 lights it locally
         assert "source files over 300 LOC" in maint["detail"]
 
+    @pytest.mark.covers("FR-01.18/AC08")
     def test_allow_network_without_remote_stays_local_only(self, well_run_repo: Path, capsys):
         # The fixture has no remote, so --allow-network cannot enrich and must
         # NOT attempt any network call — it degrades to local-only, no crash.
         rc = run([str(well_run_repo), "--allow-network"])
         assert rc == 0
-        assert "no GitHub remote" in capsys.readouterr().out
+        assert "no github.com remote" in capsys.readouterr().out
 
 
 class TestPublicUrlDefaultsNetworkOn:
     """Part 3: a **github.com** URL / owner-repo target defaults to network
     enrichment — its identity is already sent to github.com to clone it — while a
     LOCAL path stays local-only (privacy-first) and a GitHub Enterprise / other
-    host is excluded from the default (its slug must not leak to github.com without
-    a flag). resolve_network_policy still auto-disables on a private/unverifiable
+    host is never enriched, with or without a flag (its slug must not leak to
+    github.com). resolve_network_policy still auto-disables on a private/unverifiable
     remote (--allow-network-private stays opt-in) and falls back to a local grade
     when gh is unavailable, so a URL grade is never F."""
 
@@ -192,10 +193,11 @@ class TestPublicUrlDefaultsNetworkOn:
         assert captured["allow_network"] is True     # github.com URL → network on by default
         assert captured["allow_private"] is False    # --allow-network-private stays opt-in
 
+    @pytest.mark.covers("FR-01.18/AC08")
     def test_github_enterprise_url_does_not_default_network_on(self, well_run_repo: Path, monkeypatch):
         # A GHE host: gh enrichment would query github.com — a host the clone never
-        # contacted — so the org/repo slug must NOT leak by default. Requires an
-        # explicit --allow-network.
+        # contacted — so the org/repo slug must NOT leak. The network default stays
+        # off, and resolve_network_policy refuses the host even with the flag.
         self._clone_with_origin(monkeypatch, well_run_repo, "https://github.example.com/o/r")
         captured = self._spy_policy(monkeypatch)
         assert run(["https://github.example.com/o/r", "--format", "json"]) == 0
