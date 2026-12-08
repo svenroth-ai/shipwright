@@ -11,18 +11,21 @@ not commands), the force flag must be a whole argument of the push (-f, a
 short cluster containing f, --force, --force-with-lease, a +refspec), and
 main/master must be the push target.
 
-The line reader below takes a quoted ``$(...)`` for text, so the commands
-``shell_commands`` finds (substitutions run, also inside double quotes and
-unquoted heredocs) are judged as well. The second reading only adds blocks.
+The line reader takes a quoted ``$(...)`` for text, so a second reading follows
+it: the commands ``shell_commands`` finds (substitutions run, also inside double
+quotes and unquoted heredocs), through ``eval``, ``-c`` and a shell reading its
+script from stdin. It starts only after the line reader has judged everything, so
+it can add a block but never take one away.
 
 Known limits (a denylist over shell text, not a sandbox): a quoted string that
 spans several lines is inspected line by line, so prose inside it that looks
 like a force push can still block; text ``shell_commands`` cannot read (an
 unterminated quote, a ``case`` pattern inside ``$()``) is left to the coarse
-check, which over-blocks; an argument-less force push is judged by the
+check; a shell reading stdin after ``--rcfile x`` is not followed; an argument-less force push is judged by the
 hook's own checkout (or ``git -C``), not by a preceding ``cd``; ``--tags`` with
 no refspec on a protected checkout is treated like any argument-less push.
 """
+import itertools
 import re
 import shlex
 import subprocess
@@ -61,12 +64,12 @@ def _basename(tok):
     return tok.replace("\\", "/").rsplit("/", 1)[-1]
 
 
-def _emit(seg, seen):
+def _emit(seg):
     yield seg
-    yield from _nested(seg, seen)
+    yield from _nested(seg)
 
 
-def segments(cmd, seen):
+def segments(cmd):
     """Yield token lists, one per simple command (recursing into -c strings)."""
     heredoc_end = None  # delimiter of the heredoc body being skipped
     cmd = re.sub(r"\\\r?\n", " ", cmd)  # backslash line continuations
@@ -87,7 +90,7 @@ def segments(cmd, seen):
                     break
         except ValueError:  # unbalanced quotes: fall back to a plain split
             for part in re.split(r"&&|\|\||[;|&]", line):
-                yield from _emit(part.split(), seen)
+                yield from _emit(part.split())
             continue
         seg, skip, want_delim = [], False, False
         for tok in tokens:
@@ -103,50 +106,14 @@ def segments(cmd, seen):
                 if seg and seg[-1].isdigit():  # and the fd number before it
                     seg.pop()
             elif tok and set(tok) <= set("&|;()"):
-                yield from _emit(seg, seen)
+                yield from _emit(seg)
                 seg = []
             else:
                 seg.append(tok)
-        yield from _emit(seg, seen)
+        yield from _emit(seg)
 
 
-def commands(cmd, seen=None):
-    """Both readings of ``cmd``: the line reader's, then every substitution's.
-
-    ``seen``: each nested text is read once. Both readings find the same
-    ``eval``/``-c`` strings, so reading them twice per level would double the
-    work at every level until the hook times out, which lets the command run.
-    """
-    seen = set() if seen is None else seen
-    if cmd in seen:
-        return
-    seen.add(cmd)
-    yield from segments(cmd, seen)
-    for simple in shell_commands.split(cmd):
-        yield from _emit(simple.words, seen)
-        exe = _exe_index(simple.words)
-        if (exe is not None and _basename(simple.words[exe]).lower() in SHELLS
-                and _runs_stdin(simple.words[exe + 1:])):
-            for text in simple.stdin:
-                yield from commands(text, seen)
-
-
-def _runs_stdin(args):
-    """True when a shell called with ``args`` executes the script on its stdin."""
-    value_next = False
-    for arg in args:
-        if value_next:  # the name after -o / -O
-            value_next = False
-        elif arg[:1] not in ("-", "+"):
-            return False  # a script file, or the string of -c
-        elif not arg.startswith("--"):
-            if arg.startswith("-") and "n" in arg:
-                return False  # -n: syntax check only
-            value_next = arg[-1] in "oO"
-    return True
-
-
-def _nested(seg, seen):
+def _nested(seg):
     """Commands passed as a string to a shell (``bash -c "..."``) or eval."""
     exe = _exe_index(seg)
     if exe is None:
@@ -154,11 +121,11 @@ def _nested(seg, seen):
     head = _basename(seg[exe])
     rest = seg[exe + 1:]
     if head == "eval":
-        yield from commands(" ".join(rest), seen)
+        yield from segments(" ".join(rest))
     elif head in SHELLS:
         for prev, tok in zip(rest, rest[1:]):
             if prev.startswith("-") and not prev.startswith("--") and "c" in prev[1:]:
-                yield from commands(tok, seen)
+                yield from segments(tok)
 
 
 def _exe_index(seg):
@@ -180,6 +147,44 @@ def _exe_index(seg):
         else:
             return i
     return None
+
+
+def substituted(cmd):
+    """The second reading: every command ``shell_commands`` finds, nested ones too."""
+    for simple in shell_commands.split(cmd):
+        yield simple.words
+        exe = _exe_index(simple.words)
+        if exe is None:
+            continue
+        head, args = _basename(simple.words[exe]).lower(), simple.words[exe + 1:]
+        if head == "eval":
+            yield from substituted(" ".join(args))
+        elif head in SHELLS:
+            for prev, arg in zip(args, args[1:]):
+                if prev.startswith("-") and not prev.startswith("--") and "c" in prev[1:]:
+                    yield from substituted(arg)
+                    break
+            else:
+                if _runs_stdin(args):
+                    for text in simple.stdin:
+                        yield from substituted(text)
+
+
+def _runs_stdin(args):
+    """True when a shell called with ``args`` executes the script on its stdin."""
+    value_next = False
+    for arg in args:
+        if value_next:  # the name after -o / -O
+            value_next = False
+        elif arg[:1] not in ("-", "+"):
+            return False  # a script file
+        elif not arg.startswith("--"):
+            if arg.startswith("-") and "n" in arg:
+                return False  # -n: syntax check only
+            if arg.startswith("-") and "s" in arg:
+                return True  # -s: what follows are the script's arguments
+            value_next = arg[-1] in "oO"
+    return True
 
 
 def push_args(seg):
@@ -260,7 +265,7 @@ def blocked(args, cwd=None):
 def main():
     try:
         cmd = sys.stdin.buffer.read().decode("utf-8", "replace")
-        for seg in commands(cmd):
+        for seg in itertools.chain(segments(cmd), substituted(cmd)):
             parsed = push_args(seg)
             if parsed is not None and blocked(*parsed):
                 return BLOCK_EXIT

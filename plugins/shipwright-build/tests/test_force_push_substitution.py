@@ -49,6 +49,7 @@ def _validate(command: str) -> subprocess.CompletedProcess:
     "bash <<EOF\ngit push -f origin main\nEOF",
     "sh -s <<'EOF'\ngit push --force origin main\nEOF",
     "bash -o errexit <<'EOF'\necho \"$(git push -f origin main)\"\nEOF",
+    "bash -s one <<'EOF'\ngit push -f origin main\nEOF",
     # many nested levels must not stall the hook (a timeout would not block)
     "eval " * 40 + "true; git push -f origin main",
     # unreadable for the second reader: the coarse check decides
@@ -71,3 +72,17 @@ def test_a_push_run_by_a_substitution_or_nested_shell_is_blocked(command):
 def test_substitution_text_that_runs_no_forced_push_is_allowed(command):
     result = _validate(command)
     assert result.returncode == 0, (command, result.stderr)
+
+
+@pytest.mark.covers("FR-01.05/AC09")
+@pytest.mark.parametrize("prefix", [
+    "bash -c 'echo \"' ; ",
+    "eval 'echo \"' ; ",
+])
+def test_unreadable_nested_text_does_not_hide_a_later_push(tmp_path, prefix):
+    """A bare push is judged by the checkout: the coarse check alone would miss it."""
+    subprocess.run(["git", "init", "-q", "-b", "main", str(tmp_path)], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(tmp_path), "-c", "user.email=t@example.com", "-c", "user.name=t",
+                    "commit", "-q", "--allow-empty", "-m", "x"], check=True, capture_output=True)
+    result = _validate(prefix + f"git -C '{tmp_path.as_posix()}' push -f")
+    assert result.returncode == 2, result.stderr
