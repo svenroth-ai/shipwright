@@ -1,0 +1,59 @@
+{
+  "run_id": "iterate-2026-12-08-uv-run-plugin-env",
+  "date": "2026-12-08T07:32:18.085814Z",
+  "event_at": "2026-12-08T00:12:06.010054+00:00",
+  "type": "bug",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/uv-run-plugin-env",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-08-uv-run-plugin-env",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "a documented call without an environment imports the standard library only",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_documented_script_environment.py::test_a_call_without_an_environment_needs_the_standard_library_only PASSED"
+      },
+      {
+        "behavior": "compliance audit and evidence calls use the compliance plugin environment",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_documented_script_environment.py::test_every_compliance_call_uses_the_plugin_environment PASSED"
+      },
+      {
+        "behavior": "delivery and codex review scripts declare their late imports",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_documented_script_environment.py::test_shared_scripts_declare_what_they_import_late PASSED"
+      },
+      {
+        "behavior": "merge, candidate and release audits run in the compliance environment",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_documented_script_environment.py::test_the_lifecycle_audit_runs_in_the_compliance_environment PASSED"
+      },
+      {
+        "behavior": "a refused release audit still tells the operator why",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-changelog/tests/test_release_audit_before_commit_e2e.py PASSED (red before --quiet)"
+      }
+    ],
+    "counts": {
+      "testable": 5,
+      "tested": 5,
+      "untestable": 0,
+      "untested_testable": 0
+    }
+  },
+  "surface_verification": {
+    "run_id": "iterate-2026-12-08-uv-run-plugin-env",
+    "surface": "none",
+    "reason_code": "no-startable-surface",
+    "justification": "Command lines and script metadata only; no UI or service to start."
+  },
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

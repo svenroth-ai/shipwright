@@ -1,7 +1,7 @@
 """A scratch project passes ``--verify-commit --release-audit`` with no network (an offline-consistency check).
 
-Proof, not a seam: the release audit's only external dependency is ``uv run --with
-pyyaml``, and uv serves that from its own cache under ``UV_OFFLINE``. The scratch
+Proof, not a seam: the release audit's only external dependency is the compliance plugin's
+uv environment, and uv serves that from its own cache under ``UV_OFFLINE``. The scratch
 project is the minimal valid project with a stamped evidence commit; the process
 environment carries no API key, an unreachable proxy and ``UV_OFFLINE=1``, so a
 network attempt by uv or by a proxy-aware client fails the run instead of passing quietly
@@ -55,7 +55,8 @@ def _refresh(root: Path, *args: str) -> subprocess.CompletedProcess:
 
 @pytest.fixture
 def scratch(tmp_path: Path) -> Path:
-    probe_cmd = ["uv", "run", "--with", "pyyaml", "python", "-c", "import yaml"]
+    probe_cmd = ["uv", "run", "--project", str(_REPO_ROOT / "plugins" / "shipwright-compliance"),
+                 "python", "-c", "import yaml, jsonschema"]
     try:
         probe = subprocess.run(probe_cmd, env=_offline_env(), capture_output=True, text=True,
                                timeout=120, cwd=tmp_path)
@@ -69,7 +70,7 @@ def scratch(tmp_path: Path) -> Path:
         probe = subprocess.run(probe_cmd, env=_offline_env(), capture_output=True, text=True,
                                timeout=120, cwd=tmp_path)
     if probe.returncode != 0:
-        msg = f"pyyaml could not be provisioned into uv's cache: {probe.stderr.strip()[-200:]}"
+        msg = f"the compliance environment could not be provisioned into uv's cache: {probe.stderr.strip()[-200:]}"
         if is_ci():
             pytest.fail(msg, pytrace=False)  # the offline proof must run in CI, never skip
         pytest.skip(msg)

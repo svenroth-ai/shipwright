@@ -22,6 +22,7 @@ _SCRIPTS_DIR = Path(__file__).resolve().parent.parent  # shared/scripts
 sys.path.insert(0, str(_SCRIPTS_DIR))
 
 from lib import release_audit_record as record_lib  # noqa: E402
+from lib.compliance_audit_spawn import lifecycle_argv  # noqa: E402
 from lib import release_precommit_record as precommit  # noqa: E402
 from lib.branch_base import resolve_default_branch  # noqa: E402
 from lib.release_audit_summary import line as summary_line, read as read_summary  # noqa: E402
@@ -81,7 +82,7 @@ def _run(root: Path, sha: str, report: dict, lifecycle: Path, spawn, release_hin
          expected_ids: list[str] | None, clock) -> dict:
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         out = Path(tmp) / "audit-summary.json"
-        audit = spawn(["uv", "run", "--with", "pyyaml", str(lifecycle), "--scope", "release", "--project-root", str(root),
+        audit = spawn([*lifecycle_argv(lifecycle), "--scope", "release", "--project-root", str(root),
                        "--commit", sha, "--summary-out", str(out)])
         findings = read_summary(out)
     report["release_compliance_audit"] = audit

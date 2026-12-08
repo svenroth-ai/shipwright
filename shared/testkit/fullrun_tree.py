@@ -75,9 +75,8 @@ def warm_uv(tree: Path, tmp: Path) -> None:
                 ["uv", "run", "--no-project", "--with", "pyyaml", "--with", "jsonschema", "python", "-c", "import yaml, jsonschema"],
                 ["uv", "run", str(tree / "shared" / "scripts" / "tools" / "publish_release_notes.py"), "--help"],
                 # the environments the replayed flow resolves offline, one probe each (as the golden conftest's UV_PROBES):
-                # get_phase_context.py as a bare script, the evidence audit, the compliance project
+                # get_phase_context.py as a bare script, the compliance project (also the evidence audit's environment)
                 ["uv", "run", str(tree / "shared" / "scripts" / "tools" / "get_phase_context.py"), "--help"],
-                ["uv", "run", "--with", "pyyaml", str(tree / "shared" / "scripts" / "tools" / "audit_compliance_lifecycle.py"), "--help"],
                 ["uv", "run", "--project", str(tree / "plugins" / "shipwright-compliance"), "python", "-c", "pass"]):
         done = subprocess.run(cmd, env=env, cwd=str(tmp), capture_output=True, text=True, timeout=600)
         if done.returncode != 0:

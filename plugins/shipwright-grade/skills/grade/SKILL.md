@@ -134,14 +134,14 @@ is free"* — so keep that behaviour stable, or tell the WebUI. Pinned by
 ## Usage
 
 ```bash
-# From the plugin directory (thin CLI wrapper over the core library):
-uv run scripts/tools/grade.py <path-or-url> [--format terminal|markdown|json|html]
+# Thin CLI wrapper over the core library; --project brings the plugin's own packages:
+uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/grade.py" <path-or-url> [--format terminal|markdown|json|html]
                                             [--allow-network] [--allow-network-private]
                                             [--no-clone]
 # Examples:
-uv run scripts/tools/grade.py .                        # a local repo
-uv run scripts/tools/grade.py https://github.com/o/r   # clone-and-grade a remote
-uv run scripts/tools/grade.py octocat/Hello-World      # GitHub owner/repo shorthand
+uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/grade.py" .   # a local repo
+uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/grade.py" https://github.com/o/r   # clone-and-grade a remote
+uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/grade.py" octocat/Hello-World   # GitHub owner/repo shorthand
 ```
 
 - `--format terminal` (default) prints a compact A–F card with the top reasons.
