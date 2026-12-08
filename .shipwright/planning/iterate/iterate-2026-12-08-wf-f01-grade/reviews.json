@@ -16,15 +16,16 @@
     },
     "plan": {
       "review_type": "plan",
-      "status": "pending",
+      "status": "not_run",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
-      "disposition": null,
-      "recorded_by": null,
+      "completed_at": "2026-12-08T17:20:02.018478+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
     },
     "code": {
       "review_type": "code",
@@ -72,27 +73,50 @@
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": ".shipwright/planning/01-adopted/spec.md (FR-01.18 AC08 exception sentence); docs/guide.md (grade row); plugins/shipwright-grade/skills/grade/SKILL.md (added sentence)",
+          "line": null,
+          "finding": "Claim under doubt: The new exception in FR-01.18/AC08 allows only the narrow, harmless question whether the repository is public — The new AC text (.shipwright/planning/01-adopted/spec.md, AC08 addition) says 'a single question to GitHub ... names the repository's owner and name'. It does not limit this to a repository whose remote is on github.com. With --allow-network on a GitHub Enterprise remote (for example https://github.mycorp.com/acme/secret-svc.git), owner_repo_from_remote (plugins/shipwright-grade/scripts/lib/gh_bridge.py:23-26, matches any host containing 'github') returns acme/secret-svc, and network_policy.py:75 runs `gh repo view acme/secret-svc --json visibility` with no host, so it goes to github.com. That sends a company repository's name to a host it was never cloned from, under one consent. The new wording covers that case, and the guide line (docs/guide.md, /shipwright-grade row: 'when enrichment is requested for a GitHub remote, one question naming owner and repository asks github.com') documents it as intended behaviour. F-02 owns fixing that behaviour, but this unit's wording could let the F-02 turn read the leak as already allowed by the criterion.",
+          "suggestion": "Either limit the exception to 'a repository whose remote is on github.com' in the AC, guide and SKILL text, or rebut in writing: the operator's gate-1 answer covers the wording as it stands, F-02 stays open in the trace note ('Unproven: another GitHub server looked up on github.com (F-02)'), and the F-02 unit is bound to narrow the host. The rebuttal is acceptable only if F-02's turn is explicitly told that AC08's exception does not cover a non-github.com host.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling & blast radius",
+          "file": "docs/guide.md; plugins/shipwright-grade/skills/grade/SKILL.md",
+          "line": null,
+          "finding": "Claim under doubt: The guide and SKILL text say the question goes to github.com — network_policy.py:75 calls gh without --hostname. gh picks the host for a bare OWNER/REPO from GH_HOST (or its default host config), not always github.com. If the user has GH_HOST set, the question goes to that host, so the user-facing sentence 'asks github.com' is wrong in that environment. The behaviour itself is unchanged, so this is only a documentation accuracy point.",
+          "suggestion": "Write 'asks GitHub (github.com unless gh is set to another host)', or rebut it as an edge case outside this finding's scope (it belongs to F-02).",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": null,
-      "disposition": null,
-      "recorded_by": null,
+      "completed_at": "2026-12-08T17:19:57.550398+00:00",
+      "disposition": "Both doubts are rebutted, not fixed: the gate-1 answer says GitHub; which host is asked is finding F-02, which stays open in the promise note, and the F-02 unit must not read the exception as covering a non-github.com remote. The first doubt pass (on 5520da26f) found the frozen-file gate failure, fixed by leaving the promise lock untouched.",
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "9363031b00c9286fb3e7c23567bb5793355bfd6a"
     },
     "external_code": {
       "review_type": "external_code",
-      "status": "pending",
+      "status": "not_run",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
-      "disposition": null,
-      "recorded_by": null,
+      "completed_at": "2026-12-08T17:20:02.205823+00:00",
+      "disposition": "closed by reason_code diff-below-threshold",
+      "recorded_by": "none",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
     },
     "spec": {
       "review_type": "spec",
@@ -120,27 +144,29 @@
     },
     "plan_internal": {
       "review_type": "plan_internal",
-      "status": "pending",
+      "status": "not_applicable",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
-      "disposition": null,
-      "recorded_by": null,
+      "completed_at": "2026-12-08T17:20:02.376303+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
     },
     "architecture_internal": {
       "review_type": "architecture_internal",
-      "status": "pending",
+      "status": "not_applicable",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
-      "disposition": null,
-      "recorded_by": null,
+      "completed_at": "2026-12-08T17:20:02.535615+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
     }
   }
 }
