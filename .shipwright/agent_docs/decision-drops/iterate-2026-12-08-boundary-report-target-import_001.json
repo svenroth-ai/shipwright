@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-08-boundary-report-target-import",
+  "date": "2026-12-08",
+  "section": "Iterate — bug: installed-layout plugin contracts",
+  "title": "shared contracts locate their plugin in the cache as well as in the checkout",
+  "context": "The boundary report aborted in a target project: `shared` was not importable, and shared.contracts only knew <base>/plugins/<name>.",
+  "decision": "The report puts the directory holding shared/ on sys.path. Contracts use find_plugin_beside_shared: installed version first, then <base>/plugins/<name>. The contracts package imports nothing eagerly.",
+  "consequences": "The report runs from the cache. A target project with its own regular package named shared still shadows ours; this is the existing shared.* import pattern and fails loudly.",
+  "rationale": "",
+  "rejected": "Relying on the cache mirror under plugins/: the healer refreshes it only when files are missing, so it can be stale.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

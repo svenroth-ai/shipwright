@@ -1,0 +1,103 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-08-boundary-report-target-import",
+    "date": "2026-12-08",
+    "unit": {
+      "status": "passed",
+      "passed": 31778,
+      "skipped": 95,
+      "total": 31873
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 714,
+      "skipped": 1,
+      "total": 715
+    },
+    "pgtap": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "e2e": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "design_fidelity": {
+      "status": "not_run",
+      "passed": 0,
+      "total": 0
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "The boundary report runs from an installed plugin inside a target project and lists declared pairs",
+          "disposition": "tested",
+          "evidence": "integration-tests/test_contracts_installed_layout.py::test_boundary_report_runs_from_an_installed_plugin PASSED",
+          "category": "integration"
+        },
+        {
+          "behavior": "The report flags a missed declaration from the installed layout",
+          "disposition": "tested",
+          "evidence": "integration-tests/test_contracts_installed_layout.py::test_boundary_report_runs_from_an_installed_plugin PASSED (drift_signals == 1)"
+        },
+        {
+          "behavior": "A missing iterate plugin is named in the error",
+          "disposition": "tested",
+          "evidence": "integration-tests/test_contracts_installed_layout.py::test_boundary_report_names_the_missing_plugin PASSED"
+        },
+        {
+          "behavior": "The compliance contract loads the installed version over a stale mirror",
+          "disposition": "tested",
+          "evidence": "integration-tests/test_contracts_installed_layout.py::test_compliance_contract_loads_the_installed_version PASSED"
+        },
+        {
+          "behavior": "A missing compliance plugin is named in the error",
+          "disposition": "tested",
+          "evidence": "integration-tests/test_contracts_installed_layout.py::test_compliance_contract_names_the_missing_plugin PASSED"
+        },
+        {
+          "behavior": "An installed version wins over the plugins tree; the checkout tree is the fallback",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_sibling_plugin.py::test_beside_shared_prefers_the_installed_version_over_a_plugins_leftover and ::test_beside_shared_finds_the_checkout_plugin_and_reports_absence PASSED"
+        },
+        {
+          "behavior": "The documented report call needs the standard library only",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_documented_script_environment.py::test_a_call_without_an_environment_needs_the_standard_library_only PASSED"
+        }
+      ],
+      "counts": {
+        "testable": 7,
+        "tested": 7,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 3,
+        "covered_acs": 3
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-08-boundary-report-target-import",
+    "commit": "f5aedfa74204c10317a9dd4370e79b2f38248058",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}

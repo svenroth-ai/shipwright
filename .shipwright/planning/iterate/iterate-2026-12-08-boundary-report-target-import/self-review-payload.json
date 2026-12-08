@@ -1,0 +1,10 @@
+{"items": [
+  {"name": "Spec Compliance", "verdict": "pass", "note": "Restores FR-01.06 AC15/AC16 (coverage report runs) and FR-01.13 AC01 (onboarding evidence) in an installed plugin cache."},
+  {"name": "Error Handling", "verdict": "pass", "note": "A missing source plugin raises ImportError naming the plugin; covered by a test."},
+  {"name": "Security Basics", "verdict": "pass", "note": "No new input surface; paths are anchored on the contract file's own location."},
+  {"name": "Test Quality", "verdict": "pass", "note": "Real cache layout built from real files, run from a separate target directory; red before the fix."},
+  {"name": "Performance Basics", "verdict": "pass", "note": "One directory listing per contract import; the report no longer loads the compliance plugin."},
+  {"name": "Naming & Structure", "verdict": "pass", "note": "Resolver lives beside the existing sibling lookup and shares its usability rule."},
+  {"name": "Affected Boundaries", "verdict": "n/a", "note": "No serialized format changed."},
+  {"name": "Test Hygiene Probe", "verdict": "pass", "note": "No skips, no weakened assertion; one named exclusion removed."}
+]}
