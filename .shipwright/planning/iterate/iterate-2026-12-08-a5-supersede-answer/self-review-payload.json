@@ -1,12 +1,44 @@
 {
  "items": [
-  {"name": "Spec Compliance", "verdict": "fail", "note": "all spec bullets built; one caller in a frozen changelog harness file cannot be updated without operator approval, so two golden tests fail"},
-  {"name": "Error Handling", "verdict": "pass", "note": "every refusal happens before the first write; the release keeps and reports an unusable drop"},
-  {"name": "Security Basics", "verdict": "pass", "note": "ids matched by pattern or the literal none; no new input channel"},
-  {"name": "Test Quality", "verdict": "pass", "note": "new tests seen failing first (20 of 21); refusals, accepted answers, release, older drop"},
-  {"name": "Performance Basics", "verdict": "pass", "note": "no new loop over the log"},
-  {"name": "Naming & Structure", "verdict": "pass", "note": "new logic in two small modules; files stay within 300 lines"},
-  {"name": "Affected Boundaries", "verdict": "pass", "note": "writer to release to index round trip and a dry run over 76 older drops"},
-  {"name": "Test Hygiene Probe", "verdict": "pass", "note": "scanner run on the diff"}
+  {
+   "name": "Spec Compliance",
+   "verdict": "pass",
+   "note": "all spec bullets built; the frozen caller was changed with the operator's approval"
+  },
+  {
+   "name": "Error Handling",
+   "verdict": "pass",
+   "note": "every refusal happens before the first write; the release keeps and reports an unusable drop"
+  },
+  {
+   "name": "Security Basics",
+   "verdict": "pass",
+   "note": "ids matched by pattern or the literal none; no new input channel"
+  },
+  {
+   "name": "Test Quality",
+   "verdict": "pass",
+   "note": "new tests seen failing first (20 of 21); refusals, accepted answers, release, older drop"
+  },
+  {
+   "name": "Performance Basics",
+   "verdict": "pass",
+   "note": "no new loop over the log"
+  },
+  {
+   "name": "Naming & Structure",
+   "verdict": "pass",
+   "note": "new logic in two small modules; files stay within 300 lines"
+  },
+  {
+   "name": "Affected Boundaries",
+   "verdict": "pass",
+   "note": "writer to release to index round trip and a dry run over 76 older drops"
+  },
+  {
+   "name": "Test Hygiene Probe",
+   "verdict": "pass",
+   "note": "scanner run on the diff"
+  }
  ]
 }

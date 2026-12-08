@@ -1,0 +1,1 @@
+- (2026-12-08) iterate — Before making a tool argument required, search the frozen golden folders of converted plugins for callers: one such caller needs the operator's approval and fails F0. [→ iterate-2026-12-08-a5-supersede-answer]

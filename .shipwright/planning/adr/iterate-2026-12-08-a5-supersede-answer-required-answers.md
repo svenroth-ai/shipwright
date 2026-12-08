@@ -14,10 +14,10 @@
   in-force index with nothing in force in its place); a stored drop with contradicting answers is kept
   and reported.
 
-## Open at the end of this run
-`plugins/shipwright-changelog/tests/golden/scenario_support.py` calls the writer without the answers
-and is frozen by `golden.lock.json`. Until the operator approves the one-line change, two changelog
-golden tests fail and this branch is not mergeable. No approval is recorded here.
+## Frozen harness caller
+`plugins/shipwright-changelog/tests/golden/scenario_support.py` is frozen by `golden.lock.json` and
+called the writer without the answers. The operator approved the one-line change in chat; the entry in
+`approved_deltas.json` carries the operator's words. No trace, lock or promise moved.
 
 ## Known consequences
 - A release tool older than this change folds a `finished-work` drop as a decision (visible, not lost).
@@ -58,7 +58,7 @@ approval, and the row carries no command); marking pending finished-work rows in
 | low (glm): status line insertion could silently miss | rejected: the heading comes from the same renderer and a test pins the line |
 
 ## Self-Review
-1. Spec compliance: fail, one caller blocked by the freeze. 2. Error handling: pass, refusals precede
+1. Spec compliance: pass. 2. Error handling: pass, refusals precede
 writes. 3. Security basics: pass, ids matched by pattern. 4. Test quality: pass, new tests seen failing
 first. 5. Performance: pass. 6. Naming and structure: pass, new logic in new modules. 7. Affected
 boundaries: pass, writer to release to index probed.
