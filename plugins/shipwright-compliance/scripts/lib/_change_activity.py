@@ -25,8 +25,17 @@ Rules, all pinned in ``tests/test_change_activity.py``:
 
 from __future__ import annotations
 
+import sys
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import TYPE_CHECKING
+
+# shared/scripts holds history_marker (outside the `lib/` namespace, ADR-045).
+_SHARED_SCRIPTS = Path(__file__).resolve().parents[4] / "shared" / "scripts"
+if str(_SHARED_SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(_SHARED_SCRIPTS))
+
+from history_marker import AI_SHARE_UNAVAILABLE  # noqa: E402
 
 if TYPE_CHECKING:
     from scripts.lib.data_collector import ComplianceData
@@ -82,7 +91,7 @@ def ai_share_line(data: ComplianceData) -> str:
     commits = data.commits
     if not commits:
         if data.work_events:
-            return "AI share: commit history unavailable (git history could not be read in this run)."
+            return AI_SHARE_UNAVAILABLE
         return "AI share: no commits found in git history."
     ai = sum(1 for c in commits if c.is_ai_assisted)
     return (f"AI share: {ai} of {len(commits)} commits ({round(100 * ai / len(commits))}%) name Claude as author or "

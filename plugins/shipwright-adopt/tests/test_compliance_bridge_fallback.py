@@ -69,7 +69,7 @@ def test_run_lib_fallback_no_scripts_module_error(project_root_with_basics: Path
         timeout=60,
         check=False,
     )
-    # The tool exits 0 even when generators are skipped (best-effort).
+    # Exit 0 means every generator produced its report.
     assert proc.returncode == 0, (
         f"seed_adopt_compliance --fallback exited {proc.returncode}; "
         f"stderr: {proc.stderr[:500]}"

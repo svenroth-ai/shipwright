@@ -1,0 +1,14 @@
+{
+  "section": "Tq-panel (iterate-2026-12-07-tq-grade-panel)",
+  "review": [
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": ".shipwright/planning/iterate/iterate-2026-12-07-tq-grade-panel/mini-plan.md",
+      "line": 165,
+      "finding": "Both external plan reviewers returned 'revise' (external-plan-review-raw.json lines 118 and 123). Each asked the unit to record that `finish` and `check` ran in the unit worktree and exited 0. The committed mini-plan still says only that 'prepare found 0 candidates' and that the record 'is sealed empty'. It names no `finish` or `check` run and no exit code. The spec's first acceptance criterion depends on `check` exiting 0, so a reader of the committed record cannot see that evidence. The orchestrator reports both exited 0, so this is a missing record, not a defect in the record.",
+      "suggestion": "Add one line to the Result paragraph, e.g. '`finish` and `check` ran in this worktree after `prepare`; both exited 0; the base diff names only panel.json, the run records and the swept triage lines.' Alternatively, make sure the F11 evidence carries the `check` exit code."
+    }
+  ],
+  "notes": "panel.json: sealed (sealed_at is set), candidates/answers/findings/resolved are empty, plugin is shipwright-grade, tree_commit f864dff43 is the merge base. The embedded authorization block is the tool's snapshot of the main-branch authorization. panel_authorization.json itself is not in the diff (spec AC5 is met). No file under plugins/ and no test file is touched (AC2 is met). The AC record lists FR-01.18.AC01-AC09 as unchanged (AC4). The triage.jsonl lines are fit to ship: they come from the sanctioned outbox-sweep mechanism (shared/scripts/lib/sweep_outbox.py:215). That module's docstring says outbox appends are meant to ride the iterate PR branch to main, and merge=union plus dedup keep delivery exactly-once. The three ids (trg-8a3ed033, trg-a639f4be, trg-7f4311ce) each appear exactly once in the worktree's triage.jsonl. The lines are well-formed append events and contain no secrets, client names or machine paths. They are unrelated to the panel. That is a property of the mechanism, not scope creep by this unit. Minor observation, not a finding: risk_recheck.json records changed_file_count 3 and the keyword risk flags touches_auth/touches_billing (both triggered by the words authorization and budget). diff_risk_flags is empty, so nothing was escalated. Architecture rules: the block in .shipwright/agent_docs/conventions.md (profile shipwright-monorepo, one begin/end pair) was checked. A pure data-record diff violates none of its rules. The rule ids were not compared against .shipwright/profiles/shipwright-monorepo.json in this pass. No external LLM review was run by this reviewer (Claude-only review)."
+}

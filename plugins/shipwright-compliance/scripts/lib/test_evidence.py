@@ -381,7 +381,7 @@ def _summary(data: ComplianceData) -> list[str]:
         "| Metric | Value |",
         "|--------|-------|",
         f"| Total test checkpoints | {len(data.work_events)} |",
-        f"| Total unit tests (latest full suite) | {(f'{suite.passed}/{suite.total} ({suite.date})' if suite else '0/0')} |",
+        f"| Total unit tests (latest full suite) | {(f'{suite.passed}/{suite.total} ({suite.date})' if suite else ('no full run recorded' if any(we.tests_total for we in data.work_events) else '0/0'))} |",
     ]
 
     if data.test_runs:
@@ -452,9 +452,8 @@ def _full_suite_runs_from_work_events(data: ComplianceData) -> list[str]:
     would mislead operators. The honest note under the heading says exactly that
     so an empty column reads as "breakdown unavailable", not "tests missing".
 
-    Selection (U6a2): only REAL full suites - events that reach half of the largest run
-    seen (``full_suite_events``); subset runs and zero-test docs / tooling iterates are not
-    full suites and are left out - then cap at the newest ``_SYNTHESIS_CAP`` by timestamp.
+    Selection (U6a2): only REAL full suites (``full_suite_events``); diff-selected and
+    subset runs and zero-test docs / tooling iterates are not full suites and are left out - then cap at the newest ``_SYNTHESIS_CAP`` by timestamp.
     Returns ``[]`` (no section) when no qualifying events exist.
     """
     if not data.work_events:
@@ -469,8 +468,8 @@ def _full_suite_runs_from_work_events(data: ComplianceData) -> list[str]:
     # Parenthesized concat (NOT adjacent literals inside the list) so CodeQL's
     # py/implicit-string-concatenation-in-list doesn't read it as a missing comma.
     note = (
-        "_Synthesized from per-iterate **unit** results of the full-suite runs (runs below half of "
-        "the largest recorded run are left out) — Integration / pgTAP / E2E / Smoke "
+        "_Synthesized from per-iterate **unit** results of the full-suite runs (diff-selected runs and runs "
+        "below half of the largest recorded run are left out) — Integration / pgTAP / E2E / Smoke "
         "read `—` because no `test_run` events (the only source of a full layer breakdown) are "
         "recorded; an empty column means the breakdown is unavailable, not that a layer failed._"
     )

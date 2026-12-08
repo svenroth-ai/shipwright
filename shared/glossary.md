@@ -213,6 +213,10 @@
   `triage_cli.py unpark <id> --reason …` reverses it. The Command Center writes a date-less
   park, which resolves as parked-but-never-due (`trg-f2214310` in the
   `shipwright-webui` triage store).
+- **Resolve (triage)** — closing a card because its fix shipped
+  (`triage_cli.py resolve <id> --fixed-by <ref>`). Not a status of its own:
+  stored as `dismissed` plus `fixRef`, so readers that predate it still close
+  the card. Unlike a plain dismissal it does not silence a recurrence.
 - **Machine-Churn (triage)** — a dismissal a Producer set on itself
   (`MACHINE_DISMISSERS` **and** an exact `MACHINE_REASONS` token, so a human
   dismissal reusing a token survives). The only thing compaction may drop.

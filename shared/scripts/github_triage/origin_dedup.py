@@ -79,10 +79,12 @@ def suppressing_keys_from_text(text: str, *, source: str) -> set[str]:
     for _ts, _index, record in sorted(statuses, key=lambda t: (t[0], t[1])):
         item = items.get(record["id"])
         if item is not None:
-            item.update(status=record["newStatus"], statusBy=record.get("by"), statusReason=record.get("reason"))
+            item.update(status=record["newStatus"], statusBy=record.get("by"), statusReason=record.get("reason"),
+                        fixRef=record.get("fixRef") if record["newStatus"] == "dismissed" else None)
     return {
         item["dedupKey"] for item in items.values()
         if item["source"] == source and isinstance(item["dedupKey"], str) and item["dedupKey"]
+        # A card closed as fixed (fixRef) is not a durable decision without a commit, so its key drops out here.
         and (defer.is_durable_decision(item) or defer.is_auto_resolvable(item["status"]))
     }
 

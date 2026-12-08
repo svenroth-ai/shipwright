@@ -1,0 +1,7 @@
+{"section":"iterate-2026-12-07-compliance-release-hygiene","review":[
+{"severity":"high","category":"correctness","file":"plugins/shipwright-compliance/scripts/lib/collectors/change_history.py","line":157,"finding":"The scope-preserving overlay existed only in lib/events_amend; the report collector and _fr_history_events kept their own shallow overlay, so an amended diff run lost its marker in the reports.","suggestion":"Apply the same rule in both copies and test through collect_events."},
+{"severity":"medium","category":"readability","file":"shared/scripts/lib/events_amend.py","line":1,"finding":"The module docstring still described a pure overlay.","suggestion":"Name the tests.scope exception."},
+{"severity":"low","category":"architecture","file":"shared/scripts/tools/f0_run_scope.py","line":28,"finding":"A second manifest parser.","suggestion":"Use load_and_validate_manifest."},
+{"severity":"low","category":"readability","file":"plugins/shipwright-compliance/scripts/lib/_latest_suite.py","line":49,"finding":"Defensive getattr beside direct attribute access.","suggestion":"Align or document."},
+{"severity":"low","category":"architecture","file":"shared/scripts/history_marker.py","line":12,"finding":"Document paths could fall behind the refresh's payload keys.","suggestion":"Pin them against COMPLIANCE_MDS."},
+{"severity":"low","category":"correctness","file":"shared/tests/test_f0_run_scope.py","line":122,"finding":"The refusal test did not check that nothing was written.","suggestion":"Assert no amendment in the log."}]}

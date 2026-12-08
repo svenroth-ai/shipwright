@@ -279,9 +279,9 @@ class TestRtmTriageDeepLink:
         data = _make_data(tmp_path, baseline=0, tests_passed=831, tests_total=831)
         _seed_open_triage_item(tmp_path, fr_id="FR-01.01")
         result = generate(data)
-        # Status cell carries Open finding → [trg-XXX](...#trg-XXX)
+        # Status cell carries Open finding → [trg-XXX](../triage.jsonl)
         assert "Open finding → [trg-" in result
-        assert "../agent_docs/triage_inbox.md#trg-" in result
+        assert "](../triage.jsonl)" in result
         # The tested state is overridden by the open finding: ONE status, not two.
         assert "| Tested |" not in _row(result)
 
@@ -399,7 +399,7 @@ class TestRtmCoverageSummaryRewrite:
         result = generate(data)
         block = result.split("## Needs attention")[1].split("##")[0]
         assert "FR-01.01" in block
-        assert "../agent_docs/triage_inbox.md#trg-" in block
+        assert "](../triage.jsonl)" in block
 
     def test_clean_state_omits_the_attention_section(self, tmp_path: Path):
         """Quiet output when nothing is wrong (audience principle)."""

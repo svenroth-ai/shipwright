@@ -42,7 +42,7 @@ from lib.events_amend import apply_amendments  # noqa: E402
 from grade_snapshot_shape import apply_grade_snapshot, reject_asserted_attribution  # noqa: E402
 from source_state_capture import capture_dirty  # noqa: E402 — same ADR-045 placement
 # Shared skip-vs-fail SSOT; top-level avoids the ADR-045 lib collision.
-from tests_block import validate_tests_block  # noqa: E402
+from tests_block import validate_amended_tests, validate_tests_block  # noqa: E402
 # Re-export the tolerant reader so `record_event.read_events` remains the F14
 # lifecycle-test and caller monkeypatch seam. Direction tools -> lib.
 from lib.config import read_events, read_events_result  # noqa: E402,F401 — re-exported SSOT
@@ -326,7 +326,7 @@ def build_event(args: argparse.Namespace) -> dict:
             # and folds onto the target via apply_amendments; validate the block
             # here so the invariant holds on EVERY supported write route.
             if isinstance(fields.get("tests"), dict):
-                validate_tests_block(fields["tests"])
+                validate_amended_tests(fields["tests"])
             # Same for grade_snapshot attribution (rule+why: grade_snapshot_shape).
             reject_asserted_attribution(fields)
             event["fields"] = fields

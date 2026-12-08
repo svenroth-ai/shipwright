@@ -53,6 +53,7 @@ from pathlib import Path
 
 from lib.atomic_write import durable_atomic_write, durable_read_bytes
 from lib.derived_snapshots import DERIVED_SNAPSHOTS, INTENT_REPORT, RESTORABLE_SNAPSHOTS, SBOM_CDX, SESSION_HANDOFF
+from lib.local_views import is_staged_untrack
 
 __all__ = [
     "BEST_EFFORT_CARRY",
@@ -187,6 +188,8 @@ def stash_run_written(project_root: Path) -> tuple[dict[str, bytes], list[str]]:
         # first line is the tracked one whenever there is one — `pair` relies on that.)
         untracked = all(ln.startswith("??") for ln in lines)
         pair = lines[0][:2]
+        if is_staged_untrack(project_root, rel, pair):
+            continue                      # a deliberate untrack (agent-docs C1): nothing to carry, nothing to undo
         try:
             # Retrying, like every other read of a file a concurrent publisher may
             # hold. A bare read_bytes() raises PermissionError (winerror 5/32) when an

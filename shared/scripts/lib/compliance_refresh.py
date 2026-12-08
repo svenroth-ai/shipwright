@@ -49,6 +49,7 @@ __all__ = [
     "PRODUCER_TARGETS",
     "REFRESH_SET",
     "RUN_WRITTEN",
+    "RELEASE_PRODUCED",
     "SESSION_SCOPED",
     "SUCCESS_OUTCOMES",
     "TREE_DERIVED",
@@ -81,6 +82,8 @@ DERIVES_FROM_CI_HISTORY = "derives_from_ci_history"
 #: has no run, so a refresh could only invent one — and a plausible-looking default
 #: is the recurring defect class in this codebase. Left frozen, which is honest.
 SESSION_SCOPED = "session_scoped"
+#: Written and committed by the release itself, naming its version where a run id would stand (agent-docs C1).
+RELEASE_PRODUCED = "release_produced"
 
 #: Not a derivation at all: a run WRITES it and nothing can recompute it
 #: (``trg-ad29a709``, PR #502 — resetting it destroyed the F5 ledger), named so no AC covers it by omission.
@@ -92,7 +95,7 @@ CLASSIFICATION: dict[str, str] = {
     TEST_TRACEABILITY: DERIVES_FROM_TREE,
     ".shipwright/agent_docs/triage_inbox.md": DERIVES_FROM_TREE,
     CI_SECURITY_SUMMARY: DERIVES_FROM_CI_HISTORY,
-    ".shipwright/agent_docs/build_dashboard.md": SESSION_SCOPED,
+    ".shipwright/agent_docs/build_dashboard.md": RELEASE_PRODUCED,
     ".shipwright/agent_docs/session_handoff.md": SESSION_SCOPED,
     **dict.fromkeys(TEST_RESULTS_RELS, RUN_WRITTEN),  # either place (R1c-3)
     THROUGHPUT_REPORT: DERIVES_FROM_TREE,
@@ -129,20 +132,16 @@ TREE_DERIVED: frozenset[str] = frozenset(
 #: reads as an oversight the next time somebody audits the set.
 EXCLUDED: dict[str, str] = {
     ".shipwright/agent_docs/build_dashboard.md":
-        "session_scoped — embeds one session's run id; the default branch has no run, "
-        "so a refresh could only invent one",
+        "release_produced — tools/release_dashboard writes it into the release commit; a "
+        "documents-only refresh ships with no release and has no version to name",
     ".shipwright/agent_docs/session_handoff.md":
-        "session_scoped — same as build_dashboard.md: per-session, meaningless on the "
-        "default branch",
+        "session_scoped — a per-session view, gitignored since agent-docs C1: never committed",
     ".shipwright/agent_docs/triage_inbox.md":
-        "tree-derived and refreshable, but OUTSIDE the compliance directory and not "
-        "recomputed by the release phase (PHASE_REPORTS['changelog'] does not name it). "
-        "Excluded by the operator's scope pin, NOT by a classification claim — widening "
-        "the set to include it is a decision, not a fix",
+        "tree-derived (a view of triage.jsonl), gitignored since agent-docs C1: never committed",
     **dict.fromkeys(TEST_RESULTS_RELS,
         "run_written — a run writes it and nothing can recompute it (trg-ad29a709, "
         "PR #502). Regenerating it would destroy the F5 ledger, not refresh a view"),
-    THROUGHPUT_REPORT: "tree-derived, but by its OWN producer — same scope pin as triage_inbox.md",
+    THROUGHPUT_REPORT: "tree-derived, but by its OWN producer — outside the same scope pin",
     SBOM_CDX: "tree-derived, written beside sbom.md by the same producer, but outside the operator's seven-file scope pin and gitignored: a release refresh neither commits nor claims a fixpoint over it (widening the set is a decision, not a fix)",
     INTENT_REPORT: "tree-derived, written beside dashboard.md by the same producer, but outside the operator's seven-file scope pin and gitignored: a release refresh neither commits nor claims a fixpoint over it (widening the set is a decision, not a fix)",
 }

@@ -16,7 +16,7 @@ gap's owner: sub-iterate s2b.
 
 Usage::
 
-    uv run backfill_phase_tasks.py --project-root <path> [--dry-run]
+    uv run --project <plugin-root> backfill_phase_tasks.py --project-root <path> [--dry-run]
 
 The write-time logic (which entries to add) lives in
 ``lib.adopted_phase_tasks.backfill_missing_phase_tasks`` — this file is I/O

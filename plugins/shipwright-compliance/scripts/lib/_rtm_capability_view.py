@@ -15,8 +15,8 @@ read. This module replaces that table:
 **One status.** The status folds every signal the old table spread over four columns
 (work events, the reconciliation helper, open triage items, the layer coverage of the
 traceability manifest) into ONE phrase, in this precedence: an open finding, never
-verified, needs re-verification, work with no test run, a required layer without a
-passing test, tested. ``Tested`` is only ever printed when nothing above applies, so the
+verified, needs re-verification, work with no test run, a failure recorded in the latest
+run, a required layer without a passing test, tested. ``Tested`` is only ever printed when nothing above applies, so the
 table can no longer say "covered" next to "missing".
 
 Age is informational, never a penalty (cc3/AR-05): nothing here consults a date to decide
@@ -28,6 +28,7 @@ Stdlib + the sibling leaf modules; never imports ``rtm_generator`` (no cycle).
 from __future__ import annotations
 
 import re
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -36,6 +37,13 @@ from scripts.lib._rtm_layer_columns import layer_problems, load_layer_index
 from scripts.lib._rtm_links import fr_anchor_id
 from scripts.lib._rtm_reconciliation_render import _compute_reconciliation_safe, _evt_anchor_ref
 from scripts.lib._rtm_status import latest_tested_event, open_triage_by_fr, render_triage_links
+
+# shared/scripts holds tests_block (outside the `lib/` namespace, ADR-045).
+_SHARED_SCRIPTS = Path(__file__).resolve().parents[4] / "shared" / "scripts"
+if str(_SHARED_SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(_SHARED_SCRIPTS))
+
+from tests_block import residual_failures  # noqa: E402
 
 if TYPE_CHECKING:
     from scripts.lib._rtm_layer_columns import LayerIndex
@@ -51,6 +59,7 @@ TESTED = "Tested"
 NOT_VERIFIED = "Never verified"
 NO_TEST_RUN = "Work recorded, no test run"
 NEEDS_REVERIFY = "Needs re-verification"
+FAILING = "Failing"
 
 
 def fr_title(req) -> str:
@@ -129,8 +138,12 @@ def build_rows(data: ComplianceData, layer_idx: LayerIndex | None = None) -> lis
         tested = [we for we in events if we.tests_total and we.tests_total > 0]
         latest = latest_tested_event(tested) if tested else None
         tests = f"{latest.tests_passed}/{latest.tests_total}" if latest else "—"
+        if latest and latest.tests_scope == "diff":
+            tests += " (diff run)"
+        failed = residual_failures(latest.tests_passed, latest.tests_total, latest.tests_skipped) if latest else 0
         findings = render_triage_links(triage.get(req.id, []))
         gap = _layer_gap(layer_idx, req.id) if latest else ""
+        failing = f"{FAILING}: {failed} test{'' if failed == 1 else 's'} in the latest run"
         if findings:
             status = "Open finding → " + findings
         elif not events:
@@ -139,10 +152,14 @@ def build_rows(data: ComplianceData, layer_idx: LayerIndex | None = None) -> lis
             status = NEEDS_REVERIFY          # more specific than "no test run": behaviour changed, nothing re-ran it
         elif latest is None:
             status = NO_TEST_RUN
+        elif failed:
+            status = failing
         elif gap:
             status = f"Tested, but {gap}"
         else:
             status = TESTED
+        if failed and status != failing:  # an open finding or stale proof must not hide the failures
+            status = f"{status} · {failing}"
         cap = req.capability if _CAP_RE.match(getattr(req, "capability", "") or "") else _UNASSIGNED
         rows.append(FrRow(req, status, status == TESTED, tests, latest,
                           tuple(scenarios.get(req.id, ())), cap))
@@ -155,10 +172,12 @@ def verdict_line(rows: list[FrRow]) -> str:
     ok = sum(r.ok for r in rows)
     if ok == total:
         return f"**All {total} requirements are tested and current.**"
+    base = [r.status.split(f" · {FAILING}:")[0] for r in rows]  # a row may carry failures on top
     counts = {
-        "never verified": sum(r.status == NOT_VERIFIED for r in rows),
-        "with work but no test run": sum(r.status == NO_TEST_RUN for r in rows),
-        "needing re-verification": sum(r.status == NEEDS_REVERIFY for r in rows),
+        "with failing tests": sum(r.status.startswith(FAILING) or f"· {FAILING}:" in r.status for r in rows),
+        "never verified": sum(s == NOT_VERIFIED for s in base),
+        "with work but no test run": sum(s == NO_TEST_RUN for s in base),
+        "needing re-verification": sum(s == NEEDS_REVERIFY for s in base),
         "with an open finding": sum(r.status.startswith("Open finding") for r in rows),
         "tested with a gap in the test layers": sum(r.status.startswith("Tested, but") for r in rows),
     }
@@ -224,14 +243,20 @@ def capability_table(rows: list[FrRow], names: dict[str, str], shown_events: fro
     return [*lines, ""]
 
 
+STATUS_WORDS = (
+    "Status words: Tested · Failing (the latest run recorded failed tests) · Needs re-verification "
+    "(behaviour changed since the last test run) · Never verified · Work recorded, no test run · "
+    "Tested, but <gap> (a required test layer has no tagged or no passing test) · Open finding (links the inbox card)."
+)
+
 LEGEND = (
-    "> **How to read this** — *Status* is one phrase per requirement: Tested · Needs re-verification "
-    "(behaviour changed since the last test run) · Never verified · Work recorded, no test run · Tested, but <gap> (a required test layer has no tagged test) · Open finding (links the inbox card). "
-    "*Tests passing* is `passed/total` of the latest run that executed tests (a gap to the total means skipped tests, not failures).*Last verified* is that run's "
+    "> **How to read this** — *Status* is one phrase per requirement. " + STATUS_WORDS + " "
+    "*Tests passing* is `passed/total` of the latest run that executed tests (unless the status says Failing, a gap "
+    "to the total means skipped tests; `(diff run)` means that run executed only part of the tests). *Last verified* is that run's "
     "date; age is informational, not a penalty. *Scenario* lists the key scenarios whose path passes the "
     "requirement (from `## Scenario paths`)."
 )
 
 
-__all__ = ["FrRow", "MAX_TITLE", "TESTED", "attention_section", "build_rows", "capability_names",
+__all__ = ["FrRow", "MAX_TITLE", "STATUS_WORDS", "TESTED", "attention_section", "build_rows", "capability_names",
            "capability_table", "fr_title", "last_verified", "verdict_line", "LEGEND"]

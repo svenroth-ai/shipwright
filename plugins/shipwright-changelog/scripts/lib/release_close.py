@@ -1,19 +1,20 @@
 """``release.py close-phase``: the phase-complete block of Step 7 in one call (unit P4; A9, B4, operator decision F10).
 
-**F10: the release never commits ``build_dashboard.md``, ``session_handoff.md`` or the run-config bookkeeping, and the tree is
-clean afterwards.** In a hand-invoked (standalone) release nothing is written: no dashboard (C2), no handover note (C3), no
-``phase_history`` entry, and every derived snapshot an earlier step rewrote is put back to ``HEAD``
+**F10, narrowed by agent-docs C1: the release never commits ``session_handoff.md`` or the run-config bookkeeping, and the tree
+is clean afterwards.** ``build_dashboard.md`` is the one exception: ``sync`` writes it, naming the release, before the release
+commit, in both modes; this call never writes it. In a hand-invoked (standalone) release nothing is written here: no handover
+note (C3), no ``phase_history`` entry, and every derived snapshot an earlier step rewrote is put back to ``HEAD``
 (``derived_snapshots.restore_derived_to_head``, through ``checks/restore_derived.py``). In a dispatched (pipeline) run the phase's
-canon records are the master's gate input and stay: C2, C3 with ``--canon-marker --phase changelog`` (FR-01.01) and the
+canon records are the master's gate input and stay: C2 (the dashboard ``sync`` wrote), C3 with ``--canon-marker --phase changelog`` (FR-01.01) and the
 ``phase_history`` entry with the run id the gate (``orchestrator_pkg/gate_run_id.py``) looks for. ``single-session-apply``
 completes the phase task and runs that gate; it never writes ``phase_history`` itself, so the entry stays with this call.
 ``orchestrator.py update-step`` is never called: the tag/CHANGELOG check it provided runs in ``commit-and-tag`` (F7).
 
 **D113(7), unit U6: a driven release from a feature branch runs this call twice.** Its first pass (``--release-status waiting``)
-writes the dashboard and the handover note but no ``phase_history`` entry (the phase is not done), accepts the tag off origin, and
+writes the handover note but no ``phase_history`` entry (the phase is not done), accepts the tag off origin, and
 on success returns ``waiting`` (``{reason: waiting_for_merge, pr_url}``, the block the phase-runner hands the master, U5) and marks
 the run state ``waiting_for_merge``, which ``prepare`` reads when the phase is dispatched again (``release_resume``). The second
-pass, after the merge, writes all three records and requires the tag on origin; it clears the mark.
+pass, after the merge, writes both records and requires the tag on origin; it clears the mark.
 
 Then A9 (the closing summary and a one-line status, printed by code; the tag line says "pushed" only when the closing verify saw the
 release's tag on origin, D113(1)) and B4 (``release_verify``: read-only; a failed check is exit 1).
@@ -69,16 +70,15 @@ def close_phase(rec: Recorder, plugin_root: Path, *, version: str, session_id: s
     run_id = state.get("run_id") or os.environ.get("SHIPWRIGHT_RUN_ID") or f"changelog-v{version}-{clock():%Y%m%d-%H%M%S}"
     out: dict[str, Any] = {"version": version, "mode": state.get("mode", "standalone"), "run_id": run_id, "written": []}
     failed = None
-    if pipeline:  # the master's gate reads these three; a hand-invoked release writes none of them (F10)
+    if pipeline:  # the master's gate reads these (and the dashboard `sync` wrote); a hand-invoked release writes neither
         ours = "SHIPWRIGHT_RUN_ID" not in os.environ
         os.environ.setdefault("SHIPWRIGHT_RUN_ID", run_id)
         try:
-            steps = (("dashboard", "update_build_dashboard.py", ["--phase", "changelog", "--session-id", session_id]),
-                     ("handoff", "generate_session_handoff.py", ["--canon-marker", "--phase", "changelog", "--reason", f"release v{version}"]),
+            steps = (("handoff", "generate_session_handoff.py", ["--canon-marker", "--phase", "changelog", "--reason", f"release v{version}"]),
                      ("phase-history", "append_phase_history.py", ["--phase", "changelog", "--run-id", run_id,
                                                                     "--entry-json", f'{{"version":"v{version}","outcome":"tagged"}}']))
             if waiting:  # the phase is not done: its completion record is written once, by the pass after the merge
-                steps = steps[:2]
+                steps = steps[:1]
             for key, script, args in steps:
                 done = rec.run(key, uv_script(tools / script, "--project-root", str(root), *args))
                 if done.exit == 0:

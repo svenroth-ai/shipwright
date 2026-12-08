@@ -1,0 +1,390 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-07-compliance-release-hygiene",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T23:09:40.177747+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The refusal trigger matches a whole-line marker in generated Markdown, and the change history renders content derived from the repository (commit messages, file names). If any legitimate commit message or generated line happens to equal the marker string verbatim, `produce` will refuse a healthy refresh. The declined architecture finding (\"one shared constant matched as a whole line cannot drift\") holds for drift, but not for accidental collision with repository-derived text.",
+          "suggestion": "Make the marker long and structured enough that user content is unlikely to match (e.g., include a fixed token like `_SHPWRIGHT_HISTORY_UNAVAILABLE_`), and assert in the test suite that the marker line is only ever produced by the failure branch of the generator.  Edge-case — low",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "published_scope` is defined against \"the newest manifest of that run\", but the acceptance also says \"no manifest → absent (finalization says so on stderr)\". What happens when the newest manifest for the run is present but malformed or from an older runner version (no gated/resume fields)? The spec's \"threshold maximum and legacy output unspecified\" internal finding was flagged and marked fixed, but the legacy-manifest case for `published_scope` isn't explicitly in the mini-plan tests.",
+          "suggestion": "Add a test case: manifest exists but lacks the selection fields → treat as `diff` or absent, and document which.  Risk — low",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "\"stamp `tests.scope` after the tests fold (overrides any caller value)\" combined with \"an amendment cannot set scope\" leaves one path ambiguous: what about a `record_event` invocation that replaces the tests block entirely (not via amend)? The plan says the original value survives a replaced block, but it's worth confirming the override order in `finalize_iterate` doesn't clobber a correct value with a stale/absent manifest read during a re-finalization.",
+          "suggestion": "Add one test: finalize once (scope stamped), re-finalize after manifests have been pruned → existing scope value is preserved, not reset to absent.  Dependency — low",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The ignore-rule change touches both the template and the repository's own `.gitignore`, and `git rm --cached` of the tracked lock file. If consumer projects self-heal from the template, the pattern `/reviews.json.lock` under `planning/iterate/` needs to be verified against actual lock-file locations (the tracked one is under a dated iterate directory — confirm the glob covers it, including non-dated paths).",
+          "suggestion": "The step-2 test uses a temp repo built from the template — also include the exact real path of the previously-tracked lock file as a check-ignore case.  Approach — low",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "residual_failures` = `total - passed - skipped > 0` is now shared with `progression_result`. If `total` is absent or zero in some existing events, this could change existing progression verdicts retroactively.",
+          "suggestion": "Add a regression test for events with missing/zero totals asserting `progression_result` is unchanged.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-07T22:57:42.025798+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n**Edge-case — medium**\n**Finding:** The refusal trigger matches a whole-line marker in *generated Markdown*, and the change history renders content derived from the repository (commit messages, file names). If any legitimate commit message or generated line happens to equal the marker string verbatim, `produce` will refuse a healthy refresh. The declined architecture finding (\"one shared constant matched as a whole line cannot drift\") holds for drift, but not for accidental collision with repository-derived text.\n**Suggestion:** Make the marker long and structured enough that user content is unlikely to match (e.g., include a fixed token like `_SHPWRIGHT_HISTORY_UNAVAILABLE_`), and assert in the test suite that the marker line is only ever produced by the failure branch of the generator.\n\n**Edge-case — low**\n**Finding:** `published_scope` is defined against \"the newest manifest of that run\", but the acceptance also says \"no manifest → absent (finalization says so on stderr)\". What happens when the newest manifest for the run is present but malformed or from an older runner version (no gated/resume fields)? The spec's \"threshold maximum and legacy output unspecified\" internal finding was flagged and marked fixed, but the legacy-manifest case for `published_scope` isn't explicitly in the mini-plan tests.\n**Suggestion:** Add a test case: manifest exists but lacks the selection fields → treat as `diff` or absent, and document which.\n\n**Risk — low**\n**Finding:** \"stamp `tests.scope` after the tests fold (overrides any caller value)\" combined with \"an amendment cannot set scope\" leaves one path ambiguous: what about a `record_event` invocation that *replaces* the tests block entirely (not via amend)? The plan says the original value survives a replaced block, but it's worth confirming the override order in `finalize_iterate` doesn't clobber a correct value with a stale/absent manifest read during a re-finalization.\n**Suggestion:** Add one test: f […truncated]\n\n[openai] 1. **Category** approach · **Severity** medium  \n   **Finding** The scope tests publish and read manifests individually. They leave the decisive case untested: the same iterate run publishes a full attempt, then publishes a resumed or gated attempt. Selecting the older attempt would mislabel the completed event and could inflate full-suite counts.  \n   **Suggestion** Publish both attempts under the same run ID with real `Retention`, then assert that finalization stamps `diff` from the newer one. Add the inverse case if the runner supports a full rerun after a partial attempt.\n\n2. **Category** risk · **Severity** medium  \n   **Finding** The refusal test stops at `produce` and expects both unavailable-history markers. That leaves two acceptance gaps: either CLI delivery path could mishandle the new refusal status, and a dashboard marker could conceal a broken change-history check.  \n   **Suggestion** Exercise the release and documents-only PR entry points with an unavailable marker in the regenerated change history alone. Assert a nonzero exit, no delivery, and restoration of the original documents. Include `--allow-shrink` in the coverage.\n\n3. **Category** edge-case · **Severity** medium  \n   **Finding** The plan requires amendments to preserve the original scope while rejecting caller-supplied scope, but the test breakdown omits amendments. A replacement `tests` block is the path most likely to lose the marker or let a caller override it.  \n   **Suggestion** Test the public amendment path with a replacement block that omits `scope`, then with one that supplies it. Verify that the first preserves the recorded scope and the second cannot alter or add it, including on a legacy event.\n\nThe approach is sound and proportional. Cover the actual delivery and amendment paths and verify which manifest wins when a run has multiple attempts before merging.  \nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "correctness",
+          "file": "plugins/shipwright-compliance/scripts/lib/collectors/change_history.py",
+          "line": 157,
+          "finding": "The scope-preserving overlay existed only in lib/events_amend; the report collector and _fr_history_events kept their own shallow overlay, so an amended diff run lost its marker in the reports.",
+          "suggestion": "Apply the same rule in both copies and test through collect_events.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "readability",
+          "file": "shared/scripts/lib/events_amend.py",
+          "line": 1,
+          "finding": "The module docstring still described a pure overlay.",
+          "suggestion": "Name the tests.scope exception.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "architecture",
+          "file": "shared/scripts/tools/f0_run_scope.py",
+          "line": 28,
+          "finding": "A second manifest parser.",
+          "suggestion": "Use load_and_validate_manifest.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-compliance/scripts/lib/_latest_suite.py",
+          "line": 49,
+          "finding": "Defensive getattr beside direct attribute access.",
+          "suggestion": "Align or document.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "architecture",
+          "file": "shared/scripts/history_marker.py",
+          "line": 12,
+          "finding": "Document paths could fall behind the refresh's payload keys.",
+          "suggestion": "Pin them against COMPLIANCE_MDS.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/tests/test_f0_run_scope.py",
+          "line": 122,
+          "finding": "The refusal test did not check that nothing was written.",
+          "suggestion": "Assert no amendment in the log.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-07T23:22:02.386642+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "concurrency",
+          "file": "shared/scripts/tools/f0_run_scope.py",
+          "line": null,
+          "finding": "Claim under doubt: stamping tests.scope can never cost the run its work_completed event — A parallel session pruning published/ between the manifest read and the stat raises OSError, which finalize swallows together with the whole event.",
+          "suggestion": "published_scope returns None on any read error; test it.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary",
+          "file": "shared/scripts/tools/finalize_iterate.py",
+          "line": null,
+          "finding": "Claim under doubt: full is only recorded next to numbers of a full run — scope describes the F0 run, not hand-typed counts.",
+          "suggestion": "Document or cross-check.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "hidden-coupling",
+          "file": "shared/scripts/tools/f0_run_scope.py",
+          "line": null,
+          "finding": "Claim under doubt: same run judged by the same signals as evidence staging — A test root added after F0 is not detected.",
+          "suggestion": "Compare unit ids or rebut.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "reversibility",
+          "file": "shared/scripts/history_marker.py",
+          "line": null,
+          "finding": "Claim under doubt: the refusal cannot block forever — git log slower than 30 s or a merge-only shallow clone has no way out.",
+          "suggestion": "Override, configurable timeout, or rebut with an accurate hint.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary",
+          "file": "plugins/shipwright-compliance/scripts/lib/_rtm_capability_view.py",
+          "line": null,
+          "finding": "Claim under doubt: verdict line counts combined statuses correctly — A combined re-verification row is not counted as such.",
+          "suggestion": "Count on the base status.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary",
+          "file": "shared/scripts/lib/events_amend.py",
+          "line": null,
+          "finding": "Claim under doubt: keeping scope across an amendment never states something false — full survives replaced counts.",
+          "suggestion": "Drop or rebut.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-07T23:26:24.183288+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 9,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "bug / edge-case",
+          "file": "plugins/shipwright-compliance/scripts/lib/_control_block.py:164-165",
+          "line": null,
+          "finding": "The new fallback branch treats any recorded test activity (`we.tests_total > 0`) as proof that \"only diff-selected runs recorded, no full suite\" was the situation. An unmarked partial run (e.g. a `--related` subset with no `tests.scope` marker, recorded before the marker existed) also lands here, and the row then asserts \"only diff-selected runs\" — a false claim. The spec is explicit: \"Events without the marker are judged as before,\" and the documented wording (\"When only diff runs are recorded, the dashboard row... says so\") is conditioned on diff runs being what was recorded.",
+          "suggestion": "Gate the wording on `any(getattr(we, \"tests_scope\", \"\") == \"diff\" for we in work_events)` (or on all test-bearing events being diff-marked), and use a neutral phrase (e.g. \"no full suite recorded\") for the unmarked-subset case. The same reasoning applies to the `test_evidence.py:384` summary line, though \"no full run recorded\" there is already neutral enough.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": "plugins/shipwright-compliance/skills/compliance/SKILL.md",
+          "line": 4,
+          "finding": "The AC requires \"the trigger and do-not-trigger words are all kept,\" but the rewritten DO NOT TRIGGER clause drops the quoted tokens `'add' / 'feature'` from the routing instruction (\"do not accidentally consume 'add' / 'feature' prompts\" → \"do not consume 'add' / 'feature' prompts\" was replaced with a shorter sentence lacking them). Nothing in the diff demonstrates `check_skill_authoring.py --all` passes on the new text.",
+          "suggestion": "Confirm the authoring check passes with the new description (e.g. add it to the verification evidence or a test); if the checker keys on those literal words, restore them.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "plugins/shipwright-compliance/tests/test_report_failing_and_run_scope.py:60-61",
+          "line": null,
+          "finding": "assert \"900/900\" not in text.split(\"## Full Suite Runs\")[1]` relies on the drill-down section appearing before `## Full Suite Runs` in the evidence report; if section order changes (or the drill-down's \"900/900 (diff run)\" row lands after that heading) the assertion fails on a substring of a legitimate marker, and conversely it does not check the Full Suite Runs table's own rows structurally.",
+          "suggestion": "Parse the Full Suite Runs table rows and assert the diff event's id/row is absent, rather than substring-scanning everything after the heading.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_f0_run_scope.py:112-118` (`test_record_event_refuses_a_typed_scope_in_an_amendment`)",
+          "line": null,
+          "finding": "The test's fallback `code = getattr(exc, \"code\", 1) or str(exc)` swallows any exception type, so it would \"pass\" if `record_event.main` raised an unrelated error (e.g. ImportError from the new `validate_amended_tests` import) as long as the message contains \"scope\" — which it checks loosely via `output.out + output.err + str(code)`. A broken import path could produce a pass here while the real refusal path is dead.",
+          "suggestion": "Assert the specific failure mode: expect `SystemExit` with a nonzero code and check the stderr/validation message, and separately assert the import of `validate_amended_tests` works.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/f0_run_scope.py:30-33` (`published_scope`)",
+          "line": null,
+          "finding": "full` requires `outcomes and all(o == \"pass\" ...)`, good — but a manifest whose `units` list contains entries missing the `outcome` key raises `KeyError`, caught → `None`; that's fine. However a manifest where `units` is absent but skip/resume/gated signals exist returns `\"diff\"` with `outcomes == []` check bypassed — actually that path is correct (diff). The remaining gap: a run with zero units and no not-full signals returns `None` (no claim), which matches the design; no defect, but note that `stamp_scope` prints the \"no usable retained F0 run\" stderr line even when a malformed manifest exists for a run that did run — the spec's stderr wording (\"finalization says so\") is satisfied, so this is informational only.  Everything else checks out: the refusal runs before the floor check (so `--allow-shrink` cannot waive it), whole-line matching with CRLF stripping is tested, the amendment overlay preserves `scope` across both shallow and deep merges, the newest-manifest-wins behavior is tested via mtime, and the golden trace/ignore/untrack changes match the lock-file AC.  Overall: the change implements the spec faithfully with strong, behavior-driven tests; the two real issues are the dashboard mislabeling of unmarked partial runs and the unverifiable skill-description AC.  SHIPWRIGHT_VERDICT: revise",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": ".gitignore",
+          "line": 295,
+          "finding": "The diff adds the ignore rule but contains no deletion of the tracked `reviews.json.lock`. Git ignore rules do not untrack existing files. The new test uses `git check-ignore --no-index` in a temporary repository, so it passes even if the lock remains tracked in Shipwright.",
+          "suggestion": "Include the tracked lock’s removal in the change and verify its path is absent from `git ls-files`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "plugins/shipwright-compliance/scripts/lib/_rtm_capability_view.py",
+          "line": 153,
+          "finding": "An open finding or a re-verification requirement takes precedence over the recorded failure count. For example, a requirement with an open triage card and a latest run of 7 passed, 1 skipped, and 10 total omits the two failures from its status in both reports. The legend also tells readers to interpret the gap as skips whenever the status omits `Failing`.",
+          "suggestion": "Include the failure count in the status even when another condition applies. Add a case that renders both reports with a recorded failure and an open finding.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "shared/scripts/tools/f0_run_scope.py",
+          "line": 47,
+          "finding": "stamp_scope` returns before checking the retained manifest whenever the event has no `tests` block. If a completed change has a retained F0 manifest but no folded test counts, it loses the scope. If neither exists, finalization also omits the required stderr diagnostic.",
+          "suggestion": "Resolve scope before checking for a `tests` block. Emit the diagnostic when no usable manifest exists, and create the block when a manifest establishes scope. Cover both paths through finalization without caller-supplied test counts.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/tools/record_event.py",
+          "line": 328,
+          "finding": "The amendment guard validates `fields.tests` only when it is a dictionary. An amendment with `{\"tests\": null}` bypasses that guard, replaces the recorded block, and bypasses scope preservation in `apply_amendments` because the merged value is no longer a dictionary.",
+          "suggestion": "Reject non-object `tests` values when the amendment includes that key. Test a null replacement through `record_event` against an event with a recorded scope.  Overall assessment — ship-with-fixes. The diff needs targeted corrections to lock removal, failure reporting, and scope preservation. This review was based on the supplied diff because workspace commands were blocked.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-07T23:22:02.607471+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: bug / edge-case\n  - Severity: medium\n  - File: `plugins/shipwright-compliance/scripts/lib/_control_block.py:164-165`\n  - Finding: The new fallback branch treats *any* recorded test activity (`we.tests_total > 0`) as proof that \"only diff-selected runs recorded, no full suite\" was the situation. An unmarked partial run (e.g. a `--related` subset with no `tests.scope` marker, recorded before the marker existed) also lands here, and the row then asserts \"only diff-selected runs\" — a false claim. The spec is explicit: \"Events without the marker are judged as before,\" and the documented wording (\"When only diff runs are recorded, the dashboard row... says so\") is conditioned on diff runs being what was recorded.\n  - Suggestion: Gate the wording on `any(getattr(we, \"tests_scope\", \"\") == \"diff\" for we in work_events)` (or on *all* test-bearing events being diff-marked), and use a neutral phrase (e.g. \"no full suite recorded\") for the unmarked-subset case. The same reasoning applies to the `test_evidence.py:384` summary line, though \"no full run recorded\" there is already neutral enough.\n\n- Category: spec\n  - Severity: low\n  - File: `plugins/shipwright-compliance/skills/compliance/SKILL.md:4`\n  - Finding: The AC requires \"the trigger and do-not-trigger words are all kept,\" but the rewritten DO NOT TRIGGER clause drops the quoted tokens `'add' / 'feature'` from the routing instruction (\"do not accidentally consume 'add' / 'feature' prompts\" → \"do not consume 'add' / 'feature' prompts\" was replaced with a shorter sentence lacking them). Nothing in the diff demonstrates `check_skill_authoring.py --all` passes on the new text.\n  - Suggestion: Confirm the authoring check passes with the new description (e.g. add it to the verification evidence or a test); if the checker keys on those literal words, restore them.\n\n- Category: test\n  - Severity: low\n  - File: `plugins/shipwright-compliance/tests/test_report_failing_and_run_scope.py:60-61`\n  -  […truncated]\n\n[openai] - **Category:** spec  \n  **Severity:** medium  \n  **File:line:** `.gitignore:295`  \n  **Finding:** The diff adds the ignore rule but contains no deletion of the tracked `reviews.json.lock`. Git ignore rules do not untrack existing files. The new test uses `git check-ignore --no-index` in a temporary repository, so it passes even if the lock remains tracked in Shipwright.  \n  **Suggestion:** Include the tracked lock’s removal in the change and verify its path is absent from `git ls-files`.\n\n- **Category:** spec  \n  **Severity:** medium  \n  **File:line:** `plugins/shipwright-compliance/scripts/lib/_rtm_capability_view.py:153`  \n  **Finding:** An open finding or a re-verification requirement takes precedence over the recorded failure count. For example, a requirement with an open triage card and a latest run of 7 passed, 1 skipped, and 10 total omits the two failures from its status in both reports. The legend also tells readers to interpret the gap as skips whenever the status omits `Failing`.  \n  **Suggestion:** Include the failure count in the status even when another condition applies. Add a case that renders both reports with a recorded failure and an open finding.\n\n- **Category:** spec  \n  **Severity:** medium  \n  **File:line:** `shared/scripts/tools/f0_run_scope.py:47`  \n  **Finding:** `stamp_scope` returns before checking the retained manifest whenever the event has no `tests` block. If a completed change has a retained F0 manifest but no folded test counts, it loses the scope. If neither exists, finalization also omits the required stderr diagnostic.  \n  **Suggestion:** Resolve scope before checking for a `tests` block. Emit the diagnostic when no usable manifest exists, and create the block when a manifest establishes scope. Cover both paths through finalization without caller-supplied test counts.\n\n- **Category:** bug  \n  **Severity:** medium  \n  **File:line:** `shared/scripts/tools/record_event.py:328`  \n  **Finding:** The amendment guard valid […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T23:11:04.341313+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "ac_verdicts": [
+        {
+          "ac": "item-1",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/tools/compliance_refresh_produce.py:248",
+          "reason": "produce refuses with history_unavailable and rewinds before the floor check; refresh_compliance_docs exits 1 and restores the index for both --stage and --pr, so nothing is delivered.",
+          "weakens": false
+        },
+        {
+          "ac": "item-2",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-compliance/scripts/lib/_rtm_capability_view.py:243",
+          "reason": "The Failing status with its count goes into build_rows, which both the matrix and the test-evidence drill-down use, and both render STATUS_WORDS as the legend.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.10.AC19",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-compliance/scripts/lib/_latest_suite.py:161",
+          "reason": "Diff-marked events are left out of the full-suite runs and the bar, and their pass count is marked '(diff run)'. Unmarked events keep the half-of-largest rule. The new text promises more than the old, not less.",
+          "weakens": false
+        },
+        {
+          "ac": "item-4",
+          "verdict": "matches",
+          "diff_location": "shared/templates/shipwright-gitignore.template:150",
+          "reason": "The canonical template and the repository .gitignore both ignore planning/iterate/**/reviews.json.lock, and the one tracked lock file is a staged deletion.",
+          "weakens": false
+        },
+        {
+          "ac": "item-5",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/tools/f0_run_scope.py:38",
+          "reason": "finalize_iterate sets tests.scope only from the newest retained F0 manifest of the run, leaves it out (with a stderr line) when there is no usable record, and a typed or amended value cannot override it.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T22:55:53.169242+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T22:55:53.466449+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

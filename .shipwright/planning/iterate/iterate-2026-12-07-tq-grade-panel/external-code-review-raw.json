@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "No concrete defects found in the supplied diff. It adds a sealed panel with zero candidates, an outcome the specification explicitly permits. The AC record marks all nine listed criteria `unchanged`, and the diff contains no plugin, test, or authorization-file changes.\n\n**Ship-as-is** on the evidence in the diff. Workspace access was blocked, so I could not independently confirm that the source yields zero candidates or that the required `check` exits 0 on the unit branch.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "- Category: spec\n- Severity: medium\n- File: `.shipwright/planning/iterate/iterate-2026-12-07-tq-grade-panel/mini-plan.md` (lines 7\u201310) and `external-plan-review-raw.json`\n- Finding: Both external plan-review legs returned `revise` with medium findings \u2014 chiefly that the empty-candidate claim was verified only against the earlier inventory's class counts, not against the candidate-selection rules, and that `finish`/`check` exit codes were never recorded. The committed `mini-plan.md` is unchanged from the version they reviewed: the risk paragraph still names the concern (\"12 of the 14 uncertain tests are shielded only by dynamic reach\") but takes no verification action, and no artifact in the diff shows that prepare's candidate derivation was spot-checked or that `check` exited 0 on this branch.\n- Suggestion: Add the verification evidence to the unit record \u2014 spot-check 2\u20133 of the 12 dynamically-shielded uncertain tests against the definition's candidate rule, and record the `finish`/`check` exit codes run in the unit worktree.\n\n- Category: edge-case\n- Severity: medium\n- File: `.shipwright/planning/campaigns/dfp-grade-t0/panel.json` (candidates `{}`, resolved `{}`)\n- Finding: The entire unit's value hinges on 0 candidates being correct, yet the same campaign's inventory admits 14 tests are \"uncertain\" and 12 of those are shielded only by dynamic reach. If the candidate rule is \"any test not placed by a rule with a static anchor,\" those 12 belong in the candidate set, and sealing this empty panel permanently locks them in as module-anchored (spec: \"a sealed panel cannot be asked again\"). Nothing in the diff substantiates the derivation.\n- Suggestion: Before merge, run `prepare` with tracing (or manually apply the definition's candidate rule to 2\u20133 of the 12) and commit a short note of the result. If any test is actually a candidate, this record must not be sealed empty.\n\n- Category: spec\n- Severity: low\n- File: `.shipwright/planning/campaigns/dfp-grade-t0/panel.json:3-9` (authorization block)\n- Finding: The spec says outside-call authorization lives only in `panel_authorization.json` on the main branch and must not be part of this diff. The sealed `panel.json` embeds an authorization snapshot with `on: true`, `call_budget: 2000`, and `confirmed_by` \u2014 with zero calls made. If this reflects the checkout's own (non-main-branch) authorization state being read and committed, that contradicts the spec's intent; if it's just provenance metadata, it should still be verifiable against the main-branch file's commit hash.\n- Suggestion: Confirm the recorded `commit: e4566f5\u2026` matches the operator's main-branch `panel_authorization.json`, and that this checkout never had a local authorization file that `external` could have used.\n\n- Category: test\n- Severity: low\n- File: `.shipwright/planning/iterate/iterate-2026-12-07-tq-grade-panel/ac-record.jsonl`\n- Finding: All nine ACs are recorded as `unchanged` with `decided_by: code` and no confirmation, but no artifact demonstrates AC01 (`check` exits 0) was actually run on the unit's branch \u2014 the mini-plan only reports \"the record is sealed empty,\" not the checker's exit status. The AC record would look identical if `check` had never been run or had failed.\n- Suggestion: Record the `check` invocation and its exit code in the unit record (a one-line note in `mini-plan.md` suffices).\n\nOverall: the sealed-empty-panel shape is exactly what the spec prescribes for an empty candidate set, but the plan reviewers' medium findings \u2014 substantiating that 0 candidates is actually correct for the 12 dynamically-shielded tests, and evidencing the `finish`/`check` runs \u2014 were not addressed in the committed artifacts. Ship-with-fixes.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-07-tq-grade-panel",
+    "at": "2026-12-07T22:07:10.961793+00:00"
+  },
+  "verdicts": {
+    "openai": "approve",
+    "glm": "revise"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=approve"
+  }
+}

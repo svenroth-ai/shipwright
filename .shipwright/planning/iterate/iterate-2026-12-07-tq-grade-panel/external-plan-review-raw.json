@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- **Category: approach | Severity: medium**\n  **Finding:** The 0-candidate result is the single most consequential outcome of the unit, and the mini-plan verifies it only against the earlier inventory's class counts rather than against the candidate-selection rules themselves. The plan itself concedes 12 of 14 \"uncertain\" tests are shielded only by dynamic reach \u2014 if the candidate definition says \"any test not placed by a rule with a static anchor,\" those 12 might belong in the candidate set, and an empty panel would silently lock them in as module-anchored.\n  **Suggestion:** Before sealing (or as an immediate follow-up note in the unit record), run `prepare`'s candidate derivation once with tracing/debug output (or manually spot-check 2\u20133 of the 12 dynamically-shielded tests against the conversion definition's candidate rule) and record in the unit notes that the rule was confirmed to place them. The existing \"risk\" paragraph names the concern but takes no verification action.\n\n- **Category: edge-case | Severity: medium**\n  **Finding:** With 0 candidates, the plan skips dossiers/internal/external \u2014 but the spec says `finish` \"runs the eligibility check again\" and `check` \"must exit 0 before the commit.\" The mini-plan says the record \"is sealed empty\" but doesn't explicitly state that `finish` and `check` were run on the unit's branch against that branch's code. If sealing happened via `prepare` alone, or in a different worktree, the acceptance criterion could fail at review time.\n  **Suggestion:** State explicitly in the unit record that `finish` and `check` were executed in the unit worktree after `prepare`, with their exit codes recorded.\n\n- **Category: approach | Severity: low**\n  **Finding:** The mini-plan records \"all nine acceptance criteria of FR-01.18 as `unchanged`,\" but the spec requires listing \"every criterion it touches.\" If the panel unit genuinely touches all nine, fine; if not, blanket-claiming all nine dilutes the record and can mask a criterion that was actually affected.\n  **Suggestion:** Confirm against the programme's section 2.1 definition of \"touches\" which criteria the panel record actually touches, and record exactly those.\n\n- **Category: risk | Severity: low**\n  **Finding:** The empty-panel merge means no external calls, no authorization file involvement, and no voice asked \u2014 this is the lowest-risk possible outcome, and the plan correctly identifies that `panel_authorization.json` must not appear in the diff. No functional risk to the plugin, tests, or shared code exists given the \"change nothing\" constraint and the empty result.\n  **Suggestion:** None \u2014 just keep the verification step that the git diff against base names only the new `panel.json` (and the AC record).\n\n- **Category: edge-case | Severity: low**\n  **Finding:** Since the panel was never asked, the \"no voice asked twice\" and \"exactly one answer per voice\" criteria are vacuously satisfied \u2014 but a future re-run of this unit (e.g., if the classification rules are later tightened and the 14 uncertain tests become candidates) would find an already-sealed record. The spec warns a sealed panel cannot be asked again.\n  **Suggestion:** Note in the unit record that any future rule-tightening unit must produce a *new* panel campaign rather than reopening this one, so the sealed `panel.json` isn't accidentally reused.\n\n## Overall Assessment\n\nThe approach correctly follows the prescribed procedure, and the empty-candidate outcome makes this a very low-risk change \u2014 but the unit's entire value hinges on the claim that 0 candidates is correct, which the plan flags as a risk yet does nothing to verify. Tighten the mini-plan to confirm the candidate derivation for the 12 dynamically-shielded tests and to explicitly document the `finish`/`check` runs, and this is approvable.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category: risk \u00b7 Severity: medium**  \n   **Finding.** The mini-plan calls for `check`, but the result only reports that the empty panel was sealed. It gives neither the checker\u2019s exit status nor the base-diff evidence required for acceptance.  \n   **Suggestion.** Record `check` exiting 0 against the final unit branch and inspect the changed paths against the base. Confirm that the diff contains the sealed panel and the required AC record, with no plugin files, test files, or panel authorization changes.\n\n2. **Category: edge-case \u00b7 Severity: low**  \n   **Finding.** The command sequence reads as unconditional. On a retry with eligible candidates, following it literally could seal the panel after an `external` setup refusal or mid-run stop, preventing the operator from resuming the panel. The reported empty run did not exercise this branch.  \n   **Suggestion.** Make `finish` conditional on the `external` outcome. Preserve the unsealed record and escalate on either specified exit-2 diagnostic. Continue to sealing for the outcomes the specification assigns to `later`.\n\nA sealed empty panel is the expected result when `prepare` finds zero candidates. Workspace access was blocked during review, so the checker result and final diff still need to be demonstrated before merge.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-07-tq-grade-panel",
+    "at": "2026-12-07T22:06:10.531529+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

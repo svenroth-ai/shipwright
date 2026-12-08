@@ -1,0 +1,11 @@
+{"items": [
+  {"kind": "add", "ac": "FR-01.11.AC132", "owner_fr": "FR-01.11",
+   "new_text": "Given a release is made, when its release commit is written, then that commit carries the project's activity dashboard rebuilt for this release, naming the release version where a working session would name its run and listing at most the twenty newest changes, and nothing rewrites the dashboard after the commit.",
+   "files": ["shared/scripts/tools/release_dashboard.py", "plugins/shipwright-changelog/scripts/lib/release_close.py", "shared/scripts/tools/refresh_compliance_docs.py"]},
+  {"kind": "add", "ac": "FR-01.11.AC130", "owner_fr": "FR-01.11",
+   "new_text": "Given a project that still keeps the handover note or the triage inbox view in version control, when an iterate starts and the project's ignore rules already cover them, then Shipwright stages their removal from version control, tells the operator, keeps both files on disk with their content, puts a spare copy aside for the moment another copy of the project pulls the removal, and makes no commit of its own for it.",
+   "files": ["shared/scripts/lib/local_views.py", "shared/scripts/lib/worktree_setup_sweeps.py"]},
+  {"kind": "add", "ac": "FR-01.11.AC131", "owner_fr": "FR-01.11",
+   "new_text": "Given a change that removes an ignored, locally rebuilt view from version control, when it is finished, then the finishing check accepts the removal, and bringing the branch up to date with the main line neither re-adds the view nor deletes the operator's staged removal.",
+   "files": ["shared/scripts/tools/verifiers/derived_snapshot_gate.py", "shared/scripts/lib/derived_snapshots.py", "shared/scripts/lib/run_written_ledger.py", "shared/scripts/tools/integrate_main.py"]}
+]}

@@ -1,0 +1,37 @@
+{
+ "section": "iterate-2026-12-07-triage-resolved-by-fix round 2",
+ "review": [
+  {
+   "severity": "high",
+   "category": "correctness",
+   "file": "shared/scripts/triage.py",
+   "line": 692,
+   "finding": "The reopen guard still treats a card closed as fixed as a final operator decision, so a second regression gets no open card.",
+   "suggestion": "Exclude fixRef cards from the terminal match; test it."
+  },
+  {
+   "severity": "medium",
+   "category": "correctness",
+   "file": "shared/scripts/github_triage/origin_dedup.py",
+   "line": 82,
+   "finding": "The origin dedup fold drops fixRef, so a fixed card on origin silences the returning finding.",
+   "suggestion": "Carry fixRef in the fold; test it."
+  },
+  {
+   "severity": "medium",
+   "category": "correctness",
+   "file": "shared/tests/test_triage_resolve.py",
+   "line": 204,
+   "finding": "Producers without a commit are untested and get no grace period.",
+   "suggestion": "Test one new card and no chain; document."
+  },
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "shared/scripts/lib/doc_inbox.py",
+   "line": 117,
+   "finding": "With several cards per key the lookup can return the closed one.",
+   "suggestion": "Prefer the open card."
+  }
+ ]
+}

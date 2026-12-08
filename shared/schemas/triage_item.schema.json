@@ -150,6 +150,12 @@
           "type": ["string", "null"],
           "description": "Set when newStatus=`promoted` — references the created ExternalTask (e.g. `EXT:foo-001`)."
         },
+        "fixRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The change that fixed the finding (commit, PR or run id), written by `triage_cli.py resolve`. Only on a `dismissed` event, and OMITTED when it does not apply."
+        },
         "revisitAt": {
           "type": "string",
           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
@@ -165,6 +171,14 @@
             "not": { "properties": { "newStatus": { "const": "snoozed" } } }
           },
           "then": { "not": { "required": ["revisitAt"] } }
+        },
+        {
+          "$comment": "A fix reference says why a card was closed, so it may appear ONLY on a `dismissed` event.",
+          "if": {
+            "required": ["newStatus"],
+            "not": { "properties": { "newStatus": { "const": "dismissed" } } }
+          },
+          "then": { "not": { "required": ["fixRef"] } }
         }
       ]
     },

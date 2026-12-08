@@ -1,0 +1,154 @@
+{
+  "run_id": "iterate-2026-12-07-triage-resolved-by-fix",
+  "date": "2026-12-07T23:33:50.898634Z",
+  "event_at": "2026-12-07T23:33:22.976018+00:00",
+  "type": "feature",
+  "complexity": "small",
+  "prior_source": "keyword",
+  "branch": "iterate/triage-resolved-by-fix",
+  "spec": ".shipwright/planning/iterate/2026-12-07-triage-resolved-by-fix-miniplan.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-07-triage-resolved-by-fix",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "resolve closes the card as dismissed and records the fixing change",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_triage_resolve.py::test_resolve_records_the_fixing_change PASSED (F0 in WSL)"
+      },
+      {
+        "behavior": "an optional note is appended and --json emits the result",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_triage_resolve.py::test_resolve_appends_the_optional_note_and_emits_json PASSED (F0 in WSL)"
+      },
+      {
+        "behavior": "a deferred card leaves the deferred list",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_triage_resolve.py::test_a_deferred_card_can_be_resolved PASSED (F0 in WSL)"
+      },
+      {
+        "behavior": "a card whose park date has passed can be resolved",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_triage_resolve.py::test_a_card_whose_park_date_has_passed_can_be_resolved PASSED (F0 in WSL)"
+      },
+      {
+        "behavior": "an over-long note is refused",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_triage_resolve.py::test_a_note_that_overflows_the_reason_cap_is_refused PASSED (F0 in WSL)"
+      },
+      {
+        "behavior": "an unusable reference is refused and writes nothing",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_triage_resolve.py::test_an_unusable_reference_is_refused_and_writes_nothing PASSED (F0 in WSL)"
+      },
+      {
+        "behavior": "a control character in the note is refused",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_triage_resolve.py::test_a_control_character_in_the_note_is_refused PASSED (F0 in WSL)"
+      },
+      {
+        "behavior": "an already decided card is refused",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_triage_resolve.py::test_an_already_decided_card_is_refused PASSED (F0 in WSL)"
+      },
+      {
+        "behavior": "an unknown card is not found",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_triage_resolve.py::test_an_unknown_card_is_not_found PASSED (F0 in WSL)"
+      },
+      {
+        "behavior": "a plain dismiss carries no fix reference",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_triage_resolve.py::test_a_plain_dismiss_carries_no_fix_reference PASSED (F0 in WSL)"
+      },
+      {
+        "behavior": "a later status event clears the fix reference",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_triage_resolve.py::test_a_later_status_clears_the_fix_reference PASSED (F0 in WSL)"
+      },
+      {
+        "behavior": "the store refuses a fix reference on another status",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_triage_resolve.py::test_the_store_refuses_a_fix_reference_on_another_status PASSED (F0 in WSL)"
+      },
+      {
+        "behavior": "compaction keeps the fix reference",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_triage_resolve.py::test_compaction_keeps_the_fix_reference PASSED (F0 in WSL)"
+      },
+      {
+        "behavior": "show names the real state and the fixing change",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_triage_resolve.py::test_show_names_the_state_and_the_fixing_change PASSED (F0 in WSL)"
+      },
+      {
+        "behavior": "the written event satisfies the wire schema",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_triage_resolve.py::test_the_written_event_satisfies_the_wire_schema PASSED (F0 in WSL)"
+      },
+      {
+        "behavior": "the wire schema rejects a fix reference elsewhere",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_triage_resolve.py::test_the_wire_schema_rejects_a_fix_reference_on_another_status PASSED (F0 in WSL)"
+      },
+      {
+        "behavior": "a refusal speaks of resolving",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_triage_resolve.py::test_a_refusal_speaks_of_resolving PASSED (F0 in WSL)"
+      },
+      {
+        "behavior": "a finding that returns on a later commit is filed again",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_triage_resolve.py::test_a_finding_that_comes_back_after_its_fix_is_filed_again PASSED (F0 in WSL)"
+      },
+      {
+        "behavior": "a plain dismissal still silences the finding",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_triage_resolve.py::test_a_plain_dismissal_still_silences_the_finding PASSED (F0 in WSL)"
+      },
+      {
+        "behavior": "a producer without a commit files exactly one new card",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_triage_resolve.py::test_a_producer_without_a_commit_files_exactly_one_new_card PASSED (F0 in WSL)"
+      },
+      {
+        "behavior": "a producer can reopen its card after an earlier one was resolved",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_triage_resolve.py::test_a_producer_can_reopen_its_card_after_an_earlier_one_was_resolved PASSED (F0 in WSL)"
+      },
+      {
+        "behavior": "a card resolved on origin does not silence the finding",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_triage_resolve.py::test_a_card_resolved_on_origin_does_not_silence_the_finding PASSED (F0 in WSL)"
+      }
+    ],
+    "counts": {
+      "testable": 22,
+      "tested": 22,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --extra dev pytest shared/tests/test_triage_resolve.py",
+    "exit_code": 0,
+    "tests_run": 25,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-07-triage-resolved-by-fix/surface_verification.log",
+    "timestamp": "2026-12-07T23:32:53.748Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_io_boundary"
+  ]
+}

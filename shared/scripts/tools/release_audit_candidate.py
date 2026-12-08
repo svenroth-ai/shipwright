@@ -26,12 +26,12 @@ sys.path.insert(0, str(_SCRIPTS_DIR))
 from lib import release_audit_record as record_lib  # noqa: E402
 from lib.compliance_refresh import REFRESH_SET  # noqa: E402
 from lib.release_audit_summary import line as summary_line, read as read_summary  # noqa: E402
-from tools import release_audit_flow as flow  # noqa: E402
+from tools import release_audit_flow as flow, release_dashboard  # noqa: E402
 from tools.compliance_refresh_produce import produce  # noqa: E402
 
 #: Always allowed in the dirty-tree check: the evidence producer's own files and the record. The event files the producer writes
 #: while it runs (a grade_snapshot event) are named by the caller (``release_sync``), which owns the event homes.
-_ALWAYS = (*sorted(REFRESH_SET), record_lib.REL)
+_ALWAYS = (*sorted(REFRESH_SET), record_lib.REL, release_dashboard.REL)
 
 
 def _audit(root: Path, lifecycle: Path, spawn, paths: list[str]) -> tuple[dict, dict | None]:

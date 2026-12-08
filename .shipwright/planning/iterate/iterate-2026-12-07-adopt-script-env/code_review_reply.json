@@ -1,0 +1,14 @@
+{
+  "section": "iterate-2026-12-07-adopt-script-env",
+  "review": [
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "plugins/shipwright-adopt/scripts/checks/setup_adopt.py",
+      "line": 15,
+      "finding": "Three script usage docstrings still show the old way to run them, without --project: setup_adopt.py:15, analyze_codebase.py:5, backfill_phase_tasks.py:19 and baseline_generator.py:51 (`uv run <script>.py --project-root ...`). The spec (R1) only covers commands the skill documents, so this is not a spec gap. The conventions rule \"A changed rule, term or behaviour is changed in every place that states it\" does reach these docstrings, though. Someone who copies them from the target repo hits the same missing-module failure this iterate fixes.",
+      "suggestion": "Either add `--project \"${CLAUDE_PLUGIN_ROOT}\"` to these four usage lines, or state in one line that they assume cwd is the plugin dir. Optional; not blocking."
+    }
+  ],
+  "notes": "R1 and R2/AC10 checked against the spec. No security or performance findings. No caller outside the adopt skill depends on the old always-0 exit."
+}

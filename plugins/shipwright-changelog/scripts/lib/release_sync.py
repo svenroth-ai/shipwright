@@ -92,6 +92,8 @@ def sync(rec: Recorder, plugin_root: Path, *, version: str) -> tuple[int, dict[s
     written = written_events(events_before, event_files(root))
     info = _json(evidence.stdout)
     out["evidence"] = {"status": info.get("status", "failed"), "pathspec": info.get("evidence_pathspec", [])}
+    if info.get("dashboard_problem"):  # the release goes on with the committed dashboard: say so
+        out["evidence"]["dashboard_problem"] = info["dashboard_problem"]
     if evidence.exit != 0 or info.get("status") != "ok":
         return evidence.exit or 1, {**out, "status": "failed", "reason": "evidence_refresh_failed", "commands": rec.as_json()}
     kept = (release_runstate.stored(root, version) or {}).get("events_pathspec", [])  # a second sync keeps what the first one wrote

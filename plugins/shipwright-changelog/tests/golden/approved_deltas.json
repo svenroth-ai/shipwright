@@ -485,5 +485,395 @@
       "reason": "Operator approval 2026-12-07 in chat, answer \"Ja\" to a question naming the files (recorded in the unit spec B1b-note-panel.md, \"Approved frozen and instruction files\"): the changelog SKILL.md, references/bullet-folding.md, its prose pin, golden.lock.json and the matching approved_deltas.json entry.",
       "ref": "chat 2026-12-07, campaign agent-docs unit B1b, run iterate-2026-12-07-b1b-note-panel"
     }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S1.drops.trace.json",
+    "field": "sha256",
+    "before": "83548e2b09f613c13fd71384d1b21db600d520e8bf0455c7efbd4468d8b18d2f",
+    "after": "da17c89fe28e0ed80d96834327f83fabceb8de0b49eeb65204954a44d7e95079",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S1.legacy.trace.json",
+    "field": "sha256",
+    "before": "9a94574838e17956a8274f90bc835cba47ad1b64d29873e44d7649632db5ddbe",
+    "after": "ed8ffb2a87cb4f9ccedfbdc7032873a38df8f066ca1b78ce405180781ebcabc6",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S11a.trace.json",
+    "field": "sha256",
+    "before": "1360e27b4e1da1c7959918c01b2cf230727f40311452ef33bfbac334fac808ab",
+    "after": "4bbc73c2a2c0062ef7138ded9ed3a9c8333cb9567cf0985e9e4a34a1d3e85209",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S11b.trace.json",
+    "field": "sha256",
+    "before": "f90f3a41e1e4c505b62eaac7544e87b3d809ece9bb7598cb45f42240aba5b4a7",
+    "after": "5f9229a3f05ef2c1d644b2feb8d77067a89a4d9e284bc1d1dd3503e02a60ca7e",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S12a.trace.json",
+    "field": "sha256",
+    "before": "8c108b6b94bdbfba64e8a9224b3c38878c35e94395a5d11055ae794a9e77a118",
+    "after": "5caee85880db124406d06a8912142304b00dc5bfc32b91dafefc30582440ec6f",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S12b.trace.json",
+    "field": "sha256",
+    "before": "7829e5d5ada2edcf73739ab6bf49dcba9bb002abafba52be510f1291e1ec2774",
+    "after": "066b3bb70c8d5e03b9dae01cec786e009d739760f77f05314bcdb66efb81facb",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S12c.trace.json",
+    "field": "sha256",
+    "before": "7c90deb4ddf75ed45d2dedfa685e6e15271731439df00e5db886e62e5d08ceaf",
+    "after": "750df144204282537fa0787d953e5591b2fc258b1650e23993c16e4c5b8b7e22",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S13.trace.json",
+    "field": "sha256",
+    "before": "56219d48565d39bfc9906495baced75aa30a3a0b8667c4b2f9a04a1971472bb8",
+    "after": "d1b3580b8487bfb6e02013cd3f9b6017b714b0d6e1beb2f185df8f062708a1d4",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S14a.trace.json",
+    "field": "sha256",
+    "before": "0435926ba1db55cf939f8ed2fd7ed6cbd52927e2b2f0f8b215cb2e0942b5e96c",
+    "after": "f5d95fa7966bbff41c23af4bc7665ba71f53f1395a715215aaf91a588e258888",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S14b.trace.json",
+    "field": "sha256",
+    "before": "6b942f7dcf2ab8ce6526b62a934d9447fa14039e699fcdb0d3c1bae5180db1cb",
+    "after": "8dbde781ccf9858f0b97ecfacc34c47a047e6e0420d951a19978880592fe426a",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S14c.trace.json",
+    "field": "sha256",
+    "before": "61ae8d7f820bdbd5ad5ae78d079375f65e1fd5fb8c550e5c86d0d7375f857b14",
+    "after": "cb681961c9cf5f7e85a4bc57329a31791864b41c501cdf63fca6c4cbe9ae0cf8",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S14d.trace.json",
+    "field": "sha256",
+    "before": "18fbae05d2a777c8f25fa300061f973547b72421d57d30e875444d95e03e24d8",
+    "after": "10db69e8e4f884d8eedab6fc4412ec50a56a753920ae7bbe44fe12c5efae4828",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S14e.trace.json",
+    "field": "sha256",
+    "before": "e1bd1b5374175994c9240c9646dbf7efeef3a5d49036dc04c1adf23d7816d6ed",
+    "after": "6897e313aa98393f3aa9b5562170607f3dd1250711e23a9267d8be37dcc8bcea",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S15.trace.json",
+    "field": "sha256",
+    "before": "adfe5876f438a6522e127826891cc771b225e811f810899ca93d4974f853178e",
+    "after": "e87cf21d954ebd514013176875f77f024adf52257e5112f20d90db88eceb127b",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S16c.trace.json",
+    "field": "sha256",
+    "before": "d01aa51aae816d9d6ef4ae6982c071464eae092958ef2c70fdd7e0768fb5a0cc",
+    "after": "743c6a77fab9a7ad063f52ab454382452c22041acf3121b1c27f8b4354b62afa",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S16d.trace.json",
+    "field": "sha256",
+    "before": "ca3a92abcc719c2ff565e49d560e5bd66087e48d8ad8ac92b6bf15afd22e9c31",
+    "after": "e8f005f6fe4cd9264a30db4a1475bce4af69e06d4fe7b4f1d9fb4d1ada965098",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S16e.trace.json",
+    "field": "sha256",
+    "before": "4b69bd671d2309a3036a46a5c85b00d211ecd11751bf379fe9f19e69ea473ec0",
+    "after": "93f28a6b8477ccd6d7f8c818e00a3cc0bf0b1c84aa63d398412c338e3f2bb1eb",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S16f.trace.json",
+    "field": "sha256",
+    "before": "31ed704d41ef8858620a066748675eacf67c12e6ecc48f98645831813c164fb5",
+    "after": "3ffee698120b6c95f8342983e0ec7518abaec9f9ff8d63fc918d0517aac8f2f4",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S1d.trace.json",
+    "field": "sha256",
+    "before": "224d4b04a42b4444aefd3b6eb82014f23e071623b69716b678b1587821645006",
+    "after": "4da824c035d2e07a402bcff1a01269916ef7093958248d73ea22b4c9b62af211",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S1t.trace.json",
+    "field": "sha256",
+    "before": "b9dd39632f5402fb67705aebe679a9a3219c62dbe585bc8097e30ce41f3a64aa",
+    "after": "27eeb7adb3868465aeea94e1ea9576286705268c55b22256cc1239ba23155b3e",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S2a.drops.trace.json",
+    "field": "sha256",
+    "before": "6f9b9393b2f4bdc401fb165ede1e96b8da3a64cc51af52c577ba824420e0ecff",
+    "after": "d48adbbadf0f80a72bff474d7c86193c968be4cfb95820514aede4135cf4fbc5",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S2a.legacy.trace.json",
+    "field": "sha256",
+    "before": "2ca7ffbc1922e0c0cf0df1fc23ed9f58ad13c880c33395284df0bfa2c730b9b9",
+    "after": "839e4fe557a95b49bd449527816778f98b9398f3d27041751ffdd2c12dec7561",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S2g.drops.trace.json",
+    "field": "sha256",
+    "before": "3d1d2fb7116734f98f03609f5334c0ee461e88d985dc9f974aff8dac3f7f68d9",
+    "after": "1671a412810f4893cbef409208c1085f71d27b1fed1e7de82a17f9f39b0cc0dc",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S2g.legacy.trace.json",
+    "field": "sha256",
+    "before": "7bee6c183dc77cf6ff1114fc3e989fef3d433568b3bc202f4edb8d2a1b594fa6",
+    "after": "ba444e3181307ea1d894fb64357f176c2ee0d3616a0ff3d86d12f139bb3bdcba",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S2h.trace.json",
+    "field": "sha256",
+    "before": "701156ffd46d30b42f9d9443343db7926ab7a1c32a961acc4f87a5ef5603555f",
+    "after": "5bd67f8311c953553ac5cc72e50bb914d75e6784bb73afd21b3d10837ed12b61",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S2m.trace.json",
+    "field": "sha256",
+    "before": "3b1f3155a728e4e5e835955f6136d179d2628632734d035a5bff4a6d83c251b7",
+    "after": "7dee5abf88ac3dd79aab7a4571924882c389e7ed77e6cf892eb1656be858a423",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S2s.trace.json",
+    "field": "sha256",
+    "before": "09cc13d6a9015ec770390a6ea88b44a081a111059c4c45abfd3f3b6f258e315d",
+    "after": "f7ce083a420657a450f63afddeebdd4d50822dc876bd9ca0bd19594f171f0263",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S2u.drops.trace.json",
+    "field": "sha256",
+    "before": "071937969dfa998dfd798d95e0ef57a61a021d22692f0a259e78749d1da4a349",
+    "after": "da79206da1096f538e9ea85937981836e28904e9e61e5898bdf4b792e79de007",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/S2u.legacy.trace.json",
+    "field": "sha256",
+    "before": "fcd3c7207784d58fcfc5a916169f79d31fcf922be8d5ba0cd3e70729abd0a173",
+    "after": "608f0b4e473bb349aa14ecfcbfb18a8a262ddaa825e77cb48ccf11ba49ac0dc6",
+    "approver": "operator approval 2026-12-06, recorded as row FC-3 of the agent-docs campaign brief: 'C1: As described in unit C1 of this brief; the golden traces follow'. The release commit carries .shipwright/agent_docs/build_dashboard.md (in the commit and the evidence pathspec), and the two local views are no longer left as changes after a release",
+    "date": "2026-12-06",
+    "source": "campaign agent-docs unit C1",
+    "authority": {
+      "kind": "brief_decision",
+      "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/skills/changelog/references/compliance-evidence.md",
+    "field": "sha256",
+    "before": "eaf617435c3c9c72d3c5e5edd41e6e324de33254e7b1e54d16a8514bb54d9f18",
+    "after": "202e0f1a64861e2344cd2960eb55908e71f96d6dbf0907b9e859e3aa56461ef9",
+    "approver": "iterate (text only): the refresh gained the status history_unavailable; the table names it and no trace, promise or scenario moves",
+    "date": "2026-12-08",
+    "source": "triage trg-69f76692",
+    "authority": {
+      "kind": "iterate",
+      "ref": "iterate-2026-12-07-compliance-release-hygiene"
+    }
   }
 ]

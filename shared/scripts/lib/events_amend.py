@@ -1,7 +1,9 @@
 """Shared SSOT: apply ``event_amended`` corrections to the event log.
 
 An ``event_amended`` entry carries ``amends`` (the target event id) and
-``fields`` (a dict overlaid onto the target via ``{**target, **fields}``).
+``fields`` (a dict overlaid onto the target via ``{**target, **fields}``; one
+exception: a replaced ``tests`` block keeps the recorded ``tests.scope``, which
+the two parity copies of this rule do too).
 Applying drops the amendment entries themselves and merges their fields onto
 the matching target events, so every consumer — ``config``/``record_event``,
 the change-history collector, and the detective audit (group_d) — honors
@@ -58,6 +60,10 @@ def apply_amendments(
             continue
         if e.get("id") in amendments:
             overlay = amendments[e["id"]]
+            recorded = e.get("tests")
             e = _deep_merge(e, overlay) if deep else {**e, **overlay}
+            # ``tests.scope`` is the runner's own record: a replaced block keeps it.
+            if isinstance(recorded, dict) and "scope" in recorded and isinstance(e.get("tests"), dict):
+                e = {**e, "tests": {**e["tests"], "scope": recorded["scope"]}}
         result.append(e)
     return result

@@ -1,0 +1,10 @@
+{"items": [
+  {"name": "Spec Compliance", "verdict": "pass", "note": "Every documented Python call uses the plugin environment (dev_server.py excepted, with reason) and incomplete seeding exits 3; no extra feature."},
+  {"name": "Error Handling", "verdict": "pass", "note": "Failed phases and skipped generators are listed on stderr and turn into exit 3; one failing generator still does not stop the others."},
+  {"name": "Security Basics", "verdict": "pass", "note": "No new input handling, secrets or network calls."},
+  {"name": "Test Quality", "verdict": "pass", "note": "Real subprocess tests for success, missing dependency and unknown phase; a docs guard for the invocation form; three were red before the fix."},
+  {"name": "Performance Basics", "verdict": "pass", "note": "No change to runtime work; the first run in the plugin directory creates its virtual environment once."},
+  {"name": "Naming & Structure", "verdict": "pass", "note": "SKILL.md stays at its 300-line cap; new test file follows the plugin's layout."},
+  {"name": "Affected Boundaries", "verdict": "n/a", "note": "No serialized format changed; the seeder's JSON output is identical, only the exit code differs."},
+  {"name": "Test Hygiene Probe", "verdict": "pass", "note": "scan_test_hygiene.py --diff reports no findings."}
+]}
