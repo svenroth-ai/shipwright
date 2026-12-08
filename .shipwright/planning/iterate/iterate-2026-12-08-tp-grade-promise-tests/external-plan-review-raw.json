@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "**Findings**\n\n- **Category: approach \u2014 Severity: medium**\n  **Finding:** Step 3 puts behavior into \"the launcher of the replay\" (recording non-git programs, refusing/sockets). That is plugin- or harness-side logic, but the unit's stated constraint is \"No file the plugin runs changes.\" If the launcher is part of what the plugin executes, this contradicts the 1:1 conversion scope; if it's test-only infrastructure, it's doing oracle work that arguably belongs in the test files (step 2 says \"every assertion lives in those files\").\n  **Suggestion:** Clarify whether the launcher change is test-scaffolding or runtime code. If the latter, this is out of scope for Tp and must be a STRICT-STOP question per the brief, not a quiet step in the plan.\n\n- **Category: edge-case \u2014 Severity: medium**\n  **Finding:** The brief records F-15 (\"only a full address is fetched; owner/repo shorthand is dropped\") and F-03 (\"a typed github.com address counts as the first consent\"). The plan says tests assert nothing a finding calls wrong \u2014 but these gate-1 answers describe expected *final* behavior, which differs from today's plugin behavior. Writing tests green against the unchanged plugin that encode post-fix semantics is impossible; writing tests of current behavior risks the fix invalidating the lock.\n  **Suggestion:** For each finding-affected promise, the test must assert only the part that holds today (e.g., \"one network fetch, of whatever form is currently fetched\") and the promise-list entry must mark the unproven part \u2014 the plan gestures at this (\"each test and list entry says which part stays unproven\"), but it should name the F-03/F-15/F-01 cases explicitly so the tests aren't accidentally written against gate-1 expectations rather than current behavior.\n\n- **Category: edge-case \u2014 Severity: low**\n  **Finding:** The canary repository lifetime (\"stays until the operator deletes it; remind the operator to delete it\") appears nowhere in the plan's steps or criteria.\n  **Suggestion:** Add an explicit operator reminder step at the end of the unit, since the brief names it as an obligation of this campaign, not a backlog item.\n\n- **Category: risk \u2014 Severity: low**\n  **Finding:** Risk section notes lock re-writes when report wording changes, but the promise list entries are hash-anchored to criterion text. If the criterion hash anchor and the test hashes both live in the lock, later fixes touching either will churn the lock for reasons the plan should distinguish (wording churn vs. genuine promise change).\n  **Suggestion:** Document in the promise list which hash changes are expected under each recorded finding, so a later lock re-write is verifiable as \"fix landed, semantics unchanged\" rather than ambiguous.\n\n- **Category: dependency \u2014 Severity: low**\n  **Finding:** Step 5 defers the trace freeze to another unit, but the acceptance criterion requires marking `oracle: trace` on replay-only criteria. The marking mechanism's existence is an unstated dependency (presumably T1's driver interface provides it).\n  **Suggestion:** Confirm the marker format exists in the driver/lock-writer contract before writing tests; otherwise the criterion can't be satisfied within this unit.\n\n- **Category: edge-case \u2014 Severity: low**\n  **Finding:** \"Tests that name no promise stay during the conversion and are judged inside this campaign\" \u2014 the plan doesn't say how pre-existing tests that will fail against the unchanged plugin (if any assert fixed behavior) are handled.\n  **Suggestion:** Inventory existing tests early; any that encode gate-1 expectations rather than current behavior need explicit disposition in the campaign, not silent failure.\n\n**Overall assessment:** The approach is sound \u2014 tests through the driver interface, lock via the existing writer, findings recorded rather than fixed \u2014 but the launcher change in step 3 and the test semantics for finding-affected promises (F-01/F-03/F-15) need to be pinned down before writing code, since both can silently turn a 1:1 conversion into a behavior change.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** \u2014 approach \u00b7 **Severity** \u2014 high  \n   **Finding** \u2014 \u201cNine criteria\u201d gives a target count, but the plan does not define what the check will require for each approved promise. A promise could appear in the list and lock while its test exercises only a narrower behavior, especially where a known finding limits what can pass today.  \n   **Suggestion** \u2014 Require a mapping from each approved criterion to its test IDs and the behavior those tests verify. Record any unproven portion with its finding ID. Use the resolved Gate 1 decisions to determine which limits are already authorized, and apply STRICT-STOP if a green test would require an additional decision.\n\n2. **Category** \u2014 risk \u00b7 **Severity** \u2014 high  \n   **Finding** \u2014 Recording non-`git` launches and refusing sockets does not establish that the replay sees every outbound attempt. A `git` invocation can itself attempt remote access, and descendants can escape interception if enforcement applies only to the launcher. An empty log could therefore pass P19 despite a gap in coverage.  \n   **Suggestion** \u2014 Specify where blocking and recording apply across the process tree, including `git`. Verify the replay harness with a controlled outbound attempt that must be both blocked and recorded. Treat missing or incomplete capture as a test failure, and derive P19\u2019s permitted call sequence from the current approved criterion and resolved decisions.\n\n3. **Category** \u2014 dependency \u00b7 **Severity** \u2014 medium  \n   **Finding** \u2014 The mini-plan marks \u201cthe consent criterion\u201d as trace-only, while the brief identifies P19 specifically. It also defers the trace freeze without identifying the replay input Tp will use. That leaves the trace-only test\u2019s prerequisite and reproducibility unclear.  \n   **Suggestion** \u2014 Name the existing replay input or driver-provided trace, tie `oracle: trace` explicitly to P19, and verify that the promise-only lock writer accepts it without a freeze generated by Tp.\n\n4. **Category** \u2014 edge-case \u00b7 **Severity** \u2014 medium  \n   **Finding** \u2014 The plan says every test builds its own repositories and starts a process. If several tests judge the same invocation scenario, repeated launches add runtime. Reusing a mutable scratch repository would introduce order dependence.  \n   **Suggestion** \u2014 Where assertions use the same scenario, run it once and share an immutable result containing the report, recorded calls, and before-and-after repository state. Give distinct consent or repository scenarios fresh scratch state.\n\nThe driver-based approach fits a one-to-one conversion. Before implementation, make promise coverage explicit and establish that P19\u2019s replay can detect the behavior it judges. This review is based on the supplied materials because workspace reads were blocked.  \nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-08-tp-grade-promise-tests",
+    "at": "2026-12-08T10:18:19.231136+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

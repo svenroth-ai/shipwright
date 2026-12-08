@@ -1,0 +1,265 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-08-k1-command-guard",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T09:18:25.034852+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": "openrouter",
+      "completed_at": "2026-12-08T09:10:45.805779+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "unstructured",
+      "raw_excerpt": "[glm] ## Findings\n\n**Approach / medium — `git reset --keep` is not a drop-in replacement for the sanctioned uses.** `--keep` aborts when the reset target has content differing from the current worktree in ways `--hard` tolerated (e.g., a file staged/created that doesn't exist in the target). Both rewrites assume the worktree is exactly at the state of the just-made commit; if it isn't (e.g., the fencing-branch flow recorded the commit but an artifact was subsequently created), recovery now fails where it previously succeeded. The recovery instructions should state what to do when `--keep` refuses (stashing/explaining the diagnostic), and the tests should cover a dirty-worktree case.\n\n**Edge-case / medium — \"undecided → coarse over-blocking fallback\" needs a precise spec.** The plan says unterminated quotes raise and the caller treats it as undecided, and that the fallback over-blocks. Combined with a Python-less environment or a crashed guard, this means *every* Bash command the agent runs gets blocked until the environment is fixed — likely a full stop of the agent workflow. Define what the fallback actually blocks (all git? all commands?) and make sure the blocked message tells the user why (guard error vs rule violation) so it's diagnosable.\n\n**Risk / low — duplicated parse logic risks drift between the two guards.** `git_bypass_guard.py` \"reuses force_push_guard's wrapper skipping and git option handling\" — make that literal reuse (shared module or import), not a copy, or a future fix to one (e.g., how `bash -c`/wrapper prefixes are skipped) will miss the other. The plan adds `shell_commands.py` as shared code anyway; put the wrapper/git-option handling there too.\n\n**Edge-case / low — abbreviation parsing for `--hard`.** \"Unambiguous abbreviation\" is right, but confirm `--h` on reset is rejected (ambiguous with `--help`? reset has `--hard`, `--no-...` forms only?) and add tests for `--har`, `--ha`, `--h`. Same for `--no-ver`/`--no-v`. Cheap tests, prevent […truncated]\n\n[openai] 1. **Finding — The opt-out fails when the guard falls back.**  \n   **Category** risk · **Severity** high  \n   A project that sets `command_guard.enabled: false` can still have commands blocked when Python is unavailable or the guard crashes. Parser errors can also send enabled projects to a coarse matcher that may block the quoted text and heredoc examples required to pass.  \n   **Suggestion.** Define how the hook preserves the configured opt-out when the primary guard fails. Keep the default enabled, and test the fallback with the switch off and with the required harmless examples.\n\n2. **Finding — The splitter needs to distinguish shell data from quoted argv.**  \n   **Category** approach · **Severity** medium  \n   `git reset \"--hard\"` and `git commit '--no-verify'` pass real flags to Git. `git commit -m \"git reset --hard\"` passes message text. The plan’s statement that quoted text is data leaves this distinction unclear. A general shell evaluator for substitutions, `eval`, and nested shells would also broaden the change considerably.  \n   **Suggestion.** Preserve token boundaries and remove shell quoting before checking Git’s argv. Add tests for quoted flags and quoted message values. Keep recursive parsing limited to explicit shell execution forms the hook already supports, and document the remaining limits.\n\n3. **Finding — The recovery substitutions need tests that exercise Git.**  \n   **Category** risk · **Severity** medium  \n   Passing both rewritten prompt commands through the guard proves they are allowed. It does not establish whether `git reset --keep` completes the intended rollback or what the workflow does if a concurrent edit causes it to refuse.  \n   **Suggestion.** Run each exact command in a disposable worktree and check the resulting HEAD, index, and working tree. Specify what the workflow reports when Git refuses the reset, and verify that local edits survive.\n\n4. **Finding — The mini-plan omits required iterate deliverables.**  \n   ** […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-build/scripts/hooks/validate_command.sh",
+          "line": 23,
+          "finding": "The off switch needs Python 3.9+; an older first interpreter on PATH keeps the guard on.",
+          "suggestion": "Accepted for this unit (fails toward blocking); follow-up in the campaign summary.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-08T10:40:57.198747+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "7c26f63aa79b0cdbfba657bee7905ae16fd83046",
+      "reviewer_notes": "One medium and three lows closed in the fix round."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": null,
+          "file": "plugins/shipwright-build/scripts/hooks/validate_command.sh",
+          "line": 117,
+          "finding": "Claim under doubt: the off switch can always free a customer — With neither Python nor uv the fallback does not read it.",
+          "suggestion": "Accepted and stated in the ADR; the fallback now judges one simple command only.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-08T10:40:57.354594+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "7c26f63aa79b0cdbfba657bee7905ae16fd83046"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 11,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "diff (whole change)",
+          "line": null,
+          "finding": "The unit's acceptance criterion \"Full iterate: ADR, recorded Opus review cascade, F11\" is not visible in the diff. `spec.md`, `docs/hooks-and-pipeline.md` and `docs/guide.md` are updated, and the sanctioned-use rewrites are done, but no ADR file, no review-cascade record, and no F11 record accompanies the change.",
+          "suggestion": "Add the ADR for the new guard and the recorded review-cascade/F11 artifacts in this diff, or point to where they were recorded if that is outside the diff.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "bug",
+          "file": "plugins/shipwright-build/scripts/hooks/validate_command.sh:106-110 (new block)",
+          "line": null,
+          "finding": "BYPASS_MSG=$(printf '%s' \"$COMMAND\" | \"$PYTHON\" ... 2>/dev/null | tr -d '\\r') || BYPASS_RC=$?` captures the pipeline's status, which is `tr`'s (0), not the Python guard's exit 3 — unless `set -o pipefail` appears in the script header (not shown in the diff). Without pipefail, `$BYPASS_RC` is always 0, the `BYPASS_RC -eq 3` branch never fires, and the guard is dead in production while the block message is silently discarded.",
+          "suggestion": "Capture the guard's status separately (e.g. run the guard writing to a temp file and read `$?` directly, or drop `tr` and strip `\\r` in the guard). Confirm pipefail is set at the top of the script.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "plugins/shipwright-build/scripts/hooks/git_bypass_guard.py:47-54 (`_git_call`)",
+          "line": null,
+          "finding": "The guard requires the exact subcommand name, but git accepts unambiguous subcommand abbreviations: `git res --hard`, `git rese --hard` are valid `git reset --hard` and pass the guard. Same for `git comm -n` (with the matching `VALUE_OPTS` lookup, which also fails since the abbreviated name isn't a key).",
+          "suggestion": "After skipping the global options, resolve the word against the known subcommands with the same prefix-uniqueness rule git uses (at minimum accept any prefix of `reset`/`commit`/`am`/etc. that is unambiguous).",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "plugins/shipwright-build/scripts/hooks/git_bypass_guard.py:78-95 (`_options`, short-option loop)",
+          "line": null,
+          "finding": "A short option whose value is a separate argument swallows the following flag and lets a real violation through: `git rebase -X theirs --no-verify` — `-X` is last in its word, so `--no-verify` is consumed as the strategy-option value and the command is allowed, although git parses it as a flag. The same shape applies to `-S <key>` for merge/rebase-pull forms.",
+          "suggestion": "For the take-next-arg short letters, only consume the next word as a value if it does not itself start with `-` (git errors on option-looking values for these in practice), or at least still flag the word if it matches a blocked flag after the value-taking option already got its argument via `=`/glued form.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "plugins/shipwright-build/scripts/hooks/git_bypass_guard.py:169-183 (`_paths` / `switched_off`)",
+          "line": null,
+          "finding": "_paths()` resolves `shared/scripts/lib/shipwright_paths.py` via `HOOKS_DIR.parents[3]`, which only holds in the repo checkout layout. In a customer's plugin-cache install (the \"reaches customers: yes\" path), the file won't exist, the exception is swallowed, and `switched_off` returns False — the off switch silently stops working and the guard stays on. The docstring claims both \"repo and cache layout\" work, and the tests only exercise the repo layout. Additionally, `sys.modules.setdefault` followed by an unconditional `exec_module` never reuses a previously loaded module, so the setdefault is misleading.",
+          "suggestion": "Verify the cache layout actually places `shared/scripts/lib` at `parents[3]`; if not, fall back to a search (or ship the config-lookup inline without the shared module). Add a test that runs with the hooks directory copied to a cache-like location.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "plugins/shipwright-build/scripts/hooks/validate_command.sh:115-124 (fallback block)",
+          "line": null,
+          "finding": "The coarse fallback runs whenever the precise guard is unavailable or returns UNDECIDED (4), and the \"guard unavailable\" line is echoed to stderr even for harmless commands — so every non-git command with a stray unmatched quote produces stderr noise that the assistant sees. Also the coarse grep blocks `git push -n` / `git merge -n` (dry-run / no-stat), which the precise guard deliberately allows; the spec's \"errs towards stopping\" covers this only for the cannot-decide case, and the off switch is ignored in the fallback.",
+          "suggestion": "Only emit the stderr note when the fallback actually blocks, and consider suppressing it entirely (the block message already names the coarse check).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "plugins/shipwright-build/tests/test_git_bypass_guard_hook.py:118-124",
+          "line": null,
+          "finding": "test_coarse_check_applies_when_the_guard_cannot_run` copies only `validate_command.sh` and `force_push_guard.py` into the temp hooks dir; it does not cover the case where `git_bypass_guard.py` exists but exits 4 (UNDECIDED) with the off switch on — the interplay \"unparsable + project disabled → allow at the hook level\" is only tested at the Python entry point, not through the shell hook.",
+          "suggestion": "Add a hook-level case with a stub guard that exits 4 and a project with `enabled: false`, asserting the command is not blocked.  The implementation is substantial and the test suite is unusually thorough (real-git `--keep` semantics test, full sweep of all instruction prose, both entry points, off-switch matrix). The open items are the missing ADR/review-cascade artifacts and verifying the pipeline-status/pipefail question in `validate_command.sh`, plus the two bypass shapes above.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec ·",
+          "file": "line — [.shipwright/planning/01-adopted/spec.md:426](.shipwright/planning/01-adopted/spec.md#L426)",
+          "line": null,
+          "finding": "The supplied diff adds AC11–AC13, but provides no ADR, recorded Opus review cascade, or F11 result for K1. The specification explicitly requires all three. Workspace access was blocked, so I could not verify whether those records exist elsewhere.",
+          "suggestion": "Include or reference the K1 ADR, the recorded Opus review cascade, and the F11 result in the review evidence.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug ·",
+          "file": "line — `plugins/shipwright-build/scripts/hooks/git_bypass_guard.py",
+          "line": 89,
+          "finding": "The parser recognizes value-taking long options only by exact spelling. Git accepts unambiguous abbreviations, so in `git commit --mess --no-verify`, Git consumes `--no-verify` as the commit message while the guard treats it as a flag and blocks the command. That violates AC11’s requirement to inspect only the subcommand’s own flags.",
+          "suggestion": "Resolve supported long-option abbreviations before deciding which arguments are values. Add a regression test for an abbreviated message option followed by a flag-shaped message.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug ·",
+          "file": "line — `plugins/shipwright-build/scripts/hooks/shell_commands.py",
+          "line": 221,
+          "finding": "The scanner treats every unquoted `(` as a command boundary. In the valid Bash array assignment `example=(git reset --hard)`, it emits `git reset --hard` as an executable command and blocks the assignment. Bash only stores those words in the array.",
+          "suggestion": "Recognize compound array assignments and treat their elements as data while still inspecting command substitutions within them.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec ·",
+          "file": "line — `plugins/shipwright-build/scripts/hooks/validate_command.sh",
+          "line": 113,
+          "finding": "The fallback scans physical lines. If the precise guard is unavailable, a hard reset continued onto the next line with Bash’s backslash-newline syntax passes because `git reset` and `--hard` land on different lines. The precise-parser tests cover this form, but the fallback tests do not.",
+          "suggestion": "Normalize Bash line continuations before the coarse search and exercise that case with the precise guard unavailable.  Overall assessment — ship-with-fixes. The guard is wired into the existing hook, but it misclassifies valid Bash and Git arguments, and its fallback misses a supported hard-reset form. Correct those cases and verify the required iterate records before shipping.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-08T09:18:25.190152+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] - Category: spec\n  Severity: high\n  File: diff (whole change)\n  Finding: The unit's acceptance criterion \"Full iterate: ADR, recorded Opus review cascade, F11\" is not visible in the diff. `spec.md`, `docs/hooks-and-pipeline.md` and `docs/guide.md` are updated, and the sanctioned-use rewrites are done, but no ADR file, no review-cascade record, and no F11 record accompanies the change.\n  Suggestion: Add the ADR for the new guard and the recorded review-cascade/F11 artifacts in this diff, or point to where they were recorded if that is outside the diff.\n\n- Category: bug\n  Severity: high (conditional — verify before merge)\n  File: plugins/shipwright-build/scripts/hooks/validate_command.sh:106-110 (new block)\n  Finding: `BYPASS_MSG=$(printf '%s' \"$COMMAND\" | \"$PYTHON\" ... 2>/dev/null | tr -d '\\r') || BYPASS_RC=$?` captures the pipeline's status, which is `tr`'s (0), not the Python guard's exit 3 — unless `set -o pipefail` appears in the script header (not shown in the diff). Without pipefail, `$BYPASS_RC` is always 0, the `BYPASS_RC -eq 3` branch never fires, and the guard is dead in production while the block message is silently discarded.\n  Suggestion: Capture the guard's status separately (e.g. run the guard writing to a temp file and read `$?` directly, or drop `tr` and strip `\\r` in the guard). Confirm pipefail is set at the top of the script.\n\n- Category: edge-case\n  Severity: medium\n  File: plugins/shipwright-build/scripts/hooks/git_bypass_guard.py:47-54 (`_git_call`)\n  Finding: The guard requires the exact subcommand name, but git accepts unambiguous subcommand abbreviations: `git res --hard`, `git rese --hard` are valid `git reset --hard` and pass the guard. Same for `git comm -n` (with the matching `VALUE_OPTS` lookup, which also fails since the abbreviated name isn't a key).\n  Suggestion: After skipping the global options, resolve the word against the known subcommands with the same prefix-uniqueness rule git uses (at minimum accept any prefix of […truncated]\n\n[openai] - **Category:** spec · **Severity:** high  \n  **File:line** — [.shipwright/planning/01-adopted/spec.md:426](.shipwright/planning/01-adopted/spec.md#L426)  \n  **Finding:** The supplied diff adds AC11–AC13, but provides no ADR, recorded Opus review cascade, or F11 result for K1. The specification explicitly requires all three. Workspace access was blocked, so I could not verify whether those records exist elsewhere.  \n  **Suggestion:** Include or reference the K1 ADR, the recorded Opus review cascade, and the F11 result in the review evidence.\n\n- **Category:** bug · **Severity:** medium  \n  **File:line** — `plugins/shipwright-build/scripts/hooks/git_bypass_guard.py:89`  \n  **Finding:** The parser recognizes value-taking long options only by exact spelling. Git accepts unambiguous abbreviations, so in `git commit --mess --no-verify`, Git consumes `--no-verify` as the commit message while the guard treats it as a flag and blocks the command. That violates AC11’s requirement to inspect only the subcommand’s own flags.  \n  **Suggestion:** Resolve supported long-option abbreviations before deciding which arguments are values. Add a regression test for an abbreviated message option followed by a flag-shaped message.\n\n- **Category:** bug · **Severity:** medium  \n  **File:line** — `plugins/shipwright-build/scripts/hooks/shell_commands.py:221`  \n  **Finding:** The scanner treats every unquoted `(` as a command boundary. In the valid Bash array assignment `example=(git reset --hard)`, it emits `git reset --hard` as an executable command and blocks the assignment. Bash only stores those words in the array.  \n  **Suggestion:** Recognize compound array assignments and treat their elements as data while still inspecting command substitutions within them.\n\n- **Category:** spec · **Severity:** medium  \n  **File:line** — `plugins/shipwright-build/scripts/hooks/validate_command.sh:113`  \n  **Finding:** The fallback scans physical lines. If the precise guard is unavailable, […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T10:40:57.046830+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "7c26f63aa79b0cdbfba657bee7905ae16fd83046",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.05.AC11",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-build/scripts/hooks/validate_command.sh",
+          "reason": "Precise guard and per-command fallback stop the named forms with their rule ids.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.05.AC12",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-build/scripts/hooks/git_bypass_guard.py",
+          "reason": "On by default; only a literal enabled:false switches it off.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.05.AC13",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-iterate/skills/iterate/references/campaign-mode.md",
+          "reason": "Inventoried resets use reset --keep, which the guard allows.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T09:10:45.614236+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T09:09:48.548542+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

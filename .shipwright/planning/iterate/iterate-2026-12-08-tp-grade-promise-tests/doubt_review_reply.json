@@ -1,0 +1,24 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "irreversible-operations / outward-call recorder (network guard of a consent promise), test-only",
+  "doubts": [
+    {
+      "severity": "low",
+      "lens": "boundary & contract",
+      "claim_under_doubt": "every socket that would leave the machine is logged and refused",
+      "disproof_attempt": "launcher.py:142-143 replaces getaddrinfo, gethostbyname, gethostbyname_ex, connect, connect_ex and sendto. Not replaced: socket.gethostbyaddr and socket.getnameinfo (a reverse lookup sends a DNS query), socket.socket.sendmsg with an address (UDP), and anything that calls the C module _socket directly. A later change to grade that does a reverse lookup or a sendmsg would not be logged. Nothing in grade does any of this today: a grep of plugins/shipwright-grade/scripts for urllib/http/ssl/asyncio/platform/create_connection/getnameinfo/gethostbyaddr finds nothing.",
+      "file": "plugins/shipwright-grade/tests/golden/launcher.py",
+      "what_would_resolve_it": "Limit to record, no fix needed before delivery. Either add gethostbyaddr, getnameinfo and sendmsg to the two assignment lines (one line, the same pattern), or add one sentence to the AC08 note in promise_list.json: 'reverse name lookup, sendmsg and raw _socket are not refused'."
+    },
+    {
+      "severity": "low",
+      "lens": "hidden coupling",
+      "claim_under_doubt": "_networked_git tells every remote-contacting git command apart",
+      "disproof_attempt": "Commands still unmatched: `git remote set-head origin --auto` (it asks the remote), `git fetch-pack`/`git send-pack`, `git maintenance run --task=prefetch`. Also, any argument starting with file:// exempts the whole command (launcher.py:94), so a mixed command would be missed. All of these fall under the limit already recorded in the AC08 note ('a git subcommand outside the recorder's list'). Separately, world.build_env sets GIT_ALLOW_PROTOCOL=file and dead proxies (world.py:73-76), so git itself refuses a missed networked call. A miss would make the test less precise, but nothing would reach the network.",
+      "file": "plugins/shipwright-grade/tests/golden/launcher.py",
+      "what_would_resolve_it": "Limit, already recorded. Optional: add 'set-head' to the `remote` word set on line 100 for one more case at no cost."
+    }
+  ],
+  "summary": "No must-fix doubt. Two low doubts, both limits, and the second is already recorded. Lenses I tried, with what I checked: (1) Boundary/contract: the guards now go in before `import grade`; the launcher runs as its own subprocess (driver_replay.py:49), so the patches cannot leak into pytest; subprocess.run/check_output and os.popen all build their process through the patched module-global Popen; the refuse() argument handling holds for getaddrinfo(host, port), connect(addr), sendto(data[, flags], addr) and a call with keyword arguments only. (2) Concurrency/ordering: grade has no threads or multiprocessing, so the order of log lines is deterministic. (3) Reversibility/blast radius: the networked git calls the recorder logs but does not refuse cannot reach a remote (GIT_ALLOW_PROTOCOL=file, dead proxies, GIT_TERMINAL_PROMPT=0, no system or global git config, so no credential manager window on Windows); the stand-in clone uses file://, so it reads the origin and never writes to it. (4) Hidden coupling: grade's own git calls (rev-parse, remote, remote get-url, log via run_git with the -c hardening) match none of the networked words, and the stand-in's `remote set-url` correctly stays unrecorded. I also checked the AC01 index-rewrite limit: grade runs no status/diff/add/update-index today, so the git index cannot change and the AC01 test is not flaky now; the recorded note is the right rule for later. The submodule over-report is accepted as stated."
+}

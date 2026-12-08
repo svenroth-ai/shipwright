@@ -423,6 +423,22 @@ _Where the work detail lives_ at the end of this document.
   the reason shown, when the outside reviewers are not set up or there is nothing to
   review, and the operator is warned that the change is sent to outside providers.
   (iterate-2026-10-10-build-review-record-external)
+- (E) [AC11] Given an assistant is about to run a shell command, when that command would throw
+  away uncommitted work with a hard git reset or would skip the checks git runs around a commit,
+  push, merge, pull, rebase or patch import, then the shipwright-build plugin stops it and names
+  the shared rule it breaks, also when git is pointed at another folder; a command that only
+  mentions either one, in quotes or inside a commit message, runs untouched. When the precise
+  check cannot reach a decision, a coarser check applies that errs towards stopping.
+  (iterate-2026-12-08-k1-command-guard)
+- (E) [AC12] Given a project that uses the shipwright-build plugin, when it has changed no
+  settings, then the guard against a hard git reset and against skipping git's checks is active
+  as soon as the update is installed; when the project's own settings switch that guard off, then
+  both kinds of command run while the other command guards stay on.
+  (iterate-2026-12-08-k1-command-guard)
+- (E) [AC13] Given the instructions Shipwright gives an assistant to run while it builds or
+  recovers a change, when the guard against a hard git reset and against skipping git's checks is
+  active, then none of the commands they spell out is stopped by it.
+  (iterate-2026-12-08-k1-command-guard)
 
 <a id="fr-0106"></a>
 ### FR-01.06 — Multi-level project testing

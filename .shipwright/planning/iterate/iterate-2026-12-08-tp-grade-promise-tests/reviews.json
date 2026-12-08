@@ -1,0 +1,344 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-08-tp-grade-promise-tests",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T10:19:02.775860+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Step 3 puts behavior into \"the launcher of the replay\" (recording non-git programs, refusing/sockets). That is plugin- or harness-side logic, but the unit's stated constraint is \"No file the plugin runs changes.\" If the launcher is part of what the plugin executes, this contradicts the 1:1 conversion scope; if it's test-only infrastructure, it's doing oracle work that arguably belongs in the test files (step 2 says \"every assertion lives in those files\").",
+          "suggestion": "Clarify whether the launcher change is test-scaffolding or runtime code. If the latter, this is out of scope for Tp and must be a STRICT-STOP question per the brief, not a quiet step in the plan.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The brief records F-15 (\"only a full address is fetched; owner/repo shorthand is dropped\") and F-03 (\"a typed github.com address counts as the first consent\"). The plan says tests assert nothing a finding calls wrong — but these gate-1 answers describe expected final behavior, which differs from today's plugin behavior. Writing tests green against the unchanged plugin that encode post-fix semantics is impossible; writing tests of current behavior risks the fix invalidating the lock.",
+          "suggestion": "For each finding-affected promise, the test must assert only the part that holds today (e.g., \"one network fetch, of whatever form is currently fetched\") and the promise-list entry must mark the unproven part — the plan gestures at this (\"each test and list entry says which part stays unproven\"), but it should name the F-03/F-15/F-01 cases explicitly so the tests aren't accidentally written against gate-1 expectations rather than current behavior.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The canary repository lifetime (\"stays until the operator deletes it; remind the operator to delete it\") appears nowhere in the plan's steps or criteria.",
+          "suggestion": "Add an explicit operator reminder step at the end of the unit, since the brief names it as an obligation of this campaign, not a backlog item.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Risk section notes lock re-writes when report wording changes, but the promise list entries are hash-anchored to criterion text. If the criterion hash anchor and the test hashes both live in the lock, later fixes touching either will churn the lock for reasons the plan should distinguish (wording churn vs. genuine promise change).",
+          "suggestion": "Document in the promise list which hash changes are expected under each recorded finding, so a later lock re-write is verifiable as \"fix landed, semantics unchanged\" rather than ambiguous.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "Step 5 defers the trace freeze to another unit, but the acceptance criterion requires marking `oracle: trace` on replay-only criteria. The marking mechanism's existence is an unstated dependency (presumably T1's driver interface provides it).",
+          "suggestion": "Confirm the marker format exists in the driver/lock-writer contract before writing tests; otherwise the criterion can't be satisfied within this unit.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "\"Tests that name no promise stay during the conversion and are judged inside this campaign\" — the plan doesn't say how pre-existing tests that will fail against the unchanged plugin (if any assert fixed behavior) are handled.",
+          "suggestion": "Inventory existing tests early; any that encode gate-1 expectations rather than current behavior need explicit disposition in the campaign, not silent failure.  Overall assessment: The approach is sound — tests through the driver interface, lock via the existing writer, findings recorded rather than fixed — but the launcher change in step 3 and the test semantics for finding-affected promises (F-01/F-03/F-15) need to be pinned down before writing code, since both can silently turn a 1:1 conversion into a behavior change.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-08T10:19:02.909088+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] **Findings**\n\n- **Category: approach — Severity: medium**\n  **Finding:** Step 3 puts behavior into \"the launcher of the replay\" (recording non-git programs, refusing/sockets). That is plugin- or harness-side logic, but the unit's stated constraint is \"No file the plugin runs changes.\" If the launcher is part of what the plugin executes, this contradicts the 1:1 conversion scope; if it's test-only infrastructure, it's doing oracle work that arguably belongs in the test files (step 2 says \"every assertion lives in those files\").\n  **Suggestion:** Clarify whether the launcher change is test-scaffolding or runtime code. If the latter, this is out of scope for Tp and must be a STRICT-STOP question per the brief, not a quiet step in the plan.\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** The brief records F-15 (\"only a full address is fetched; owner/repo shorthand is dropped\") and F-03 (\"a typed github.com address counts as the first consent\"). The plan says tests assert nothing a finding calls wrong — but these gate-1 answers describe expected *final* behavior, which differs from today's plugin behavior. Writing tests green against the unchanged plugin that encode post-fix semantics is impossible; writing tests of current behavior risks the fix invalidating the lock.\n  **Suggestion:** For each finding-affected promise, the test must assert only the part that holds today (e.g., \"one network fetch, of whatever form is currently fetched\") and the promise-list entry must mark the unproven part — the plan gestures at this (\"each test and list entry says which part stays unproven\"), but it should name the F-03/F-15/F-01 cases explicitly so the tests aren't accidentally written against gate-1 expectations rather than current behavior.\n\n- **Category: edge-case — Severity: low**\n  **Finding:** The canary repository lifetime (\"stays until the operator deletes it; remind the operator to delete it\") appears nowhere in the plan's steps or criteria.\n  **Sug […truncated]\n\n[openai] 1. **Category** — approach · **Severity** — high  \n   **Finding** — “Nine criteria” gives a target count, but the plan does not define what the check will require for each approved promise. A promise could appear in the list and lock while its test exercises only a narrower behavior, especially where a known finding limits what can pass today.  \n   **Suggestion** — Require a mapping from each approved criterion to its test IDs and the behavior those tests verify. Record any unproven portion with its finding ID. Use the resolved Gate 1 decisions to determine which limits are already authorized, and apply STRICT-STOP if a green test would require an additional decision.\n\n2. **Category** — risk · **Severity** — high  \n   **Finding** — Recording non-`git` launches and refusing sockets does not establish that the replay sees every outbound attempt. A `git` invocation can itself attempt remote access, and descendants can escape interception if enforcement applies only to the launcher. An empty log could therefore pass P19 despite a gap in coverage.  \n   **Suggestion** — Specify where blocking and recording apply across the process tree, including `git`. Verify the replay harness with a controlled outbound attempt that must be both blocked and recorded. Treat missing or incomplete capture as a test failure, and derive P19’s permitted call sequence from the current approved criterion and resolved decisions.\n\n3. **Category** — dependency · **Severity** — medium  \n   **Finding** — The mini-plan marks “the consent criterion” as trace-only, while the brief identifies P19 specifically. It also defers the trace freeze without identifying the replay input Tp will use. That leaves the trace-only test’s prerequisite and reproducibility unclear.  \n   **Suggestion** — Name the existing replay input or driver-provided trace, tie `oracle: trace` explicitly to P19, and verify that the promise-only lock writer accepts it without a freeze generated by Tp.\n\n4. **Category** — ed […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-grade/tests/golden/launcher.py",
+          "line": 96,
+          "finding": "`_networked_git` now flags any command with a `submodule` token as networked. That includes local-only subcommands such as `git submodule status`, `foreach` and `summary`. `remote show -n` (no query) is also flagged. This contradicts the docstring ('A git command that talks to a remote'). The error leans the safe way for a recorder: a false alarm is visible, a miss is not. But a future converted plugin that only runs `git submodule status` would put an UNSEAMED record into the call log. The test `test_ac08_without_both_consents_nothing_about_a_non_public_repository_leaves` (`_sent(...) == []`) would then turn red, and the failure would read as a consent breach. The current plugin never calls submodule (checked: `--no-recurse-submodules` in lib/clone.py is one token and does not match), so nothing is red today.",
+          "suggestion": "Option A: narrow the check to `submodule` together with `update`, `sync` or `init` (or `--remote`). Option B: keep the broad match and change the docstring to say it deliberately over-reports (any `submodule` call counts as networked). Either way, add one negative or positive case to `test_a_git_command_that_contacts_a_remote_is_told_apart_from_a_local_one` so the chosen intent is pinned. Not blocking.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-08T10:45:00.483676+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "91ca9a890fa0074622e2eccac19712e8e18815a8",
+      "reviewer_notes": "Delta reviewed in full against the spec and the merge-base diff. (1) The guards are now installed before `import grade`. This correctly covers names bound at import time. It is safe because the launcher runs in its own process, and the `clone_git` stand-in's `subprocess.run` still goes through Guarded, which passes `file://` sources. (2) `refuse` now copes with keyword-only and no-argument calls. `gethostbyname` and `gethostbyname_ex` are added. `create_connection` and urllib go through `getaddrinfo`, so they are covered. (3) The new meta test pins the positive and negative git classification. `branch --remotes` correctly does not match `--remote`/`--remote=`. (4) The promise_list.json notes are text only. They do not change hashed test bodies, so the promise lock stays valid. `test_promises_meta.py` falls outside the promise glob and is correctly absent from the lock. (5) Trace freeze: launcher.py is in REQUIRED, but no golden lock exists yet (before stop 2), so editing i […truncated]"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-grade/tests/golden/launcher.py",
+          "line": null,
+          "finding": "Claim under doubt: every socket that would leave the machine is logged and refused — launcher.py:142-143 replaces getaddrinfo, gethostbyname, gethostbyname_ex, connect, connect_ex and sendto. Not replaced: socket.gethostbyaddr and socket.getnameinfo (a reverse lookup sends a DNS query), socket.socket.sendmsg with an address (UDP), and anything that calls the C module _socket directly. A later change to grade that does a reverse lookup or a sendmsg would not be logged. Nothing in grade does any of this today: a grep of plugins/shipwright-grade/scripts for urllib/http/ssl/asyncio/platform/create_connection/getnameinfo/gethostbyaddr finds nothing.",
+          "suggestion": "Limit to record, no fix needed before delivery. Either add gethostbyaddr, getnameinfo and sendmsg to the two assignment lines (one line, the same pattern), or add one sentence to the AC08 note in promise_list.json: 'reverse name lookup, sendmsg and raw _socket are not refused'.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": "plugins/shipwright-grade/tests/golden/launcher.py",
+          "line": null,
+          "finding": "Claim under doubt: _networked_git tells every remote-contacting git command apart — Commands still unmatched: `git remote set-head origin --auto` (it asks the remote), `git fetch-pack`/`git send-pack`, `git maintenance run --task=prefetch`. Also, any argument starting with file:// exempts the whole command (launcher.py:94), so a mixed command would be missed. All of these fall under the limit already recorded in the AC08 note ('a git subcommand outside the recorder's list'). Separately, world.build_env sets GIT_ALLOW_PROTOCOL=file and dead proxies (world.py:73-76), so git itself refuses a missed networked call. A miss would make the test less precise, but nothing would reach the network.",
+          "suggestion": "Limit, already recorded. Optional: add 'set-head' to the `remote` word set on line 100 for one more case at no cost.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-08T10:47:09.550713+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "91ca9a890fa0074622e2eccac19712e8e18815a8"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 8,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "bug",
+          "file": "plugins/shipwright-grade/tests/golden/test_promises_meta.py:100-102 (`test_a_program_or_a_socket_past_the_seams_is_recorded`)",
+          "line": null,
+          "finding": "The first call, `launcher._guard(log)([\"no-such-program-for-this-test\", \"https://example.invalid\"])`, is not wrapped in `pytest.raises`. The guard records the call but then still invokes `super().__init__(cmd)`, so `subprocess.Popen` raises `FileNotFoundError` for a nonexistent program, and the test errors out before the socket block or the `recorded` assertions run. (The gh path raises `AssertionError` deliberately; this path does not.)",
+          "suggestion": "Wrap the first call in `pytest.raises(FileNotFoundError)` (or use an existing program such as `sys.executable`-adjacent binary) so the test reaches the log assertions.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-grade/tests/golden/launcher.py",
+          "line": 162,
+          "finding": "socket.getaddrinfo = socket.socket.connect = socket.socket.connect_ex = _no_sockets(spec)` (like the pre-existing `subprocess.Popen = _guard(...)`) is never restored after `grade.run` returns. If the replay driver ever runs the launcher in-process (the driver is swappable via `promise_support.active_driver()`), the whole pytest process loses DNS/connect for every later test. Also `socket.create_connection` is covered only incidentally (via getaddrinfo/connect), and UDP `sendto` is not covered — the docstring claims \"a socket is logged and refused\", which is slightly broader than what is enforced.",
+          "suggestion": "If the driver can be in-process, save and restore the patched attributes (e.g. in a `finally`); otherwise note the scope explicitly and consider also refusing `sendto`/`create_connection` for full socket coverage.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "plugins/shipwright-grade/tests/golden/test_promise_consent.py:31-32 (`_only_the_visibility_question`)",
+          "line": null,
+          "finding": "len(argvs) <= 1` means the `--allow-network`-only case passes even when the plugin asks zero questions — i.e. a plugin that silently skips the visibility check (and never enriches) is indistinguishable from one that asks exactly once. The guard against the recorder being deaf is only in the second test (both consents / public), which does not exercise the `--allow-network`-alone path.",
+          "suggestion": "For the non-public, `--allow-network`-only case, assert `len(argvs) == 1` explicitly, so the single allowed question (F-01) is actually proven to occur once.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": "plugins/shipwright-grade/tests/golden/test_promises_meta.py:39-41 (`FORBIDDEN_TEXT` includes `\"ReplayDriver\"`, and the import allowlist)",
+          "line": null,
+          "finding": "The \"reach only through the driver\" rule is enforced by banning the string `\"ReplayDriver\"` in promise files, but `promise_support.py` itself is not covered by this scan (only `_promise_files()` per `gl.PROMISE_GLOB` are checked, and promise_support imports `driver_replay` directly). A later edit could hard-code driver-specific behaviour in `promise_support` without tripping the meta test. This is a gap, not a break.",
+          "suggestion": "Extend the meta check to cover `promise_support.py`'s imports, or state in the module docstring that promise_support is trusted by convention.  Everything else checks out against the brief: the promise lock exists and covers exactly the promise tests, AC08 is the only `oracle: trace` entry, the operator's gate-1 expectations (F-01/F-03/F-15, dropped session questions) are recorded as notes/parametrizations rather than as fixes, and the trace-freeze list is updated. The tests assert real observable behaviour (scores, cap text, file-untouched snapshots with dirty work trees), not just exit codes.  Overall assessment: ship-with-fixes — the meta test as written will error on the unwrapped `FileNotFoundError`, and the visibility-question assertion should be tightened; the rest is sound.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test ·",
+          "file": null,
+          "line": null,
+          "finding": "Assert the displayed scores and evidence in each format where the unchanged plugin provides them. Match values to their dimension rows or cards so text from another dimension cannot satisfy the assertion.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test ·",
+          "file": null,
+          "line": null,
+          "finding": "Pin the unchanged plugin’s dimension keys and weights in the promise test and compare both paths against those expectations.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test ·",
+          "file": null,
+          "line": null,
+          "finding": "Match the complete argument vector observed for the fixture, including the host when the argument carries one.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test ·",
+          "file": null,
+          "line": null,
+          "finding": "Block and record outbound sends on unconnected sockets, and test them through the installed launcher guard. Use OS-level network isolation if the replay must prevent network traffic from child processes too.  Overall assessment: ship-with-fixes. The diff adds a lock and marks AC08 as trace-only, but the gaps above leave regressions in report output, rubric weights, and consent handling undetected. This was a static review because the workspace blocked command execution.  SHIPWRIGHT_VERDICT: revise",
+          "suggestion": null,
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-08T10:28:14.623652+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] Findings:\n\n- Category: bug\n  Severity: high\n  File: plugins/shipwright-grade/tests/golden/test_promises_meta.py:100-102 (`test_a_program_or_a_socket_past_the_seams_is_recorded`)\n  Finding: The first call, `launcher._guard(log)([\"no-such-program-for-this-test\", \"https://example.invalid\"])`, is not wrapped in `pytest.raises`. The guard records the call but then still invokes `super().__init__(cmd)`, so `subprocess.Popen` raises `FileNotFoundError` for a nonexistent program, and the test errors out before the socket block or the `recorded` assertions run. (The gh path raises `AssertionError` deliberately; this path does not.)\n  Suggestion: Wrap the first call in `pytest.raises(FileNotFoundError)` (or use an existing program such as `sys.executable`-adjacent binary) so the test reaches the log assertions.\n\n- Category: edge-case\n  Severity: low\n  File: plugins/shipwright-grade/tests/golden/launcher.py:162\n  Finding: `socket.getaddrinfo = socket.socket.connect = socket.socket.connect_ex = _no_sockets(spec)` (like the pre-existing `subprocess.Popen = _guard(...)`) is never restored after `grade.run` returns. If the replay driver ever runs the launcher in-process (the driver is swappable via `promise_support.active_driver()`), the whole pytest process loses DNS/connect for every later test. Also `socket.create_connection` is covered only incidentally (via getaddrinfo/connect), and UDP `sendto` is not covered — the docstring claims \"a socket is logged and refused\", which is slightly broader than what is enforced.\n  Suggestion: If the driver can be in-process, save and restore the patched attributes (e.g. in a `finally`); otherwise note the scope explicitly and consider also refusing `sendto`/`create_connection` for full socket coverage.\n\n- Category: test\n  Severity: low\n  File: plugins/shipwright-grade/tests/golden/test_promise_consent.py:31-32 (`_only_the_visibility_question`)\n  Finding: `len(argvs) <= 1` means the `--allow-network`-only case passes even when t […truncated]\n\n[openai] - **Category:** test · **Severity:** medium  \n  `plugins/shipwright-grade/tests/golden/test_promise_report.py:44` — **Finding:** AC01 checks evidence and provenance, but it would pass if the text renderers omitted every dimension score. The terminal assertions would also pass if the terminal report dropped all per-dimension evidence.  \n  **Suggestion:** Assert the displayed scores and evidence in each format where the unchanged plugin provides them. Match values to their dimension rows or cards so text from another dimension cannot satisfy the assertion.\n\n- **Category:** test · **Severity:** medium  \n  `plugins/shipwright-grade/tests/golden/test_promise_report.py:115` — **Finding:** AC03 takes the expected rubric from the same run it is testing. A change that shifts weight from one dimension to another on both grading paths would pass as long as the weights still sum to one and the engine uses them consistently.  \n  **Suggestion:** Pin the unchanged plugin’s dimension keys and weights in the promise test and compare both paths against those expectations.\n\n- **Category:** test · **Severity:** medium  \n  `plugins/shipwright-grade/tests/golden/test_promise_consent.py:28` — **Finding:** The AC08 trace oracle accepts any repository argument ending in `example/secret`. A lookup sent to the wrong GitHub host with the same owner and repository name would count as the allowed exception.  \n  **Suggestion:** Match the complete argument vector observed for the fixture, including the host when the argument carries one.\n\n- **Category:** test · **Severity:** medium  \n  `plugins/shipwright-grade/tests/golden/launcher.py:162` — **Finding:** The launcher intercepts DNS and TCP-style connection calls, but an unconnected UDP `sendto` using a numeric address uses none of those hooks. It can attempt to send a packet while the AC08 trace stays empty.  \n  **Suggestion:** Block and record outbound sends on unconnected sockets, and test them through the installed launcher guard. […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T10:43:45.982497+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "91ca9a890fa0074622e2eccac19712e8e18815a8",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.18.AC01",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/tests/golden/test_promise_report.py:36",
+          "reason": "The diff only adds tests, so the plugin behaviour stays as the merge base had it; the new tests check the report fields per dimension and compare snapshots of all files, both grading paths included.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC02",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/tests/golden/test_promise_report.py:82",
+          "reason": "The diff only adds tests and changes no behaviour; doubt: a web address, an installed-packages checkout and a project with two event logs (F-06, F-07, F-08) can still break this criterion in plugin code the diff does not touch.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC03",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/tests/golden/test_promise_report.py:97",
+          "reason": "The diff only adds tests; the test checks that the dimensions, weights, letter bands and cap match on both paths, and does not run the dashboard.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC04",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/tests/golden/test_promise_scoring.py:47",
+          "reason": "The diff only adds tests; the test checks that an unmeasured dimension is marked n/a, left out of the weighted average and not counted as zero.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC05",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/tests/golden/test_promise_scoring.py:70",
+          "reason": "The diff only adds tests; the test checks that the empty repository is reported as not gradeable, with no F grade, in every output form.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC06",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/tests/golden/test_promise_scoring.py:84",
+          "reason": "The diff only adds tests; the tests cover one missing control and one broken control, and check that each caps the grade and states the reason.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC07",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/tests/golden/test_promise_scoring.py:113",
+          "reason": "The diff only adds tests; the test checks that the unmeasured dimensions are named as the controls adopting would light up, in JSON, terminal, markdown and HTML.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC08",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/tests/golden/test_promise_consent.py:49",
+          "reason": "The diff only adds tests and changes no consent behaviour; doubt: the plugin still breaks the literal text through the owner/name shorthand (F-15) and the github.com lookup for another GitHub server (F-02), while the visibility question and the typed-address fetch are operator-approved exceptions (F-01, F-03).",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC09",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/tests/golden/test_promise_scoring.py:832",
+          "reason": "The diff only adds tests; the test checks that every text form says intent is not applicable and that the grade, score, reasons and dimensions are the same as for the copy with an intent declared.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T10:19:03.064226+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T10:19:03.207694+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

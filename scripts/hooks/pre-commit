@@ -14,7 +14,7 @@
 #      measures the manifest STAGED for this commit. Same threshold and same
 #      logged override as the Claude Code hook. Fail-open on its own errors.
 #
-# Bypass once: `git commit --no-verify` (NEVER in shipwright dev).
+# A blocked commit is fixed, never bypassed (constitution: never-no-verify).
 
 set -uo pipefail
 
@@ -46,7 +46,7 @@ anti-ratchet pre-commit: 'uv' is not on PATH.
 The shipwright bloat-anti-ratchet check requires the `uv` Python
 runner.  Install it from https://docs.astral.sh/uv/ and re-try.
 
-Temporary bypass (one commit):  git commit --no-verify
+Do not skip the hook. If uv cannot be installed, stop and tell the operator.
 EOF
         status=1
     elif ! uv run "$repo_root/shared/scripts/hooks/anti_ratchet_check.py" \

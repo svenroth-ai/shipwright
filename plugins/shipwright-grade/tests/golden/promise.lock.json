@@ -1,0 +1,83 @@
+{
+  "promises": {
+    "plugins/shipwright-grade/tests/golden/test_promise_consent.py::test_ac08_a_private_web_address_is_fetched_and_nothing_more_without_the_private_consent": {
+      "acs": [
+        "FR-01.18/AC08"
+      ],
+      "hash": "7c7456b6749fd9b12991c5baadeba93dddd8eae3eb93dbf410cd22e0cf687255"
+    },
+    "plugins/shipwright-grade/tests/golden/test_promise_consent.py::test_ac08_with_both_consents_or_for_a_public_repository_the_calls_are_made": {
+      "acs": [
+        "FR-01.18/AC08"
+      ],
+      "hash": "a86d69350da1421279cbbc8cd27d44a3a84601738254196969f27b45cc15a3f3"
+    },
+    "plugins/shipwright-grade/tests/golden/test_promise_consent.py::test_ac08_without_both_consents_nothing_about_a_non_public_repository_leaves": {
+      "acs": [
+        "FR-01.18/AC08"
+      ],
+      "hash": "481995ad1e3eed28ccfb1cc869fd33afb210a4f9341e4708a2e0ec849c16dd60"
+    },
+    "plugins/shipwright-grade/tests/golden/test_promise_report.py::test_ac01_grading_leaves_every_file_of_the_repository_as_it_was": {
+      "acs": [
+        "FR-01.18/AC01"
+      ],
+      "hash": "8cb8b6e34e49bab4df371fd04a6b7ae8a0720447cfb51d8e1dfaa1261eb2fe9e"
+    },
+    "plugins/shipwright-grade/tests/golden/test_promise_report.py::test_ac01_the_report_gives_a_grade_with_score_evidence_and_source_per_dimension": {
+      "acs": [
+        "FR-01.18/AC01"
+      ],
+      "hash": "7b046a2d121a94b6d73f84f88289c62c15236a59c1edf48a2427229132493418"
+    },
+    "plugins/shipwright-grade/tests/golden/test_promise_report.py::test_ac02_the_same_commit_graded_again_and_from_a_second_clone_gets_the_same_grade": {
+      "acs": [
+        "FR-01.18/AC02"
+      ],
+      "hash": "113b0ba1aa683135fa312de4b42d09b951409ea2164a25f38c1d5f42cd34974e"
+    },
+    "plugins/shipwright-grade/tests/golden/test_promise_report.py::test_ac03_a_managed_repository_and_an_outside_one_are_measured_on_one_rubric_by_one_engine": {
+      "acs": [
+        "FR-01.18/AC03"
+      ],
+      "hash": "be8031ead742b3b2184e19b2d3e8320612ed321d1dfa1c15a24c92e9a9580b44"
+    },
+    "plugins/shipwright-grade/tests/golden/test_promise_scoring.py::test_ac04_a_dimension_that_cannot_be_determined_is_marked_and_left_out_of_the_score": {
+      "acs": [
+        "FR-01.18/AC04"
+      ],
+      "hash": "1774a7ba2bc5bfa5d0f3a17322bf6178f4fe338bb383ec66c84d5d05033fb8e6"
+    },
+    "plugins/shipwright-grade/tests/golden/test_promise_scoring.py::test_ac05_when_nothing_can_be_measured_the_answer_is_not_gradeable_and_never_the_worst_grade": {
+      "acs": [
+        "FR-01.18/AC05"
+      ],
+      "hash": "0d56e34e894d576e894b82c5a6cf3b13f99178397bc093602cc89ba724ce5ad7"
+    },
+    "plugins/shipwright-grade/tests/golden/test_promise_scoring.py::test_ac06_a_broken_control_caps_the_headline_grade_and_says_why": {
+      "acs": [
+        "FR-01.18/AC06"
+      ],
+      "hash": "b4bd28ac8a48ce525eb5dae95f9e55185663aa84e447392823c9ad295bea3628"
+    },
+    "plugins/shipwright-grade/tests/golden/test_promise_scoring.py::test_ac06_a_missing_control_caps_the_headline_grade_and_says_why": {
+      "acs": [
+        "FR-01.18/AC06"
+      ],
+      "hash": "be9311cf7cd7a8e7ef19133af6b47a0415300545e56ad0acf9f4308b3e23aa50"
+    },
+    "plugins/shipwright-grade/tests/golden/test_promise_scoring.py::test_ac07_what_could_not_be_determined_is_named_as_controls_adopting_would_light_up": {
+      "acs": [
+        "FR-01.18/AC07"
+      ],
+      "hash": "b96e90758ca05aa43fd0d0c6c367f4aa14ba1c853fc2a8db13cf630d4afc08b7"
+    },
+    "plugins/shipwright-grade/tests/golden/test_promise_scoring.py::test_ac09_without_a_product_intent_every_text_form_says_so_and_the_grade_is_unaffected": {
+      "acs": [
+        "FR-01.18/AC09"
+      ],
+      "hash": "478fa02860cf9d996f9089c2c83da923d8ab777bf6990db10256405ad963f605"
+    }
+  },
+  "version": 1
+}
