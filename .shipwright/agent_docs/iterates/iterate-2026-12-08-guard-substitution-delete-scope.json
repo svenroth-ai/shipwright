@@ -62,6 +62,12 @@
     "count": 0,
     "items": []
   },
+  "declared_removals": [
+    {
+      "path": "shared/constitution.md",
+      "reason": "the hook table row added by PR #1272 is merged as a union, minus 'rm -rf': this run removes that block on the operator's decision"
+    }
+  ],
   "surface_verification": {
     "surface": "cli",
     "runner": "uv run pytest integration-tests/test_shell_hooks_cover_both_tools.py -q",
