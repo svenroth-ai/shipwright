@@ -1,0 +1,261 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-08-tz-grade-conversion-check",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T15:02:01.880642+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Step 2 modifies the shared checker (`check_plugin_conversion.py` bundle step: sub-directory command support and `${CLAUDE_PLUGIN_ROOT}` citation handling). This is common tooling used by other registered plugins; a regression here breaks other plugins' conversion checks silently.",
+          "suggestion": "The test plan covers \"checker tests for the grade entry\" only — add (or confirm existing) coverage that the bundle step still passes for at least one existing registry entry that exercises the old single-level command path, so the two new capabilities are purely additive.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The seeded regressions patch \"one shipped function\" via a generated launcher. If the plugin's internal function is renamed or inlined during any later wave, the seed stops failing at the expected check and the oracle may pass (false green) or fail at the wrong check. The \"must fail at the expected check\" assertion is good, but nothing pins which function is patched against the conversion definition.",
+          "suggestion": "Assert the patched function name matches a name listed in the registry/conversion definition, so a rename surfaces as a loud checker failure rather than a silently-invalid seed.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "orphans.json` content (which tests became redundant post-conversion) has no stated source. The orphan list is an operator-approved artifact but the plan doesn't say how candidates are identified — presumably from the checker's promise/traces diff, but that derivation is unspecified, and a missing file is itself \"an open point\" per the brief.",
+          "suggestion": "State the derivation explicitly (e.g., tests in the pre-conversion root whose promise now resolves elsewhere), and have the checker emit the candidate list so the operator approves rather than reverse-engineers it. Writing the file with `{\"orphans\": []}` when the derivation yields nothing is explicitly required — make sure the \"empty list\" path is a tested code path, not a manual fallback.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "savings.json` `gates` field is unspecified in shape (list of gate names? pass/fail map?). The orchestrator's `conversion_wave.py final` consumes both this and the after-wave measurement; a schema mismatch between Tz's write and the final-report reader would only surface at campaign end, after all wave units merged.",
+          "suggestion": "Confirm the `gates` (and `tests`/`test_seconds`) field types against `conversion_wave.py final`'s reader now, not at final time; ideally add a tiny schema check in `verify_local.py`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The freeze-sentinel-passes-on-unfrozen-tree situation is correctly scoped out (\"written by the orchestrator at campaign end\"), but it means the acceptance criterion \"conversion check passes on the final commit\" is ambiguous: the checker can pass at Tz's commit because the tree is unfrozen, and the same check means something different after freezing.",
+          "suggestion": "Record in the inventory (or the savings record) that the freeze sentinel result at Tz's commit is provisional-by-design, so the final report doesn't misread a pass here as a frozen-tree pass.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "STRICT-STOP semantics: step 2 \"teaches the checker two things\" — if implementing the `${CLAUDE_PLUGIN_ROOT}` citation rule requires a judgment call about what counts as a valid citation (the brief says unresolved questions are STRICT-STOP), the unit could halt mid-way with the registry already modified.",
+          "suggestion": "Do the checker-extension work before registering the grade entry, or make the registry registration a single final commit so an abort leaves the tree clean.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-08T15:01:53.119135+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: risk — Severity: medium**\n  **Finding:** Step 2 modifies the *shared* checker (`check_plugin_conversion.py` bundle step: sub-directory command support and `${CLAUDE_PLUGIN_ROOT}` citation handling). This is common tooling used by other registered plugins; a regression here breaks other plugins' conversion checks silently.\n  **Suggestion:** The test plan covers \"checker tests for the grade entry\" only — add (or confirm existing) coverage that the bundle step still passes for at least one existing registry entry that exercises the old single-level command path, so the two new capabilities are purely additive.\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** The seeded regressions patch \"one shipped function\" via a generated launcher. If the plugin's internal function is renamed or inlined during any later wave, the seed stops failing at the expected check and the oracle may pass (false green) or fail at the wrong check. The \"must fail at the expected check\" assertion is good, but nothing pins *which* function is patched against the conversion definition.\n  **Suggestion:** Assert the patched function name matches a name listed in the registry/conversion definition, so a rename surfaces as a loud checker failure rather than a silently-invalid seed.\n\n- **Category: dependency — Severity: medium**\n  **Finding:** `orphans.json` content (which tests became redundant post-conversion) has no stated source. The orphan list is an operator-approved artifact but the plan doesn't say how candidates are identified — presumably from the checker's promise/traces diff, but that derivation is unspecified, and a missing file is itself \"an open point\" per the brief.\n  **Suggestion:** State the derivation explicitly (e.g., tests in the pre-conversion root whose promise now resolves elsewhere), and have the checker emit the candidate list so the operator approves rather than reverse-engineers it. Writing the file with `{\"orphans\": []}` whe […truncated]\n\n[openai] 1. **Category** approach · **Severity** high  \n   **Finding** — The plan exports promise traces but leaves the acceptance comparison implicit. A successful export does not establish that the final commit matches the baseline, that every difference has Gate 1 approval, or that P8 coverage is complete.  \n   **Suggestion** — Make trace comparison and P8 coverage explicit pass/fail checks on the final commit. Use the campaign baseline and resolved decisions, fail on missing traces and unapproved differences, and apply STRICT-STOP if a difference requires a new operator decision.\n\n2. **Category** dependency · **Severity** medium  \n   **Finding** — The plan names the savings and orphan records but leaves the handoff to `conversion_wave.py final` unverified. A green checker can still leave the final report with an open point if the records land at the wrong paths or use an incompatible shape.  \n   **Suggestion** — Validate both records against the final report reader. Capture the final commit’s `tz` measurements using the P24 rules, emit `{\"orphans\": []}` when there are no candidates, and verify that the orchestrator can add `after_wave` while preserving `tz`.\n\n3. **Category** risk · **Severity** medium  \n   **Finding** — The bundle changes affect a shared checker. The proposed cases cover grade’s nested command, but they do not establish that existing command layouts still resolve or that the cited command is present in the built Codex bundle. A source-tree check could pass while packaging drops the executable.  \n   **Suggestion** — Resolve the full cited path against the built bundle and test an existing command layout alongside grade’s nested path. Include a negative case where only a same-named command at a different path is present.\n\n4. **Category** edge-case · **Severity** medium  \n   **Finding** — A generated mutation launcher can fail because its patch missed the module used by the scenario or because setup failed. The expected-check requirement is sou […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/check_plugin_conversion.py",
+          "line": 158,
+          "finding": "The new optional `required` key is read with `entry.get(\"required\", [])` but `load_entry` never checks its shape; a string instead of a list would be walked character by character. `seeded` is not type-checked either, so this follows the existing pattern.",
+          "suggestion": "Optional: raise ConversionError in load_entry when `required` is not a list of path::name strings. Not taken: a wrong shape still fails the check (never a silent pass), and `seeded` behaves the same.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-08T15:10:55.308847+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "31c8a7b3fc861cd63c89cbe0b26312c9610178c4",
+      "reviewer_notes": "Golden folder untouched. Seeds run before the golden launcher import, so the patched functions are the ones used; the empty-seed control proves the launcher alone changes nothing; each seeded test asserts which oracle check fired. Bundle changes handle the nested command and the CLAUDE_PLUGIN_ROOT citation. F-18 recorded, not fixed. orphans.json and savings.json have the required shape; the saving figures were not re-measured by the reviewer."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": "shared/scripts/tools/junit_promises.py",
+          "line": null,
+          "finding": "Claim under doubt: a required parametrized test ran for every scenario — a filtered report holding only one parameter case reads as passed",
+          "suggestion": "expected parameter ids or a written limit",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": "shared/scripts/tools/check_plugin_conversion.py",
+          "line": null,
+          "finding": "Claim under doubt: the bundle check proves the grade works from the bundle — --help in the checker's own environment never loads the compliance scoring engine",
+          "suggestion": "a real grade from the bundle, or a stated limit",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "reversibility",
+          "file": "shared/scripts/tools/check_plugin_conversion.py",
+          "line": null,
+          "finding": "Claim under doubt: traces are equal apart from approved deltas — without golden.lock.json the freeze sentinel passes on an unfrozen tree",
+          "suggestion": "the campaign-end lock plus a git diff of the traces",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": "shared/scripts/tools/tests/test_check_plugin_conversion_grade.py",
+          "line": null,
+          "finding": "Claim under doubt: F0 runs this test for a grade-only change — diff selection does not fan a grade change out to this root",
+          "suggestion": "selection config or written acceptance",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-08T15:13:08.807427+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "31c8a7b3fc861cd63c89cbe0b26312c9610178c4"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "shared/scripts/tools/tests/test_check_plugin_conversion_grade.py:88-92",
+          "line": null,
+          "finding": "The required-test test writes a JUnit report with a parametrized testcase name (`test_replay_equals_the_committed_trace[S1]`) while the registry's `required` entry lists the unparametrized name (`...::test_replay_equals_the_committed_trace`). If `junit_promises.named_problems` matches names exactly, both the `<skipped/>` and `<failure/>` variants fail the same way (\"did not run\"), so the test can pass even if the \"ran but failed\" detection is broken; if it matches by prefix, the test works but only proves one scenario ID.",
+          "suggestion": "Emit two testcases (one passing `[S1]`, plus a failing one whose name matches the registry entry exactly), and assert the failure case is reported distinctly from the did-not-run case; or check `junit_promises` matching semantics and make the report's names align with the registry ids.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/scripts/tools/tests/test_check_plugin_conversion_grade.py",
+          "line": 44,
+          "finding": "test_the_real_grade_tree_is_converted` asserts prose/code/export checks are empty but excludes `check_report` — acceptable (report needs a JUnit file), but nothing in this diff tests `check_report` against the real grade promise list/export, so a mismatch between `trace.json` statuses and the registry's `required`/`seeded` lists would only surface at operator time.",
+          "suggestion": "Add a lightweight test asserting every `required` and `seeded` id in the registry exists verbatim in `promise_list.json` / the test tree, so the registry can't drift.  Otherwise the diff is sound and matches the spec: `savings.json` carries the `tz` measurement with the exact required keys, `orphans.json` is written as `{\"orphans\": []}` with nothing removed beforehand, the registry extension adds grade with nested-CLI support, and the bundle-check change (`removeprefix`, `CLAUDE_PLUGIN_ROOT` citation handling) is backwards-compatible with the changelog entry (same resolved paths). The seeded-regression tests each assert a specific oracle fired, not just that something raised, which is genuine behavior validation. F-18 is correctly recorded rather than fixed, per the 1:1 conversion rule.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": ".shipwright/planning/campaigns/dfp-grade-FINDINGS.md",
+          "line": 137,
+          "finding": "The Codex bundle check can pass while the bundled skill’s documented command cannot resolve the CLI. The skill uses `${CLAUDE_PLUGIN_ROOT}/scripts/tools/grade.py`, while the bundle places the script under `origin/shipwright-grade/scripts/tools/grade.py` and omits the plugin’s `pyproject.toml`. The smoke test invokes the script by its staged path with dependencies supplied separately, bypassing the invocation the acceptance check needs to validate.",
+          "suggestion": "Exercise the command from the bundled skill with Codex’s root and dependency setup. Keep Tz open and trigger STRICT-STOP if resolving the mismatch requires an operator decision.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "shared/scripts/tools/tests/test_check_plugin_conversion_grade.py",
+          "line": 93,
+          "finding": "The required-test regression test only asserts that a diagnostic names the expected test. An implementation that always reports the testcase as missing would pass both the skipped and failed cases, so the test does not establish that a JUnit testcase is recognized and its outcome evaluated.",
+          "suggestion": "Add a passing testcase with the same class and parametrized name and assert that it produces no diagnostic for the required test. Check that the skipped and failed cases report their corresponding outcomes.  Overall assessment — ship-with-fixes. The savings and orphan files have the requested shape, but the Codex CLI resolution criterion remains unmet.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-08T15:10:59.034644+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] Findings:\n\n- Category: test\n- Severity: medium\n- File: shared/scripts/tools/tests/test_check_plugin_conversion_grade.py:88-92\n- Finding: The required-test test writes a JUnit report with a *parametrized* testcase name (`test_replay_equals_the_committed_trace[S1]`) while the registry's `required` entry lists the unparametrized name (`...::test_replay_equals_the_committed_trace`). If `junit_promises.named_problems` matches names exactly, both the `<skipped/>` and `<failure/>` variants fail the same way (\"did not run\"), so the test can pass even if the \"ran but failed\" detection is broken; if it matches by prefix, the test works but only proves one scenario ID.\n- Suggestion: Emit two testcases (one passing `[S1]`, plus a failing one whose name matches the registry entry exactly), and assert the failure case is reported distinctly from the did-not-run case; or check `junit_promises` matching semantics and make the report's names align with the registry ids.\n\n- Category: test\n- Severity: low\n- File: shared/scripts/tools/tests/test_check_plugin_conversion_grade.py:44\n- Finding: `test_the_real_grade_tree_is_converted` asserts prose/code/export checks are empty but excludes `check_report` — acceptable (report needs a JUnit file), but nothing in this diff tests `check_report` against the real grade promise list/export, so a mismatch between `trace.json` statuses and the registry's `required`/`seeded` lists would only surface at operator time.\n- Suggestion: Add a lightweight test asserting every `required` and `seeded` id in the registry exists verbatim in `promise_list.json` / the test tree, so the registry can't drift.\n\nOtherwise the diff is sound and matches the spec: `savings.json` carries the `tz` measurement with the exact required keys, `orphans.json` is written as `{\"orphans\": []}` with nothing removed beforehand, the registry extension adds grade with nested-CLI support, and the bundle-check change (`removeprefix`, `CLAUDE_PLUGIN_ROOT` citation handling) […truncated]\n\n[openai] - **Category:** spec\n  **Severity:** high\n  **File:line:** `.shipwright/planning/campaigns/dfp-grade-FINDINGS.md:137`\n  **Finding:** The Codex bundle check can pass while the bundled skill’s documented command cannot resolve the CLI. The skill uses `${CLAUDE_PLUGIN_ROOT}/scripts/tools/grade.py`, while the bundle places the script under `origin/shipwright-grade/scripts/tools/grade.py` and omits the plugin’s `pyproject.toml`. The smoke test invokes the script by its staged path with dependencies supplied separately, bypassing the invocation the acceptance check needs to validate.\n  **Suggestion:** Exercise the command from the bundled skill with Codex’s root and dependency setup. Keep Tz open and trigger STRICT-STOP if resolving the mismatch requires an operator decision.\n\n- **Category:** test\n  **Severity:** medium\n  **File:line:** `shared/scripts/tools/tests/test_check_plugin_conversion_grade.py:93`\n  **Finding:** The required-test regression test only asserts that a diagnostic names the expected test. An implementation that always reports the testcase as missing would pass both the skipped and failed cases, so the test does not establish that a JUnit testcase is recognized and its outcome evaluated.\n  **Suggestion:** Add a passing testcase with the same class and parametrized name and assert that it produces no diagnostic for the required test. Check that the skipped and failed cases report their corresponding outcomes.\n\n**Overall assessment — ship-with-fixes.** The savings and orphan files have the requested shape, but the Codex CLI resolution criterion remains unmet.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T15:10:08.378251+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "31c8a7b3fc861cd63c89cbe0b26312c9610178c4"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T15:01:52.884792+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T15:01:52.661813+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 this is the normal case: the conversion checker already exists as the standing mechanism, and the change is one more entry in it plus tests beside existing tests; nothing new is created.\n\n2. **The smallest thing that would do** Option A, exactly as proposed: a registry entry in the existing checker, four fault-injection tests in the plugin's own test folder, and the campaign records (`savings.json`, `orphans.json`) that the campaign definition already mandates. Option B (hand-written report) fails the acceptance criteria's repeatability requirement \u2014 a one-off report cannot re-run when the grade skill or command changes, which is exactly when you need it to re-run. Option C fails the campaign definition outright.\n\n3. **What it costs to keep** The registry entry must be updated whenever the grade skill or its command changes \u2014 the same obligation the first registered plugin already carries, so this is incremental, not new machinery. The fault-injection tests ride the plugin's existing test suite; no separate gate, credential, schedule or service is added. The `savings.json`/`orphans.json` files are point-in-time campaign artifacts, not mechanisms \u2014 nothing keeps them alive.\n\n4. **What it forecloses** None identified. A checker entry makes future conversions cheaper (a pattern already established), and the tests pin the one-command-call property, which forecloses accidental drift back to prose-resident mechanics.\n\n5. **Findings**\n\n- Category: ownership\n- Severity: low\n- Finding: The checker is operator-run, not CI, so a registry entry that silently breaks (e.g. after a grade-skill change) will be noticed only when someone happens to run the check.\n- Suggestion: Acceptable \u2014 this is the existing arrangement and the prompt ratchet in CI partially covers drift. If cheap, add the fault-injection tests to the CI-tracked test run so at least those failures are self-announcing; do not add a new gate for it.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Choose A. Grade should join the existing conversion checker because the campaign requires repeatable evidence that the conversion preserves behaviour and catches seeded regressions.\n\n**Smallest implementation** \u2014 Add one registry entry and four fault-injection cases to the existing plugin suite. Write the required Tz savings and orphan records for the existing campaign finalizer.\n\n**Cost to keep** \u2014 Plugin maintainers must update the registry entry when the skill or command changes and maintain the fault-injection cases. The operator still owns running the conversion checker.\n\n**What it forecloses** \u2014 none identified.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-08-tz-grade-conversion-check",
+    "at": "2026-12-08T14:58:07.958597+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}
