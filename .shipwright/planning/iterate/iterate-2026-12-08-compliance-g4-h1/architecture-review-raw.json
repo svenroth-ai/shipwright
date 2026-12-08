@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** No new mechanism is needed \u2014 this adds no standing machinery, and the chosen option (A: split what can be split, baseline only the frozen file) is the right shape.\n\n2. **The smallest thing that would do.** Exactly what is proposed: split the movable files, add two `state: exception` rows with ADRs for the frozen harness and the path registry, add the status event to `triage.jsonl`. No gate, no ratchet, no new service.\n\n3. **What it costs to keep.** Two baseline exception rows that must stay true (files must not grow past their recorded size without someone noticing), and one new module pair whose cohesion must be preserved on future edits \u2014 ordinary maintenance, not a standing mechanism.\n\n4. **What it forecloses.** none identified.\n\n5. Findings.\n\n- Category: proportionality\n- Severity: low\n- Finding: Option B (baseline all 13 as exceptions) would have been materially cheaper and is the correct comparison point; the split work is only justified because the split files keep the baseline honest for files that *can* shrink. The proposal lands on the right side of that trade, but only because the out-of-scope commit-time ratchet was declined \u2014 with all 13 baselined, the audit's redness would be self-perpetuating.\n- Suggestion: none \u2014 option A as built is the smallest honest resolution.\n\n- Category: forecloses\n- Severity: low\n- Finding: The two exceptions become permanent by default: nothing proposed ratchets them down later, and the explicit out-of-scope for H2 means a future reader has no signal for when an exception might be revisited (e.g. the frozen harness's approval state changes).\n- Suggestion: the ADRs for the two exception rows should state one line on what would have to change for the exception to be revisited; that costs nothing and avoids the exception calcifying.\n\nNo other findings. The behaviour-preservation probes (per-root collection comparison, real run of split modules) are plan-quality evidence and not mine to re-judge.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Choose A and keep the existing size baseline. Shorten or split files where practical, and record measured exceptions with an ADR for the frozen replay harness and the single path registry.\n\nFuture changes that grow either exception must revisit its recorded size and rationale.\n\n**What it forecloses** \u2014 none identified.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-08-compliance-g4-h1",
+    "at": "2026-12-08T06:37:56.754041+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

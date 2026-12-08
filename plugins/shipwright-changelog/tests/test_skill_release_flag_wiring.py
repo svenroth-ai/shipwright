@@ -15,7 +15,8 @@ import pytest
 from lib import release_aggregate
 from lib.release_runner import Recorder
 
-from .test_release_cli import AGG_OK, Fake
+from .test_release_cli import Fake
+from .test_release_cli_aggregate import AGG_OK
 
 SKILL_PATH = Path(__file__).resolve().parent.parent / "skills" / "changelog" / "SKILL.md"
 NOW = datetime(2026, 11, 23, 9, 30, 0, tzinfo=timezone.utc)

@@ -20,13 +20,12 @@ PR. Decision and rejected alternative:
 ``.shipwright/planning/iterate/2026-07-30-derived-snapshots-decision.md``.
 
 **Eligibility is declared, never inferred.** An earlier draft derived the set as
-"the churn registry minus the session-scoped paths". External review rejected that
-and was right: whether a path is a function of the tree alone cannot be read off
-its file extension, so a future run-scoped artifact would slide in silently — the
-incorrect-default failure this whole change exists to remove. Every
-:data:`~lib.derived_snapshots.DERIVED_SNAPSHOTS` path therefore carries an explicit
-:data:`CLASSIFICATION` entry, and a new member with no entry fails a test rather
-than defaulting either way.
+"the churn registry minus the session-scoped paths". External review rejected that:
+whether a path is a function of the tree alone cannot be read off its extension, so
+a future run-scoped artifact would slide in silently, the incorrect default this
+change exists to remove. Every :data:`~lib.derived_snapshots.DERIVED_SNAPSHOTS` path
+therefore carries an explicit :data:`CLASSIFICATION` entry, and a new member with no
+entry fails a test rather than defaulting either way.
 """
 
 from __future__ import annotations

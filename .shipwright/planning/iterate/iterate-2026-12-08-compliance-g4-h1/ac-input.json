@@ -1,0 +1,1 @@
+{"items": [{"kind": "unchanged", "ac": "FR-01.11.AC100", "files": ["shared/scripts/lib/campaign_stop_guard.py", "shared/scripts/lib/campaign_stop_records.py", "shared/scripts/lib/compliance_refresh.py", "plugins/shipwright-design/scripts/checks/check-design-gates.py", ".shipwright/config/shipwright_test_config.json", ".shipwright/config/shipwright_bloat_baseline.json"]}]}
