@@ -1,0 +1,200 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-08-t2-grade-extract-cli",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T11:20:39.622751+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T11:20:39.875115+00:00",
+      "disposition": "Step 3.4 plan_review_required is false: small, no risk flag, 70 changed lines (limit 100)",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T11:24:33.930708+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "5ae577d66a07f566e95eabdd28d9d28eb346f512",
+      "reviewer_notes": "Nothing to fix. Both inventory sections with target cli:grade are replaced by one grade.py command. No file under tests/golden is touched; coverage_check.py reads the pinned prose copy, so the removed heading in coverage_map.json is fine. The reworded exit-code sentence matches grade.py (0 report, 2 argparse or TargetError, 3 EngineUnavailableError, reason on stderr, anything else is an unhandled exception) and each code has a test. The parametrized test records today's behaviour for --allow-network-private alone on a local path on purpose. The AC record and docs rows were not part of the reviewed plugin-files diff. Architecture rules block: no rule broken. No external LLM review run from this agent."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "boundary-contract",
+          "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+          "line": null,
+          "finding": "Claim under doubt: the new exit-code line describes grade.py exactly — The causes listed for exit 2 read as complete but leave out --no-clone given a URL, 'target is not a directory' and 'cannot resolve path'; --help exits 0 without a report.",
+          "suggestion": "Rebutted: the list names the usual causes; every omitted case still exits 2 with the reason on stderr, which the same sentence says to read. --help is the standard argparse behaviour.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden-coupling",
+          "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+          "line": null,
+          "finding": "Claim under doubt: nothing the assistant needs is lost — The three worked examples were removed from Usage; the accepted target forms survive only as prose elsewhere in the file.",
+          "suggestion": "Rebutted: the accepted forms are stated in 'Scope in this version' of the same file; the spec asks for one call; the owner/repo shorthand example would be removed anyway by the fix for finding F-15.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-08T11:26:38.243509+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "5ae577d66a07f566e95eabdd28d9d28eb346f512"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T11:26:45.647333+00:00",
+      "disposition": "Measured by diff_risk_recheck on the final code commit: 71 changed lines (limit 100), small, no risk flag",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T11:23:39.297997+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "5ae577d66a07f566e95eabdd28d9d28eb346f512",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.18.AC01",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:134",
+          "reason": "Only the documentation and tests change. The report and the read-only grading path in grade.py are untouched.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC02",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:134",
+          "reason": "No scoring code is touched, so the determinism is unchanged.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC03",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:134",
+          "reason": "The engine bridge and the rubric are not in the diff.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC04",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:134",
+          "reason": "How a dimension that cannot be determined is handled lives in unchanged engine code.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC05",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:134",
+          "reason": "The 'cannot be graded' outcome is unchanged. No production code was edited.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC06",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:134",
+          "reason": "The cap logic is untouched.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC07",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:134",
+          "reason": "The renderers that name the gaps are unchanged.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC08",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/tests/test_grade_cli.py:96",
+          "reason": "The network-policy code is unchanged. The new parametrized test shows --allow-network-private alone still turns nothing on for a local path.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.18.AC09",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:134",
+          "reason": "intent_note and its rendering in grade.py are not in the diff.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T11:20:40.152284+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T11:20:40.435150+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

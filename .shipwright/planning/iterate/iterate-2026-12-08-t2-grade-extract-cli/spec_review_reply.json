@@ -1,0 +1,17 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "summary": "PASS. T2-extract-grade.md AC1: both inventory sections with target cli:grade ('Usage' and 'What it does, step by step') are gone, and SKILL.md now has one grade.py call. The plugin already had a single CLI, so nothing new was added, consistent with a 1:1 conversion. L1 tests were added for exit code 3, exit code 2 for bad arguments, main() passing on run()'s exit code, and the local-path network flags reaching the policy unchanged. The new exit-code sentence matches grade.py, clone.py and resolve_target.py. AC2: the diff touches no production code and no locked promise tests, so traces and the promise lock cannot have moved (checked from the diff only, replay not re-run). AC3: ac-claims.json lists all 9 FR-01.18 criteria as unchanged with SKILL.md as the observable file. The diff given covers plugin files only, so docs rows stay with F11. Nothing is out of scope.",
+  "ac_verdicts": [
+    {"ac": "FR-01.18.AC01", "verdict": "matches", "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:134", "reason": "Only the documentation and tests change. The report and the read-only grading path in grade.py are untouched.", "weakens": false},
+    {"ac": "FR-01.18.AC02", "verdict": "matches", "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:134", "reason": "No scoring code is touched, so the determinism is unchanged.", "weakens": false},
+    {"ac": "FR-01.18.AC03", "verdict": "matches", "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:134", "reason": "The engine bridge and the rubric are not in the diff.", "weakens": false},
+    {"ac": "FR-01.18.AC04", "verdict": "matches", "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:134", "reason": "How a dimension that cannot be determined is handled lives in unchanged engine code.", "weakens": false},
+    {"ac": "FR-01.18.AC05", "verdict": "matches", "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:134", "reason": "The 'cannot be graded' outcome is unchanged. No production code was edited.", "weakens": false},
+    {"ac": "FR-01.18.AC06", "verdict": "matches", "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:134", "reason": "The cap logic is untouched.", "weakens": false},
+    {"ac": "FR-01.18.AC07", "verdict": "matches", "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:134", "reason": "The renderers that name the gaps are unchanged.", "weakens": false},
+    {"ac": "FR-01.18.AC08", "verdict": "matches", "diff_location": "plugins/shipwright-grade/tests/test_grade_cli.py:96", "reason": "The network-policy code is unchanged. The new parametrized test shows --allow-network-private alone still turns nothing on for a local path.", "weakens": false},
+    {"ac": "FR-01.18.AC09", "verdict": "matches", "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:134", "reason": "intent_note and its rendering in grade.py are not in the diff.", "weakens": false}
+  ]
+}

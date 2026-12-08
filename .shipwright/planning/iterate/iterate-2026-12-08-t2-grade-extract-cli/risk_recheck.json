@@ -2,8 +2,8 @@
   "schema_version": 1,
   "run_id": "iterate-2026-12-08-t2-grade-extract-cli",
   "risk_recheck": {
-    "changed_file_count": 6,
-    "diff_loc": 70,
+    "changed_file_count": 12,
+    "diff_loc": 71,
     "risk_flags": [],
     "diff_risk_flags": [],
     "complexity_floor": "trivial",
