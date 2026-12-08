@@ -1,0 +1,1 @@
+The shared constitution gains three rules for every project: see a defect test fail without the fix and pass with it before trusting it, check a claim from a triage item, decision record or document at its source, and call something filed or fixed only after seeing it.

@@ -1,0 +1,233 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-07-b4b-constitution-rules",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T22:24:32.895176+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Step 1 renames \"card\" to \"triage card\" to de-repo-ify the wording, but \"triage card\" is itself this project's concept. If the customer projects don't have a triage-card workflow, the constitution rule is still context-dependent — exactly what the brief's \"no wording that only holds in this repository\" clause prohibits.",
+          "suggestion": "Check what the rule actually means generically (e.g., \"the triage record\", \"the issue record\", or drop the noun entirely and state the duty). Verify against existing constitution entries that reference issue-tracking — reuse their vocabulary.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The brief requires respecting the constitution's size limits, but the plan adds three ALWAYS bullets plus register entries without a step to check the limit after insertion. If the ALWAYS tier is near its limit, this fails at step 5 (or worse, gets trimmed ad hoc).",
+          "suggestion": "Add an explicit early step: measure the current tier size against the limit before writing, and note headroom in the plan. The existing constitution-guard test presumably catches it, but catching it late means rework.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Step 4 asserts `hooks-and-pipeline.md` restates none of the three rules, so no edit — but the brief explicitly says update that file \"where it restates the constitution.\" The claim \"restates none\" is asserted, not verified.",
+          "suggestion": "Grep the file for keywords from each rule (defect test, check at source, filed/fixed) and record the result; if any restatement exists, it needs the edit the spec demands, or the docs drift.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "Step 3 depends on the register regeneration tooling from B4 being in place and the `constitution` section existing in `conventions.json`. If B4 landed differently (e.g., register generator has a different invocation), step 3's command is an assumption.",
+          "suggestion": "Confirm the B4-generated register flow (command, output path) as a precondition step; it's cheap and avoids a broken step 3.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The acceptance criterion and test only read the ALWAYS tier through the register parser. If a rule lands in the wrong tier or the wording check (\"triage card\" issue above) matters, the test won't distinguish — and the \"no pending marker left in conventions.md\" done-condition has no explicit test step.",
+          "suggestion": "Include the existing agent-docs test (which presumably checks for pending markers) explicitly in step 5's verification list, so the done-condition is actually exercised.  No security concerns — this is documentation and a config-register change with no runtime surface.  Overall assessment: The approach is sound and well-scoped; the two substantive items are the \"triage card\" wording, which likely violates the customer-portability requirement, and verifying rather than asserting that hooks-and-pipeline.md needs no edit. Both are quick fixes, not structural ones.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-07T22:23:00.944134+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: approach — Severity: medium**\n  Finding: Step 1 renames \"card\" to \"triage card\" to de-repo-ify the wording, but \"triage card\" is itself this project's concept. If the customer projects don't have a triage-card workflow, the constitution rule is still context-dependent — exactly what the brief's \"no wording that only holds in this repository\" clause prohibits.\n  Suggestion: Check what the rule actually means generically (e.g., \"the triage record\", \"the issue record\", or drop the noun entirely and state the duty). Verify against existing constitution entries that reference issue-tracking — reuse their vocabulary.\n\n- **Category: edge-case — Severity: medium**\n  Finding: The brief requires respecting the constitution's size limits, but the plan adds three ALWAYS bullets plus register entries without a step to check the limit after insertion. If the ALWAYS tier is near its limit, this fails at step 5 (or worse, gets trimmed ad hoc).\n  Suggestion: Add an explicit early step: measure the current tier size against the limit before writing, and note headroom in the plan. The existing constitution-guard test presumably catches it, but catching it late means rework.\n\n- **Category: risk — Severity: low**\n  Finding: Step 4 asserts `hooks-and-pipeline.md` restates none of the three rules, so no edit — but the brief explicitly says update that file \"where it restates the constitution.\" The claim \"restates none\" is asserted, not verified.\n  Suggestion: Grep the file for keywords from each rule (defect test, check at source, filed/fixed) and record the result; if any restatement exists, it needs the edit the spec demands, or the docs drift.\n\n- **Category: dependency — Severity: low**\n  Finding: Step 3 depends on the register regeneration tooling from B4 being in place and the `constitution` section existing in `conventions.json`. If B4 landed differently (e.g., register generator has a different invocation), step 3's command is an assumption.\n […truncated]\n\n[openai] 1. **Category** risk · **Severity** medium  \n   **Finding.** The mini-plan omits the constitution’s size limit from verification. Adding three bullets to a customer-shipped file could exceed the budget even if a new test confirms that all three appear in the ALWAYS tier.  \n   **Suggestion.** Check the final file against the existing size guard and run the constitution and agent-doc test suites. If the file is over budget, tighten the three new bullets while preserving their meaning.\n\n2. **Category** dependency · **Severity** medium  \n   **Finding.** The plan skips `docs/hooks-and-pipeline.md` because it contains none of the new rules. The relevant question is whether it summarizes the ALWAYS tier in a way that would become incomplete after the change.  \n   **Suggestion.** Check the relevant passage. Update it if it presents a complete list or makes a claim the additions would change. If it gives selected examples or links to the constitution, no edit is needed.\n\n3. **Category** edge-case · **Severity** low  \n   **Finding.** The proposed parser test checks the rules’ destination but leaves the source cleanup unchecked. The task also requires removing exactly three pending entries and preserving the triage verb’s separate pending check.  \n   **Suggestion.** Review the `conventions.md` diff for those exact deletions. Use the existing register checks and add a dedicated parser assertion only if the current guards leave a meaningful gap.\n\nThe ALWAYS placement and prompt-only registration are sound. No change-specific security concern is evident from the plan, and workspace access was blocked, so I could not verify the rule text, documentation, or existing guards directly.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T06:02:20.332460+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "54cbbf389a7dbc1e4be503f4d7599dfdb35c4e4f",
+      "reviewer_notes": "No findings at 54cbbf389. Merge conflicts resolved correctly; wording, register hash, guide 7.5 and test fragments agree."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": null,
+          "file": ".shipwright/planning/adr/iterate-2026-12-07-b4b-constitution-rules.md",
+          "line": 1,
+          "finding": "Claim under doubt: the ADR's confidence-calibration row describes the head under review — The row (four of four failed) belongs to the first push, before the rule-1 test fragments changed.",
+          "suggestion": "Disposition: the runner re-ran the probe in the fix round before editing the constitution; the updated test failed against the old wording (1 failed, 3 passed). Accepted without a further ADR edit.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-08T06:02:20.517016+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "54cbbf389a7dbc1e4be503f4d7599dfdb35c4e4f"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "(absent from diff) — `docs/hooks-and-pipeline.md",
+          "line": null,
+          "finding": "The spec's scope explicitly requires updating `docs/hooks-and-pipeline.md` \"where it restate[s] the constitution\", but the diff contains no change to that file. If it restates any of the three moved rules (e.g., the defect-test rule or the claim-checking rule), the change is incomplete per the \"Done when\" criterion that the docs no longer conflict.",
+          "suggestion": "Check `docs/hooks-and-pipeline.md` for restatements of the three rules and update it in the same way `docs/guide.md` was updated; if it genuinely has none, note that in the run records.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_constitution_evidence_rules.py:40` (`test_the_conventions_document_no_longer_states_them`)",
+          "line": null,
+          "finding": "The second assertion is weak: `[f[0] for f in RULES if f[0].replace(\"triage item\", \"card\") in text] == []` checks only the first fragment of each rule. A partial restatement of a rule in `conventions.md` that lacks the opening words (or a reworded duplicate added later) would pass. Also the `.replace(\"triage item\", \"card\")` mapping only covers one wording variant; the removed conventions line used \"card\" while the constitution uses \"triage item\", which is correct here but fragile.",
+          "suggestion": "Assert on all fragments (or at least two distinctive fragments per rule), e.g. `assert not any(all(f in text for f in rule) for rule in RULES)` — this still passes because `triage item` vs `card` differ, but catches future partial reintroductions.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/config/conventions.json:427` and `:507/:515` (`text_hash` values `1655bef559cf`, `5dfef91f35df`, `075676532590`)",
+          "line": null,
+          "finding": "The `text_hash` values are hand-entered in the same diff as the constitution text they must hash. If any hash doesn't match the actual rule text in `shared/constitution.md`, the register/verification machinery (whatever compares hashes) will fail or silently drift. The diff gives no evidence they were generated by the same tool that produced the register.",
+          "suggestion": "Regenerate the hashes with the register-generation tool and run the constitution/register guard tests before merge; the diff should show the generation step or matching test output.  Everything else checks out: the three rules are added once each to the constitution in \"always\", `conventions.md` drops them along with their pending markers, the register count is bumped 24→27 consistently with the JSON, `docs/guide.md` restatements were added, and the AC (AC129) is recorded. No security concerns — this is documentation/config only. The constitution rule wording is project-agnostic as required (\"triage item\" is generic; \"(or the wiring call removed)\" is mildly repository-flavored but harmless).  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line — `shared/constitution.md",
+          "line": 59,
+          "finding": "The diff adds the three rules to the constitution but leaves `docs/hooks-and-pipeline.md` unchanged. The spec explicitly requires updating that restatement. The guide also omits the option to remove the wiring call when demonstrating that a regression test fails.",
+          "suggestion": "Update the constitution restatement in `docs/hooks-and-pipeline.md` and include the wiring-call option in `docs/guide.md:1748`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "line — `shared/tests/test_constitution_evidence_rules.py",
+          "line": 19,
+          "finding": "The defect-test assertion would still pass if the constitution dropped the wiring-call option or the requirement to drive the real writer. It checks for the readback wording while leaving the writer itself unguarded, so a test that reads back data written by a fixture could still appear to satisfy the rule.",
+          "suggestion": "Assert both the wiring-call option and the real-writer requirement in the same `ALWAYS` rule.  Ship-with-fixes. The constitution contains all three approved rules, but the required documentation updates are incomplete. I could not verify the test results because the environment blocked shell execution.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-07T22:23:38.248160+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] Findings:\n\n- Category: spec\n  Severity: medium\n  File: (absent from diff) — `docs/hooks-and-pipeline.md`\n  Finding: The spec's scope explicitly requires updating `docs/hooks-and-pipeline.md` \"where it restate[s] the constitution\", but the diff contains no change to that file. If it restates any of the three moved rules (e.g., the defect-test rule or the claim-checking rule), the change is incomplete per the \"Done when\" criterion that the docs no longer conflict.\n  Suggestion: Check `docs/hooks-and-pipeline.md` for restatements of the three rules and update it in the same way `docs/guide.md` was updated; if it genuinely has none, note that in the run records.\n\n- Category: test\n  Severity: low\n  File: `shared/tests/test_constitution_evidence_rules.py:40` (`test_the_conventions_document_no_longer_states_them`)\n  Finding: The second assertion is weak: `[f[0] for f in RULES if f[0].replace(\"triage item\", \"card\") in text] == []` checks only the *first* fragment of each rule. A partial restatement of a rule in `conventions.md` that lacks the opening words (or a reworded duplicate added later) would pass. Also the `.replace(\"triage item\", \"card\")` mapping only covers one wording variant; the removed conventions line used \"card\" while the constitution uses \"triage item\", which is correct here but fragile.\n  Suggestion: Assert on all fragments (or at least two distinctive fragments per rule), e.g. `assert not any(all(f in text for f in rule) for rule in RULES)` — this still passes because `triage item` vs `card` differ, but catches future partial reintroductions.\n\n- Category: bug\n  Severity: low\n  File: `shared/config/conventions.json:427` and `:507/:515` (`text_hash` values `1655bef559cf`, `5dfef91f35df`, `075676532590`)\n  Finding: The `text_hash` values are hand-entered in the same diff as the constitution text they must hash. If any hash doesn't match the actual rule text in `shared/constitution.md`, the register/verification machinery (whatever compares hashe […truncated]\n\n[openai] - Category: spec  \n  Severity: medium  \n  File:line — `shared/constitution.md:59`  \n  Finding: The diff adds the three rules to the constitution but leaves `docs/hooks-and-pipeline.md` unchanged. The spec explicitly requires updating that restatement. The guide also omits the option to remove the wiring call when demonstrating that a regression test fails.  \n  Suggestion: Update the constitution restatement in `docs/hooks-and-pipeline.md` and include the wiring-call option in `docs/guide.md:1748`.\n\n- Category: test  \n  Severity: low  \n  File:line — `shared/tests/test_constitution_evidence_rules.py:19`  \n  Finding: The defect-test assertion would still pass if the constitution dropped the wiring-call option or the requirement to drive the real writer. It checks for the readback wording while leaving the writer itself unguarded, so a test that reads back data written by a fixture could still appear to satisfy the rule.  \n  Suggestion: Assert both the wiring-call option and the real-writer requirement in the same `ALWAYS` rule.\n\nShip-with-fixes. The constitution contains all three approved rules, but the required documentation updates are incomplete. I could not verify the test results because the environment blocked shell execution.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T06:02:20.130347+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "54cbbf389a7dbc1e4be503f4d7599dfdb35c4e4f",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.11.AC134",
+          "verdict": "matches",
+          "diff_location": "shared/constitution.md:59",
+          "reason": "The ALWAYS tier holds all three evidence rules; the new test checks them.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T22:24:15.643967+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T22:22:56.401186+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

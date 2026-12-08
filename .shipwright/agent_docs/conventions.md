@@ -154,7 +154,6 @@ Rules in force for changes in this repository, beyond the profile rules above. T
 - A Python harness test that serves no requirement is marked `@pytest.mark.covers_none("tooling"|"infra")`. The mark counts only for a file listed in `shared/config/infra_test_paths.json` at the merge base, and a test added beside a module-level mark needs its own.
 - A skipped TS or JS test needs an `@quarantine` block (reason, owner, ticket, expiry); a focused test (`.only`, `fit`) always fails the check (`scan_test_hygiene.py`).
 - A test run that moved to the background is judged by the summary line in its output file, never by an exit code; an empty file means it is still running.
-- Show that a test written for a defect fails with the defect put back (or the wiring call removed) before trusting it green; drive the real writer and read back what it wrote. (pending constitution answer, end of B4)
 - A new `shared/` test root also goes into one group of `suite.ci_groups.windows`, besides its `suite.ci_groups` entry.
 - A drift test must be able to fail: scope its assertion to the section it guards and read a compared constant from its owner.
 - A test does not put its own folder on `sys.path`: `shared/tests/tools` then shadows `shared/scripts/tools` for everything collected later.
@@ -194,7 +193,6 @@ Rules in force for changes in this repository, beyond the profile rules above. T
 - A check that compares a measurement with a threshold reads both from the same tree: per-tree state comes from the worktree, falls back to main, never to empty.
 - A document or gate that reports state asserts only what it has positive evidence for and counts against everything that will exist, not only what exists so far.
 - At a size cap, move logic into a shared function or a topical module instead of squeezing lines or raising an existing baseline entry. Only when extraction is exhausted may an entry be raised, with a bloat-exception ADR (`.shipwright/planning/adr/_template-bloat-exception.md`). Before lowering an entry, check that no running iterate is editing that file. Run the whole plugin suite after growing a runtime-prompt reference: its 400-line cap is checked by a test. Lower an entry only as the last step of a run, after the review fixes.
-- Check a claim taken from a card, decision record or document at its source before relying on it: a suggested fix is a hypothesis and a cited id may not exist. (pending constitution answer, end of B4)
 - Zero items checked is not a pass: a scan or walk that found nothing to check says so, and a gate asserts the value it needs, not the absence of a bad one.
 - A gate that subtracts known failures prints them by name and does not excuse collection errors; a baseline it compares with is read where the branch cannot rewrite it.
 - No check is waived on evidence or a field the checked agent produces itself, and an input that decides a unit's own verdict is read at the branch point.
@@ -208,7 +206,6 @@ Rules in force for changes in this repository, beyond the profile rules above. T
 - Review material is the whole run diff against a freshly fetched base: no pathspec, new and staged files and the run's planning records included, nothing from stderr.
 - A truncated reviewer reply is not a pass: record it as truncated.
 - A fix made after a review is unreviewed code: have it reviewed again, or say that it was not.
-- Say that something was filed or fixed only after seeing it: a deferral is a triage card that exists before a record names it, and a finding is fixed only when the change is in the diff. (pending constitution answer, end of B4)
 
 ### Added at release
 

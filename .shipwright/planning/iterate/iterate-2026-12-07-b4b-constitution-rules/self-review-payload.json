@@ -1,0 +1,9 @@
+{"items": [
+ {"name": "spec_compliance", "verdict": "pass", "note": "Three rules added, three pending lines removed, guide updated; hooks document restates none."},
+ {"name": "error_handling", "verdict": "pass", "note": "No runtime code added."},
+ {"name": "security_basics", "verdict": "pass", "note": "No secrets, no input path, no client or private text."},
+ {"name": "test_quality", "verdict": "pass", "note": "New test was seen failing before the edit and reads the rules through the register parser."},
+ {"name": "performance_basics", "verdict": "pass", "note": "Constitution grows by about 0.7 KB, far under the 80,000 byte ceiling."},
+ {"name": "naming_structure", "verdict": "pass", "note": "Rules sit beside their neighbours; term follows the constitution."},
+ {"name": "affected_boundaries", "verdict": "pass", "note": "Constitution text to register hash round trip checked with LF and CRLF."}
+]}

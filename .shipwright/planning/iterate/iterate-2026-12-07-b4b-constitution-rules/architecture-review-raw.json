@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** No new standing mechanism is needed \u2014 this moves three existing rules from a repository document into an existing shared file, and that is the right move.\n\n2. **The smallest thing that would do.** Option A as written: three sentences added to the existing constitution, three lines removed from `conventions.md`, guide and pipeline docs updated, existing tests green. Nothing smaller or larger is warranted.\n\n3. **What it costs to keep.** Only the existing constitution's own cost \u2014 three more sentences to keep correct and consistent across customer projects. The change adds no new obligation; it actually removes one (the pending markers and the duplication in `conventions.md`).\n\n4. **What it forecloses.** none identified.\n\n5. **Findings.** No findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Yes. Take option A and move the three approved evidence rules into the existing shared constitution so they apply to every customer project.\n\nAdd one sentence per rule and remove the repository copies. The ongoing obligation is to keep the existing enforcement register, acceptance test, and documentation aligned with the constitution.\n\nWhat it forecloses \u2014 none identified.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-07-b4b-constitution-rules",
+    "at": "2026-12-07T22:22:38.664244+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

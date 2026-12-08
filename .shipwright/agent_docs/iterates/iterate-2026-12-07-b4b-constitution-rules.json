@@ -1,0 +1,69 @@
+{
+  "run_id": "iterate-2026-12-07-b4b-constitution-rules",
+  "date": "2026-12-07T22:40:59.006136Z",
+  "event_at": "2026-12-07T22:40:37.199159+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "keyword",
+  "branch": "iterate/campaign-agent-docs--B4b",
+  "spec": ".shipwright/planning/iterate/iterate-2026-12-07-b4b-constitution-rules/unit-spec.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-07-b4b-constitution-rules",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "the ALWAYS tier requires a defect test to be seen failing",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_constitution_evidence_rules.py::test_the_constitution_requires_the_evidence_rule_always[defect-test] PASSED"
+      },
+      {
+        "behavior": "the ALWAYS tier requires a claim to be checked at its source",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_constitution_evidence_rules.py::test_the_constitution_requires_the_evidence_rule_always[claim-at-source] PASSED"
+      },
+      {
+        "behavior": "the ALWAYS tier requires filed or fixed to be seen first",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_constitution_evidence_rules.py::test_the_constitution_requires_the_evidence_rule_always[filed-or-fixed] PASSED"
+      },
+      {
+        "behavior": "the conventions document no longer states the three rules or their pending marker",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_constitution_evidence_rules.py::test_the_conventions_document_no_longer_states_them PASSED"
+      },
+      {
+        "behavior": "each new rule is declared in the enforcement register",
+        "disposition": "tested",
+        "category": "integration",
+        "evidence": "shared/tests/test_constitution_register.py::test_every_rule_is_declared_and_every_declaration_matches PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 5,
+      "tested": 5,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "surface": "none",
+    "runner": "",
+    "exit_code": 0,
+    "tests_run": 0,
+    "evidence_path": "",
+    "timestamp": "2026-12-07T22:40:24.803Z",
+    "attempts": 0,
+    "justification": "Rule text, register entries, docs and a test: nothing can be started and driven.",
+    "reason_code": "no-startable-surface"
+  },
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

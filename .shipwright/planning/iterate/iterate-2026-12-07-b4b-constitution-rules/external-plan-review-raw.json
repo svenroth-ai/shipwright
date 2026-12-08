@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- **Category: approach \u2014 Severity: medium**\n  Finding: Step 1 renames \"card\" to \"triage card\" to de-repo-ify the wording, but \"triage card\" is itself this project's concept. If the customer projects don't have a triage-card workflow, the constitution rule is still context-dependent \u2014 exactly what the brief's \"no wording that only holds in this repository\" clause prohibits.\n  Suggestion: Check what the rule actually means generically (e.g., \"the triage record\", \"the issue record\", or drop the noun entirely and state the duty). Verify against existing constitution entries that reference issue-tracking \u2014 reuse their vocabulary.\n\n- **Category: edge-case \u2014 Severity: medium**\n  Finding: The brief requires respecting the constitution's size limits, but the plan adds three ALWAYS bullets plus register entries without a step to check the limit after insertion. If the ALWAYS tier is near its limit, this fails at step 5 (or worse, gets trimmed ad hoc).\n  Suggestion: Add an explicit early step: measure the current tier size against the limit before writing, and note headroom in the plan. The existing constitution-guard test presumably catches it, but catching it late means rework.\n\n- **Category: risk \u2014 Severity: low**\n  Finding: Step 4 asserts `hooks-and-pipeline.md` restates none of the three rules, so no edit \u2014 but the brief explicitly says update that file \"where it restates the constitution.\" The claim \"restates none\" is asserted, not verified.\n  Suggestion: Grep the file for keywords from each rule (defect test, check at source, filed/fixed) and record the result; if any restatement exists, it needs the edit the spec demands, or the docs drift.\n\n- **Category: dependency \u2014 Severity: low**\n  Finding: Step 3 depends on the register regeneration tooling from B4 being in place and the `constitution` section existing in `conventions.json`. If B4 landed differently (e.g., register generator has a different invocation), step 3's command is an assumption.\n  Suggestion: Confirm the B4-generated register flow (command, output path) as a precondition step; it's cheap and avoids a broken step 3.\n\n- **Category: edge-case \u2014 Severity: low**\n  Finding: The acceptance criterion and test only read the ALWAYS tier through the register parser. If a rule lands in the wrong tier or the wording check (\"triage card\" issue above) matters, the test won't distinguish \u2014 and the \"no pending marker left in conventions.md\" done-condition has no explicit test step.\n  Suggestion: Include the existing agent-docs test (which presumably checks for pending markers) explicitly in step 5's verification list, so the done-condition is actually exercised.\n\nNo security concerns \u2014 this is documentation and a config-register change with no runtime surface.\n\nOverall assessment: The approach is sound and well-scoped; the two substantive items are the \"triage card\" wording, which likely violates the customer-portability requirement, and verifying rather than asserting that hooks-and-pipeline.md needs no edit. Both are quick fixes, not structural ones.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** risk \u00b7 **Severity** medium  \n   **Finding.** The mini-plan omits the constitution\u2019s size limit from verification. Adding three bullets to a customer-shipped file could exceed the budget even if a new test confirms that all three appear in the ALWAYS tier.  \n   **Suggestion.** Check the final file against the existing size guard and run the constitution and agent-doc test suites. If the file is over budget, tighten the three new bullets while preserving their meaning.\n\n2. **Category** dependency \u00b7 **Severity** medium  \n   **Finding.** The plan skips `docs/hooks-and-pipeline.md` because it contains none of the new rules. The relevant question is whether it summarizes the ALWAYS tier in a way that would become incomplete after the change.  \n   **Suggestion.** Check the relevant passage. Update it if it presents a complete list or makes a claim the additions would change. If it gives selected examples or links to the constitution, no edit is needed.\n\n3. **Category** edge-case \u00b7 **Severity** low  \n   **Finding.** The proposed parser test checks the rules\u2019 destination but leaves the source cleanup unchecked. The task also requires removing exactly three pending entries and preserving the triage verb\u2019s separate pending check.  \n   **Suggestion.** Review the `conventions.md` diff for those exact deletions. Use the existing register checks and add a dedicated parser assertion only if the current guards leave a meaningful gap.\n\nThe ALWAYS placement and prompt-only registration are sound. No change-specific security concern is evident from the plan, and workspace access was blocked, so I could not verify the rule text, documentation, or existing guards directly.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-07-b4b-constitution-rules",
+    "at": "2026-12-07T22:22:23.615195+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

@@ -1327,6 +1327,8 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-07-c1-stale-snapshots)
 - (E) [AC133] Given a change is completed and its test run was recorded by the test runner, when the change is written into the project's history, then it says whether every test group ran or only the groups the change could reach, taken from the record of the runner itself, and says nothing where there is no such record.
   (iterate-2026-12-07-compliance-release-hygiene)
+- (E) [AC134] Given any project that works with Shipwright, when an assistant reads the shared rules it must always follow, then they require it to see a test written for a defect fail without the fix and pass with it before trusting it, to check a claim taken from a triage item, decision record or document at its source before relying on it, and to say that something was filed or fixed only after seeing it.
+  (iterate-2026-12-07-b4b-constitution-rules)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user
