@@ -68,14 +68,17 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
     )
     parser.add_argument(
         "--allow-network", action="store_true",
-        help="Opt into GitHub enrichment (CI test tiers + code-scanning), for "
-             "github.com remotes only. Default OFF — private repos never leave "
-             "the machine.",
+        help="First consent: opt into GitHub enrichment (CI test tiers + "
+             "code-scanning), for github.com remotes only. Default OFF for a "
+             "local path. A github.com address typed as the target (URL or "
+             "owner/repo) already counts as this consent.",
     )
     parser.add_argument(
         "--allow-network-private", action="store_true",
-        help="Also enrich when the remote is private/unverifiable (implies the "
-             "repo identity is sent to GitHub). Requires --allow-network.",
+        help="Second consent: also enrich when the remote is private/unverifiable "
+             "(more than the visibility question is then sent to GitHub). Needs "
+             "the first consent: --allow-network, or a github.com address typed "
+             "as the target.",
     )
     parser.add_argument(
         "--no-clone", action="store_true",
@@ -108,8 +111,9 @@ def run(
             context = RepoContext(target)
             target_remote = remote_url(target.local_path)
             # A github.com URL / owner-repo target is fetched from github.com
-            # anyway — its identity is already sent there to clone it — so default
-            # network enrichment ON for it. A LOCAL path stays local-only by
+            # anyway — its identity is already sent there to clone it — so typing
+            # it IS the first consent (FR-01.18/AC08) and network enrichment
+            # defaults ON for it. A LOCAL path stays local-only by
             # default (privacy-first: never send a private repo's identity without
             # an explicit --allow-network). A GitHub Enterprise / other host is
             # never enriched, with or without a flag (resolve_network_policy).

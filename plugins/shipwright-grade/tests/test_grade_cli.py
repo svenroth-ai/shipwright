@@ -194,6 +194,34 @@ class TestPublicUrlDefaultsNetworkOn:
         assert captured["allow_private"] is False    # --allow-network-private stays opt-in
 
     @pytest.mark.covers("FR-01.18/AC08")
+    @pytest.mark.parametrize(("flags", "enriched"), [([], False), (["--allow-network-private"], True)])
+    def test_a_typed_github_com_address_is_the_first_consent(
+        self, well_run_repo: Path, monkeypatch, capsys, flags, enriched
+    ):
+        from gh_bridge import GhResult
+        asked: list[list[str]] = []
+
+        def private_gh(args, *, timeout=30):
+            asked.append(list(args))
+            if args[:2] == ["repo", "view"] and args[-1] == "visibility":
+                return GhResult(ok=True, stdout='{"visibility": "PRIVATE"}')
+            return GhResult(ok=False, error="failed")
+
+        self._clone_with_origin(monkeypatch, well_run_repo, "https://github.com/o/r")
+        assert run(["https://github.com/o/r", "--format", "json", *flags], gh=private_gh) == 0
+        assert json.loads(capsys.readouterr().out)["network_enabled"] is enriched
+        assert asked[0] == ["repo", "view", "o/r", "--json", "visibility"]
+        assert (len(asked) > 1) is enriched, asked
+
+    @pytest.mark.covers("FR-01.18/AC08")
+    def test_help_names_the_typed_address_as_the_first_consent(self, capsys):
+        with pytest.raises(SystemExit):
+            run(["--help"])
+        help_text = " ".join(capsys.readouterr().out.split())
+        assert help_text.count("github.com address typed as the target") == 2
+        assert "Requires --allow-network." not in help_text
+
+    @pytest.mark.covers("FR-01.18/AC08")
     def test_github_enterprise_url_does_not_default_network_on(self, well_run_repo: Path, monkeypatch):
         # A GHE host: gh enrichment would query github.com — a host the clone never
         # contacted — so the org/repo slug must NOT leak. The network default stays

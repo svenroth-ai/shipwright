@@ -127,11 +127,13 @@ Exit codes: `0` report printed; `2` wrong arguments, or the target cannot be use
   lead-magnet artifact. Redirect it: `… --format html > report.html`. Every
   repo-derived string is HTML-escaped and control/bidi-stripped (it renders
   untrusted input), so the report is inert by construction.
-- `--allow-network` opts into GitHub enrichment for a **github.com** remote — already
-  the **default for a URL / `owner/repo`** target, so the flag is only needed to
-  force enrichment on for a **local path**. It **auto-disables on a private /
-  unverifiable remote** unless you also pass `--allow-network-private`. The report
-  stamps exactly which enrichments ran (what left the machine).
+- `--allow-network` is the **first consent**: it opts into GitHub enrichment for a
+  **github.com** remote. A **github.com URL / `owner/repo` typed as the target
+  already counts as it**, so the flag is only needed for a **local path**.
+  Enrichment **auto-disables on a private / unverifiable remote** unless you also
+  give the second consent, `--allow-network-private` (alone enough for such a
+  typed address). The report stamps exactly which enrichments ran (what left the
+  machine).
 
 ## Targets and what leaves the machine
 
@@ -144,9 +146,11 @@ Exit codes: `0` report printed; `2` wrong arguments, or the target cannot be use
   A **local path** never leaves the machine without an explicit `--allow-network`
   (privacy-first — even a local repo with a public GitHub remote stays local-only).
   A **github.com URL / `owner/repo`** target is fetched from github.com anyway —
-  its identity is already sent there to clone it — so GitHub enrichment (CI-JUnit
-  pass-ratio, Scorecard check-runs, code-scanning SARIF, reviewed-PR provenance)
-  defaults **on** for it. A **GitHub Enterprise / other host** is never enriched, with
+  its identity is already sent there to clone it — so typing it **is the first
+  consent** and GitHub enrichment (CI-JUnit pass-ratio, Scorecard check-runs,
+  code-scanning SARIF, reviewed-PR provenance) defaults **on** for it. For a
+  private one, `--allow-network-private` alone is then enough. A **GitHub
+  Enterprise / other host** is never enriched, with
   or without a flag: only a github.com remote is asked about, so another server's
   owner and name never reach github.com and a same-named repository there cannot
   enter the grade. A **private /
