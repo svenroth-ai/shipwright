@@ -707,7 +707,8 @@ re-runnable, `--dry-run`).
 **Layout check** (`lib/events_sentinel.py`, `SUPPORTED_LAYOUTS = (legacy, drops)`):
 
 - an unknown `events_layout` value fails closed (`UnsupportedEventsLayout`) at
-  `events_layout.resolve_events_write_path` and in the legacy `attach_commit_to_event`;
+  `events_layout.resolve_events_write_path` and in the legacy `attach_commit_to_event` (the
+  test-only override cannot hide an unknown committed value);
 - a legacy write is refused while drops exist and the key is absent; an explicit `legacy` is
   honoured as a rollback, an explicit `null` is refused;
 - `finalize_iterate` and `record_event` report `unsupported_events_layout` (exit 1);
@@ -1300,9 +1301,13 @@ merges their `additionalContext` into one JSON envelope.
   TTL). The owner probes 100 ms for peers and, in a fan-out, waits up to 2 s for all installed
   plugins that register `run_if_cache_ready.py` (falls back to the probe without a manifest).
 - Claim generations are immutable; completion is a separate owner-only O_EXCL file, published only
-  after a second completeness scan. TTL counts from the completion file's mtime (1 s clock
-  tolerance). A running owner is never declared stale from wall time. Each election has a random
-  fencing token. A partially written token is "still initialising" until the deadline.
+  after a second completeness scan. An existing `shared/` is not declared ready without its
+  enumerable same-marketplace source, and a plugin-mirror symlink only when it resolves exactly to
+  the selected installed version. Known limit: the payload has no event-unique field, so a very late
+  member of one fan-out looks like the first of a later event with an identical payload. TTL counts
+  from the completion file's mtime (1 s clock tolerance). A running owner is never declared stale
+  from wall time. Each election has a random fencing token. A partially written token is "still
+  initialising" until the deadline.
 - `cache_repair_lock.py`, a cache-global writer lease directly under the marketplace cache root,
   serialises scan and copy across sessions (released on process exit; acquisition deadline 5 s). A
   killed owner's claim is recovered by a peer under that lease.
@@ -1446,7 +1451,7 @@ A missing, crashed or import-gated expected group is `missing` and leaves the ba
   `audit_compliance_lifecycle.py --scope candidate` (A-I on the working tree). That scope changes no
   triage item. It counts as not run without `--release-path` or when a dirty path is outside the
   release pathspec (`lib/candidate_scope.py`). Group E compares with the staged index
-  (`audit_candidate.py`).
+  (`audit_candidate.py`); the real staleness check is Group E after the commit.
 - The result is the committed record (`base_commit` = the commit the release builds on;
   `previous_unverified` names the prior release if unverified; finding ids in `open_ids`). The
   documents are then regenerated and staged again so their banners name this release. No outcome
@@ -1485,7 +1490,7 @@ A missing, crashed or import-gated expected group is `missing` and leaves the ba
   (hooks via `--with`, spawns via `lib.compliance_audit_spawn.lifecycle_argv`).
 - `amend_triage_item` changes only `title`/`detail`/`severity`/`kind`; `dedupKey` and
   `launchPayload` are frozen at first append, so the payload can be stale until the next release
-  rotates the card.
+  rotates the card. Severity escalation is computed from the newly observed fails only.
 - Two deliveries inside one audit window have no ordering guard (self-heals next delivery); the
   worktree-reclaim sweep only recognises orphans under its own `tempfile.gettempdir()`.
 
@@ -1853,7 +1858,7 @@ not driven and detects its mode from the presence of `shipwright_project_config.
   called directly (works without uv; a uv-managed one is the last candidate). If the guard cannot
   run, a coarse over-blocking check applies per simple command, without the off switch.
 - `PowerShell` payloads are first rewritten to POSIX spellings by `powershell_guard.py`
-  (`shared/scripts/lib/powershell_command.py`).
+  (`shared/scripts/lib/powershell_command.py`); if it cannot run, a coarse rewrite applies instead.
 - A deny list over shell text, not a sandbox: git aliases, `core.hooksPath`/environment overrides,
   variable indirection, calls inside scripts, and in PowerShell `iex` pipelines, `cmd /c`,
   `Start-Process`, `pwsh -Command` are not seen. No delete rule (Claude Code checks critical
@@ -1945,10 +1950,12 @@ Both are registered in every plugin's `hooks.json`.
   check; fetch in `shared/scripts/github_pr_api.py`).
 - Without GHAS (`cs_alerts is None`) security findings come from the latest `shipwright-security`
   workflow artifact's `findings.json` ([security-ci-setup.md](security-ci-setup.md)); prompt risks
-  (`prompt_risks.json`) are read on every run.
+  (`prompt_risks.json`) are read on every run. The artifact is the latest fresh one, and the
+  artifact feed never closes code-scanning cards.
 - Each card has a `launchPayload` frozen at first append. Auto-resolve is per source
   (`githubResolved`; PR CI via `resolve_pr_ci`: `prChecksResolved`/`prMerged`/`prClosed`, skipped
-  entirely if any PR fetch fails).
+  entirely if any PR fetch fails). Items of the old per-alert shape are migrated once
+  (`schemaMigration`, gated per source, `github_triage/resolve.py`).
 - The importer's own auto-close is not a durable decision for `gh-security:` items
   (`triage_defer.is_durable_decision`); a human dismissal holds.
 - The throttle yields to a newer `security.yml` run than the last one seen (`securityRunId` in
@@ -1979,7 +1986,8 @@ hosted tools bypass `PreToolUse`.
 - Gate: absent or unarmed record always allows. When armed, only the first eligible call is judged
   (then a `.consumed` marker allows everything). Allowed: a `Bash` call whose script basename is
   `setup_iterate_worktree.py`, alone or after `cd <path>` segments joined by `&&`/`;`; any `|`/`||`
-  or other tool class is denied with the exact setup command.
+  or other tool class is denied with the exact setup command. The match is by basename only, so a
+  same-named script elsewhere satisfies it (accepted residual risk).
 
 #### Claude worktree gate (`iterate_worktree_gate.py`)
 
@@ -1988,7 +1996,7 @@ hosted tools bypass `PreToolUse`.
   isolated, injects the setup command with this session's `--session-id`. Not armed: already
   isolated, `--campaign` runs, Codex, non-Shipwright projects, or a project the skill would refuse
   (run config needs `status: complete`, a non-empty `iterate_history` or a non-empty `adoption`).
-- **Release:** a user prompt that is exactly `iterate gate off`.
+- **Release:** a user prompt that is exactly `iterate gate off`; a new `/shipwright-iterate` arms it again.
 - **Enforce:** on an armed, non-isolated session it denies write tools targeting the main checkout
   (outside `.worktrees/`) and every shell command not allowlisted by
   `iterate_worktree_gate_policy.py`: the setup call (optionally with `SHIPWRIGHT_*=` prefixes and
@@ -2006,9 +2014,10 @@ hosted tools bypass `PreToolUse`.
 
 #### `bare_python_stdin_guard.py`
 
-Denies a Bash `python -` with no heredoc, pipe or `<`, or with an unclosed or empty heredoc. Quoted
-text and heredoc bodies are blanked first; closed non-empty heredocs and `-c`/`-m` pass; a variable
-as interpreter is missed. Fail-open; `SHIPWRIGHT_BARE_PYTHON_GUARD=off` lifts it.
+Denies a Bash `python -` with no heredoc, pipe or `<`, or with an unclosed, empty or whitespace-only
+heredoc body. Quoted text and heredoc bodies are blanked first; closed non-empty heredocs and
+`-c`/`-m` pass; a variable as interpreter is missed. Fail-open; `SHIPWRIGHT_BARE_PYTHON_GUARD=off`
+lifts it.
 
 #### `runner_spawn_guard.py`
 
@@ -2017,7 +2026,8 @@ A `sub-iterate-runner` may spawn only `architecture-internal-reviewer`, `opus-pl
 `subagent_type` is denied), plus `panel-voice` for the panel unit Tq of a conversion campaign (cap
 500, one per candidate). A 4th spawn of one other type per runner is denied (counts in
 `.shipwright/runtime/runner-spawns/<agent_id>.json`). Recognised from `agent_id` + `agent_type`;
-others are untouched. Fail-open; `SHIPWRIGHT_RUNNER_SPAWN_GUARD=off`.
+others are untouched. Fail-open; `SHIPWRIGHT_RUNNER_SPAWN_GUARD=off`. Cooperative enforcement, not
+an adversarial boundary.
 
 #### Intent confirmation hook (`intent_confirmation_hook.py`)
 
@@ -2026,11 +2036,16 @@ Codex (elements stay `assumption`).
 
 - **Guard (PreToolUse):** denies writes under `.shipwright/intent-confirmations.d/` by write tools,
   redirection or a write verb in a shell command; reads, `git add` and commit messages pass. A
-  best-effort pattern match, not a sandbox. `AskUserQuestion` is not matched.
+  best-effort pattern match, not a sandbox: a path built from a variable passes. `AskUserQuestion`
+  is not matched.
 - **Record (PostToolUse):** for each question whose header starts `Intent` or that carries a `Stand`
   digest line, re-parses `intent.md` and appends one chained record to
   `.shipwright/intent-confirmations.d/<session_id>.<worktree>.jsonl`, deduplicated by `tool_use_id`
-  under a lock (`lib/intent_confirm_lock.py`). Fields:
+  under a lock (`lib/intent_confirm_lock.py`): a stale-lock takeover is serialized by a guard file,
+  re-checks the lock's inode and mtime token and releases only a lock that is still its own; a
+  crashed taker's guard is dropped after 2 s. Known limit: two branches with the same worktree
+  folder name and session would still collide at merge. A response without an answers dict records
+  nothing, and the question builder CLI refuses a note the recorder would refuse. Fields:
   `ts, session_id, tool_use_id, question_index, group, doc_digest, verified, verify_note, mode, answer_label, other_text, action, dwell_s, elements[{id, sha256, draft_sha256, selected?}], question_sha256, writer, prev_record_sha256`.
   `dwell_s` comes from the transcript and is never gated on. Writer `intent_confirmation_hook/2`;
   older records read as unverified at F11.
@@ -2045,41 +2060,46 @@ Codex (elements stay `assumption`).
   `lib/intent_confirmation.LABELS` (free text = edit; single-select needs a reject label).
 - **Whole call:** every record is unverified if any question of the call is not a recomputed
   confirmation question, the response has extra keys, annotations or a differing `questions` list,
-  the `product` name is not a short name (at most 60 characters, 5 words), or a change question
-  carries notes (for its neighbours). Records naming the same element twice are unverified. A change
-  question's information lines must be the builder's labelled lines.
+  the `product` name is not a short name (at most 60 characters, 5 words, no sentence punctuation),
+  or a change question carries notes (for its neighbours). Records naming the same element twice are
+  unverified. A change question's information lines must be the builder's labelled lines.
 - Without a preview in the payload a question confirms nothing (the `mode: digest_only` fallback is
   dormant while `PREVIEWS_IN_PAYLOAD` is true).
 - **Which tree** (`lib/intent_active_root.py`): the session's run pointer decides; it must name this
   session and a linked worktree under `.worktrees`, else nothing is recorded (also for a pointer to
   main or to a finished run). No pointer means the cwd tree. In a campaign wave a sibling's pointer
-  never redirects a unit's answer.
+  never redirects a unit's answer, and a wave caller that cannot prove which unit it is records
+  nothing.
 
 #### Autonomous stop guard (`iterate_stop_guard.py`)
 
 - Blocks a Stop, naming the next unfinished phase, while the session's latest iterate invocation is
-  `--autonomous` and its run pointer is live (retired by `deliver_pr.py` at MERGED/CLOSED).
+  `--autonomous` (read from the transcript's command or `Skill` call) and its run pointer is live
+  (retired by `deliver_pr.py` at MERGED/CLOSED). The bloat gate's reason and this one can both reach
+  the agent.
 - Allows the Stop after a recorded hard blocker (`shared/scripts/tools/record_hard_blocker.py`,
   state `.shipwright/runtime/iterate-stop-guard/<run_id>.json`, printed to stderr), after 3
   consecutive blocks without a tool call, after 40 blocks per run, while a background task is
-  unfinished (2 h agent / 30 min shell; persistent monitors excluded), or when the run's PR is
-  MERGED after the run started (one `gh pr list --head` per 2 min;
-  `SHIPWRIGHT_ITERATE_STOP_GUARD_GH=0` skips; a `gh` failure keeps blocking).
+  unfinished (2 h agent / 30 min shell; persistent monitors excluded; a finished agent woken by
+  `SendMessage` counts again), or when the run's PR is MERGED after the run started (one
+  `gh pr list --head` per 2 min; `SHIPWRIGHT_ITERATE_STOP_GUARD_GH=0` skips; a `gh` failure keeps
+  blocking).
 - No-op for interactive iterates, loop units (`SHIPWRIGHT_LOOP_ID`) and internal errors. Kill switch
   `SHIPWRIGHT_ITERATE_STOP_GUARD=0`.
 
 #### Campaign stop guard (`campaign_stop_guard.py`)
 
 - **Ownership:** the `campaign-*` worktree whose `campaign_session.lock.json` names this session
-  (via run pointer or scan). No lock: stands down (`ownership-lost` is logged if it vanished before
-  `finalize`).
+  (via run pointer or scan; a pointer naming a plain run is left to the standalone guard). No lock:
+  stands down (`ownership-lost` is logged if it vanished before `finalize`).
 - **Over** only when `loop_state.json` is `finalized` and every unit is terminal. Open = not
   merged/failed/held (a legacy `complete` counts as open); `escalated` waits for a person. All units
   done but not finalized: blocked ("run step 4 and release the lock"). A `gate_hold` is allowed as
   `operator-gate`.
 - An open unit with nothing running is blocked and the next step is named. A live background task
   lets the Stop through (own first-seen clock per task; shell 30 min, agent 8 h then "check its
-  state"; persistent monitors never count).
+  state"; persistent monitors never count). An expired task is asked about even while another is
+  live, then re-arms.
 - Every allowed stop has one reason from `STOP_REASONS` (`campaign-terminal`, `campaign-stalled`,
   `recorded-blocker`, `operator-gate`, `waiting-background`, `continuation-bound`,
   `ownership-stale`, `state-unreadable`, `ownership-lost`, `fail-open`), appended to
@@ -2087,16 +2107,18 @@ Codex (elements stay `assumption`).
   new `loop_id` or owning session (a previous session's blocker is cleared then, unless recorded
   after its last Stop: that one survives once). Releases by a self-recorded blocker are counted
   (`honoured`).
-- **Bounds:** 3 consecutive blocks without progress, 40 per stretch of work (reset when a unit
-  becomes terminal). A lock untouched for 2 h with nothing running is asked about once, then
-  `ownership-stale`. A merge-timeout hold is reconciled before a stalled stop.
+- **Bounds:** 3 consecutive blocks without progress (no tool call and no unit-status change), 40 per
+  stretch of work (reset when a unit becomes terminal). A lock untouched for 2 h with nothing
+  running is asked about once, then `ownership-stale`. A merge-timeout hold is reconciled before a
+  stalled stop.
 - **Blocker:** `record_hard_blocker.py --campaign campaign-<slug>` (refused for a non-owner session;
   codes include `action-denied`, `resource-limit`); a single unit's problem uses `--run-id`. It ends
   when work resumes; operator-bound codes (`abandoned-by-operator`, `admin-merge-required`,
   `operator-only-decision`, `action-denied`, `credential-missing`, `non-converging-delivery`) end
   only on a unit-status change plus work, or `--clear`.
-- Fail-open and recorded. Kill switch `SHIPWRIGHT_CAMPAIGN_STOP_GUARD=0` (read before any I/O, not
-  logged, not named in the block message).
+- Fail-open and recorded; repeated fail-opens are named on stderr and in the log. Kill switch
+  `SHIPWRIGHT_CAMPAIGN_STOP_GUARD=0` (read before any I/O, not logged, not named in the block
+  message).
 
 #### Fallback finalize, phase-quality backlog, triage view, timing backstop
 
@@ -2143,12 +2165,14 @@ Codex (elements stay `assumption`).
   `chore/layer-promotion-<sha12>`, opened as their own PR
   (`lib/layer_promotion_delivery.deliver_as_own_pr`), and the worktree is reset to its previous
   `HEAD`. Auto-merge is **not** armed (the PR gets no review cascade; a human merges it). Every `gh`
-  call pins `--repo` (`repo_identity.resolve_repo_identity`).
+  call pins `--repo` (`repo_identity.resolve_repo_identity`; falls back to `gh` inference when
+  origin is not github.com).
 - Advisory specs are never promoted: `lib/layer_promotion_policy.is_advisory_spec` skips every FR of
   a `01-adopted` split (`advisory_spec_never_promoted`).
-- Never a gate: missing manifest, no network, `gh` auth failure, unconfirmed evidence, an open
-  promotion PR or `SHIPWRIGHT_ITERATE_NO_FETCH=1` give `skipped`/`no_change`/`not_delivered`. Only
-  `delivered`, `not_delivered`, `error` or an escalation reach `sweep_warnings()`.
+- Never a gate and never fails iterate setup: missing manifest, no network, `gh` auth failure,
+  unconfirmed evidence, an open promotion PR or `SHIPWRIGHT_ITERATE_NO_FETCH=1` give
+  `skipped`/`no_change`/`not_delivered`. Only `delivered`, `not_delivered`, `error` or an escalation
+  reach `sweep_warnings()`.
 - **`rollback_failed`** (unreadable pre-state or failing reset) is reported in `warnings[]`; the
   agent must drop the stray top commit before continuing (SKILL.md §B1a), and setup then skips the
   canon self-heal and outbox sweep so nothing buries that commit. The untracked-file cleanup uses
@@ -2162,9 +2186,9 @@ Codex (elements stay `assumption`).
   `references/F11.md`; pinned by `test_main_repair_hooks.py`). Read-only, no hook; one `gh run list`
   call when green. Repair procedure: `references/main-repair.md`.
 - Under the drops layout with 150 or more open drop files
-  (`lib/events_open_warning.OPEN_FILES_WARN_THRESHOLD`) it prints one advisory `WARN` on stderr; F0
-  prints the same through `main_health.py --events-warning-only` (no `gh`, exit 0). An iterate never
-  folds.
+  (`lib/events_open_warning.OPEN_FILES_WARN_THRESHOLD`) it prints one advisory `WARN` on stderr (the
+  exit code is unchanged; the legacy layout is silent); F0 prints the same through
+  `main_health.py --events-warning-only` (no `gh`, exit 0). An iterate never folds.
 
 #### Campaign worktree
 
@@ -2224,19 +2248,24 @@ pushing a tag or the trunk, `gh pr merge`, `gh release create`.
   existing local tag. **Trunk push:** a trunk named (also `@`, a glob, `src:<trunk>`),
   `--all`/`--mirror`, or no refspec/`HEAD` while on the trunk. Trunks come from the run state
   (`release_trunks.py`: stored default branch, `main`, `develop`, `master` when the default was a
-  fallback).
+  fallback; a state without trunk facts means `main`, `master`, `develop`). The hook never asks the
+  remote for the trunk.
 - `git -C <path>` and `cd`/`pushd`/`Set-Location` aim the check (Git-Bash `/c/...` paths are mapped).
 - **`gh pr merge`** is held only for the release's own branch, PR URL or number (every merge before
-  `record-event`); `-R`/`--repo` for another repository passes.
+  `record-event`; a `gh pr merge` without an argument on the release branch counts); `-R`/`--repo`
+  for another repository passes.
 - **Allows** only when `.shipwright/runtime/release_state.json` matches the version and the judged
   commit is its commit, descends from it through event-only commits (checked commit by commit;
-  `release_descent.py`), or is the record's proven merge commit (`published_commit`, `merged_via`,
-  `proof`; `release_merge_proof.py`). Otherwise `permissionDecision: deny` naming the missing step.
+  `release_descent.py`; an empty commit, a revert pair, a rename out of another path and a merge
+  commit are not event-only), or is the record's proven merge commit (`published_commit`,
+  `merged_via`, `proof`; `release_merge_proof.py`). Otherwise `permissionDecision: deny` naming the
+  missing step.
 - **What is judged:** a tag-only push and `gh release create` by the tag's commit; a trunk push and
   `gh pr merge` by HEAD; also every explicit source pushed to a trunk, every local trunk or tag the
   push would send that the destination remote does not hold, and a rebuilt tag source.
-- Quoted text and heredoc bodies are data. After `popd` or `cd $var` the directory is unknown and
-  the command passes. Git runs with prompts off and short timeouts.
+- Cooperative enforcement, not a security boundary. Quoted text and heredoc bodies are data. After
+  `popd` or `cd $var` the directory is unknown and the command passes. Git runs with prompts off and
+  short timeouts.
 - Fail-open on its own parsing or state-locating errors; once a release is active, an error while
   judging denies. `SHIPWRIGHT_RELEASE_GUARD=off` lifts it.
 - **Known misses:** run state is per worktree; a declined `prepare` keeps denying trunk pushes for
@@ -2267,7 +2296,8 @@ constant (`lib/release_paths.py`).
   an Edit changed (refused after the real `aggregate`).
 
 **`aggregate`:** the preview passes `--dry-run` and never `--fail-if-empty`; the real run always
-passes `--fail-if-empty`, then runs `aggregate_decisions.py`, using the stored date.
+passes `--fail-if-empty`, then runs `aggregate_decisions.py`, using the stored date. Run state is
+written only after a successful real run; `cancel` never deletes a new file.
 
 **`sync`** (Steps 5.3-5.5): `fold_events_for_release.py`, `sync_release_manifests.py --stage`,
 `refresh_compliance_docs.py --stage --release`; stops on a non-`ok` manifest or evidence status.
@@ -2275,14 +2305,16 @@ passes `--fail-if-empty`, then runs `aggregate_decisions.py`, using the stored d
 **`commit-and-tag`** (Step 6): explicit pathspec, `git commit -- <paths>` first, `HEAD` read after
 the commit, both `--verify-commit` runs on it, tag only when all steps exit 0, plus the
 tag/CHANGELOG check (a mismatch removes the local tag) and `release_state.json`. The pathspec holds
-only paths git knows, plus deletions of consumed drops and the event files of Step 5.5. A change
-outside it stops with `unrelated_changes`.
+only paths git knows, plus deletions of consumed drops and the event files of Step 5.5. Files under
+`decision-drops/` or `.shipwright/planning/adr/` and edits to a named file count as the release's. A
+change outside the pathspec stops with `unrelated_changes`.
 
 **`record-event`** (Step 7): record, stage, commit only event paths, push the head on a feature
 branch only; stops at the first failure.
 
 **`push-tag` decides, never pushes:** `status` is `ok` (with the literal `line`),
-`waiting_for_merge` or `refused` with a `reason`.
+`waiting_for_merge` or `refused` with a `reason`. A user name or token in a remote URL never reaches
+the JSON answer.
 
 - Feature branch: `git push origin refs/tags/vX` only, and `waiting_for_merge` (exit 1) until the
   release commit is on the PR base on origin (hand and driven releases alike). Trunk:
@@ -2304,8 +2336,9 @@ branch only; stops at the first failure.
   `gh pr merge <pr_url> --<method> --match-head-commit <head> --delete-branch`.
 - `pr_url` must be a plain `https://<host>/<owner>/<repo>/pull/<n>` link in origin's push repository
   (`pr_url_not_a_link`, `pr_repo_not_origin`; `base_not_recorded`). Method from `gh repo view`:
-  merge commit if allowed, else squash, else rebase. Before squash/rebase the base must be an
-  ancestor of the head, else `base_moved` (restart; no automatic update).
+  merge commit if allowed, else squash, else rebase (the repository's merge settings are read, never
+  changed; the base is fetched from the push URL). Before squash/rebase the base must be an ancestor
+  of the head, else `base_moved` (restart; no automatic update).
 - Other refusals: `merge_left_to_a_person`, `driven_run_never_merges`, `repo_settings_unknown`,
   `base_state_unknown`, …; an unusable `gh` test seam is `gh_unavailable` here, in `push-tag` and
   the CLI.
@@ -2320,7 +2353,8 @@ line says "pushed" only when seen on origin.
   `close-phase`. A driven `prepare` lifts its stop once origin holds `v<version>` on the release (or
   proven merge) commit on the base; without a run id it stops `waiting_release_owner_unknown`.
 - Flow rules: from a feature branch only the tag is pushed; no tag or release page before the PR is
-  merged; a failed `gh pr create`, rejected push or refused tag push stops the release.
+  merged; a failed `gh pr create`, rejected push or refused tag push stops the release. A tag pushed
+  without the merge keeps a driven release stopped.
 - `open-pr` and `publish_release_notes.py` stay literal commands in `SKILL.md`, and so do the push
   and merge lines, so the guard sees them. `checks/verify_release_tag.py` uses
   `changelog_checks.check_release_tag`.
@@ -2397,9 +2431,9 @@ fails on a missing name.
 
 - Writes `promise.lock.json` (test → AC ids + fingerprint) and `golden.lock.json` (sha256 of traces,
   every `REQUIRED` file and `golden_trace.py`), byte-stable.
-- Changing an existing lock needs `--repin` (which empties `approved_deltas.json`);
-  `--promise-only --repin` prints the sha256 pair for its approved delta; `--check` writes nothing
-  and exits 1 unless the freeze holds.
+- The operator commits the golden lock file. Changing an existing lock needs `--repin` (which
+  empties `approved_deltas.json`); `--promise-only --repin` prints the sha256 pair for its approved
+  delta; `--check` writes nothing and exits 1 unless the freeze holds.
 - `test_trace_freeze.py` fails on a stale promise lock. `REQUIRED` includes the pinned prose, the
   changelog `pyproject.toml` and the live `SKILL.md` with its references, so editing them needs an
   approved delta.
@@ -2446,19 +2480,21 @@ Two surfaces:
   disables A5.6, B7 and G2.
 - **G2 (commit scope match) is never skipped automatically**, not even for an adopted project whose
   only split is `01-adopted`: declare `g2_alias_map` / `g2_stoplist` (a project list replaces the
-  default) or disable G2. Comma-joined scopes are split and each part must resolve (`g2_scopes.py`).
+  default) or disable G2. Comma-joined scopes are split and each part must resolve (`g2_scopes.py`);
+  the evidence names only the unknown parts.
 - **G4 (closing token vs triage status, MEDIUM `fail`):**
   `closes|fixes|resolves [triage [card]] trg-<8 hex>` (further ids after `,` or `and`) is a finding
   while the card is `triage` or `snoozed`. Not tokens: `Part of`, a qualified partial close,
-  `Related:`, `supersedes`, an id without a verb; `Revert "` subjects are ignored.
-  `dismissed`/`promoted` are silent; an unknown id is `info:`. Range: since the latest release tag,
-  else 500 commits. Never appends a status; a git error is `skip`. Known misses: wrapped bodies,
-  backticked ids, `Closes: trg-X`, past tense, negation, outbox-only statuses (invisible to CI).
-  Module `scripts/audit/group_g4.py`.
+  `Related:`, `supersedes`, an id without a verb; `Revert "` subjects are ignored, but the original
+  commit of a later revert stays in range. Matching is case-insensitive. `dismissed`/`promoted` are
+  silent; an unknown id is `info:`. Range: since the latest release tag, else 500 commits (a close
+  left unresolved when a tag is cut drops out). Never appends a status; a git error is `skip`. Known
+  misses: wrapped bodies, backticked ids, `Closes: trg-X`, past tense, negation, outbox-only
+  statuses (invisible to CI). Module `scripts/audit/group_g4.py`.
 - **D4** keys on genuine failures (`total - passed - skipped`).
 - **D5** exempts iterate events with `spec_impact=none` or `change_type` in
   `{tooling,compliance,infra,docs}`. It is advisory: an unlinked feature or change is reported with
-  a fix command but stays `pass`.
+  a fix command but stays `pass`; it never flips the exit code or feeds the backlog card.
 
 | Event | Matcher | Script | What It Does |
 |-------|---------|--------|--------------|
@@ -2479,19 +2515,23 @@ Two surfaces:
   `.shipwright/agent_docs/compliance_overrides.log`,
   `<UTC timestamp> | <hook name> | OVERRIDE | <reason>`. It lets the next blocked command through
   once within 30 minutes with a `WARN`; the hook appends a `CONSUMED` line
-  (`lib/compliance_override.py`). An entry needs a reason; a future-dated one is ignored.
+  (`lib/compliance_override.py`). An entry needs a reason; a future-dated one is ignored; a matching
+  entry outside the window or in the future is named in the block.
 
 #### `check_rtm_coverage`: what counts as a commit (`lib/git_commit_command.py`)
 
 - The command is shlex-tokenised and split on shell separators after joining continuations. Fires on
-  `git [-C <path>|-c k=v ...] commit`, also behind reserved words, `VAR=val`, wrappers
-  (`env command exec time nice nohup sudo xargs timeout`), `sh|bash|zsh|dash -c`, `eval`,
-  `pwsh|powershell -Command`, `cmd /c` (depth 3, then a substring test), inside `$(...)`, backticks
-  and `<(...)`. PowerShell input is rewritten first (`lib/shell_payload.py`).
-- Not evaluated: mentions in `echo`, comments, `rg`, `git log --grep`. Unparseable text falls back
-  to the substring test.
+  `git [-C <path>|-c k=v ...] commit` (also `git.exe` / `git.cmd`), also behind reserved words,
+  `VAR=val`, wrappers (`env command exec time nice nohup sudo xargs timeout`),
+  `sh|bash|zsh|dash -c`, `eval`, `pwsh|powershell -Command`, `cmd /c` (depth 3, then a substring
+  test), inside `$(...)`, backticks and `<(...)`. PowerShell input is rewritten first
+  (`lib/shell_payload.py`).
+- Not evaluated: mentions in `echo`, comments, `rg`, `git log --grep`. Unparseable text, or a parser
+  module that cannot be imported, falls back to the substring test. An operator inside quotes, a
+  comment or `$((...))` starts no command.
 - Heredoc bodies are data (`lib/shell_heredoc.py`) unless fed to a shell or interpreter; unclosed or
-  odd ones stay visible.
+  odd ones stay visible, as does a line holding `$(` or a backtick under an unquoted delimiter. A
+  delimiter must start with a letter or `_`.
 - Known over-fires: `;`/`&&` in a trailing comment, quoted separators re-joined by `eval`,
   `commit --dry-run`/`-h`. Not covered: git aliases, `merge`, `revert`, `cherry-pick`, `rebase`,
   `am`.
@@ -2505,42 +2545,52 @@ Two surfaces:
   data, a `WARN` says the commit is not evaluated (`lib/rtm_commit_scope.py`).
 - A command committing to several repos is judged on the first below threshold, warns about all, and
   cannot be overridden when more than one is below.
-- Not covered: `cd <path> && git commit`, `env -C`, `GIT_DIR=` in the text.
+- A stray `.shipwright/` without an `agent_docs` or `config` marker is not a project. With only
+  `--git-dir`, the reached directory is the work tree and `GIT_DIR` is handed to the git reads.
+- Not covered: `cd <path> && git commit`, `env -C`, `GIT_DIR=` in the text, and a commit found only
+  by a fallback (`env -S`, past the depth cap).
 - The manifest is the **staged** copy, else HEAD's; the working copy is read only outside git or
-  when git has no such file (other git failures warn). With none readable it warns
-  `committed manifest unreadable` and does not evaluate. Never regenerated here.
+  when git has no such file (other git failures warn; 5 s timeout). An unborn HEAD with nothing
+  staged has no manifest, and an unreadable one never falls back to the legacy section line. With
+  none readable it warns `committed manifest unreadable` and does not evaluate. Never regenerated
+  here.
 - **Ordering limit:** PreToolUse runs before the command, so `git add <manifest> && git commit`,
   `-a` or a pathspec commit are judged on the previous copy. Stage the manifest in a separate
   command (the block says so, on stderr and in `details.staging_hint`).
 
 #### `check_rtm_coverage`: what is measured
 
-- Active requirements with an executed-passing bound test. AC coverage is reported separately from
-  the spec's inventory (a `spec_path` outside the project is never read).
+- Active requirements with an executed-passing bound test (the join of binding and result by commit
+  is the collector's and is not re-verified here). AC coverage is reported separately from the
+  spec's inventory (a `spec_path` outside the project is never read).
 - A requirement whose linked tests are all `not_run` is **not measured**
   (`WARN: N of M requirements not measured`); one with no linked test is uncovered.
 - Warns on a manifest older than 14 days or 300 commits, a `source_commit` missing from history, or unknown provenance.
-- Unmeasurable (corrupt manifest, `schema_version` not 4, no executed result, bad threshold config)
-  prints `WARN` and allows. The RTM's legacy section-commit line is used only without a manifest.
+- Unmeasurable (corrupt manifest, `schema_version` not 4, no executed result, no active requirement
+  measured, compliance data without a figure, bad threshold config) prints `WARN` and allows. The
+  RTM's legacy section-commit line is used only without a manifest.
 - Accepted risk: an all-`not_run` manifest swept into a commit switches the gate to warn-and-allow
   until CI regenerates it.
 - Optional `enforcement.rtm_coverage_baseline` ratchets the threshold down for a project far below 80%.
 
 #### Git-side checks: `scripts/hooks/pre-commit` and `commit-msg` (this repository)
 
-Enabled per clone by `scripts/install-hooks.sh` (`core.hooksPath`).
+Enabled per clone by `scripts/install-hooks.sh` (`core.hooksPath`). Both `pre-commit` steps always run.
 
 - **Anti-ratchet** (`--require-baseline`): blocks when the baseline is missing (read from the index
   with `--staged`; two copies are an error), and when the change newly pushes a file over its limit
   without an entry (`lib/anti_ratchet_diff.py`; debt a parent already carried is exempt,
-  `MERGE_HEAD` counts). `bloat-check.yml` does the same with the base commit's baseline
-  (`shipwright_rel_at.py`) and `--worktree --base`; an unresolvable base fails.
+  `MERGE_HEAD` counts; it looks at the change's files plus the paths whose entry the change drops).
+  `bloat-check.yml` does the same with the base commit's baseline (`shipwright_rel_at.py`) and
+  `--worktree --base`; an unresolvable base fails.
 - **Coverage** (`git_precommit_rtm_coverage.py`): the same measurement, threshold and override log
   on the manifest staged for the real commit, so no shell shape hides it and the ordering limit does
   not apply. Only exit 3 blocks; internal errors warn and allow.
 - One override covers both points: the PreToolUse release leaves a 2-minute token
   `.shipwright/locks/git-side-release-check_rtm_coverage` bound to HEAD and the consumed entry; at
-  most one git-side run honours it.
+  most one git-side run honours it and every git-side run removes it, so the second commit of
+  `a && b` needs its own override. A hand-written token without a consumed override is refused; one
+  whose commit never reached git stays valid up to 2 minutes.
 - Limits: monorepo contributors only, skipped by `--no-verify`, not run by merges or rebases that
   skip `pre-commit`. The PreToolUse lexer gets no further shell shapes; this check catches them.
 - **Commit checks** (`scripts/commit_checks.py`, no consumer copy; both hooks fail closed):
@@ -2551,12 +2601,13 @@ Enabled per clone by `scripts/install-hooks.sh` (`core.hooksPath`).
   - `pre-commit` refuses staged `.env`, `.env.*`, `*.env` (names with `example`, `sample`,
     `template`, `dist` pass); a new `.sql` migration (stack profile `migrations.dir`, default
     `supabase/migrations`) needs `_rollback/<name>_down.sql` staged too; a `*_down.sql` among
-    forward migrations is refused. These have no CI twin.
+    forward migrations is refused; deletions pass. These have no CI twin.
 
 #### Override mechanics
 
 - One override releases one hook run, i.e. one command (all its commits). It is marked `CONSUMED`
-  even if the commit then fails; if that line cannot be written the block stands.
+  even if the commit then fails; if that line or the entry's marker cannot be written, the block
+  stands. A plain commit is judged on the shell directory persisted in the payload.
 - Serialised by an `O_EXCL` lock beside the log (broken after 30 s) and an `O_EXCL` marker per entry
   under `.shipwright/locks/`, so restoring the log does not revive it.
 - The model can write the OVERRIDE line itself: the log is attribution, not a human gate. It is
@@ -2619,7 +2670,11 @@ E.18 is also the only triage filer of adopt: one idempotent card to confirm the 
 with a person (`adopt-derived-catalogue-confirmation`, per `shared/requirement-elicitation.md`) and
 one per non-empty gap class (`adopt-inherited-gaps::<class>`).
 
-**Workflow + automerge scaffolding (Steps E.13–E.15b):** the scaffolders below write dormant GitHub Actions workflows plus the automerge-readiness doc into adopted target repos. Each is byte-equal idempotent — pre-existing files are preserved. The CodeQL scaffolder additionally **renders** a per-profile language matrix, and the automerge-doc scaffolder runs LAST so it derives Required-Check names from the deployed workflow files.
+**Workflow + automerge scaffolding (Steps E.13–E.15b):** the scaffolders below write dormant GitHub
+Actions workflows plus the automerge-readiness doc into adopted target repos. Each is byte-equal
+idempotent — pre-existing files are preserved. The CodeQL scaffolder additionally **renders** a
+per-profile language matrix, and the automerge-doc scaffolder runs LAST so it derives Required-Check
+names from the deployed workflow files.
 
 | Step | Output file | Scaffolder | Template source | Profile-aware? |
 |---|---|---|---|---|
@@ -2672,7 +2727,8 @@ A7 are Tier-1; A4, A5, A8 Tier-2.
 >
 > **Intent:** the grade never scores intent. The terminal, Markdown and HTML renderers print one
 > `Intent:` line (`intent_note.py`): `not applicable` without `.shipwright/planning/intent.md`
-> inside the target, `not scored` with it.
+> inside the target, `not scored` with it (a directory, or a symlink leaving the repository, does
+> not count).
 
 ### Plugin-registered (shipwright-iterate)
 
