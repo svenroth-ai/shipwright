@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-08-ts-grade-test-seams",
+  "date": "2026-12-08",
+  "section": "Iterate - change: shipwright-grade test seams",
+  "title": "Grade test seams are in-process runner parameters only",
+  "context": "The plugin conversion needs its scenarios to run without the nine outward calls, and the grader reads untrusted repositories.",
+  "decision": "grade.run() takes optional gh and clone_git runners; the command-line entry point passes none.",
+  "consequences": "A trace harness needs its own launcher; no flag, environment variable or file can redirect or fake an outward call.",
+  "rationale": "Unset means the same callables as before, and only code that calls run() can set one.",
+  "rejected": "An environment variable holding a command prefix (as the release scripts use); no product change with module-attribute patching.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-ts-grade-test-seams-in-process-seams.md"
+}

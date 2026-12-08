@@ -290,3 +290,4 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project
 - [The panel asks GPT through a Codex program that has no tool](iterate-2026-12-07-panel-voices-codex-locked-down-codex-voice.md)
 - [Inventory of shipwright-grade recorded before its conversion](iterate-2026-12-07-t0-grade-inventory.md)
 - [Sealed empty test panel for shipwright-grade](iterate-2026-12-07-tq-grade-panel.md)
+- [Test seams of shipwright-grade are in-process runner parameters](iterate-2026-12-08-ts-grade-test-seams-in-process-seams.md)
