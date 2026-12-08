@@ -33,14 +33,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-08T07:46:58.099589+00:00",
+      "completed_at": "2026-12-08T08:34:12.064690+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "c65527a35680994c9f03315759f94a42e38166b7",
+      "reviewed_commit": "56f9db1201993634cb4b5a380462eea11733b793",
       "reviewer_notes": "Three lows closed in the fix round; no findings at c65527a35."
     },
     "doubt": {
@@ -68,14 +68,14 @@
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-08T07:46:58.271735+00:00",
+      "completed_at": "2026-12-08T08:34:12.230162+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "c65527a35680994c9f03315759f94a42e38166b7"
+      "reviewed_commit": "56f9db1201993634cb4b5a380462eea11733b793"
     },
     "external_code": {
       "review_type": "external_code",
@@ -96,14 +96,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-08T07:46:57.948837+00:00",
+      "completed_at": "2026-12-08T08:34:11.936801+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "c65527a35680994c9f03315759f94a42e38166b7",
+      "reviewed_commit": "56f9db1201993634cb4b5a380462eea11733b793",
       "ac_verdicts": [
         {
           "ac": "FR-01.11.AC135",
