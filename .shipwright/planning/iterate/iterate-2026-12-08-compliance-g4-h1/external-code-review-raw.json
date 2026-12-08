@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- Category: spec | Severity: high\n  File: `.shipwright/config/shipwright_test_config.json` (diff hunk) vs `test_check_design_gates_git.py`, `test_compliance_artifact_usability_links.py`, `test_sbom_summary_and_files.py`, `test_review_record_tier_generated.py`, `test_migrate_root_files_refusals.py`\n  Finding: The test config is an explicit per-root file list (the changelog root required explicit additions for its three new files), yet the diff adds config entries only for the changelog root. The five new test modules created under the design, compliance, security, and shared roots have no corresponding config rows. If those roots are also enumerated explicitly, those tests will not be collected and AC3 (\"set of collected tests per root is the same before and after\") and AC4's \"without losing a test\" are silently violated for four of the six split roots.\n  Suggestion: Check the config for the other roots and add the five new paths (or confirm those roots collect by glob and record that evidence in the run notes).\n\n- Category: bug | Severity: low\n  File: `plugins/shipwright-security/tests/test_review_record_tier_generated.py:12`\n  Finding: This module uses `from test_review_record_tier import ...` (absolute) while every other split module uses the relative `from .test_... import ...` pattern the spec calls \"the repo's existing pattern\". Under pytest's default `prepend` import mode in a package layout this can fail to resolve or double-import, and it diverges from the sibling splits.\n  Suggestion: Use `from .test_review_record_tier import tier, PATH` for consistency and correctness.\n\n- Category: edge-case | Severity: low\n  File: `shared/scripts/lib/campaign_stop_records.py:13`\n  Finding: The records module imports the private `_safe` from `lib.iterate_stop_guard`. If that helper is ever renamed or made module-private intentionally, the fail-open path of the stop guard breaks at import time \u2014 the module the spec relies on to \"never trap a session\" would then fail entirely (the hook fails open, but the imports in `campaign_stop_guard.py:44` mean the guard module itself won't load).\n  Suggestion: Import `_safe` inside the same try as the other diagnostics, or have `campaign_stop_guard` pass it in / re-export a public alias from `iterate_stop_guard`.\n\n- Category: test | Severity: low\n  File: `plugins/shipwright-changelog/tests/test_release_merge_proof_verify.py:26`\n  Finding: `from .test_release_merge_proof import merged as _merged, repo as _repo` \u2014 the `_repo` alias is imported but never used or re-exported; only `merged` and (a local) `repo` are needed. Dead import that also forces `test_release_merge_proof.py`'s heavier git fixture machinery to load for this module even when unused. Harmless but confirms nothing; consider importing only `merged` (if `repo` is genuinely unused here).\n  Suggestion: Drop the unused `repo`/`_repo` binding unless a test in this file takes it.\n\nVerified as fine: the `campaign_stop_guard` \u2192 `campaign_stop_records` move is behaviour-identical (same signatures, same `FAILOPEN_REPORT_AT`, same log records, `FAILOPEN_REPORT_AT` still importable from `campaign_stop_guard` for external users as the spec notes); the fixture re-export pattern (`merged = _merged` etc.) correctly makes pytest see the fixtures in the new modules; `AGG_OK`'s move is mirrored in `test_skill_release_flag_wiring.py`; the two bloat-baseline rows match the ADR and measured sizes.\n\nOverall: the splits themselves look faithful and behaviour-preserving, but the missing test-config entries for four of the six split roots is a direct threat to AC3 and must be checked before merge.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category:** spec  \n  **Severity:** high  \n  **File:line:** `.shipwright/triage.jsonl` \u2014 no hunk in the supplied diff  \n  **Finding:** AC1 requires the status event for `trg-71bbdb84` to be tracked on the branch so G4 passes after merge. The supplied diff contains no triage change, so it does not establish that the event will reach the merge target.  \n  **Suggestion:** Include the event in the tracked triage ledger, or provide the earlier branch commit that already contains it. Verify G4 against the merge result.\n\n- **Category:** spec  \n  **Severity:** medium  \n  **File:line:** `.shipwright/config/shipwright_bloat_baseline.json:193` and `:1075`  \n  **Finding:** Both exception rows reference the same pending ADR, but the supplied diff does not include that ADR. If the file is absent from the merge result, the two exceptions lack the ADR required by AC4 even if H1 passes.  \n  **Suggestion:** Include the ADR in the branch or point both entries to an existing tracked ADR that covers the two exceptions.\n\n**Overall assessment: ship-with-fixes.** The visible code moves reveal no additional concrete defects. Workspace access was blocked, so the tracked triage event, ADR, and reported test collection results could not be independently verified.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-08-compliance-g4-h1",
+    "at": "2026-12-08T06:41:56.802415+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

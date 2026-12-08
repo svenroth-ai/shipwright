@@ -33,7 +33,6 @@ from lib.campaign_stop_hints import (
     unit_split,
     utc,
 )
-from lib.gate_hold import hold_report
 from lib.iterate_stop_guard import (
     MAX_FUTILE_BLOCKS,
     MAX_TOTAL_BLOCKS,
@@ -42,6 +41,13 @@ from lib.iterate_stop_guard import (
     scan_transcript,
 )
 from lib.iterate_stop_guard import read_state as read_blocker_state
+from lib.campaign_stop_records import (  # noqa: F401 - FAILOPEN_REPORT_AT is part of this module's surface
+    FAILOPEN_REPORT_AT,
+    note_ownership_lost,
+    record_failopen,
+    record_unreadable,
+    slug_of,
+)
 from lib.iterate_stop_guard_background import waiting as background_waiting
 from lib.repo_root import main_repo_root_or
 from lib.worktree_isolation import read_run_pointer
@@ -55,7 +61,6 @@ STOP_REASONS = frozenset({
 #: keeps one first-seen clock per task key and re-arms it after asking.
 WAIT_DEADLINE = timedelta(hours=8)
 SHELL_DEADLINE = timedelta(minutes=30)  # the transcript tracker's bound for a background shell
-FAILOPEN_REPORT_AT = 3
 LOCK_STALE_SECONDS = 7200.0  # campaign_session_lock.DEFAULT_STALE_AFTER_SECONDS: the orchestrator touches it every step
 
 
@@ -231,15 +236,15 @@ def run(payload: dict, *, cwd: Path) -> dict | None:
         pointer = pointer if isinstance(pointer, dict) else None
         campaign = st.find_owned_campaign(main_root, session_id, pointer)
     except st.StateUnreadable as exc:
-        _record_unreadable(main_root, exc.slug or _slug_of(pointer) or "unknown", str(exc))
+        record_unreadable(main_root, exc.slug or slug_of(pointer) or "unknown", str(exc))
         return None
     except Exception as exc:  # noqa: BLE001 - never trap a session, but never be silent either
-        slug = _slug_of(pointer)
+        slug = slug_of(pointer)
         if slug:  # a session that is not in a campaign leaves no files behind
-            _record_failopen(main_root, slug, exc)
+            record_failopen(main_root, slug, exc)
         return None
     if campaign is None:
-        _note_ownership_lost(main_root, session_id, pointer)
+        note_ownership_lost(main_root, session_id, pointer)
         return None
     try:
         state = st.read_state(main_root, campaign.slug)
@@ -252,60 +257,6 @@ def run(payload: dict, *, cwd: Path) -> dict | None:
         state["last_stop_at"] = _now().isoformat()
         st.write_state(main_root, campaign.slug, state)
     except Exception as exc:  # noqa: BLE001
-        _record_failopen(main_root, campaign.slug, exc)
+        record_failopen(main_root, campaign.slug, exc)
         return None
     return {"decision": "block", "reason": reason} if reason else None
-
-
-def _slug_of(pointer: dict | None) -> str:
-    """The campaign slug a run pointer names (a per-unit worktree resolves to its campaign), else ``""``."""
-    name = Path(str((pointer or {}).get("worktree_path") or "")).name.split("--", 1)[0]
-    return name if name.startswith("campaign-") else ""
-
-
-def _note_ownership_lost(main_root: Path, session_id: str, pointer: dict | None) -> None:
-    """This session held the lock of the pointer's campaign, but the lock is gone or taken over. A clean ending
-    (finalized, or the operator's gate) is logged as such; anything else is a release before the end, the cheapest
-    way out of the guard, so it is recorded once per stretch. Never raises."""
-    try:
-        slug = _slug_of(pointer) or st.slug_owned_by(main_root, session_id)
-        state = st.read_state(main_root, slug) if slug else {}
-        if not slug or state.get("owner") != session_id or state.get("lost_logged") or st.lock_owner(main_root, slug) == session_id:
-            return  # nothing lost: never held, already reported, or the lock still names this session
-        loop = st.read_loop_state(main_root, slug)
-        if loop.get("finalized") is True and st.all_terminal(loop.get("units") or []):
-            code = "campaign-terminal"
-        elif hold_report(loop) is not None:
-            code = "operator-gate"
-        else:
-            code = "ownership-lost"
-        state["lost_logged"] = True
-        st.write_state(main_root, slug, state)
-        st.append_log(main_root, slug, {"decision": "allow", "reason_code": code, "after_release": True,
-                                            "blocks": as_int(state.get("blocks")), "futile": as_int(state.get("futile"))})
-        print(f"[campaign_stop_guard] stop allowed for {_safe(slug)}: {code} (the campaign lock is released)",
-              file=sys.stderr)
-    except Exception:  # noqa: BLE001 - a diagnostic must never break the guard
-        pass
-
-
-def _record_unreadable(main_root: Path, slug: str, detail: str) -> None:
-    state = st.read_state(main_root, slug)
-    st.append_log(main_root, slug, {"decision": "allow", "reason_code": "state-unreadable", "detail": detail[:120],
-                                    "blocks": as_int(state.get("blocks")), "futile": as_int(state.get("futile"))})
-    print(f"[campaign_stop_guard] stop allowed for {_safe(slug)}: state-unreadable ({detail[:120]})", file=sys.stderr)
-
-
-def _record_failopen(main_root: Path, slug: str, exc: Exception) -> None:
-    state = st.read_state(main_root, slug)
-    state["failopen"] = as_int(state.get("failopen")) + 1
-    try:
-        st.write_state(main_root, slug, state)
-    except OSError:
-        pass
-    st.append_log(main_root, slug, {"decision": "allow", "reason_code": "fail-open",
-                                    "detail": f"{type(exc).__name__}: {str(exc)[:120]}", "count": state["failopen"],
-                                    "repeated": state["failopen"] >= FAILOPEN_REPORT_AT,
-                                    "blocks": as_int(state.get("blocks")), "futile": as_int(state.get("futile"))})
-    note = " (repeated: the guard is not protecting this campaign)" if state["failopen"] >= FAILOPEN_REPORT_AT else ""
-    print(f"[campaign_stop_guard] fail-open for {_safe(slug)}: {type(exc).__name__}{note}", file=sys.stderr)

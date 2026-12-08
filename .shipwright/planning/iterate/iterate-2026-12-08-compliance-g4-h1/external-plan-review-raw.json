@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Review Findings\n\n- **Category:** risk \u2014 **Severity:** medium\n  **Finding:** Moving `note_ownership_lost`, `record_unreadable`, `record_failopen`, `slug_of`, and `FAILOPEN_REPORT_AT` out of `campaign_stop_guard.py` risks import cycles or circular imports if the records module needs anything back from the guard, and any external callers importing these names from the old module will break.\n  **Suggestion:** Confirm no other module imports these names from `campaign_stop_guard`; if any do, add a re-export or update the callers. Also verify `campaign_stop_records.py` has no import back into the guard.\n\n- **Category:** edge-case \u2014 **Severity:** medium\n  **Finding:** Splitting 8 test modules into sibling modules means autouse fixtures, `conftest`-relative fixtures, and parametrized test IDs can silently change behaviour even when collection sets match \u2014 the plan itself admits one lost autouse fixture was caught only by a run. Collection identity doesn't guarantee runtime identity (fixture ordering, fixture teardown across module boundaries).\n  **Suggestion:** Rely on the full F0 run as the gate, and verify the two fixed regressions (missing tests from moved helpers, autouse fixture) have a specific check \u2014 otherwise the same class of bug in a third module could slip through.\n\n- **Category:** edge-case \u2014 **Severity:** low\n  **Finding:** \"Tighten one docstring paragraph\" in two 301-line files is fragile \u2014 if the files sit at the boundary, future small edits will push them back over 300 and re-trigger H1, with no commit-time gate (explicitly out of scope).\n  **Suggestion:** Fine to leave out of scope, but note in the ADR that these two files are likely to oscillate; a small buffer (shortening below ~290) would reduce churn.\n\n- **Category:** dependency \u2014 **Severity:** low\n  **Finding:** Adding new changelog modules to the `slow_git` `mark_files` list is mentioned only in passing; if missed, git status will show unexpected untracked files and could break a cleanliness check elsewhere.\n  **Suggestion:** Verify the mark_files update is part of the diff and covered by whatever test (or F0 check) validates that list.\n\n- **Category:** approach \u2014 **Severity:** low\n  **Finding:** G4's fix is \"ship the swept triage status event\" from a local gitignored outbox. This is correct for the finding, but the underlying workflow (status events living only in a gitignored location until manually swept) is the root cause and remains \u2014 future events can recreate G4.\n  **Suggestion:** Out of scope is acceptable; consider a follow-up note so this doesn't recur.\n\n- **Category:** edge-case \u2014 **Severity:** low\n  **Finding:** Baseline `exception` entries are recorded \"at their measured size\" for `driver_replay.py` and `shipwright_paths.py` \u2014 if line counts shift slightly, a strict comparison could flag or silently pass drift.\n  **Suggestion:** Confirm the baseline records a threshold/path, not a frozen line count, or that drift is handled by the scan logic.\n\n## Overall Assessment\n\nThe approach is sound: the alternative (blanket exceptions) is correctly rejected, and the test-preservation proof (per-root collection comparison plus full F0) is the right verification strategy for behavior-preserving splits. The main residual risks are import/caller breakage from the guard split and fixture subtleties in the test splits \u2014 both are detectable by the stated F0 run, so this is approve-with-eyes-open.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category:** dependency \u00b7 **Severity:** medium  \n   **Finding:** The verification ledger covers H1 directly, but the evidence for G4 stops at the presence of a swept status event. A row can be present while the audit still sees an open item if the event is invalid or a later event takes precedence.  \n   **Suggestion:** Run the compliance audit against the prospective merge result and confirm it reports neither G4 nor H1. Verify that the audit resolves `trg-71bbdb84` to the intended status.\n\n2. **Category:** risk \u00b7 **Severity:** medium  \n   **Finding:** The test splits change how pytest discovers fixtures and how the `slow_git` lane selects files. The first targeted run already exposed a missing autouse fixture. Matching collected names and parameters cannot establish that fixture behavior and lane membership were preserved. The spec also lists full F0 as pending.  \n   **Suggestion:** Run full F0 through the normal entry point. Confirm the three new changelog modules are selected by the actual `slow_git` lane and that each split module retains its original autouse fixtures and markers.\n\n3. **Category:** risk \u00b7 **Severity:** low  \n   **Finding:** Moving the stop guard\u2019s recorders and constant changes where those names are defined and where the recorders resolve their dependencies. Existing callers that import from `campaign_stop_guard`, or tests that patch names there, could break even though the records themselves are unchanged.  \n   **Suggestion:** Search for imports and patch targets involving the moved names. Preserve the old import path wherever callers depend on it, and verify that existing patches still affect the code under test.\n\nThe proposed splits and two documented exceptions are proportionate to the change. Merge should wait for direct audit evidence and the full verification run.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-08-compliance-g4-h1",
+    "at": "2026-12-08T06:37:39.780552+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

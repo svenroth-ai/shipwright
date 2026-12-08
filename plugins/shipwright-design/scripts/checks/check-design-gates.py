@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Run the design phase's own gates, in session (FR-01.04).
 
-`SKILL.md` Step 8.5's review-loop Option A lists an "FR-Coverage Gate" and a
-visual-guidelines existence check as prose the agent should verify. An
-instruction is not a gate — this is the command.
+`SKILL.md` Step 8.5's review-loop Option A lists an "FR-Coverage Gate" and a visual-guidelines
+existence check as prose the agent should verify. An instruction is not a gate: this is the command.
 
     uv run check-design-gates.py --project-root <path> \
         [--gate fr-coverage|tokens|flows|chrome|standalone|uploads|iteration|boundary|all] \

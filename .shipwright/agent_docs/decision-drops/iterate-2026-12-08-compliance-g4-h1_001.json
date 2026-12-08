@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-08-compliance-g4-h1",
+  "date": "2026-12-08",
+  "section": "Iterate — change: close compliance findings G4 and H1",
+  "title": "Two files stay over the size limit as recorded exceptions",
+  "context": "The audit found 13 oversize files missing from the bloat baseline and one closed triage card whose status event sat only in the local outbox.",
+  "decision": "Split or shorten 11 files; record golden/driver_replay.py (frozen) and shipwright_paths.py (single root-file registry) as exceptions at their measured size.",
+  "consequences": "H1 and G4 pass. Re-open the exceptions at the next approved frozen-file change and at R4 of the root-files campaign; the missing commit-time gate is trg-138d66c6.",
+  "rationale": "Baselining all 13 would turn the limit into a log of whatever grew.",
+  "rejected": "All 13 as exceptions; raising the limit.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-compliance-g4-h1-bloat-exceptions.md"
+}

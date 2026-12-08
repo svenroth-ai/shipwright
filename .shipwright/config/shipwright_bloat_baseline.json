@@ -186,6 +186,13 @@
       "adr": "ADR-348"
     },
     {
+      "path": "plugins/shipwright-changelog/tests/golden/driver_replay.py",
+      "limit": 300,
+      "current": 389,
+      "state": "exception",
+      "adr": "ADR-pending: .shipwright/planning/adr/iterate-2026-12-08-compliance-g4-h1-bloat-exceptions.md"
+    },
+    {
       "path": "plugins/shipwright-compliance/scripts/audit/audit_adapters.py",
       "limit": 300,
       "current": 349,
@@ -1059,6 +1066,13 @@
       "current": 317,
       "state": "exception",
       "adr": "ADR-pending: .shipwright/planning/adr/iterate-2026-09-13-codex-internal-review-transport-bloat-exception.md"
+    },
+    {
+      "path": "shared/scripts/lib/shipwright_paths.py",
+      "limit": 300,
+      "current": 366,
+      "state": "exception",
+      "adr": "ADR-pending: .shipwright/planning/adr/iterate-2026-12-08-compliance-g4-h1-bloat-exceptions.md"
     },
     {
       "path": "shared/scripts/lib/spec_parser.py",
