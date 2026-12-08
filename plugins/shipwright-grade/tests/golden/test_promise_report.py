@@ -54,7 +54,12 @@ def test_ac01_the_report_gives_a_grade_with_score_evidence_and_source_per_dimens
     assert f"Control Grade: {report['grade']}" in terminal and source in terminal
     assert f"# Control Grade: {report['grade']}" in markdown and source in markdown
     for dim in report["dimensions"]:
-        assert dim["label"] in markdown and dim["detail"] in markdown, dim["key"]
+        score = "N/A" if dim["score"] is None else f"{dim['score']:.2f}"
+        # the row of this dimension; both forms may cut a long detail short
+        for form, opening, cut in ((terminal, "  [", 80), (markdown, "| ", 100)):
+            rows = [line for line in form.splitlines() if line.startswith(opening) and dim["label"][:30] in line]
+            assert len(rows) == 1, (dim["key"], rows)
+            assert score in rows[0] and dim["detail"][:cut] in rows[0], rows[0]
 
 
 @pytest.mark.covers("FR-01.18/AC01")

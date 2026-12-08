@@ -25,8 +25,9 @@ def _sent(result):
 
 
 def _is_visibility_question(argv):
-    """It names the repository and asks for its visibility, nothing else."""
-    return (len(argv) == 6 and argv[:3] == ["gh", "repo", "view"] and argv[3].endswith("example/secret")
+    """It names the repository, on github.com and no other server, and asks for its visibility only."""
+    repository = ("example/secret", "github.com/example/secret", PRIVATE_URL)
+    return (len(argv) == 6 and argv[:3] == ["gh", "repo", "view"] and argv[3] in repository
             and argv[4:] == ["--json", "visibility"])
 
 

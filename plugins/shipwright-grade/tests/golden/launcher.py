@@ -116,10 +116,10 @@ def _guard(log: dict) -> type:
 
 
 def _no_sockets(log: dict):
-    """What replaces name lookup and connect: the attempt is logged first, because it may be swallowed."""
+    """What replaces name lookup, connect and sendto: logged first, because the refusal may be swallowed."""
 
     def refuse(*args, **_kwargs):
-        target = args[1] if isinstance(args[0], socket.socket) else args[0]
+        target = args[-1] if isinstance(args[0], socket.socket) else args[0]  # the address comes last
         _record(log, ["socket", str(target)], UNSEAMED)
         raise OSError(f"a golden run has no network: {target}")
 
@@ -159,7 +159,8 @@ def main(argv: list[str]) -> int:
         return 0, ""
 
     subprocess.Popen = _guard(spec)
-    socket.getaddrinfo = socket.socket.connect = socket.socket.connect_ex = _no_sockets(spec)
+    refuse = _no_sockets(spec)
+    socket.getaddrinfo = socket.socket.connect = socket.socket.connect_ex = socket.socket.sendto = refuse
     return grade.run(argv[1:], gh=gh, clone_git=clone_git)
 
 

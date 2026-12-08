@@ -4,19 +4,19 @@
       "acs": [
         "FR-01.18/AC08"
       ],
-      "hash": "3570c61d37269f1f82df94bfe6394550cc9374f1f540185765bd4042a094974c"
+      "hash": "7c7456b6749fd9b12991c5baadeba93dddd8eae3eb93dbf410cd22e0cf687255"
     },
     "plugins/shipwright-grade/tests/golden/test_promise_consent.py::test_ac08_with_both_consents_or_for_a_public_repository_the_calls_are_made": {
       "acs": [
         "FR-01.18/AC08"
       ],
-      "hash": "cf444ca55eabfff0d02d98e57a3ea38226526710aca476ced2e6e1c520bbcc1e"
+      "hash": "a86d69350da1421279cbbc8cd27d44a3a84601738254196969f27b45cc15a3f3"
     },
     "plugins/shipwright-grade/tests/golden/test_promise_consent.py::test_ac08_without_both_consents_nothing_about_a_non_public_repository_leaves": {
       "acs": [
         "FR-01.18/AC08"
       ],
-      "hash": "2df84bb5e050b94fa14d986aea9dcfcfce1116b56601c1c133359709dfb8601a"
+      "hash": "481995ad1e3eed28ccfb1cc869fd33afb210a4f9341e4708a2e0ec849c16dd60"
     },
     "plugins/shipwright-grade/tests/golden/test_promise_report.py::test_ac01_grading_leaves_every_file_of_the_repository_as_it_was": {
       "acs": [
@@ -28,7 +28,7 @@
       "acs": [
         "FR-01.18/AC01"
       ],
-      "hash": "4fb3e01dff7a7dd4b10f1c2cd82cd5e3d1e9a9bf7f510985c4e1e52c0fafa106"
+      "hash": "7b046a2d121a94b6d73f84f88289c62c15236a59c1edf48a2427229132493418"
     },
     "plugins/shipwright-grade/tests/golden/test_promise_report.py::test_ac02_the_same_commit_graded_again_and_from_a_second_clone_gets_the_same_grade": {
       "acs": [
