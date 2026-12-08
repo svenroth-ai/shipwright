@@ -125,11 +125,18 @@ def _by_id() -> dict[str, dict]:
 
 @pytest.mark.covers("FR-01.11/AC136")
 def test_a_check_that_only_this_repository_runs_is_marked_monorepo_only() -> None:
-    unmarked = [
-        e["id"] for e in cr.load_register(CONVENTIONS)
-        if e.get("mechanism") and all(m.startswith(_REPO_ONLY) for m in e["mechanism"])
-        and not (e.get("note") or "").startswith("monorepo-only")
-    ]
+    unmarked = []
+    for e in cr.load_register(CONVENTIONS):
+        mech, note = e.get("mechanism") or [], e.get("note") or ""
+        repo_only = [m for m in mech if m.startswith(_REPO_ONLY)]
+        if not repo_only:
+            continue
+        if len(repo_only) == len(mech):  # the whole row: say so up front
+            marked = note.startswith("monorepo-only")
+        else:  # a mixed row: say which part
+            marked = "monorepo-only" in note and all(m in note for m in repo_only)
+        if not marked:
+            unmarked.append(e["id"])
     assert unmarked == []
 
 
