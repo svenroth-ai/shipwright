@@ -33,14 +33,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-08T16:46:26.341484+00:00",
+      "completed_at": "2026-12-08T17:26:26.957515+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "b9012706a5514738b2f1913f28e2ad0d52785540",
+      "reviewed_commit": "ac9ba6833f29808acbea31e98e83096cb43a1a7b",
       "reviewer_notes": "Test gap closed. Medium on swept triage events rejected: designed delivery path, no secret, path already on main."
     },
     "doubt": {
@@ -49,14 +49,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-08T16:46:26.464986+00:00",
+      "completed_at": "2026-12-08T17:26:27.090744+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "b9012706a5514738b2f1913f28e2ad0d52785540"
+      "reviewed_commit": "ac9ba6833f29808acbea31e98e83096cb43a1a7b"
     },
     "external_code": {
       "review_type": "external_code",
@@ -77,14 +77,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-08T16:46:26.218890+00:00",
+      "completed_at": "2026-12-08T17:26:26.832784+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "b9012706a5514738b2f1913f28e2ad0d52785540",
+      "reviewed_commit": "ac9ba6833f29808acbea31e98e83096cb43a1a7b",
       "ac_verdicts": [
         {
           "ac": "FR-01.11.AC136",
