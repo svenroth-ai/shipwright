@@ -127,6 +127,7 @@ def test_hook_switched_off_keeps_the_other_guards_on(tmp_path):
     ("git reset --hard", 2), ("git commit --no-verify -m x", 2), ("git commit -an -m x", 2),
     ("git status", 0), ("git reset --keep HEAD^", 0), ("git push -n origin x", 0),
     ("git log && rg -- --no-verify", 0),
+    ("git reset \\\n  --hard", 2),
 ])
 def test_coarse_check_applies_when_the_guard_cannot_run(tmp_path, guard_body, command, expected):
     hooks = tmp_path / "hooks"
@@ -225,3 +226,25 @@ def test_hook_passes_the_usual_heredoc_message_without_the_fallback(tmp_path):
         result = _hook(HOOKS_DIR / "validate_command.sh", command, project)
         assert result.returncode == 0, result.stderr
         assert "fallback" not in result.stderr
+
+
+@pytest.mark.covers("FR-01.05/AC12")
+def test_hook_switched_off_allows_even_an_unparsable_command(tmp_path):
+    result = _hook(HOOKS_DIR / "validate_command.sh", "git reset --hard 'open", _project(tmp_path, OFF))
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.covers("FR-01.05/AC12")
+def test_off_switch_works_in_the_installed_cache_layout(tmp_path):
+    """<cache>/shipwright-build/<version>/scripts/hooks next to <cache>/shared."""
+    hooks = tmp_path / "cache" / "shipwright-build" / "9.9.9" / "scripts" / "hooks"
+    shutil.copytree(HOOKS_DIR, hooks, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(REPO / "shared" / "scripts" / "lib", tmp_path / "cache" / "shared" / "scripts" / "lib",
+                    ignore=shutil.ignore_patterns("__pycache__"))
+    project = tmp_path / "project"
+    project.mkdir()
+    script = hooks / "validate_command.sh"
+    assert _hook(script, "git reset --hard", _project(project, OFF)).returncode == 0
+    (project / ".shipwright" / "config" / "shipwright_iterate_config.json").write_text("{}", encoding="utf-8")
+    result = _hook(script, "git reset --hard", project)
+    assert result.returncode == 2 and "fallback" not in result.stderr

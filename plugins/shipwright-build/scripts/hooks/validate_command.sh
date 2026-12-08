@@ -110,10 +110,11 @@ if [ -n "$PYTHON" ] && [ -f "$GUARD_DIR/git_bypass_guard.py" ]; then
 fi
 if [ "$BYPASS_RC" -ne 0 ] && [ "$BYPASS_RC" -ne 3 ]; then
     BYPASS_RC=0
-    if echo "$COMMAND" | grep -qE 'git\b.*\breset\b.*[[:space:]]--ha'; then
+    JOINED=${COMMAND//\\$'\n'/ }  # a backslash continuation is one line to the shell
+    if echo "$JOINED" | grep -qE 'git\b.*\breset\b.*[[:space:]]--ha'; then
         BYPASS_RC=3
         BYPASS_MSG="BLOCKED [never-reset-hard]: git reset --hard (coarse check, the precise guard could not run)."
-    elif echo "$COMMAND" | grep -qE 'git\b.*(\b(commit|merge|pull|push|rebase|am)\b.*[[:space:]]--no-veri|\b(commit|am)\b.*[[:space:]]-[A-Za-z]*n[A-Za-z]*([[:space:]]|$))'; then
+    elif echo "$JOINED" | grep -qE 'git\b.*(\b(commit|merge|pull|push|rebase|am)\b.*[[:space:]]--no-veri|\b(commit|am)\b.*[[:space:]]-[A-Za-z]*n[A-Za-z]*([[:space:]]|$))'; then
         BYPASS_RC=3
         BYPASS_MSG="BLOCKED [never-no-verify]: skipping git hooks (coarse check, the precise guard could not run)."
     fi

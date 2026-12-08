@@ -141,8 +141,12 @@ def _heredocs(s, i, pending, closer, out):
     return i
 
 
-def _scan(s, i, closer, out):
-    """Split from ``i`` until ``closer`` (``)`` or a backtick) or the end."""
+def _scan(s, i, closer, out, data=False):
+    """Split from ``i`` until ``closer`` (``)`` or a backtick) or the end.
+
+    ``data`` marks the inside of an array assignment: its words run nothing,
+    only the substitutions in them do.
+    """
     command, word, pending, depth = Command(), None, [], 0
     target = None  # what the next word is: None, "redirect" or "stdin"
 
@@ -159,7 +163,7 @@ def _scan(s, i, closer, out):
     def end_command():
         nonlocal command, target
         end_word()
-        if command.words:
+        if command.words and not data:
             out.append(command)
         command, target = Command(), None
 
@@ -218,6 +222,8 @@ def _scan(s, i, closer, out):
         elif c in ";&|":
             end_command()
             i += 1
+        elif c == "(" and word is not None and word.endswith("="):
+            i = _scan(s, i + 1, ")", out, data=True)  # array=(...)
         elif c == "(":
             depth += 1
             end_command()

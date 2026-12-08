@@ -85,10 +85,12 @@ def _options(sub, args):
         elif arg.startswith("--"):
             name, eq, value = arg.partition("=")
             flags.append(name)
-            if name in long_values:
+            # `--mess` is `--message` to git too: its value is not a flag
+            full = [v for v in long_values if v == name or (len(name) > 4 and v.startswith(name))]
+            if len(full) == 1:
                 if not eq:
-                    take = name
-                elif name == "--exec" and sub == "rebase":
+                    take = full[0]
+                elif full[0] == "--exec" and sub == "rebase":
                     execs.append(value)
         elif arg.startswith("-"):
             for pos, letter in enumerate(arg[1:], start=1):

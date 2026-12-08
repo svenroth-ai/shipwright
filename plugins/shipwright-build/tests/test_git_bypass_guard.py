@@ -61,6 +61,8 @@ BLOCKED_NO_VERIFY = [
     "git commit -S --no-verify -m x",
     "git commit -u --no-verify -m x",
     "git commit -anm x",
+    "git rebase -X theirs --no-verify main",
+    "files=($(git commit -n -m x))",
     "git commit -m \"$(cat <<'EOF'\nfeat: x\nEOF\n)\" --no-verify",
 ]
 ALLOWED = [
@@ -97,6 +99,9 @@ ALLOWED = [
     "bash scripts/update-marketplace.sh",
     "git commit -m --no-verify",
     "rg -- --no-verify",
+    "git commit --mess --no-verify",
+    "example=(git reset --hard)",
+    "cmds+=(git commit --no-verify)\ngit status",
 ]
 
 @pytest.mark.covers("FR-01.05/AC11")
