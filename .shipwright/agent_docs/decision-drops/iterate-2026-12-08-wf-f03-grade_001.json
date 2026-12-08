@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-08-wf-f03-grade",
+  "date": "2026-12-08",
+  "section": "FR-01.18/AC08 (dfp-grade F-03)",
+  "title": "A typed github.com address is the first consent of the grade",
+  "context": "The help said the private-repository switch needs the network switch, but for a github.com address given as the target it works alone.",
+  "decision": "Operator at gate 1: the typed address is the first consent. Behaviour stays; help, skill text, guide and criterion say so. The AC08 wording was written unattended and is unconfirmed.",
+  "consequences": "For such an address the private switch alone enriches a private repository; a local folder still needs both switches.",
+  "rationale": "The address is sent to github.com to fetch it anyway.",
+  "rejected": "Requiring both switches for a web address.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}
