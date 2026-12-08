@@ -1329,6 +1329,8 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-07-compliance-release-hygiene)
 - (E) [AC134] Given any project that works with Shipwright, when an assistant reads the shared rules it must always follow, then they require it to see a test written for a defect fail without the fix and pass with it before trusting it, to check a claim taken from a triage item, decision record or document at its source before relying on it, and to say that something was filed or fixed only after seeing it.
   (iterate-2026-12-07-b4b-constitution-rules)
+- (E) [AC135] Given an agent is about to change a plugin, the shared code, a repository script or a CI workflow in the Shipwright repository, when it reads the repository's instructions for Claude Code or for Codex, then both tell it to look the hooks and pipeline reference up instead of reading it whole first, by searching it for the name of every file it changes and reading each section with a hit, using the headings to find sections that name no file, reading large sections in parts and a very long matching line on its own under the nearest heading above it, and to update the reference in the same change when it changes what a hook, a phase or a plugin reads or writes.
+  (iterate-2026-12-08-c3-hooks-doc-sections)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user
