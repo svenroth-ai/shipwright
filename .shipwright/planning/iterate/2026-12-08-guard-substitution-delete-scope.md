@@ -3,7 +3,7 @@
 - **Run ID:** iterate-2026-12-08-guard-substitution-delete-scope
 - **Intent:** bug
 - **Complexity:** medium (cross_component: a hook script changes)
-- **Status:** draft
+- **Status:** complete
 
 ## Problem
 
@@ -99,3 +99,13 @@ their direct children, home, working directory and parents).
 - **Empirical probes run:** real hook process before the change (quoted substitution passed, harmless deletes blocked) and after (substitution blocked, deletes pass).
 - **Test Completeness Ledger:** quoted, nested, `-c`, `eval` and stdin forced pushes blocked (tested); literal forms allowed (tested, both shells); unreadable text falls back (tested); no delete rule (tested, both shells); other checks unchanged (existing tests, 592 passed in the build root); shared rewrite resolves in repo and cache layout (integration test).
 - **Confidence-pattern check:** depth: every changed branch has a real-process test. Breadth: both tool names and both fallback modes.
+
+## Local PR-review preflight (resolved)
+Decision `block`, five points, none a code defect:
+- Removing the delete rule, setting the register row to `unimplemented`, and the tests that now assert
+  a recursive delete passes (three points): the intended change. The reviewer asks for a maintainer's
+  explicit approval; the operator gave it in the run's chat on 2026-12-08, to a question naming the
+  removal in both shells and the merge.
+- The integration test's marker moved from AC15 to AC14: AC15 is removed and recorded in `affected_acs`.
+- The new second reading "is not yet reviewed": it passed the spec, code, doubt and external code
+  reviews, which found three defects, all fixed.
