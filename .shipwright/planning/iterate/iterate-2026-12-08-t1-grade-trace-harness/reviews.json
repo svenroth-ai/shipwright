@@ -138,79 +138,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-08T09:24:47.877133+00:00",
+      "completed_at": "2026-12-08T09:48:59.242777+00:00",
       "disposition": null,
-      "recorded_by": "spec-reviewer",
+      "recorded_by": "orchestrator-3f-bis",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "b77137a30d48533d01e8d0abb24528f2b929e040",
-      "ac_verdicts": [
-        {
-          "ac": "FR-01.18.AC01",
-          "verdict": "matches",
-          "diff_location": "plugins/shipwright-grade/tests/golden/oracle.py:449",
-          "reason": "The diff adds only test files and does not change grade behaviour; the oracle checks the promise (report with score, detail and provenance, target tree unchanged, scratch clone purged).",
-          "weakens": false
-        },
-        {
-          "ac": "FR-01.18.AC02",
-          "verdict": "matches",
-          "diff_location": "plugins/shipwright-grade/tests/golden/oracle.py:465",
-          "reason": "No production code is changed; the oracle checks that json, json-again and dot give the same report.",
-          "weakens": false
-        },
-        {
-          "ac": "FR-01.18.AC03",
-          "verdict": "matches",
-          "diff_location": "plugins/shipwright-grade/tests/golden/oracle.py:470",
-          "reason": "No production code is changed; the oracle checks that a managed repository and an unmanaged one get the same rubric keys, weights and schema version.",
-          "weakens": false
-        },
-        {
-          "ac": "FR-01.18.AC04",
-          "verdict": "matches",
-          "diff_location": "plugins/shipwright-grade/tests/golden/oracle.py:480",
-          "reason": "No production code is changed; the oracle checks that an unmeasured dimension is marked n/a and left out of the weighted score.",
-          "weakens": false
-        },
-        {
-          "ac": "FR-01.18.AC05",
-          "verdict": "matches",
-          "diff_location": "plugins/shipwright-grade/tests/golden/oracle.py:489",
-          "reason": "No production code is changed; the oracle checks that an empty repository gets '?' and gradeable false, not F.",
-          "weakens": false
-        },
-        {
-          "ac": "FR-01.18.AC06",
-          "verdict": "matches",
-          "diff_location": "plugins/shipwright-grade/tests/golden/oracle.py:495",
-          "reason": "No production code is changed; the oracle checks that the headline is capped and the cap's reason is stated even when the weighted score is 100.",
-          "weakens": false
-        },
-        {
-          "ac": "FR-01.18.AC07",
-          "verdict": "matches",
-          "diff_location": "plugins/shipwright-grade/tests/golden/oracle.py:502",
-          "reason": "No production code is changed; the oracle checks that the unmeasured dimensions are named in controls_shipwright_would_light.",
-          "weakens": false
-        },
-        {
-          "ac": "FR-01.18.AC08",
-          "verdict": "matches",
-          "diff_location": "plugins/shipwright-grade/tests/golden/oracle.py:509",
-          "reason": "No production code is changed; the oracle checks the two-consent rule for a private repository and pins today's deviation for a web address as recorded finding F-03 instead of changing it.",
-          "weakens": false
-        },
-        {
-          "ac": "FR-01.18.AC09",
-          "verdict": "matches",
-          "diff_location": "plugins/shipwright-grade/tests/golden/oracle.py:523",
-          "reason": "No production code is changed; the oracle checks that every text form says intent is not applicable and that the grade is the same with and without an intent file.",
-          "weakens": false
-        }
-      ]
+      "reviewed_commit": "39785b751f375f5476e20f5828a25113d4d1ca41"
     },
     "plan_internal": {
       "review_type": "plan_internal",
