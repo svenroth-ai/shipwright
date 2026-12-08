@@ -915,6 +915,8 @@ _Where the work detail lives_ at the end of this document.
   check or the deploy security check would hold back the same command in the other shell, then it is
   held back too.
   (iterate-2026-12-08-shell-guards-both-shells)
+- (E) [AC29] Given a recorded change names a requirement that has since been retired, when the cross-check audit runs, then it accepts that reference; and given a recorded change names a requirement the requirement list does not contain at all, neither live nor retired, then the audit still reports it.
+  (iterate-2026-12-08-d2-removed-fr-refs)
 
 <a id="fr-0111"></a>
 ### FR-01.11 — Ongoing change at the depth it deserves
