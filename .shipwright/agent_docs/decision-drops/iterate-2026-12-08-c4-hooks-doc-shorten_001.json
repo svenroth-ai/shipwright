@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-08-c4-hooks-doc-shorten",
+  "date": "2026-12-08",
+  "section": "Iterate — change: hooks reference states only what is in force",
+  "title": "The hooks and pipeline reference states what is in force and has a size ceiling",
+  "context": "docs/hooks-and-pipeline.md doubled in 90 days to about 784,000 bytes, mostly history and reasons that agents then read when looking something up.",
+  "decision": "State only what fires when, who reads and writes what, rules, limits and known gaps; history and reasons stay in decision records and git. A test caps the file (620,000 bytes after the first half; unit C4b lowers it).",
+  "consequences": "Hook and pipeline changes add short statements; a needed addition at the ceiling is paid by shortening nearby text, or the ceiling is raised with a stated reason.",
+  "rationale": "A ceiling is the only thing that stops regrowth; the bloat gate does not measure plain docs.",
+  "rejected": "No test (regrowth unchecked); a bloat-baseline entry (plain docs are outside its scope); deleting only lines with run ids (history is woven into sentences).",
+  "commit": "",
+  "architecture_impact": "convention",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-c4-hooks-doc-shorten-hooks-reference.md",
+  "kind": "decision",
+  "supersedes_none": true
+}

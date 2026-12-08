@@ -1369,6 +1369,8 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-08-a5-supersede-answer)
 - (E) [AC139] Given a change recorded as finished work only, when a release publishes it, then the decision log holds its full text and the list of decisions in force does not name it, while a record written before this question existed is still published as a decision.
   (iterate-2026-12-08-a5-supersede-answer)
+- (E) [AC140] Given the Shipwright repository's hooks and pipeline reference, when a change makes it larger than its agreed size ceiling, then the repository's tests fail and say how large it is, what the ceiling is, and that history and reasons belong in the decision records instead.
+  (iterate-2026-12-08-c4-hooks-doc-shorten)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user

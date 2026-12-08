@@ -1,0 +1,62 @@
+{
+  "run_id": "iterate-2026-12-08-c4-hooks-doc-shorten",
+  "date": "2026-12-08T22:56:20.882148Z",
+  "event_at": "2026-12-08T22:55:25.181536+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "history",
+  "branch": "iterate/campaign-agent-docs--C4",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-08-c4-hooks-doc-shorten",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "the reference stays under its size ceiling",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hooks_reference_size_ceiling.py::test_the_reference_stays_under_its_ceiling PASSED (F0)"
+      },
+      {
+        "behavior": "an over-long reference is reported with size, ceiling and remedy",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hooks_reference_size_ceiling.py::test_an_over_long_reference_is_reported PASSED (F0)"
+      },
+      {
+        "behavior": "Windows line endings do not count twice",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_hooks_reference_size_ceiling.py::test_windows_line_endings_do_not_count_twice PASSED (F0)"
+      },
+      {
+        "behavior": "phrases and tables other tests pin are still in the document",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_churn_merge_doc_sync.py and test_release_seams.py PASSED (F0, F0.5)"
+      }
+    ],
+    "counts": {
+      "testable": 4,
+      "tested": 4,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest -q shared/tests/test_hooks_reference_size_ceiling.py shared/tests/test_churn_merge_doc_sync.py shared/tests/test_release_seams.py shared/tests/test_hooks_reference_read_rule.py shared/tests/test_finalization_claims_registry.py",
+    "exit_code": 0,
+    "tests_run": 51,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-agent-docs--C4\\.shipwright\\runs\\iterate-2026-12-08-c4-hooks-doc-shorten\\surface_verification.log",
+    "timestamp": "2026-12-08T22:54:41.074Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

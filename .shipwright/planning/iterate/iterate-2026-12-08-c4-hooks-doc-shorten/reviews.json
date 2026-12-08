@@ -1,0 +1,261 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-08-c4-hooks-doc-shorten",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T23:07:31.688669+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 8,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "edge-case / dependency",
+          "file": null,
+          "line": null,
+          "finding": "Add an explicit step: verify \"Folding, quarantine and integrity\" survives byte-for-byte (or confirm it lives in the C4b range and note that in the unit handoff).",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "After step 2, measure the document size and set the ceiling to measured + ~5–10%. Record before/after numbers in the PR as the spec requires.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Add a grep across the repo for `hooks-and-pipeline.md#` anchors (and bare heading quotes) before renaming or restructuring any heading.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "In step 4, also diff the set of pinned test strings against the new text, not just env vars / flags / status codes.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Note the expected reduction for the first half (roughly proportional) so reviewers can tell an under-cut from a faithful rewrite.  Security: no concerns — this is documentation plus one size test; the test file should use a path relative to the repo so it can't be tricked, which is standard.  Overall assessment: The approach is sound and the fact-preservation step is a genuinely good mitigation, but two spec-mandated requirements are unaddressed — the verbatim frozen phrase and the measured, \"a little above\" ceiling — plus a link-check for cross-file anchors. Fix those and this is ready.  SHIPWRIGHT_VERDICT: revise",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "approach ·",
+          "file": null,
+          "line": null,
+          "finding": "The plan fixes the ceiling at 600,000 bytes before measuring the C4 result. That could leave enough room for substantial regrowth or pressure the editor to cut current rules to meet an arbitrary target. The recorded baseline is in raw bytes, while the test uses normalized line endings.",
+          "suggestion": "Measure the full document before and after C4 using the same normalized UTF-8 byte count as the test. Set the ceiling from the measured result with a small, explicit margin, and have C4b recalculate it after its cut. Exercise the same size check with an input one byte over the limit.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk ·",
+          "file": null,
+          "line": null,
+          "finding": "Preserving heading text alone can still break deep links. Removing or reordering duplicate headings can change generated anchor suffixes, including for headings in the untouched C4b range. Tests that look for pinned text may still pass.",
+          "suggestion": "Check inbound fragments and links within the document against the rendered anchors after the rewrite. Update affected links in the same diff and verify that `Folding, quarantine and integrity` remains verbatim.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case ·",
+          "file": null,
+          "line": null,
+          "finding": "The token inventory can catch a vanished flag or status code, but it misses changes to meaning when the identifiers survive. A rewrite can retain a hook name and its status codes while dropping when it fires, an exception, or the order in which it runs.",
+          "suggestion": "Focus the recorded before-and-after sample on rewritten passages that combine history with live behavior. Check trigger conditions, ordering, read and write ownership, limits, and failure handling. Verify that each pinned phrase still states the fact its test is meant to guard.  The two-unit approach is sound for a documentation-only change. Before merging C4, make the ceiling measurement-driven and verify both deep links and live rules after the rewrite.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-08T22:17:31.475008+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] **Findings**\n\n- **Category: edge-case / dependency — Severity: high**\n  The split note requires keeping the phrase \"Folding, quarantine and integrity\" *verbatim* (a changelog reference and a frozen pin quote it). The mini-plan's step 3 covers generic pinned phrases, but this specific hard requirement is not called out. If it lands in the C4 range and gets rephrased during the rewrite, the frozen pin breaks.\n  **Suggestion:** Add an explicit step: verify \"Folding, quarantine and integrity\" survives byte-for-byte (or confirm it lives in the C4b range and note that in the unit handoff).\n\n- **Category: approach — Severity: medium**\n  The ceiling is set to a fixed 600,000 bytes, but the spec says it must be \"set a little above what remains after the cut\" and requires stating the measured before/after sizes. The mini-plan never measures. If the post-C4 document (cut first half + untouched second half) is, say, 450,000 bytes, a 600,000 ceiling is not \"a little above\" and gives C4b no signal — C4b could cut nothing and still pass.\n  **Suggestion:** After step 2, measure the document size and set the ceiling to measured + ~5–10%. Record before/after numbers in the PR as the spec requires.\n\n- **Category: risk — Severity: medium**\n  Step 3 says \"run all tests that read the document,\" but cross-file *links* (anchors other docs point to) are not covered by running tests unless a link-checker exists. The spec explicitly allows updating links in the same diff; the mini-plan only mentions keeping headings, with no search step for inbound references.\n  **Suggestion:** Add a grep across the repo for `hooks-and-pipeline.md#` anchors (and bare heading quotes) before renaming or restructuring any heading.\n\n- **Category: risk — Severity: low**\n  Step 2 converts long table cells and paragraphs into lists. Tables are a common source of pinned test phrases and are easier to rewrite destructively than prose. The good mitigation (fact diff in step 4) exists, but pinned phrases in […truncated]\n\n[openai] 1. **Category:** approach · **Severity:** medium  \n   **Finding:** The plan fixes the ceiling at 600,000 bytes before measuring the C4 result. That could leave enough room for substantial regrowth or pressure the editor to cut current rules to meet an arbitrary target. The recorded baseline is in raw bytes, while the test uses normalized line endings.  \n   **Suggestion:** Measure the full document before and after C4 using the same normalized UTF-8 byte count as the test. Set the ceiling from the measured result with a small, explicit margin, and have C4b recalculate it after its cut. Exercise the same size check with an input one byte over the limit.\n\n2. **Category:** risk · **Severity:** medium  \n   **Finding:** Preserving heading text alone can still break deep links. Removing or reordering duplicate headings can change generated anchor suffixes, including for headings in the untouched C4b range. Tests that look for pinned text may still pass.  \n   **Suggestion:** Check inbound fragments and links within the document against the rendered anchors after the rewrite. Update affected links in the same diff and verify that `Folding, quarantine and integrity` remains verbatim.\n\n3. **Category:** edge-case · **Severity:** medium  \n   **Finding:** The token inventory can catch a vanished flag or status code, but it misses changes to meaning when the identifiers survive. A rewrite can retain a hook name and its status codes while dropping when it fires, an exception, or the order in which it runs.  \n   **Suggestion:** Focus the recorded before-and-after sample on rewritten passages that combine history with live behavior. Check trigger conditions, ordering, read and write ownership, limits, and failure handling. Verify that each pinned phrase still states the fact its test is meant to guard.\n\nThe two-unit approach is sound for a documentation-only change. Before merging C4, make the ceiling measurement-driven and verify both deep links and live rules after the […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T22:17:32.511934+00:00",
+      "disposition": "Not spawned by the runner: the unit brief reserves the spec, code and doubt cascade for the campaign orchestrator, which runs it before the merge.",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "delegated-to-orchestrator"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T22:17:32.747324+00:00",
+      "disposition": "Not spawned by the runner: the unit brief reserves the spec, code and doubt cascade for the campaign orchestrator, which runs it before the merge.",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "delegated-to-orchestrator"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 8,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "spec |",
+          "file": "docs/hooks-and-pipeline.md (whole diff, e.g. hunks at old lines 24–126 and 3300–4700)",
+          "line": null,
+          "finding": "The split decision scopes C4 to \"from the start of the document up to, not including, `## Codex Plugin Bundle`\", with C4b owning the rest. This diff edits the entire document (release CLI, compliance gates, adopt, grade sections — well past the Codex bundle heading). That collides with the C4b unit's territory and violates the \"no other unit edits the document meanwhile\" dependency assumption.",
+          "suggestion": "Either re-scope the diff to end before `## Codex Plugin Bundle` (as approved), or record an explicit amendment superseding the split so C4b doesn't re-edit/conflict.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec |",
+          "file": "(diff-wide; the \"Done when\" clause)",
+          "line": null,
+          "finding": "\"Done when\" requires \"a review sample of the deleted text shows no rule in force was lost (record the sample and its result)\". No sample, and no record of its result, appears anywhere in the diff or a companion artifact.",
+          "suggestion": "Add the sampled deleted passages and the per-sample verdict (rule retained / rationale only) to the run's decision record or the unit spec before closing.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec |",
+          "file": "shared/tests/test_hooks_reference_size_ceiling.py:16 (comment)",
+          "line": null,
+          "finding": "The spec asks to \"state the measured before and after\". Only the after size (588,283) is stated; the before measurement (784,334 per the split) is not stated in this diff, so the unit's own measurement record is incomplete.",
+          "suggestion": "State both numbers (e.g. in the test comment or the run's decision record).",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "regression |",
+          "file": "docs/hooks-and-pipeline.md (renamed headings: \"### Refreshing the compliance evidence (release, `--refresh-pr`, adopt)\", \"### Main-tree triage drift reconcile (`reconcile_main_triage`)\", new \"### Phase context tool\" replacing \"### Shared Phase-Session Hooks (v2) — REMOVED\")",
+          "line": null,
+          "finding": "Several `###` headings are renamed or replaced. Only one external pin (`conversion_baseline.py` → \"The lock\") was updated in the diff. Other tests are documented to scrape this document by heading (e.g. `test_churn_merge_doc_sync` scrapes the churn section by heading and fails if two path-keyed tables share one heading). If any test or doc links to the old \"Refreshing the compliance evidence (iterate-2026-07-31-…)\" anchor, it now silently reads the wrong section or nothing.",
+          "suggestion": "Grep the repo for every renamed heading string before merge and update the pointers, or keep the old heading text.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test |",
+          "file": "shared/tests/test_hooks_reference_size_ceiling.py:44–49",
+          "line": null,
+          "finding": "test_windows_line_endings_do_not_count_twice` writes 930,000 raw bytes and passes only because `Path.read_text` performs universal-newline translation to `\\n` before re-encoding. That is the intended behavior, but the test would also pass if `_over_ceiling` measured raw bytes minus CRLF globally (any scheme that normalizes); it doesn't pin the \"same file measures the same everywhere\" property independently of the real document. Minor, not blocking.",
+          "suggestion": "Optionally assert that the normalised measurement equals `2  (CEILING_BYTES // 2)` exactly, so a scheme that over- or under-counts newlines fails.  Positive checks: the frozen phrase \"Folding, quarantine and integrity\" is kept verbatim; the ceiling (620,000) is ~5.4% above the stated after-size (588,283), matching \"a little above\"; the AC140 test genuinely fails on an over-long document (message asserts sizes and remedy text); the churn and refresh tables remain under distinct `###` headings, preserving the heading-scraped drift guard.  Overall: the shortening itself is careful and largely rule-preserving, but the unit exceeds its approved split boundary, and two \"Done when\" items (recorded deletion-review sample, stated before/after measurement) are missing — fix those before closing.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "docs/hooks-and-pipeline.md",
+          "line": 1928,
+          "finding": "The autonomous stop-guard rewrite drops the requirement that the PR must have merged after the current run started. The new description says a merged PR releases the guard without that time condition. An agent relying on the reference could treat a prior merged PR for the same head branch as completion of the current run.",
+          "suggestion": "Restore the time condition in the stop-guard section.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": "docs/hooks-and-pipeline.md",
+          "line": 1348,
+          "finding": "The session-context section retains the historical rollout marker `iterate 14.8+` inside the C4 range. The preceding text already states the current condition for emitting the loop variables.",
+          "suggestion": "Remove the rollout marker and keep the condition that the parent runner must set the variables.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": ".shipwright/planning/01-adopted/spec.md",
+          "line": 1372,
+          "finding": "The supplied diff does not record the required review sample of deleted text or its result. The ceiling tests cover document size, while the sample is a separate acceptance criterion that checks whether the cut preserved rules in force.",
+          "suggestion": "Record the sampled passages and where each current rule survives, or why the deleted passage was historical. Include the autonomous stop-guard passage after restoring its time condition.  Overall assessment: ship-with-fixes. The ceiling test exercises an oversized file through the same check used for the reference. Repository test results and inbound anchors could not be verified from the supplied diff.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-08T22:19:52.868755+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] **Findings**\n\n- Category: spec | Severity: medium\n  File: docs/hooks-and-pipeline.md (whole diff, e.g. hunks at old lines 24–126 and 3300–4700)\n  Finding: The split decision scopes C4 to \"from the start of the document up to, not including, `## Codex Plugin Bundle`\", with C4b owning the rest. This diff edits the entire document (release CLI, compliance gates, adopt, grade sections — well past the Codex bundle heading). That collides with the C4b unit's territory and violates the \"no other unit edits the document meanwhile\" dependency assumption.\n  Suggestion: Either re-scope the diff to end before `## Codex Plugin Bundle` (as approved), or record an explicit amendment superseding the split so C4b doesn't re-edit/conflict.\n\n- Category: spec | Severity: medium\n  File: (diff-wide; the \"Done when\" clause)\n  Finding: \"Done when\" requires \"a review sample of the deleted text shows no rule in force was lost (record the sample and its result)\". No sample, and no record of its result, appears anywhere in the diff or a companion artifact.\n  Suggestion: Add the sampled deleted passages and the per-sample verdict (rule retained / rationale only) to the run's decision record or the unit spec before closing.\n\n- Category: spec | Severity: low\n  File: shared/tests/test_hooks_reference_size_ceiling.py:16 (comment)\n  Finding: The spec asks to \"state the measured before and after\". Only the after size (588,283) is stated; the before measurement (784,334 per the split) is not stated in this diff, so the unit's own measurement record is incomplete.\n  Suggestion: State both numbers (e.g. in the test comment or the run's decision record).\n\n- Category: regression | Severity: medium\n  File: docs/hooks-and-pipeline.md (renamed headings: \"### Refreshing the compliance evidence (release, `--refresh-pr`, adopt)\", \"### Main-tree triage drift reconcile (`reconcile_main_triage`)\", new \"### Phase context tool\" replacing \"### Shared Phase-Session Hooks (v2) — REMOVED\")\n  Finding: Severa […truncated]\n\n[openai] - **Category:** spec\n- **Severity:** medium\n- **File:** `docs/hooks-and-pipeline.md:1928`\n- **Finding:** The autonomous stop-guard rewrite drops the requirement that the PR must have merged **after the current run started**. The new description says a merged PR releases the guard without that time condition. An agent relying on the reference could treat a prior merged PR for the same head branch as completion of the current run.\n- **Suggestion:** Restore the time condition in the stop-guard section.\n\n- **Category:** spec\n- **Severity:** low\n- **File:** `docs/hooks-and-pipeline.md:1348`\n- **Finding:** The session-context section retains the historical rollout marker `iterate 14.8+` inside the C4 range. The preceding text already states the current condition for emitting the loop variables.\n- **Suggestion:** Remove the rollout marker and keep the condition that the parent runner must set the variables.\n\n- **Category:** spec\n- **Severity:** medium\n- **File:** `.shipwright/planning/01-adopted/spec.md:1372`\n- **Finding:** The supplied diff does not record the required review sample of deleted text or its result. The ceiling tests cover document size, while the sample is a separate acceptance criterion that checks whether the cut preserved rules in force.\n- **Suggestion:** Record the sampled passages and where each current rule survives, or why the deleted passage was historical. Include the autonomous stop-guard passage after restoring its time condition.\n\n**Overall assessment: ship-with-fixes.** The ceiling test exercises an oversized file through the same check used for the reference. Repository test results and inbound anchors could not be verified from the supplied diff.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T22:17:32.256795+00:00",
+      "disposition": "Not spawned by the runner: the unit brief reserves the spec, code and doubt cascade for the campaign orchestrator, which runs it before the merge.",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "delegated-to-orchestrator"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T22:17:31.713231+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T22:17:31.936101+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

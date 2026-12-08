@@ -1,0 +1,96 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-08-c4-hooks-doc-shorten",
+    "date": "2026-12-08",
+    "unit": {
+      "status": "passed",
+      "passed": 32167,
+      "skipped": 95,
+      "total": 32262
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 717,
+      "skipped": 1,
+      "total": 718
+    },
+    "pgtap": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "e2e": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "design_fidelity": {
+      "status": "not_run",
+      "passed": 0,
+      "total": 0
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "the reference stays under its size ceiling",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_hooks_reference_size_ceiling.py::test_the_reference_stays_under_its_ceiling PASSED (F0)"
+        },
+        {
+          "behavior": "an over-long reference is reported with size, ceiling and remedy",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_hooks_reference_size_ceiling.py::test_an_over_long_reference_is_reported PASSED (F0)"
+        },
+        {
+          "behavior": "Windows line endings do not count twice",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_hooks_reference_size_ceiling.py::test_windows_line_endings_do_not_count_twice PASSED (F0)"
+        },
+        {
+          "behavior": "phrases and tables other tests pin are still in the document",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_churn_merge_doc_sync.py and test_release_seams.py PASSED (F0, F0.5)"
+        }
+      ],
+      "counts": {
+        "testable": 4,
+        "tested": 4,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run pytest -q shared/tests/test_hooks_reference_size_ceiling.py shared/tests/test_churn_merge_doc_sync.py shared/tests/test_release_seams.py shared/tests/test_hooks_reference_read_rule.py shared/tests/test_finalization_claims_registry.py",
+      "exit_code": 0,
+      "tests_run": 51,
+      "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-agent-docs--C4\\.shipwright\\runs\\iterate-2026-12-08-c4-hooks-doc-shorten\\surface_verification.log",
+      "timestamp": "2026-12-08T22:54:41.074Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-08-c4-hooks-doc-shorten",
+    "commit": "70020fd2423ee087d3e02d496de9aace5c04d697",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}

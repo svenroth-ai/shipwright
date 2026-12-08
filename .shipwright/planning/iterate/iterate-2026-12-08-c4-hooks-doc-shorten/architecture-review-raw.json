@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **Should this mechanism exist?** Yes \u2014 a single size-ceiling test is close to the smallest standing mechanism that actually changes future behavior; the cut alone (option B) leaves nothing to stop regrowth, and regrowth is the documented failure mode.\n\n2. **The smallest thing that would do.** What is proposed: one test asserting the document's byte count stays under a ceiling, plus the cut itself. Nothing more \u2014 no index, no generation, no per-section budgets, no script. If anything, the ceiling should be set tight (at the post-cut size, not generously above it) so slack does not get quietly refilled.\n\n3. **What it costs to keep.** One number in one test that anyone lengthening the document must either respect or visibly raise. That is a near-zero ongoing obligation, and it is self-policing \u2014 the test fails loudly rather than depending on a human noticing drift.\n\n4. **What it forecloses.** Marginally harder: legitimate future growth requires touching the ceiling in a reviewable diff. That is a feature, not a foreclosure, but note it makes \"add a paragraph of explanation\" a two-line change forever.\n\n5. **Findings**\n\n- Category: proportionality\n- Severity: low\n- Finding: The ceiling \"set a little above what remains\" invites refilling the slack; the 90-day doubling happened precisely by small additions no one priced.\n- Suggestion: Set the ceiling at the measured post-cut size (allow a small fixed tolerance), so any growth is a deliberate, visible raise rather than absorption of headroom.\n\nThe split into C4/C4b with C4b lowering the ceiling is fine and avoids a second standing mechanism; the intermediate higher ceiling exists only between the two units.\n\nNo other findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Choose option A. The reference doubled in 90 days, so a byte ceiling in the existing test suite is proportionate to the recurring growth.\n\n**Smallest thing that would do.** Cut the historical material and add one file-size assertion, with a little headroom after C4 and a lower ceiling after C4b.\n\n**What it costs to keep.** When an edit hits the ceiling, the editor must trim the reference or justify raising the limit in the same diff.\n\n**What it forecloses.** Future expansions beyond the ceiling require cuts elsewhere in the reference or an explicit budget increase.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-08-c4-hooks-doc-shorten",
+    "at": "2026-12-08T22:15:58.971567+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}
