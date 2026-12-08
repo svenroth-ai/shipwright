@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Shipwright commit-msg gate: the first line must be a Conventional Commit
+# (rules and exemptions: scripts/commit_checks.py). On a pull request CI checks only
+# the line that lands on main: the PR title, or the single commit's subject.
+# Installed with the pre-commit hook via `scripts/install-hooks.sh`.
+#
+# A blocked commit is fixed, never bypassed (constitution: never-no-verify).
+
+set -uo pipefail
+
+hooks_dir="$(cd "$(dirname "$0")" && pwd)"
+checker="$(cd "$hooks_dir/.." && pwd)/commit_checks.py"
+
+if ! command -v uv >/dev/null 2>&1; then
+    echo "commit-msg: 'uv' is not on PATH (https://docs.astral.sh/uv/). Do not skip the hook; if uv cannot be installed, stop and tell the operator." >&2
+    exit 1
+fi
+
+exec uv run --no-project "$checker" message "$1"

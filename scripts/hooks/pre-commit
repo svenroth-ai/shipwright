@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Shipwright pre-commit gates. Installed via `scripts/install-hooks.sh`
-# (sets git config core.hooksPath). Two independent steps; both always run and
-# the commit is blocked if either one blocks:
+# (sets git config core.hooksPath). Three independent steps; all always run and
+# the commit is blocked if any one blocks:
 #
 # 1. Bloat anti-ratchet (Campaign A.defense)
 #    - Blocks the commit when an existing baseline entry has grown past its
@@ -13,6 +13,9 @@
 #    - Fires inside the real `git commit`, whatever shell shape led there, and
 #      measures the manifest STAGED for this commit. Same threshold and same
 #      logged override as the Claude Code hook. Fail-open on its own errors.
+# 3. Staged-file checks (scripts/commit_checks.py staged)
+#    - No environment file; a new migration brings its rollback file, and no
+#      rollback file sits among the forward migrations. Fails closed.
 #
 # A blocked commit is fixed, never bypassed (constitution: never-no-verify).
 
@@ -72,6 +75,14 @@ else
     elif [ "$rc" -ne 0 ]; then
         echo "WARN (check_rtm_coverage, git pre-commit): the check exited $rc; the coverage gate is NOT evaluating" >&2
     fi
+fi
+
+# --- 3. staged-file checks --------------------------------------------------
+if ! command -v uv >/dev/null 2>&1; then
+    echo "commit check: 'uv' is not on PATH, so staged files cannot be checked. Do not skip the hook." >&2
+    status=1
+elif ! uv run --no-project "$framework_root/scripts/commit_checks.py" staged; then
+    status=1
 fi
 
 exit "$status"

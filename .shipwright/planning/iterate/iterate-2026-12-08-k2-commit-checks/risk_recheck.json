@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-08-k2-commit-checks",
+  "risk_recheck": {
+    "changed_file_count": 31,
+    "diff_loc": 906,
+    "risk_flags": [
+      "touches_ci_supplychain",
+      "touches_io_boundary"
+    ],
+    "diff_risk_flags": [
+      "touches_ci_supplychain"
+    ],
+    "complexity_floor": "small",
+    "stage1_complexity": "medium",
+    "declared_complexity": "medium",
+    "effective_complexity": "medium",
+    "upgraded": false,
+    "plan_review_required": true,
+    "ci_ack_recorded": true,
+    "escalate": {
+      "required": false,
+      "reason_code": null,
+      "paths": [
+        ".github/workflows/ci.yml"
+      ]
+    }
+  }
+}

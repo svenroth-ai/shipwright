@@ -1,0 +1,1 @@
+- (2026-12-08) build - A new git hook step also runs in other plugins' hook tests (they use the real scripts/hooks); run every test root that names scripts/hooks before F0. [-> iterate-2026-12-08-k2-commit-checks]

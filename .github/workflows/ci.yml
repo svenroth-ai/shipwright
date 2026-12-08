@@ -437,6 +437,18 @@ jobs:
         # multi-command shell block and no new shell command in its SKILL.md (programme P12, second-pass C5).
         run: uv run shared/scripts/tools/check_prompt_mechanics.py --project-root .
 
+      - name: Conventional commit line on main (gate)
+        # Checks only the line the squash merge puts on main: the PR title when the PR has
+        # several commits, else that commit's subject (rules in the script; needs the
+        # fetch-depth: 0 checkout above). Title and author arrive as env values from the
+        # event, never inside `run:`. A title edited after the run is not re-checked.
+        if: github.event_name == 'pull_request'
+        env:
+          SHIPWRIGHT_PR_TITLE: ${{ github.event.pull_request.title }}
+          SHIPWRIGHT_PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          SHIPWRIGHT_PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: uv run scripts/commit_checks.py landed
+
       - name: Verify test-root JUnit coverage (gate)
         # AC4: every root planned above must actually have produced its
         # --junit-xml — a silently-dropped root would either read as false

@@ -71,7 +71,7 @@ uv run scripts/verify_local.py        # The CI merge guards that run nowhere els
 ```
 
 **Run `verify_local.py` before pushing.** It mirrors `ci.yml`'s required job —
-the CI-gate guard, two surface verifiers and the prompt-mechanics gate that no other local step runs —
+the CI-gate guard, two surface verifiers, the prompt-mechanics and landed-commit-line gates —
 so skipping it means learning about a break from a red CI run *after* the
 iterate reports done. It vets your **working tree**; CI vets the **commit**
 you push. **F0 and F11 both run it for you** inside an iterate (F0 early,
@@ -194,10 +194,12 @@ bash scripts/install-hooks.sh       # POSIX / Git-Bash on Windows
 
 This sets `git config core.hooksPath scripts/hooks` (idempotent;
 refuses to overwrite an existing different value without `--force`).
-The hook only blocks commits that ratchet an existing entry in
-`.shipwright/config/shipwright_bloat_baseline.json` — new crossings are surfaced by the
-Group H detective audit post-merge. See `shared/glossary.md` for the
+The bloat step blocks commits that ratchet an existing entry in
+`.shipwright/config/shipwright_bloat_baseline.json` or newly push an unlisted file over its
+size limit. See `shared/glossary.md` for the
 terminology and `shared/scripts/lib/anti_ratchet.py` for the rule.
+The same install also checks commit messages (Conventional Commits),
+staged `.env` files and missing rollback files (`scripts/commit_checks.py`).
 
 ## Review subagents: standing request. Workflows: ask every time.
 
