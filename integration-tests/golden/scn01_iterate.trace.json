@@ -30,7 +30,6 @@
         "A .shipwright/agent_docs/iterates/<run-id>.test-results.json",
         "A .shipwright/planning/iterate/<run-id>/code_review_reply.json",
         "A .shipwright/planning/iterate/<run-id>/reviews.json",
-        "A .shipwright/planning/iterate/<run-id>/reviews.json.lock",
         "A .shipwright/planning/iterate/<run-id>/self-review-payload.json",
         "A .shipwright/planning/iterate/<run-id>/spec_review_reply.json",
         "A CHANGELOG-unreleased.d/Added/<run-id>_001.md",

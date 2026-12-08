@@ -15,6 +15,9 @@ Lives at ``shared/scripts/`` top-level (like ``markdown_table``) rather than und
 
 from __future__ import annotations
 
+#: ``tests.scope``: every test group ran, or only part of them (diff selection, resume, gating).
+RUN_SCOPES = ("full", "diff")
+
 
 def validate_tests_block(tests: dict) -> None:
     """Fail closed (raise ``ValueError``) on a corrupt tests block: ``skipped``
@@ -30,6 +33,23 @@ def validate_tests_block(tests: dict) -> None:
     if (isinstance(passed, int) and isinstance(total, int)
             and isinstance(skipped, int) and passed + skipped > total):
         raise ValueError(f"tests passed ({passed}) + skipped ({skipped}) > total ({total})")
+    scope = tests.get("scope")
+    if scope is not None and scope not in RUN_SCOPES:
+        raise ValueError(f"tests.scope must be one of {RUN_SCOPES}, got {scope!r}")
+
+
+def validate_amended_tests(tests: dict) -> None:
+    """:func:`validate_tests_block` for an ``event_amended`` correction, which may not
+    type ``scope``: finalization reads it from the F0 runner's record, and the overlay
+    (``lib/events_amend``) carries it across a replaced block."""
+    if "scope" in tests:
+        raise ValueError("tests.scope is recorded by finalization from the F0 run; leave it out of an amendment")
+    validate_tests_block(tests)
+
+
+def residual_failures(passed: int, total: int, skipped: object) -> int:
+    """Genuine failures of a run: only an explicit int ``skipped`` can show any."""
+    return max(0, total - passed - skipped) if isinstance(skipped, int) else 0
 
 
 def skip_suffix(tests: dict) -> str:
@@ -59,7 +79,7 @@ def progression_result(passed: int, total: int, skipped: object, baseline: int) 
         if baseline > 0 and gap <= baseline:
             return "PASS (baseline)"
         return f"PASS ({gap} skipped)"
-    failed = max(0, total - passed - skipped)
+    failed = residual_failures(passed, total, skipped)
     if failed <= 0:
         return f"PASS ({skipped} skipped)" if skipped else "PASS"
     return (

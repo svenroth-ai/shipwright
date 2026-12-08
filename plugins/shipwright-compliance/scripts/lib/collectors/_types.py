@@ -158,6 +158,7 @@ class WorkEvent:
     tests_modified: int = 0
     tests_skipped: int | None = None  # host-gated skips; None=absent(charitable) vs int=exact
     e2e_run: bool = False
+    tests_scope: str = ""  # "full" | "diff" from the F0 runner; "" = not recorded
     spec_updated: str = ""
     adr_id: str = ""
     # FR-classification (BP-1): FR-linked vs satisfied-no-FR change; legacy -> "".
@@ -193,6 +194,7 @@ class WorkEvent:
             tests_modified=tests.get("modified", 0),
             tests_skipped=tests.get("skipped"),  # None (not 0) when absent
             e2e_run=tests.get("e2e_run", False),
+            tests_scope=tests.get("scope") or "",
             spec_updated=d.get("spec_updated", ""),
             adr_id=d.get("adr_id", ""),
             change_type=d.get("change_type") or "",

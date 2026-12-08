@@ -1,0 +1,104 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-07-compliance-release-hygiene",
+    "date": "2026-12-08",
+    "unit": {
+      "status": "passed",
+      "passed": 31649,
+      "skipped": 95,
+      "total": 31744
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 710,
+      "skipped": 1,
+      "total": 711
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "refresh refuses a document that says git history was unreadable, --allow-shrink included",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_refresh_history_unavailable.py::test_unreadable_history_is_refused_and_rewound PASSED in F0"
+        },
+        {
+          "behavior": "generators write exactly the refused lines",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-compliance/tests/test_report_failing_and_run_scope.py::test_the_generators_write_exactly_the_lines_the_refresh_refuses PASSED in F0"
+        },
+        {
+          "behavior": "review record lock file is ignored, record is not",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_reviews_lock_ignored.py PASSED in F0"
+        },
+        {
+          "behavior": "failed tests are named with a legend, also beside stale proof",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-compliance/tests/test_report_failing_and_run_scope.py::test_stale_proof_does_not_hide_a_recorded_failure PASSED in F0"
+        },
+        {
+          "behavior": "tests.scope comes from the F0 record through a fresh finalize process",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_f0_run_scope.py::test_a_fresh_finalize_process_stamps_the_marker_on_the_event PASSED in F0",
+          "category": "integration"
+        },
+        {
+          "behavior": "diff runs are never full-suite runs, also after an amendment",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-compliance/tests/test_report_failing_and_run_scope.py::test_an_amended_diff_run_stays_a_diff_run_for_the_reports PASSED in F0"
+        },
+        {
+          "behavior": "compliance skill description is within the limit",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-compliance test root and check_skill_authoring.py --all PASSED in F0"
+        }
+      ],
+      "counts": {
+        "testable": 7,
+        "tested": 7,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 6,
+        "covered_acs": 6
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run pytest shared/tests/test_f0_run_scope.py shared/tests/test_refresh_history_unavailable.py shared/tests/test_reviews_lock_ignored.py -q",
+      "exit_code": 0,
+      "tests_run": 22,
+      "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\compliance-release-hygiene\\.shipwright\\runs\\iterate-2026-12-07-compliance-release-hygiene\\surface_verification.log",
+      "timestamp": "2026-12-07T23:58:33.047Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-07-compliance-release-hygiene",
+    "commit": "d6a0455f55a6e5e8c817f9795853ceb9caf04041",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

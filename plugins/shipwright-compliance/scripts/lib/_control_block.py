@@ -161,6 +161,8 @@ def latest_tests_row(work_events) -> str:
     holds a real suite. Keeps ``0/0 WARN`` only when no suite ever ran."""
     suite = resolve_latest_full_suite(work_events)
     if suite is None:
+        if any(we.tests_total > 0 for we in work_events):
+            return "| All unit tests passing | n/a | WARN | only diff-selected runs recorded, no full suite |"
         return (
             "| All unit tests passing | 0/0 | WARN | "
             "no test events recorded yet |"

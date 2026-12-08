@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n**Edge-case \u2014 medium**\n**Finding:** The refusal trigger matches a whole-line marker in *generated Markdown*, and the change history renders content derived from the repository (commit messages, file names). If any legitimate commit message or generated line happens to equal the marker string verbatim, `produce` will refuse a healthy refresh. The declined architecture finding (\"one shared constant matched as a whole line cannot drift\") holds for drift, but not for accidental collision with repository-derived text.\n**Suggestion:** Make the marker long and structured enough that user content is unlikely to match (e.g., include a fixed token like `_SHPWRIGHT_HISTORY_UNAVAILABLE_`), and assert in the test suite that the marker line is only ever produced by the failure branch of the generator.\n\n**Edge-case \u2014 low**\n**Finding:** `published_scope` is defined against \"the newest manifest of that run\", but the acceptance also says \"no manifest \u2192 absent (finalization says so on stderr)\". What happens when the newest manifest for the run is present but malformed or from an older runner version (no gated/resume fields)? The spec's \"threshold maximum and legacy output unspecified\" internal finding was flagged and marked fixed, but the legacy-manifest case for `published_scope` isn't explicitly in the mini-plan tests.\n**Suggestion:** Add a test case: manifest exists but lacks the selection fields \u2192 treat as `diff` or absent, and document which.\n\n**Risk \u2014 low**\n**Finding:** \"stamp `tests.scope` after the tests fold (overrides any caller value)\" combined with \"an amendment cannot set scope\" leaves one path ambiguous: what about a `record_event` invocation that *replaces* the tests block entirely (not via amend)? The plan says the original value survives a replaced block, but it's worth confirming the override order in `finalize_iterate` doesn't clobber a correct value with a stale/absent manifest read during a re-finalization.\n**Suggestion:** Add one test: finalize once (scope stamped), re-finalize after manifests have been pruned \u2192 existing scope value is preserved, not reset to absent.\n\n**Dependency \u2014 low**\n**Finding:** The ignore-rule change touches both the template and the repository's own `.gitignore`, and `git rm --cached` of the tracked lock file. If consumer projects self-heal from the template, the pattern `**/reviews.json.lock` under `planning/iterate/` needs to be verified against actual lock-file locations (the tracked one is under a dated iterate directory \u2014 confirm the glob covers it, including non-dated paths).\n**Suggestion:** The step-2 test uses a temp repo built from the template \u2014 also include the exact real path of the previously-tracked lock file as a check-ignore case.\n\n**Approach \u2014 low**\n**Finding:** `residual_failures` = `total - passed - skipped > 0` is now shared with `progression_result`. If `total` is absent or zero in some existing events, this could change existing progression verdicts retroactively.\n**Suggestion:** Add a regression test for events with missing/zero totals asserting `progression_result` is unchanged.\n\n## Overall assessment\n\nA well-scoped, appropriately proportionate plan; the two internal reviews already caught the substantive issues, and the remaining gaps are narrow edge cases around marker collision and missing-field manifests. No security concerns; no over-production \u2014 the work is spread across existing files with a single small new module.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** approach \u00b7 **Severity** medium  \n   **Finding** The scope tests publish and read manifests individually. They leave the decisive case untested: the same iterate run publishes a full attempt, then publishes a resumed or gated attempt. Selecting the older attempt would mislabel the completed event and could inflate full-suite counts.  \n   **Suggestion** Publish both attempts under the same run ID with real `Retention`, then assert that finalization stamps `diff` from the newer one. Add the inverse case if the runner supports a full rerun after a partial attempt.\n\n2. **Category** risk \u00b7 **Severity** medium  \n   **Finding** The refusal test stops at `produce` and expects both unavailable-history markers. That leaves two acceptance gaps: either CLI delivery path could mishandle the new refusal status, and a dashboard marker could conceal a broken change-history check.  \n   **Suggestion** Exercise the release and documents-only PR entry points with an unavailable marker in the regenerated change history alone. Assert a nonzero exit, no delivery, and restoration of the original documents. Include `--allow-shrink` in the coverage.\n\n3. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding** The plan requires amendments to preserve the original scope while rejecting caller-supplied scope, but the test breakdown omits amendments. A replacement `tests` block is the path most likely to lose the marker or let a caller override it.  \n   **Suggestion** Test the public amendment path with a replacement block that omits `scope`, then with one that supplies it. Verify that the first preserves the recorded scope and the second cannot alter or add it, including on a legacy event.\n\nThe approach is sound and proportional. Cover the actual delivery and amendment paths and verify which manifest wins when a run has multiple attempts before merging.  \nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-07-compliance-release-hygiene",
+    "at": "2026-12-07T22:56:00.732719+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

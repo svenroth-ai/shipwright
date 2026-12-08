@@ -862,5 +862,18 @@
       "kind": "brief_decision",
       "ref": ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-3"
     }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/skills/changelog/references/compliance-evidence.md",
+    "field": "sha256",
+    "before": "eaf617435c3c9c72d3c5e5edd41e6e324de33254e7b1e54d16a8514bb54d9f18",
+    "after": "202e0f1a64861e2344cd2960eb55908e71f96d6dbf0907b9e859e3aa56461ef9",
+    "approver": "iterate (text only): the refresh gained the status history_unavailable; the table names it and no trace, promise or scenario moves",
+    "date": "2026-12-08",
+    "source": "triage trg-69f76692",
+    "authority": {
+      "kind": "iterate",
+      "ref": "iterate-2026-12-07-compliance-release-hygiene"
+    }
   }
 ]

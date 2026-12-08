@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-07-compliance-release-hygiene",
+  "date": "2026-12-08",
+  "section": "Iterate — change: compliance and release hygiene",
+  "title": "Run scope comes from the F0 record; unreadable history blocks a refresh",
+  "context": "Evidence did not tell a diff-selected run from a full one, and a release could commit a document saying git history was unreadable.",
+  "decision": "Finalization stamps tests.scope (full or diff) from the newest retained F0 manifest, never typed. The refresh refuses a document carrying the shared unavailable-history line, with no waiver.",
+  "consequences": "Diff runs are never counted as full suites. The marker is absent when no record is retained. A git log slower than 30 s blocks a release refresh until it succeeds.",
+  "rationale": "The runner's own record is the only source an agent cannot restate; evidence that says it is incomplete must not be committed as release proof.",
+  "rejected": "A value typed by the agent; a waiver flag for the refusal; passing the producer's state alongside the documents (the producer is a subprocess whose only output is the documents).",
+  "commit": "",
+  "architecture_impact": "data-flow",
+  "spec_ref": ""
+}

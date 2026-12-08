@@ -76,6 +76,10 @@ def _work(**kw) -> dict:
 
 
 CASES = {
+    "a replaced tests block keeps the runner's scope": [
+        _work(id="evt-1", tests={"passed": 1, "total": 2, "scope": "diff"}),
+        {"type": "event_amended", "amends": "evt-1", "fields": {"tests": {"passed": 2, "total": 2}}},
+    ],
     "adds an fr link": [
         _work(id="evt-1", affected_frs=[]),
         {"type": "event_amended", "amends": "evt-1",

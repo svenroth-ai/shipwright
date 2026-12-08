@@ -81,7 +81,11 @@ def apply_amendments(events: list[dict]) -> list[dict]:
         if e.get("type") == "event_amended":
             continue
         if e.get("id") in amendments:
+            recorded = e.get("tests")
             e = {**e, **amendments[e["id"]]}
+            # ``tests.scope`` is the runner's own record: a replaced block keeps it (as lib/events_amend does).
+            if isinstance(recorded, dict) and "scope" in recorded and isinstance(e.get("tests"), dict):
+                e = {**e, "tests": {**e["tests"], "scope": recorded["scope"]}}
         out.append(e)
     return out
 

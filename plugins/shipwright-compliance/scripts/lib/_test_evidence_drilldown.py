@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from scripts.lib._rtm_capability_view import build_rows, fr_title
+from scripts.lib._rtm_capability_view import STATUS_WORDS, build_rows, fr_title
 from scripts.lib._rtm_layer_columns import layer_states, load_layer_index
 from scripts.lib._rtm_links import fr_anchor_id
 from scripts.lib._rtm_timeline import shown_event_ids
@@ -70,8 +70,10 @@ def drilldown_section(data: ComplianceData) -> list[str]:
     lines = [
         "## Per-Requirement Drill-down",
         "",
+        STATUS_WORDS,
+        "",
         "One row per requirement. *Tests passing* is `passed/total` of the latest run that executed "
-        "tests; the layer columns come from the traceability manifest, read exactly as the RTM status reads it "
+        "tests (`(diff run)`: only part of the tests ran); the layer columns come from the traceability manifest, read exactly as the RTM status reads it "
         "(`ok` = a passing test is recorded, `tagged, not run` = tests exist but no result is recorded, "
         "`none tagged` = a required layer without a tagged test, `failed` = a recorded failure, "
         "`n/a` = layer not required, `—` = unknown). "

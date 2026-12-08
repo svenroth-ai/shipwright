@@ -47,6 +47,7 @@ from pathlib import Path
 _SCRIPTS_DIR = Path(__file__).resolve().parent.parent  # shared/scripts
 sys.path.insert(0, str(_SCRIPTS_DIR))
 
+from history_marker import unreadable_history_documents  # noqa: E402
 from lib.churn_merge import CI_SECURITY_SUMMARY  # noqa: E402
 from lib.compliance_refresh import (  # noqa: E402
     PRODUCER_TARGETS,
@@ -244,6 +245,16 @@ def produce(
         return result, {}
 
     payload, result["stamped"] = stamp_fixed_point(capture(root), base_sha, release)
+    # BEFORE the floor, so --allow-shrink can never reach it.
+    unreadable = unreadable_history_documents(payload)
+    if unreadable:
+        rewind(root, before)
+        result["status"] = "history_unavailable"
+        result["unreadable"] = unreadable
+        result["detail"] = ("git history could not be read while producing these documents; check that "
+                            "`git log --no-merges` lists commits here within 30 seconds (busy machine, shallow "
+                            "clone: fetch the full history, damaged repository) and run again")
+        return result, {}
     violations = floor_violations(root, payload, allow_shrink=allow_shrink)
     if violations:
         rewind(root, before)
