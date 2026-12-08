@@ -1,0 +1,1 @@
+- **iterate-2026-12-08-shell-guards-both-shells** (2026-12-08): Convention — A shell hook registered for Bash also registers PowerShell, or is listed as an exception in integration-tests/test_shell_hooks_cover_both_tools.py. → decision_log (ADR via Run-ID: iterate-2026-12-08-shell-guards-both-shells)

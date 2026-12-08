@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-08-tz-grade-conversion-check",
+  "date": "2026-12-08",
+  "section": "Iterate - change: grade conversion check",
+  "title": "Grade joins the existing conversion checker",
+  "context": "The grade plugin was converted; nothing showed repeatably that no step stayed in prose, nothing was lost and a seeded fault is caught.",
+  "decision": "Register shipwright-grade in the existing checker, require its trace and coverage tests in the report, and add four seeded regressions outside the frozen golden folder.",
+  "consequences": "The registry entry must follow changes of the grade skill or command. The bundle check proves presence and start only (finding F-18).",
+  "rationale": "One checker and one definition of converted; no second script.",
+  "rejected": "A grade-only check script, or a hand-written one-off report.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-tz-grade-conversion-check-conversion-check.md"
+}

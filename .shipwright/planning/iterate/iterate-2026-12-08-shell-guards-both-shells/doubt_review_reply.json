@@ -1,0 +1,13 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "irreversible operations and cross-plugin file-path imports",
+  "doubts": [
+    {"severity": "medium", "lens": "boundary & contract", "claim_under_doubt": "relative delete targets are read from the working folder", "disproof_attempt": "the guard used the hook process folder, not the payload cwd", "file": "plugins/shipwright-build/scripts/hooks/powershell_guard.py", "what_would_resolve_it": "resolve from the payload cwd, with a test"},
+    {"severity": "medium", "lens": "boundary & contract", "claim_under_doubt": "a project folder delete exits 0", "disproof_attempt": "an unknown variable followed by .. was blocked", "file": "plugins/shipwright-build/scripts/hooks/powershell_guard.py", "what_would_resolve_it": "do not treat it as protected"},
+    {"severity": "low", "lens": "hidden coupling & blast radius", "claim_under_doubt": "the deploy gate reads the rewrite as well as the raw text", "disproof_attempt": "escaped embedded quotes broke the quoted-span stripping", "file": "plugins/shipwright-compliance/scripts/hooks/check_security_scan.py", "what_would_resolve_it": "honour escapes for PowerShell"},
+    {"severity": "low", "lens": "boundary & contract", "claim_under_doubt": "redirections are not targets", "disproof_attempt": "the * of *> became a delete target", "file": "shared/scripts/lib/powershell_command.py", "what_would_resolve_it": "drop it in the rewrite"},
+    {"severity": "low", "lens": "hidden coupling & blast radius", "claim_under_doubt": "the coarse check runs only when the reader cannot decide", "disproof_attempt": "a comment-only command fell through to it", "file": "plugins/shipwright-build/scripts/hooks/validate_command.sh", "what_would_resolve_it": "treat an empty rewrite as nothing to run"}
+  ],
+  "summary": "Two medium and three low doubts; all five fixed with tests."
+}

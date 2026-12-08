@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "Findings:\n\n- Category: test\n- Severity: medium\n- File: shared/scripts/tools/tests/test_check_plugin_conversion_grade.py:88-92\n- Finding: The required-test test writes a JUnit report with a *parametrized* testcase name (`test_replay_equals_the_committed_trace[S1]`) while the registry's `required` entry lists the unparametrized name (`...::test_replay_equals_the_committed_trace`). If `junit_promises.named_problems` matches names exactly, both the `<skipped/>` and `<failure/>` variants fail the same way (\"did not run\"), so the test can pass even if the \"ran but failed\" detection is broken; if it matches by prefix, the test works but only proves one scenario ID.\n- Suggestion: Emit two testcases (one passing `[S1]`, plus a failing one whose name matches the registry entry exactly), and assert the failure case is reported distinctly from the did-not-run case; or check `junit_promises` matching semantics and make the report's names align with the registry ids.\n\n- Category: test\n- Severity: low\n- File: shared/scripts/tools/tests/test_check_plugin_conversion_grade.py:44\n- Finding: `test_the_real_grade_tree_is_converted` asserts prose/code/export checks are empty but excludes `check_report` \u2014 acceptable (report needs a JUnit file), but nothing in this diff tests `check_report` against the real grade promise list/export, so a mismatch between `trace.json` statuses and the registry's `required`/`seeded` lists would only surface at operator time.\n- Suggestion: Add a lightweight test asserting every `required` and `seeded` id in the registry exists verbatim in `promise_list.json` / the test tree, so the registry can't drift.\n\nOtherwise the diff is sound and matches the spec: `savings.json` carries the `tz` measurement with the exact required keys, `orphans.json` is written as `{\"orphans\": []}` with nothing removed beforehand, the registry extension adds grade with nested-CLI support, and the bundle-check change (`removeprefix`, `CLAUDE_PLUGIN_ROOT` citation handling) is backwards-compatible with the changelog entry (same resolved paths). The seeded-regression tests each assert a specific oracle fired, not just that something raised, which is genuine behavior validation. F-18 is correctly recorded rather than fixed, per the 1:1 conversion rule.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category:** spec\n  **Severity:** high\n  **File:line:** `.shipwright/planning/campaigns/dfp-grade-FINDINGS.md:137`\n  **Finding:** The Codex bundle check can pass while the bundled skill\u2019s documented command cannot resolve the CLI. The skill uses `${CLAUDE_PLUGIN_ROOT}/scripts/tools/grade.py`, while the bundle places the script under `origin/shipwright-grade/scripts/tools/grade.py` and omits the plugin\u2019s `pyproject.toml`. The smoke test invokes the script by its staged path with dependencies supplied separately, bypassing the invocation the acceptance check needs to validate.\n  **Suggestion:** Exercise the command from the bundled skill with Codex\u2019s root and dependency setup. Keep Tz open and trigger STRICT-STOP if resolving the mismatch requires an operator decision.\n\n- **Category:** test\n  **Severity:** medium\n  **File:line:** `shared/scripts/tools/tests/test_check_plugin_conversion_grade.py:93`\n  **Finding:** The required-test regression test only asserts that a diagnostic names the expected test. An implementation that always reports the testcase as missing would pass both the skipped and failed cases, so the test does not establish that a JUnit testcase is recognized and its outcome evaluated.\n  **Suggestion:** Add a passing testcase with the same class and parametrized name and assert that it produces no diagnostic for the required test. Check that the skipped and failed cases report their corresponding outcomes.\n\n**Overall assessment \u2014 ship-with-fixes.** The savings and orphan files have the requested shape, but the Codex CLI resolution criterion remains unmet.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-08-tz-grade-conversion-check",
+    "at": "2026-12-08T15:08:27.760257+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

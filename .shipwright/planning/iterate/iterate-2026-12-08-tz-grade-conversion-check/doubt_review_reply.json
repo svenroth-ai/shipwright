@@ -1,0 +1,28 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "cross-plugin check and seeded-launcher mechanics",
+  "doubts": [
+    {"severity": "medium", "lens": "boundary & contract", "file": "shared/scripts/tools/junit_promises.py",
+     "claim_under_doubt": "a required parametrized test ran for every scenario",
+     "disproof_attempt": "a filtered report holding only one parameter case reads as passed",
+     "what_would_resolve_it": "expected parameter ids or a written limit",
+     "disposition": "Accepted limit, written in the ADR. The documented command runs the whole root; the report of this unit holds all scenario cases, none skipped. The junit reader is older than this unit."},
+    {"severity": "medium", "lens": "boundary & contract", "file": "shared/scripts/tools/check_plugin_conversion.py",
+     "claim_under_doubt": "the bundle check proves the grade works from the bundle",
+     "disproof_attempt": "--help in the checker's own environment never loads the compliance scoring engine",
+     "what_would_resolve_it": "a real grade from the bundle, or a stated limit",
+     "disposition": "Accepted limit of the automated check, written in the ADR and reported to the orchestrator. A real grade from the built bundle was run once in this unit and exited 0 with a score, so the engine is reachable today."},
+    {"severity": "low", "lens": "reversibility", "file": "shared/scripts/tools/check_plugin_conversion.py",
+     "claim_under_doubt": "traces are equal apart from approved deltas",
+     "disproof_attempt": "without golden.lock.json the freeze sentinel passes on an unfrozen tree",
+     "what_would_resolve_it": "the campaign-end lock plus a git diff of the traces",
+     "disposition": "git diff of the trace files since they were recorded is empty at this head and there are no approved deltas; the lock is the orchestrator's campaign-end step. Documented in hooks-and-pipeline.md."},
+    {"severity": "low", "lens": "hidden coupling", "file": "shared/scripts/tools/tests/test_check_plugin_conversion_grade.py",
+     "claim_under_doubt": "F0 runs this test for a grade-only change",
+     "disproof_attempt": "diff selection does not fan a grade change out to this root",
+     "what_would_resolve_it": "selection config or written acceptance",
+     "disposition": "Accepted: CI runs every root and the coupling is named in the test's docstring."}
+  ],
+  "summary": "Four doubts, none a defect of this diff; each answered in writing. No code change."
+}

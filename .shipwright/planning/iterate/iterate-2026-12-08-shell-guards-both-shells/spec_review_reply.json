@@ -1,0 +1,11 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "summary": "All 7 acceptance criteria are present and faithful, and the diff stays in scope. (1) Both shell PreToolUse matchers read Bash|PowerShell. (2) For PowerShell, the git guards read the to_posix rewrite; backtick continuations, script blocks and the call operator with a quoted git.exe path are handled and pinned by tests. (3) powershell_guard.py blocks a recursive Remove-Item or alias of a drive, root or home; a project folder passes; a coarse fallback runs when the rewrite cannot. (4) Every exit 2 in validate_command.sh goes through _block, which writes stderr. (5) The coverage gate reads a Windows git -C path as that repo. (6) The span marker fires for PowerShell. (7) The unregistered shared guard and its tests are deleted. Bash input is unchanged. Minor note, not a divergence: a folder that contains the home folder is also blocked.",
+  "ac_verdicts": [
+    {"ac": "item-1", "verdict": "matches", "diff_location": "plugins/shipwright-build/scripts/hooks/validate_command.sh:101", "reason": "PowerShell payloads are rewritten and fed to the git guards, and every block writes the reason to stderr and exits 2.", "weakens": false},
+    {"ac": "item-2", "verdict": "matches", "diff_location": "plugins/shipwright-build/scripts/hooks/powershell_guard.py:77", "reason": "Recursive Remove-Item and aliases aimed at a drive, root or home are blocked; relative or project paths pass.", "weakens": false},
+    {"ac": "item-3", "verdict": "matches", "diff_location": "plugins/shipwright-compliance/scripts/lib/shell_payload.py:20", "reason": "Both gates read the command through command_of, and the compliance matcher includes PowerShell.", "weakens": false}
+  ]
+}

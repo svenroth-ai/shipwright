@@ -1,5 +1,5 @@
 {
-  "_comment": "Registry of converted plugins for shared/scripts/tools/check_plugin_conversion.py (programme Tz, pilot unit P7). Per plugin: 'a_items' are second-pass items that moved into code, so the live prose must no longer carry them (a 'forbidden' regex per file group: 'skill' = SKILL.md, 'prose' = SKILL.md plus references/*.md); 'b_items' are the checks and records that must exist (a 'pattern' found in 'file'); 'seeded' are the L1/L2 tests that catch a regression put in on purpose, and 'sentinel' the test that must run in the plugin's own report. Paths are repo-relative.",
+  "_comment": "Registry of converted plugins for shared/scripts/tools/check_plugin_conversion.py (programme Tz, pilot unit P7). Per plugin: 'a_items' are second-pass items that moved into code, so the live prose must no longer carry them (a 'forbidden' regex per file group: 'skill' = SKILL.md, 'prose' = SKILL.md plus references/*.md); 'b_items' are the checks and records that must exist (a 'pattern' found in 'file'); 'seeded' are the L1/L2 tests that catch a regression put in on purpose, 'sentinel' the test that must run in the plugin's own report and 'required' (optional) further tests that must run and pass there. Paths are repo-relative.",
   "schema_version": 1,
   "plugins": [
     {
@@ -41,6 +41,47 @@
         {"id": "B2", "file": "plugins/shipwright-changelog/hooks/hooks.json", "pattern": "release_guard\\.py", "why": "the PreToolUse release guard is registered"},
         {"id": "B2+", "file": "plugins/shipwright-changelog/scripts/hooks/release_guard.py", "pattern": "release_state", "why": "the guard reads the record B1 writes"},
         {"id": "B4", "file": "plugins/shipwright-changelog/scripts/lib/release_close.py", "pattern": "release_verify\\.verify\\(", "why": "close-phase runs the read-only verify at the end"}
+      ]
+    },
+    {
+      "plugin": "shipwright-grade",
+      "skill": "plugins/shipwright-grade/skills/grade/SKILL.md",
+      "references": "plugins/shipwright-grade/skills/grade/references",
+      "cli": "plugins/shipwright-grade/scripts/tools/grade.py",
+      "subcommands": [],
+      "promise_list": "plugins/shipwright-grade/tests/golden/promise_list.json",
+      "export": ".shipwright/planning/campaigns/dfp-grade-t0/trace.json",
+      "sentinel": {
+        "file": "plugins/shipwright-grade/tests/golden/test_trace_freeze.py",
+        "name": "test_the_real_tree_respects_the_freeze"
+      },
+      "seeded": [
+        "plugins/shipwright-grade/tests/test_seeded_regressions.py::test_a_private_repository_enriched_after_one_consent_is_caught",
+        "plugins/shipwright-grade/tests/test_seeded_regressions.py::test_a_grade_that_writes_into_the_graded_repository_is_caught",
+        "plugins/shipwright-grade/tests/test_seeded_regressions.py::test_a_cold_grade_that_is_no_longer_capped_is_caught",
+        "plugins/shipwright-grade/tests/test_seeded_regressions.py::test_a_report_that_stops_saying_intent_does_not_apply_is_caught"
+      ],
+      "required": [
+        "plugins/shipwright-grade/tests/golden/test_scenarios.py::test_replay_equals_the_committed_trace",
+        "plugins/shipwright-grade/tests/golden/test_scenarios.py::test_replay_keeps_the_promises",
+        "plugins/shipwright-grade/tests/golden/test_scenarios.py::test_every_truth_table_cell_is_what_its_runs_do",
+        "plugins/shipwright-grade/tests/golden/test_coverage_map.py::test_every_inventory_section_names_a_scenario",
+        "plugins/shipwright-grade/tests/golden/test_coverage_map.py::test_every_command_and_conditional_of_the_pinned_prose_is_mapped",
+        "plugins/shipwright-grade/tests/golden/test_coverage_map.py::test_every_criterion_is_judged_and_declared"
+      ],
+      "a_items": [
+        {"id": "G1", "scope": "prose", "forbidden": "^#{2,} What it does, step by step|^\\s*\\d+\\. \\*\\*(?:Resolve|Snapshot|Route|Project|Grade|Render)\\*\\*", "why": "resolve, snapshot, route, project, grade and render are one `grade.py` run, not steps the model follows"},
+        {"id": "G2", "scope": "prose", "forbidden": "^# Examples:|^\\s*uv run .*grade\\.py\"? +(?!<path-or-url>)\\S", "why": "one usage line with placeholders, no example choreography per target kind"},
+        {"id": "G3", "scope": "prose", "forbidden": "^\\s*(?:\\$ )?(?:git|gh) [a-z]", "why": "every git and gh call is made by the grader; the model runs none by hand"}
+      ],
+      "b_items": [
+        {"id": "G-call", "file": "plugins/shipwright-grade/skills/grade/SKILL.md", "pattern": "^uv run --project \"\\$\\{CLAUDE_PLUGIN_ROOT\\}\" \"\\$\\{CLAUDE_PLUGIN_ROOT\\}/scripts/tools/grade\\.py\" <path-or-url>", "why": "the skill calls the one command, from the plugin root"},
+        {"id": "G-resolve", "file": "plugins/shipwright-grade/scripts/tools/grade.py", "pattern": "with open_target\\(", "why": "the command resolves or clones the target itself"},
+        {"id": "G-consent", "file": "plugins/shipwright-grade/scripts/tools/grade.py", "pattern": "resolve_network_policy\\(", "why": "the command decides what may leave the machine"},
+        {"id": "G-grade", "file": "plugins/shipwright-grade/scripts/tools/grade.py", "pattern": "grade_context\\(", "why": "the command reads and grades"},
+        {"id": "G-route", "file": "plugins/shipwright-grade/scripts/lib/grade_inputs_projector.py", "pattern": "decide_routing\\(", "why": "the mode is resolved in code"},
+        {"id": "G-render", "file": "plugins/shipwright-grade/scripts/tools/grade.py", "pattern": "render_html\\(", "why": "the command renders every format"},
+        {"id": "G-ratchet", "file": "shared/config/converted_skills.json", "pattern": "plugins/shipwright-grade/skills/grade/SKILL\\.md", "why": "the prompt-mechanics ratchet holds the thin skill"}
       ]
     }
   ]

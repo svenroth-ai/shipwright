@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- **Category: risk \u2014 Severity: medium**\n  **Finding:** Step 2 modifies the *shared* checker (`check_plugin_conversion.py` bundle step: sub-directory command support and `${CLAUDE_PLUGIN_ROOT}` citation handling). This is common tooling used by other registered plugins; a regression here breaks other plugins' conversion checks silently.\n  **Suggestion:** The test plan covers \"checker tests for the grade entry\" only \u2014 add (or confirm existing) coverage that the bundle step still passes for at least one existing registry entry that exercises the old single-level command path, so the two new capabilities are purely additive.\n\n- **Category: edge-case \u2014 Severity: medium**\n  **Finding:** The seeded regressions patch \"one shipped function\" via a generated launcher. If the plugin's internal function is renamed or inlined during any later wave, the seed stops failing at the expected check and the oracle may pass (false green) or fail at the wrong check. The \"must fail at the expected check\" assertion is good, but nothing pins *which* function is patched against the conversion definition.\n  **Suggestion:** Assert the patched function name matches a name listed in the registry/conversion definition, so a rename surfaces as a loud checker failure rather than a silently-invalid seed.\n\n- **Category: dependency \u2014 Severity: medium**\n  **Finding:** `orphans.json` content (which tests became redundant post-conversion) has no stated source. The orphan list is an operator-approved artifact but the plan doesn't say how candidates are identified \u2014 presumably from the checker's promise/traces diff, but that derivation is unspecified, and a missing file is itself \"an open point\" per the brief.\n  **Suggestion:** State the derivation explicitly (e.g., tests in the pre-conversion root whose promise now resolves elsewhere), and have the checker emit the candidate list so the operator approves rather than reverse-engineers it. Writing the file with `{\"orphans\": []}` when the derivation yields nothing is explicitly required \u2014 make sure the \"empty list\" path is a tested code path, not a manual fallback.\n\n- **Category: edge-case \u2014 Severity: low**\n  **Finding:** `savings.json` `gates` field is unspecified in shape (list of gate names? pass/fail map?). The orchestrator's `conversion_wave.py final` consumes both this and the after-wave measurement; a schema mismatch between Tz's write and the final-report reader would only surface at campaign end, after all wave units merged.\n  **Suggestion:** Confirm the `gates` (and `tests`/`test_seconds`) field types against `conversion_wave.py final`'s reader now, not at final time; ideally add a tiny schema check in `verify_local.py`.\n\n- **Category: approach \u2014 Severity: low**\n  **Finding:** The freeze-sentinel-passes-on-unfrozen-tree situation is correctly scoped out (\"written by the orchestrator at campaign end\"), but it means the acceptance criterion \"conversion check passes on the final commit\" is ambiguous: the checker can pass at Tz's commit *because* the tree is unfrozen, and the same check means something different after freezing.\n  **Suggestion:** Record in the inventory (or the savings record) that the freeze sentinel result at Tz's commit is provisional-by-design, so the final report doesn't misread a pass here as a frozen-tree pass.\n\n- **Category: risk \u2014 Severity: low**\n  **Finding:** STRICT-STOP semantics: step 2 \"teaches the checker two things\" \u2014 if implementing the `${CLAUDE_PLUGIN_ROOT}` citation rule requires a judgment call about what counts as a valid citation (the brief says unresolved questions are STRICT-STOP), the unit could halt mid-way with the registry already modified.\n  **Suggestion:** Do the checker-extension work before registering the grade entry, or make the registry registration a single final commit so an abort leaves the tree clean.\n\n## Overall assessment\n\nThe approach is sound: extending the existing registry-based checker rather than adding a grade-only script is the right call, and the scoping of records/no-removal/provisional freeze is faithful to the brief. The main things to tighten before executing are additive-regression coverage for the shared checker, an explicit derivation for the orphan list, and pinning the seeded-regression target against the conversion definition.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** approach \u00b7 **Severity** high  \n   **Finding** \u2014 The plan exports promise traces but leaves the acceptance comparison implicit. A successful export does not establish that the final commit matches the baseline, that every difference has Gate 1 approval, or that P8 coverage is complete.  \n   **Suggestion** \u2014 Make trace comparison and P8 coverage explicit pass/fail checks on the final commit. Use the campaign baseline and resolved decisions, fail on missing traces and unapproved differences, and apply STRICT-STOP if a difference requires a new operator decision.\n\n2. **Category** dependency \u00b7 **Severity** medium  \n   **Finding** \u2014 The plan names the savings and orphan records but leaves the handoff to `conversion_wave.py final` unverified. A green checker can still leave the final report with an open point if the records land at the wrong paths or use an incompatible shape.  \n   **Suggestion** \u2014 Validate both records against the final report reader. Capture the final commit\u2019s `tz` measurements using the P24 rules, emit `{\"orphans\": []}` when there are no candidates, and verify that the orchestrator can add `after_wave` while preserving `tz`.\n\n3. **Category** risk \u00b7 **Severity** medium  \n   **Finding** \u2014 The bundle changes affect a shared checker. The proposed cases cover grade\u2019s nested command, but they do not establish that existing command layouts still resolve or that the cited command is present in the built Codex bundle. A source-tree check could pass while packaging drops the executable.  \n   **Suggestion** \u2014 Resolve the full cited path against the built bundle and test an existing command layout alongside grade\u2019s nested path. Include a negative case where only a same-named command at a different path is present.\n\n4. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding** \u2014 A generated mutation launcher can fail because its patch missed the module used by the scenario or because setup failed. The expected-check requirement is sound, but it needs a baseline to distinguish a caught regression from a broken launcher.  \n   **Suggestion** \u2014 Run each unchanged scenario successfully through the same launcher with mutation disabled, then require the mutated run to reach the intended assertion and fail there. Treat setup errors as a failed conversion check.\n\nReusing the shared checker is sound for this conversion-only unit. The plan needs explicit parity and P8 gates, plus verification of the bundle and report handoffs. This review is based on the supplied specification and mini-plan because repository reads were blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-08-tz-grade-conversion-check",
+    "at": "2026-12-08T14:57:46.589290+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

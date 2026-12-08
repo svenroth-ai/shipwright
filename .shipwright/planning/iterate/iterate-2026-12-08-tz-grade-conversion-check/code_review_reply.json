@@ -1,0 +1,14 @@
+{
+  "section": "Tz-conversion-check (shipwright-grade)",
+  "review": [
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/scripts/tools/check_plugin_conversion.py",
+      "line": 158,
+      "finding": "The new optional `required` key is read with `entry.get(\"required\", [])` but `load_entry` never checks its shape; a string instead of a list would be walked character by character. `seeded` is not type-checked either, so this follows the existing pattern.",
+      "suggestion": "Optional: raise ConversionError in load_entry when `required` is not a list of path::name strings. Not taken: a wrong shape still fails the check (never a silent pass), and `seeded` behaves the same."
+    }
+  ],
+  "notes": "Golden folder untouched. Seeds run before the golden launcher import, so the patched functions are the ones used; the empty-seed control proves the launcher alone changes nothing; each seeded test asserts which oracle check fired. Bundle changes handle the nested command and the CLAUDE_PLUGIN_ROOT citation. F-18 recorded, not fixed. orphans.json and savings.json have the required shape; the saving figures were not re-measured by the reviewer."
+}

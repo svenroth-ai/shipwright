@@ -616,9 +616,10 @@
           "text_hash": "68f65e5d64ed",
           "enforcement": "hook",
           "mechanism": [
+            "plugins/shipwright-build/scripts/hooks/powershell_guard.py",
             "plugins/shipwright-build/scripts/hooks/validate_command.sh"
           ],
-          "note": "Matches the literal form rm -rf followed by / ~ or $HOME only; other flag spellings and orders pass, and any absolute path is over-blocked. The copy under shared/scripts/hooks is registered nowhere."
+          "note": "Matches the literal form rm -rf followed by / ~ or $HOME only; other flag spellings and orders pass, and any absolute path is over-blocked. PowerShell: a recursive Remove-Item (and aliases) of a drive, root or home folder, in powershell_guard.py; paths held in variables pass."
         },
         {
           "id": "never-force-push-main",
@@ -638,9 +639,10 @@
           "enforcement": "hook",
           "mechanism": [
             "plugins/shipwright-build/scripts/hooks/git_bypass_guard.py",
+            "plugins/shipwright-build/scripts/hooks/powershell_guard.py",
             "plugins/shipwright-build/scripts/hooks/validate_command.sh"
           ],
-          "note": "Holds only where the shipwright-build plugin is enabled in Claude Code (its PreToolUse Bash hook, on by default there); do not rely on it for other agents or tools. A project switches it off with command_guard.enabled false in its iterate settings file, which an agent can write. A deny list over shell text: git aliases, variable indirection, calls inside scripts, a command piped into a shell and the PowerShell tool are not seen; other ways to lose work (git checkout, restore, clean) are not covered."
+          "note": "Holds only where the shipwright-build plugin is enabled in Claude Code (its PreToolUse hook on the Bash and PowerShell tools, on by default there); do not rely on it for other agents or tools. A project switches it off with command_guard.enabled false in its iterate settings file, which an agent can write. A deny list over shell text: git aliases, variable indirection, calls inside scripts, a command piped into a shell or into iex, and one handed to cmd /c, pwsh -Command or Start-Process are not seen; other ways to lose work (git checkout, restore, clean) are not covered."
         },
         {
           "id": "never-no-verify",
@@ -649,9 +651,10 @@
           "enforcement": "hook",
           "mechanism": [
             "plugins/shipwright-build/scripts/hooks/git_bypass_guard.py",
+            "plugins/shipwright-build/scripts/hooks/powershell_guard.py",
             "plugins/shipwright-build/scripts/hooks/validate_command.sh"
           ],
-          "note": "Holds only where the shipwright-build plugin is enabled in Claude Code (its PreToolUse Bash hook, on by default there); do not rely on it for other agents or tools. A project switches it off with command_guard.enabled false in its iterate settings file, which an agent can write. A deny list over shell text: git aliases, variable indirection, calls inside scripts, a command piped into a shell and the PowerShell tool are not seen; neither are core.hooksPath or environment variables that disable hooks."
+          "note": "Holds only where the shipwright-build plugin is enabled in Claude Code (its PreToolUse hook on the Bash and PowerShell tools, on by default there); do not rely on it for other agents or tools. A project switches it off with command_guard.enabled false in its iterate settings file, which an agent can write. A deny list over shell text: git aliases, variable indirection, calls inside scripts, a command piped into a shell or into iex, and one handed to cmd /c, pwsh -Command or Start-Process are not seen; neither are core.hooksPath or environment variables that disable hooks."
         },
         {
           "id": "never-drop-database",
@@ -661,7 +664,7 @@
           "mechanism": [
             "plugins/shipwright-build/scripts/hooks/validate_command.sh"
           ],
-          "note": "Reads Bash commands only; the statement inside a .sql file run by a tool is not seen."
+          "note": "Reads Bash and PowerShell commands only; the statement inside a .sql file run by a tool is not seen."
         },
         {
           "id": "never-skip-or-weaken-tests",

@@ -44,7 +44,7 @@ def _bash_pretooluse_commands() -> list[str]:
     data = json.loads(HOOKS_JSON.read_text(encoding="utf-8"))  # round-trip / valid JSON
     cmds: list[str] = []
     for entry in data["hooks"].get("PreToolUse", []):
-        if entry.get("matcher") == "Bash":
+        if entry.get("matcher") == "Bash|PowerShell":
             cmds.extend(h["command"] for h in entry.get("hooks", []))
     return cmds
 

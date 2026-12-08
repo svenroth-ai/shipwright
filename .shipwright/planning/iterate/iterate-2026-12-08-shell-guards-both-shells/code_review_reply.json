@@ -1,0 +1,12 @@
+{
+  "section": "iterate-2026-12-08-shell-guards-both-shells",
+  "review": [
+    {"severity": "high", "category": "security", "file": "shared/scripts/lib/powershell_command.py", "finding": "A backtick-escaped backslash inside a double-quoted string escaped the closing quote in the rewrite, hiding a following git reset or force push from the guards.", "suggestion": "Escape it; add the repro as a test."},
+    {"severity": "medium", "category": "correctness", "file": "plugins/shipwright-build/scripts/hooks/powershell_guard.py", "finding": "A relative path starting with .. was treated as a root or home delete.", "suggestion": "Resolve against the working folder; allow a sibling folder."},
+    {"severity": "low", "category": "readability", "file": "plugins/shipwright-build/scripts/hooks/validate_command.sh", "finding": "The fallback message named the wrong cause for an unreadable command.", "suggestion": "Tell the two causes apart."},
+    {"severity": "low", "category": "architecture", "file": "docs/hooks-and-pipeline.md", "finding": "The fail-open note still said the matcher is Bash.", "suggestion": "Update it."},
+    {"severity": "low", "category": "correctness", "file": "plugins/shipwright-compliance/scripts/hooks/check_security_scan.py", "finding": "A failing shell_payload import let the deploy through.", "suggestion": "Fall back to the raw command, also in the coverage gate."},
+    {"severity": "low", "category": "correctness", "file": "plugins/shipwright-build/scripts/hooks/validate_command.sh", "finding": "The coarse branch had no guard for a missing awk.", "suggestion": "Fall back to the raw command."},
+    {"severity": "low", "category": "readability", "file": "integration-tests/test_shell_hooks_cover_both_tools.py", "finding": "Unexplained floor on the number of registrations.", "suggestion": "Assert the expected scripts."}
+  ]
+}

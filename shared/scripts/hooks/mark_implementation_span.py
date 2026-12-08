@@ -20,7 +20,7 @@ ARE deterministic:
   (source/tests). Every pre-Build artifact — spec, mini-plan, ADR drops,
   reviews.json — lives under ``.shipwright/``, so a write outside it is a
   reliable proxy for "Build has begun".
-- end (+ start review/self_review): the first Bash call this run whose
+- end (+ start review/self_review): the first Bash or PowerShell call this run whose
   ``record_review_pass.py record`` invocation names ``--review-type self``
   and ``--status completed`` — self-review is unconditionally mandatory
   (Override Classes: "Never skippable"), so it is the one Step-7-entry
@@ -29,7 +29,7 @@ ARE deterministic:
 Best-effort, matching ``iterate_timing.py``'s own semantics: never raises,
 never blocks the tool call, and first-wins (skips once already recorded) so
 a compliant agent's own explicit calls are not duplicated. This hook's
-matcher (``Write|Edit|Bash``) fires for the plugin's WHOLE session lifetime,
+matcher (``Write|Edit|Bash|PowerShell``) fires for the plugin's WHOLE session lifetime,
 not merely during an active iterate, so several cheap-cost guards — split
 into the sibling ``_mark_implementation_span_state`` module — keep it a
 negligible tax on every other tool call (code review round 2 + 3, doubt
@@ -80,6 +80,7 @@ from lib.file_lock import LockTimeout  # noqa: E402
 from lib.iterate_timings import record_end, record_start  # noqa: E402
 from lib.iterate_timings_normalize import read_raw_events  # noqa: E402
 from lib.phase_quality._run_id import pointer_run_id, pointer_worktree_root  # noqa: E402
+from lib.powershell_command import to_posix  # noqa: E402
 
 _SKIP_DIR_PREFIXES = (".shipwright", ".git", ".worktrees")
 _LOCK_TIMEOUT_SECONDS = 2.0
@@ -208,7 +209,7 @@ def main() -> int:
     payload = _read_payload()
     tool_name = payload.get("tool_name")
     tool_input = payload.get("tool_input")
-    if tool_name not in ("Write", "Edit", "Bash") or not isinstance(tool_input, dict):
+    if tool_name not in ("Write", "Edit", "Bash", "PowerShell") or not isinstance(tool_input, dict):
         return 0
     cwd = Path.cwd()
     root_hint = state.repo_root_hint(cwd)
@@ -238,9 +239,11 @@ def main() -> int:
         file_path = tool_input.get("file_path")
         if isinstance(file_path, str) and file_path:
             _handle_write_edit(worktree_root, run_id, file_path, events)
-    elif tool_name == "Bash":
+    else:
         command = tool_input.get("command")
         if isinstance(command, str) and command:
+            if tool_name == "PowerShell":
+                command = to_posix(command)
             _handle_bash(worktree_root, run_id, command, events)
     return 0
 

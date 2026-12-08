@@ -35,7 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import junit_promises as jp  # noqa: E402
 
 REGISTRY = Path(__file__).resolve().parents[2] / "config" / "plugin_conversion.json"
-CITED = re.compile(r"\{(plugin_root|shared_root)\}/(scripts/[\w./-]+)")
+CITED = re.compile(r"\{(plugin_root|CLAUDE_PLUGIN_ROOT|shared_root)\}/(scripts/[\w./-]+)")  # a thin skill may cite `${CLAUDE_PLUGIN_ROOT}`
 FENCE = re.compile(r"^```[^\n]*\n(.*?)^```", re.M | re.S)
 ENTRY_KEYS = ("plugin", "skill", "references", "cli", "subcommands", "promise_list", "export", "sentinel", "seeded",
               "a_items", "b_items")
@@ -154,7 +154,8 @@ def check_report(root: Path, entry: dict, junit: Path) -> list[str]:
     sentinel = entry["sentinel"]
     return (jp.passing_problems(promises, cases)
             + jp.named_problems("sentinel", [f"{sentinel['file']}::{sentinel['name']}"], cases)
-            + jp.named_problems("seeded regression", entry["seeded"], cases))
+            + jp.named_problems("seeded regression", entry["seeded"], cases)
+            + jp.named_problems("required test", entry.get("required", []), cases))
 
 
 def check_bundle(root: Path, entry: dict, build=None, run=run_tree) -> list[str]:
@@ -172,12 +173,13 @@ def check_bundle(root: Path, entry: dict, build=None, run=run_tree) -> list[str]
         except Exception as exc:  # the builder raises whatever its inputs make it raise: any failure is "cannot check"
             raise ConversionError(f"bundle: the Codex bundle cannot be built ({type(exc).__name__}: {exc})") from exc
         origin = bundle / "origin" / entry["plugin"]
-        cli = origin / "scripts" / Path(entry["cli"]).name
-        problems = [] if cli.is_file() else [f"bundle: origin/{entry['plugin']}/scripts/{cli.name} is missing"]
+        cli_rel = entry["cli"].removeprefix(f"plugins/{entry['plugin']}/")  # the CLI may sit below scripts/
+        cli = origin / cli_rel
+        problems = [] if cli.is_file() else [f"bundle: origin/{entry['plugin']}/{cli_rel} is missing"]
         if not (bundle / "skills" / skill_name / "SKILL.md").is_file():
             problems.append(f"bundle: skills/{skill_name}/SKILL.md is missing")
         for which, rel in sorted(set(CITED.findall(read(root, entry["skill"])))):
-            target = origin / rel if which == "plugin_root" else bundle / "shared" / rel
+            target = bundle / "shared" / rel if which == "shared_root" else origin / rel
             if not target.is_file():
                 problems.append(f"bundle: SKILL.md cites {{{which}}}/{rel}, which the bundle does not hold")
         if not problems:
