@@ -7,7 +7,7 @@ findings) have a place to land from the first iterate onward.
 Run:
 
 ```bash
-uv run "${CLAUDE_PLUGIN_ROOT}/../../shared/scripts/tools/scaffold_triage_inbox.py" \
+uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/../../shared/scripts/tools/scaffold_triage_inbox.py" \
   --project-root <project_root> \
   --json
 ```

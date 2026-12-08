@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-07-adopt-script-env",
+  "date": "2026-12-08",
+  "section": "Iterate — bug: adopt scripts run in the plugin environment",
+  "title": "Adopt runs its scripts with uv --project; incomplete compliance seeding exits 3",
+  "context": "Adopt runs inside the target repo, so plain 'uv run <script>' used the target's environment: yaml and jsonschema were missing and the seeder still exited 0.",
+  "decision": "Every documented adopt Python call carries --project for the plugin, except dev_server.py, which starts the target's server. The seeder exits 3 on any failed phase or skipped report.",
+  "consequences": "First adopt run creates the plugin's virtual environment. A partial evidence set now stops onboarding at Step F. A guard test keeps new adopt commands on the plugin environment.",
+  "rationale": "The plugin already declares the dependencies; pointing uv at it fixes every script at once.",
+  "rejected": "Per-script inline dependency headers (a second list to keep in sync) and uv --with on each call. Exit 0 when the second pass recovers a failure: strict is the safe direction.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ""
+}

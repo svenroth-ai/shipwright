@@ -1,0 +1,212 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-07-adopt-script-env",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T22:56:39.718473+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T22:56:39.915630+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-adopt/scripts/checks/setup_adopt.py",
+          "line": 15,
+          "finding": "Three script usage docstrings still show the old way to run them, without --project: setup_adopt.py:15, analyze_codebase.py:5, backfill_phase_tasks.py:19 and baseline_generator.py:51 (`uv run <script>.py --project-root ...`). The spec (R1) only covers commands the skill documents, so this is not a spec gap. The conventions rule \"A changed rule, term or behaviour is changed in every place that states it\" does reach these docstrings, though. Someone who copies them from the target repo hits the same missing-module failure this iterate fixes.",
+          "suggestion": "Either add `--project \"${CLAUDE_PLUGIN_ROOT}\"` to these four usage lines, or state in one line that they assume cwd is the plugin dir. Optional; not blocking.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-07T22:59:02.505431+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewer_notes": "R1 and R2/AC10 checked against the spec. No security or performance findings. No caller outside the adopt skill depends on the old always-0 exit."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T22:59:02.670641+00:00",
+      "disposition": "no migration, concurrency, cross-plugin import or irreversible operation in this diff; Stage 3 is conditional",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 8,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "bug",
+          "file": "plugins/shipwright-adopt/scripts/tools/seed_adopt_compliance.py:91-95",
+          "line": null,
+          "finding": "The incompleteness check reads `primary[\"failed\"]` and the fallback's `skipped` list, but never reads fallback failures. If the lib-fallback pass runs and a generator inside it fails (as opposed to being skipped), the seeder still exits 0 — exactly the AC10 violation the spec was written to fix, just moved one layer down. Nothing in the diff shows `run_lib_fallback` cannot produce per-generator failures.",
+          "suggestion": "Also fold `results.get(\"fallback\", {}).get(\"failed\", [])` (whatever the fallback's failure key is) into `problems`, or compare the set of expected evidence files against what actually exists on disk before returning 0.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "plugins/shipwright-adopt/skills/adopt/references/step-f-compliance-seeding.md:11-13",
+          "line": null,
+          "finding": "The rewritten description says the seeder runs the generators for each phase \"`then once more as a direct-lib pass`\", i.e. unconditionally. The old text (and, per the diff, the code) describes the lib pass as a fallback only when the script cannot be located. The doc now documents behavior that the changed script does not implement, which will mislead the agent and the tests' readers.",
+          "suggestion": "Either restore \"falls back to direct-lib imports when the script cannot be located\" in the doc, or make the code run the lib pass unconditionally.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "plugins/shipwright-adopt/tests/test_adopt_script_environment.py:66-69",
+          "line": null,
+          "finding": "test_seeding_exits_zero_when_all_evidence_is_produced` cannot detect a regression of the very bug being fixed: if `main()` were reverted to always `return 0`, this test still passes. Only the two exit-3 tests guard R2, and neither covers the fallback-failure path from finding 1 — so the concrete AC10 hole (fallback generator fails, exit 0) has no test.",
+          "suggestion": "Add a test that blocks a module only the fallback path uses (forcing the lib pass) and asserts exit 3; optionally assert the fallback's failure list is surfaced on stderr.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "plugins/shipwright-adopt/tests/test_adopt_script_environment.py:88-90",
+          "line": null,
+          "finding": "test_seeding_fails_for_a_phase_it_cannot_run` relies on an `--phases` flag. Nothing in the diff shows the seeder accepts `--phases`; if it doesn't, argparse exits 2 and the test fails (or, if the flag silently ignores unknown phases, the test may pass for the wrong reason). Also `assert \"no-such-phase\" in proc.stderr` would pass even if stderr only echoes the argv on a usage error.",
+          "suggestion": "Confirm `--phases` exists and that a bogus phase lands in `primary[\"failed\"]` (assert on the JSON `failed` list rather than raw stderr).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-adopt/tests/test_adopt_script_environment.py:31-37",
+          "line": null,
+          "finding": "The `_PYTHON_CALL` regex only inspects the single line containing `uv run`. A documented command wrapped with `\\` that puts `--project` on a continuation line would be flagged as a violation (false positive), and conversely a call whose `.py` appears only on a continuation line escapes detection entirely (false negative). No such case exists today, so this is latent.",
+          "suggestion": "Join continuation lines (strip trailing `\\`) before running the regex, so multi-line commands are checked as one unit.  No security issues: the change adds env-selection flags to documented commands and an exit-code contract; no new input reaches a sensitive sink.  The R1 sweep looks thorough (all `uv run` sites updated, `dev_server.py` correctly excluded and regression-tested), and the R2 exit-code change works for the primary path — but the fallback-failure gap is precisely the class of silent failure AC10 targets.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "plugins/shipwright-adopt/scripts/tools/seed_adopt_compliance.py",
+          "line": 91,
+          "finding": "The exit decision treats every primary phase failure as incomplete seeding, even when the direct-lib pass successfully produces all required evidence. A recovered failure can therefore return 3 and trigger Step F’s hard stop with a complete evidence set.",
+          "suggestion": "Determine the exit status from which required outputs were produced after both passes. Keep recovered primary errors in the diagnostics.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "plugins/shipwright-adopt/scripts/tools/seed_adopt_compliance.py",
+          "line": 96,
+          "finding": "A primary failure is reported using the phase and its error. If a phase fails with a generic import error, that message names the missing dependency but does not identify the evidence the phase failed to produce, as AC10 requires.",
+          "suggestion": "Report the missing evidence by artifact name or path and include the underlying error alongside it.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "plugins/shipwright-adopt/tests/test_adopt_script_environment.py",
+          "line": 75,
+          "finding": "The success test checks the exit code and the primary failure list without checking any generated artifact. A seeder that reports success while writing no evidence would pass. The failure tests likewise check diagnostic fragments without establishing which required output is missing.",
+          "suggestion": "Assert that successful seeding creates the required evidence files. Add a case that leaves a specific required artifact missing and checks that stderr names it, plus a case where fallback recovers a primary failure.  Overall assessment: ship-with-fixes. The shown command changes address the dependency-resolution bug. Step F should base its hard stop on the final evidence set, and the tests should verify that set. This review was limited to the supplied diff because workspace commands were blocked.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-07T22:57:48.353760+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] Findings:\n\n- Category: bug\n  Severity: high\n  File: plugins/shipwright-adopt/scripts/tools/seed_adopt_compliance.py:91-95\n  Finding: The incompleteness check reads `primary[\"failed\"]` and the fallback's `skipped` list, but never reads fallback failures. If the lib-fallback pass runs and a generator inside it fails (as opposed to being skipped), the seeder still exits 0 — exactly the AC10 violation the spec was written to fix, just moved one layer down. Nothing in the diff shows `run_lib_fallback` cannot produce per-generator failures.\n  Suggestion: Also fold `results.get(\"fallback\", {}).get(\"failed\", [])` (whatever the fallback's failure key is) into `problems`, or compare the set of expected evidence files against what actually exists on disk before returning 0.\n\n- Category: spec\n  Severity: medium\n  File: plugins/shipwright-adopt/skills/adopt/references/step-f-compliance-seeding.md:11-13\n  Finding: The rewritten description says the seeder runs the generators for each phase \"`then once more as a direct-lib pass`\", i.e. unconditionally. The old text (and, per the diff, the code) describes the lib pass as a *fallback* only when the script cannot be located. The doc now documents behavior that the changed script does not implement, which will mislead the agent and the tests' readers.\n  Suggestion: Either restore \"falls back to direct-lib imports when the script cannot be located\" in the doc, or make the code run the lib pass unconditionally.\n\n- Category: test\n  Severity: medium\n  File: plugins/shipwright-adopt/tests/test_adopt_script_environment.py:66-69\n  Finding: `test_seeding_exits_zero_when_all_evidence_is_produced` cannot detect a regression of the very bug being fixed: if `main()` were reverted to always `return 0`, this test still passes. Only the two exit-3 tests guard R2, and neither covers the fallback-failure path from finding 1 — so the concrete AC10 hole (fallback generator fails, exit 0) has no test.\n  Suggestion: Add a test that blocks a m […truncated]\n\n[openai] - **Category:** spec  \n  **Severity:** medium  \n  **File:** `plugins/shipwright-adopt/scripts/tools/seed_adopt_compliance.py:91`  \n  **Finding:** The exit decision treats every primary phase failure as incomplete seeding, even when the direct-lib pass successfully produces all required evidence. A recovered failure can therefore return 3 and trigger Step F’s hard stop with a complete evidence set.  \n  **Suggestion:** Determine the exit status from which required outputs were produced after both passes. Keep recovered primary errors in the diagnostics.\n\n- **Category:** spec  \n  **Severity:** medium  \n  **File:** `plugins/shipwright-adopt/scripts/tools/seed_adopt_compliance.py:96`  \n  **Finding:** A primary failure is reported using the phase and its error. If a phase fails with a generic import error, that message names the missing dependency but does not identify the evidence the phase failed to produce, as AC10 requires.  \n  **Suggestion:** Report the missing evidence by artifact name or path and include the underlying error alongside it.\n\n- **Category:** test  \n  **Severity:** medium  \n  **File:** `plugins/shipwright-adopt/tests/test_adopt_script_environment.py:75`  \n  **Finding:** The success test checks the exit code and the primary failure list without checking any generated artifact. A seeder that reports success while writing no evidence would pass. The failure tests likewise check diagnostic fragments without establishing which required output is missing.  \n  **Suggestion:** Assert that successful seeding creates the required evidence files. Add a case that leaves a specific required artifact missing and checks that stderr names it, plus a case where fallback recovers a primary failure.\n\n**Overall assessment: ship-with-fixes.** The shown command changes address the dependency-resolution bug. Step F should base its hard stop on the final evidence set, and the tests should verify that set. This review was limited to the supplied diff because works […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T22:57:48.152173+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.13.AC01",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-adopt/skills/adopt/SKILL.md:143",
+          "reason": "The commands that produce guidance, requirements, evidence and tests (generate_adoption_artifacts, seed_traceability_baseline, seed_adopt_compliance and the rest) now run in the plugin environment, so the yaml/jsonschema import failures that stopped onboarding from producing these artifacts no longer occur; a test (test_every_documented_python_call_uses_the_plugin_environment) guards every documented call.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.13.AC10",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-adopt/scripts/tools/seed_adopt_compliance.py:91",
+          "reason": "Any failed phase/report from the primary pass or skipped generator from the fallback is listed on stderr under 'compliance seeding incomplete' and the step exits 3, and step-f-compliance-seeding.md tells the operator to stop on a non-zero exit, so an incomplete evidence set is reported as a failure instead of passing as complete.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T22:56:40.150208+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-07T22:56:40.343231+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

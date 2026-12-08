@@ -92,13 +92,13 @@ MULTI_SERVICE_JSON='{"detected":true,"services":[<services-array-from-snapshot>]
 # CONFIG_DIR = primary frontend service root (the entry with primary:true,
 # else the entry named "frontend"/"client"/"web", else services[0]).
 
-uv run "${CLAUDE_PLUGIN_ROOT}/../../shared/scripts/playwright_setup.py" \
+uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/../../shared/scripts/playwright_setup.py" \
   --cwd <cwd> --profile <matched> \
   [--multi-service-json "$MULTI_SERVICE_JSON"]   # only when multi-service detected
 
 # (start command from one of the three branches above)
 
-uv run "${CLAUDE_PLUGIN_ROOT}/../../shared/scripts/route_crawler.py" \
+uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/../../shared/scripts/route_crawler.py" \
   --cwd <cwd> --base-url <primary_url_from_dev_server_start_output> \
   --max-depth 3 --max-pages 50 \
   --output <cwd>/.shipwright/adopt/routes.json \
