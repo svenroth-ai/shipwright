@@ -1,1 +1,14 @@
-{"section": "Ts-seams (iterate-2026-12-08-ts-grade-test-seams)", "review": [{"severity": "low", "category": "correctness", "file": ".shipwright/planning/iterate/iterate-2026-12-08-ts-grade-test-seams/miniplan.md", "line": 17, "finding": "The mini-plan says the hardening arguments still run around the clone seam. The global hardening prefix is added inside git_exec.run_git, which the seam replaces; only the clone-specific protocol flags reach the injected runner. Code docstring and test are correct; only the plan text is wrong.", "suggestion": "Say that the URL allowlist, the protocol flags and the size cap still apply; the global hardening prefix belongs to run_git and is replaced with it."}], "notes": "PASS, no blocking findings."}
+{
+  "notes": "Behaviour unchanged when unset; seams reachable only from a Python caller; all nine seam ids covered.",
+  "review": [
+    {
+      "file": "plugins/shipwright-grade/tests/test_outward_seams.py",
+      "line": 303,
+      "finding": "The parametrized gh seam test repeats the same two full grades for each of the 8 calls; suite runtime only.",
+      "suggestion": "Optional: run the grades once in a module-scoped fixture.",
+      "category": "performance",
+      "severity": "low"
+    }
+  ],
+  "section": "Ts-seams"
+}

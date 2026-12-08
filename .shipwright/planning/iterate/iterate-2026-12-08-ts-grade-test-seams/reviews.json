@@ -56,24 +56,24 @@
       "findings": [
         {
           "severity": "low",
-          "category": "correctness",
-          "file": ".shipwright/planning/iterate/iterate-2026-12-08-ts-grade-test-seams/miniplan.md",
-          "line": 17,
-          "finding": "The mini-plan says the hardening arguments still run around the clone seam. The global hardening prefix is added inside git_exec.run_git, which the seam replaces; only the clone-specific protocol flags reach the injected runner. Code docstring and test are correct; only the plan text is wrong.",
-          "suggestion": "Say that the URL allowlist, the protocol flags and the size cap still apply; the global hardening prefix belongs to run_git and is replaced with it.",
+          "category": "performance",
+          "file": "plugins/shipwright-grade/tests/test_outward_seams.py",
+          "line": 303,
+          "finding": "The parametrized gh seam test repeats the same two full grades for each of the 8 calls; suite runtime only.",
+          "suggestion": "Optional: run the grades once in a module-scoped fixture.",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-08T08:03:22.019601+00:00",
+      "completed_at": "2026-12-08T08:30:11.471302+00:00",
       "disposition": null,
-      "recorded_by": "code-reviewer",
+      "recorded_by": "orchestrator-3f-bis",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "0f2128c53315f097e55139c1f10dfd28d961f3eb",
-      "reviewer_notes": "PASS, no blocking findings."
+      "reviewed_commit": "24b7ff543b858a4e53e1586b8691a49022a30edc",
+      "reviewer_notes": "Behaviour unchanged when unset; seams reachable only from a Python caller; all nine seam ids covered."
     },
     "doubt": {
       "review_type": "doubt",
@@ -81,14 +81,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-08T08:04:42.121665+00:00",
+      "completed_at": "2026-12-08T08:30:11.630908+00:00",
       "disposition": null,
-      "recorded_by": "doubt-reviewer",
+      "recorded_by": "orchestrator-3f-bis",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "0f2128c53315f097e55139c1f10dfd28d961f3eb"
+      "reviewed_commit": "24b7ff543b858a4e53e1586b8691a49022a30edc"
     },
     "external_code": {
       "review_type": "external_code",
@@ -167,30 +167,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-08T08:02:35.102491+00:00",
+      "completed_at": "2026-12-08T08:30:11.335206+00:00",
       "disposition": null,
-      "recorded_by": "spec-reviewer",
+      "recorded_by": "orchestrator-3f-bis",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "0f2128c53315f097e55139c1f10dfd28d961f3eb",
-      "ac_verdicts": [
-        {
-          "ac": "FR-01.18.AC01",
-          "verdict": "matches",
-          "diff_location": "plugins/shipwright-grade/scripts/tools/grade.py:98",
-          "reason": "Unset seams resolve to the same run_gh and run_git as before, so the report and the untouched target repository are unchanged, and the seam test asserts the reports are identical.",
-          "weakens": false
-        },
-        {
-          "ac": "FR-01.18.AC08",
-          "verdict": "matches",
-          "diff_location": "plugins/shipwright-grade/scripts/tools/grade.py:121",
-          "reason": "The network policy is built exactly as before and only receives the runner, so the two-step consent for repositories that are not public is untouched.",
-          "weakens": false
-        }
-      ]
+      "reviewed_commit": "24b7ff543b858a4e53e1586b8691a49022a30edc"
     },
     "plan_internal": {
       "review_type": "plan_internal",

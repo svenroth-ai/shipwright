@@ -1,1 +1,6 @@
-{"stage": "spec-compliance", "verdict": "PASS", "spec_citations": [], "summary": "All nine planned seams are present and each has an L1 test proving the default behaviour is unchanged. Unset seams fall back to the previous callables; only a Python caller of run() can set one; the URL allowlist and size cap still run around the clone seam. Nothing out of scope.", "ac_verdicts": [{"ac": "FR-01.18.AC01", "verdict": "matches", "diff_location": "plugins/shipwright-grade/scripts/tools/grade.py:98", "reason": "Unset seams resolve to the same run_gh and run_git as before, so the report and the untouched target repository are unchanged, and the seam test asserts the reports are identical.", "weakens": false}, {"ac": "FR-01.18.AC08", "verdict": "matches", "diff_location": "plugins/shipwright-grade/scripts/tools/grade.py:121", "reason": "The network policy is built exactly as before and only receives the runner, so the two-step consent for repositories that are not public is untouched.", "weakens": false}]}
+{
+  "summary": "Both acceptance criteria met after merging newer main; nine seams reachable and tested; behaviour unchanged when unset; no flag, environment variable or file sets them.",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "stage": "spec-compliance"
+}
