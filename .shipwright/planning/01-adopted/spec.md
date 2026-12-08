@@ -859,7 +859,7 @@ _Where the work detail lives_ at the end of this document.
   capability with one plain status each (never a covered mark next to a missing one) and
   names each requirement by its title only, so the first page stays short enough to read
   in one sitting.
-- (E) [AC19] Given the test evidence is read, when it is produced, then it lists one row per requirement with its latest test result and the state of each test layer, and names as full-suite runs only runs that reach at least half of the largest run recorded, so small partial runs and zero-test events are left out (a large partial run above that line is not told apart from a full run until the event carries an explicit full-versus-diff marker) and the change-by-change history stays in the traceability evidence.
+- (E) [AC19] Given the test evidence is read, when it is produced, then it lists one row per requirement with its latest test result and the state of each test layer, marks a result that comes from a run of only the tests the change could reach, and names as full-suite runs only runs that reach at least half of the largest run recorded and are not recorded as such a partial run, so partial runs and zero-test events are left out (a large partial run from before this was recorded is not told apart from a full run) and the change-by-change history stays in the traceability evidence.
 - (E) [AC20] Given the compliance dashboard is read, when it is produced, then its first page
   (at most 40 lines, by a line budget the producer keeps) opens with the grade line, which
   states what is not fine under the grade (a cross-check that is stale, failed, partial or has
@@ -881,6 +881,10 @@ _Where the work detail lives_ at the end of this document.
 - (E) [AC24] Given the cross-check audit report is read, when it is produced, then it opens with one plain sentence on the result and the plain questions the audit asks with a count per question, shows every failed check first as what was found, why it matters and how to fix it, folds the checks that passed, and names the checks that did not run in one folded line without a suggested command.
 - (E) [AC25] Given the repository of Shipwright itself, which has one test per key scenario of its product intent, when a release is prepared, then every such scenario test runs first, without network and without any secret, and the release is stopped before anything is written when a scenario is red, ran past the deadline of the whole suite (30 minutes) or the scenarios, their tests and the limits file disagree, naming each scenario that is not green; a suite that cannot run is red as well; the operator can release anyway only by saying so with a reason, which is recorded; and a project without such a suite is prepared exactly as before.
   (iterate-2026-12-06-u8c-pipeline-harness)
+- (E) [AC26] Given the evidence documents are refreshed for a release or on request, when the commit history could not be read while producing them, then the refresh is refused and nothing is delivered, so a document that says the history is unavailable is never committed as evidence.
+  (iterate-2026-12-07-compliance-release-hygiene)
+- (E) [AC27] Given a requirement whose latest test run recorded failed tests, when the traceability matrix and the test evidence are produced, then its status says how many tests failed instead of calling it tested, and both documents explain the status words in a short legend.
+  (iterate-2026-12-07-compliance-release-hygiene)
 
 <a id="fr-0111"></a>
 ### FR-01.11 — Ongoing change at the depth it deserves
@@ -1318,6 +1322,11 @@ Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user
 manager stops new local test attempts instead of opening a second CPU pool.
 A nested run uses its parent's grant.
+
+- (E) [AC129] Given a change records its review passes, when the change is committed, then the temporary lock beside the review record is ignored by the project's ignore rules and is not committed.
+  (iterate-2026-12-07-compliance-release-hygiene)
+- (E) [AC130] Given a change is completed and its test run was recorded by the test runner, when the change is written into the project's history, then it says whether every test group ran or only the groups the change could reach, taken from the record of the runner itself, and says nothing where there is no such record.
+  (iterate-2026-12-07-compliance-release-hygiene)
 
 <a id="fr-0112"></a>
 ### FR-01.12 — Local project preview

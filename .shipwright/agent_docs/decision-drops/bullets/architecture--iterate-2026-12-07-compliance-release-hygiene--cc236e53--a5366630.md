@@ -1,0 +1,1 @@
+- **iterate-2026-12-07-compliance-release-hygiene** (2026-12-08): Data-flow — finalize_iterate reads the retained F0 manifest (tools/f0_run_scope.py) into work_completed.tests.scope; compliance reports treat scope=diff as not a full suite. → decision_log (ADR via Run-ID: iterate-2026-12-07-compliance-release-hygiene)

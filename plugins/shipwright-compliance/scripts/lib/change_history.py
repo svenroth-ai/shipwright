@@ -5,10 +5,18 @@ Produces .shipwright/compliance/change-history.md from git conventional commits.
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from scripts.lib._provenance import provenance_lines
+
+# shared/scripts holds history_marker (outside the `lib/` namespace, ADR-045).
+_SHARED_SCRIPTS = Path(__file__).resolve().parents[4] / "shared" / "scripts"
+if str(_SHARED_SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(_SHARED_SCRIPTS))
+
+from history_marker import CHANGE_HISTORY_UNAVAILABLE  # noqa: E402
 
 if TYPE_CHECKING:
     from scripts.lib.data_collector import ComplianceData
@@ -38,7 +46,7 @@ def generate(data: ComplianceData) -> str:
     if not commits:
         # Recorded work with no readable commits is a git history that could not be read (the collector
         # returns [] on its timeout), never "no commits": a release must not commit that as a fact.
-        lines.append("_Commit history unavailable: git history could not be read in this run._" if unreadable
+        lines.append(CHANGE_HISTORY_UNAVAILABLE if unreadable
                      else "_No commits found in git history._")
         return "\n".join(lines) + "\n"
     ai_commits = sum(1 for c in commits if c.is_ai_assisted)

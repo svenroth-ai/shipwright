@@ -59,7 +59,7 @@ folder — a release never mints an unpredictable new filename for it.
 `status: "ok"` — proceed. `staged` lists what actually differed from `HEAD`, and
 `commit_pathspec` is the exact pathspec Step 6 must use.
 
-`status: "producer_failed" | "not_converged" | "content_floor"` — **stop and
+`status: "producer_failed" | "not_converged" | "history_unavailable" | "content_floor"` — **stop and
 investigate; do not tag.** The tool has already restored the tree and put the
 index of the seven back as it found it (`unstaged` names the paths; before P8b,
 F8, what the producers had staged stayed staged), so nothing
@@ -71,7 +71,8 @@ frozen:
 |---|---|
 | `producer_failed` | a generator leg did not report success. It writes nothing when it fails, so the output is unchanged, so it *converges immediately* — which is exactly why the outcomes are checked before the convergence verdict. |
 | `not_converged` | four passes did not agree. `update_compliance` collects once and renders in list order, so the RTM reads the `test-traceability.json` the same pass later overwrites; two passes normally settle it. A producer that stops settling must fail loudly rather than have whichever pass ran last committed. |
-| `content_floor` | a document lost material content against `HEAD`. `collect_git_history` returns `[]` on its 30-second timeout and renders a well-formed document with no rows — which converges perfectly. |
+| `history_unavailable` | a regenerated document (`unreadable` names it) says git history could not be read. Check that `git log` works here (timeout, shallow or damaged clone) and run again; no flag waives it. |
+| `content_floor` | a document lost material content against `HEAD`, for example a collector that returned nothing and rendered a well-formed document with no rows — which converges perfectly. |
 
 `--allow-shrink` waives the ratio floor (not the empty floor) for a legitimate
 large removal. The output's `allow_shrink.waived` **names the documents it

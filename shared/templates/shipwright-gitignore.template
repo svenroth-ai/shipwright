@@ -145,6 +145,9 @@
 # RTM evidence on fresh clones). iterate-2026-06-09-external-review-marker-gitignore.
 /.shipwright/planning/iterate/**/external_review_state.json
 /.shipwright/planning/iterate/**/external_code_review_state.json
+# The review record's lock (`lib/review_record_core.lock_path`) sits beside
+# `reviews.json`, which F6 stages with a directory-level `git add`.
+/.shipwright/planning/iterate/**/reviews.json.lock
 # Derived, regenerable claims file the per-AC review reads (tools/ac_claims.py); F11 recomputes it from the committed record.
 /.shipwright/planning/iterate/**/ac-claims.json
 # Campaign planning dirs (campaign.md + status.json + sub-iterates/) are local-only

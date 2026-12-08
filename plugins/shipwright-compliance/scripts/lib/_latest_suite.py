@@ -1,12 +1,11 @@
 """Resolve the latest *full* test-suite run from work events (AR-02).
 
-The event log carries no explicit "full suite" flag, test totals fluctuate
-run-to-run, and subset (``--related``) runs interleave with full ones — so
+Test totals fluctuate run-to-run and subset runs interleave with full ones — so
 naively taking the last event's ``tests`` yields ``0/0`` (a doc commit) or a
-tiny subset, not the real suite. We define the latest full suite as the most
-recent work event whose ``tests_total`` is at least ``FULL_SUITE_FRACTION``
-of the maximum ``tests_total`` ever observed, which deterministically
-isolates whole-suite runs (thousands of tests) from subset runs.
+tiny subset, not the real suite. An event recorded as diff-selected
+(``tests.scope == "diff"``) is never a full suite. Among the rest (many carry no
+marker) the latest full suite is the most recent work event whose
+``tests_total`` is at least ``FULL_SUITE_FRACTION`` of the maximum observed.
 
 Shared by the dashboard headline and the test-evidence summary so both read
 the same number.
@@ -45,9 +44,9 @@ class LatestSuite:
 def full_suite_events(work_events) -> list:
     """The work events that are real full suites (same predicate as the latest-suite pick), oldest first by timestamp.
 
-    Subset (``--related``) runs and docs-only events (0 tests) are not full suites and are
-    left out; an empty list when no event ran any test."""
-    tested = [we for we in work_events if we.tests_total > 0]
+    Diff-selected runs, small subsets and docs-only events (0 tests) are not full suites and
+    are left out (a diff run does not raise the bar either); empty when nothing qualifies."""
+    tested = [we for we in work_events if we.tests_total > 0 and getattr(we, "tests_scope", "") != "diff"]
     if not tested:
         return []
     threshold = max(we.tests_total for we in tested) * FULL_SUITE_FRACTION
@@ -60,14 +59,12 @@ def resolve_latest_full_suite(work_events) -> LatestSuite | None:
     Events are not strictly time-ordered in the log (``event_amended`` +
     multi-machine use), so "most recent" is by timestamp, not list order.
 
-    Limitation (generic grader): with no explicit full-suite flag, a relative
-    "fraction of max" heuristic can over-credit a repo whose largest run is
-    tiny, or mistake a recent large *partial* run for the full suite. The
-    definitive fix is an upstream full-suite marker (roadmap BP-3); for
-    Shipwright's data the heuristic resolves the real suite correctly.
+    Limitation: for events without a ``tests.scope`` marker the relative "fraction
+    of max" heuristic can over-credit a repo whose largest run is tiny, or mistake
+    a large *partial* run for the full suite.
     """
     full = full_suite_events(work_events)
-    if not full:  # pragma: no cover - max element always clears its own bar
+    if not full:  # no tests at all, or only diff-selected runs
         return None
 
     # Ties on timestamp resolve to first-in-list order (deterministic).

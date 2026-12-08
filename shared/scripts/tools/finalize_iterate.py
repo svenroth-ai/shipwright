@@ -299,6 +299,8 @@ def _record_event(
         # a malformed caller-supplied block hard-rejects, not the handler below.
         try:
             _fold_tests_block(event, project_root, run_id)
+            from tools.f0_run_scope import stamp_scope  # lazy: it puts shared/ on sys.path
+            stamp_scope(event, project_root, run_id)  # tests.scope from the F0 runner's own record
         except ValueError as exc:
             raise FinalizeGateError(f"'tests' block malformed: {exc}", code="fr_gate_malformed_tests_block") from exc
 
