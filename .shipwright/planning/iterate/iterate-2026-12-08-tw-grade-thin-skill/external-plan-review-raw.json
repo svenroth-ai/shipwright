@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Review\n\n- **Category: edge-case** | Severity: medium\n  **Finding:** The plan moves text verbatim into `references/*.md` but only updates the events-reference registry. If any test, guard, or lint pins moved strings *by file path* (grep on SKILL.md, line-number citations in traces or briefs, \"documented-command test\" that locates the command line in SKILL.md), it will break silently or falsely pass.\n  **Suggestion:** Before the diff, grep the test suite and `.shipwright/` for the moved phrases (\"authoritative vs heuristic\", \"untrusted input\", flag descriptions) and list every referencing site; verify each either moves with the text or is intentionally untouched.\n\n- **Category: dependency** | Severity: medium\n  **Finding:** New reference files under `skills/grade/references/` need to be discoverable wherever the skill is consumed (packaging, a manifest, or the frontmatter listing reference paths). The mini-plan doesn't state how references are declared/validated; if the platform requires registration, an undeclared reference is dead text.\n  **Suggestion:** Confirm how other converted skills in this campaign register `references/`; mirror that mechanism, and confirm whether an event-log or reference guard must be updated for the two new files (not just the events one).\n\n- **Category: risk** | Severity: low\n  **Finding:** \"Traces stay byte-identical\" plus \"replay cites a pinned copy\" is sound, but if any trace or promise text cites the *old location* of the moved sections (e.g., \"see SKILL.md \u00a7safety\"), the citation becomes stale even though bytes are identical \u2014 a recorded-finding candidate, not a fix, per the 1:1 rule.\n  **Suggestion:** Check citations to moved sections and record as findings rather than editing traces.\n\n- **Category: approach** | Severity: low\n  **Finding:** Keeping the cross-repo contract in SKILL.md (the rejected alternative) is the right call given ten tests and maintainer skimmability \u2014 no over-production concerns. The plan is appropriately thin for a doc-move.\n  **Suggestion:** None.\n\nOverall: sound, minimal, and well-bounded; the only real risk is unmoved consumers of relocated text, which is a verification step, not a design change.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** approach \u00b7 **Severity** medium  \n   **Finding** The plan keeps the full cross-repo contract in `SKILL.md` because ten tests read it there and maintainers skim it there. Neither reason establishes that the full section belongs in the programme\u2019s thin contract. Keeping it in place could leave the main acceptance criterion unmet.  \n   **Suggestion** Map the retained section to the amended section 5 template and the recorded Gate 1 decisions. If those permit only part of it in `SKILL.md`, move the rest verbatim and retarget the existing assertions in the same diff. Apply the strict stop if the recorded decisions leave that placement unresolved.\n\n2. **Category** risk \u00b7 **Severity** medium  \n   **Finding** The plan names two new reference files but does not say when the skill must read them. A bare link can make the relocated safeguards and grading rules optional in practice, even when their wording and the command stay identical. Golden traces and text pins alone do not establish that the live skill will consult them.  \n   **Suggestion** Give each reference an explicit read condition at its point of use. Require the safety guidance before any operation it governs and the grading guidance before applying the relevant judgment. Check the installed skill\u2019s relative links and read order using the existing workflow.\n\n3. **Category** dependency \u00b7 **Severity** medium  \n   **Finding** The test strategy lists selected suites, while acceptance requires every affected pin to be handled in the same diff and the full level 2 gate to pass. Updating the event registry alone leaves open whether other assertions depend on the old path, heading, or text location.  \n   **Suggestion** Search for each moved heading and pinned phrase before editing, update affected live-document assertions alongside the move, and run the canonical level 2 gate. Confirm the designated replay and promise artifacts remain byte-identical.\n\nMoving the prose verbatim is a sound approach for this conversion. The plan needs explicit reference read conditions and a complete pin and gate check, and I could not verify the referenced repository files because local command execution was blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-08-tw-grade-thin-skill",
+    "at": "2026-12-08T12:28:06.074709+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

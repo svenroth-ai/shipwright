@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Review\n\nThis is a documentation-only change: the SKILL.md body is thinned and its removed content is moved verbatim into two new reference files. I compared the moved text against the source hunks for content drift.\n\n### Findings\n\n- Category: spec\n- Severity: low\n- File: `plugins/shipwright-grade/skills/grade/SKILL.md` (whole diff)\n- Finding: Acceptance criterion 2 (\"Every pinned test was moved or replaced in the same diff; level 2 is green\") is not demonstrable from this diff \u2014 no test files or pin annotations were touched. The pins visible in the surrounding context (`tests/test_clone.py`, `tests/test_resolve_target.py`) sit in unchanged hunks, so the criterion may be vacuously satisfied, but this needs confirmation against the pin registry/CI run rather than being visible here.\n- Suggestion: Confirm in the PR description or CI log that no pins referenced the moved sections and that level 2 passed; nothing further to change in the diff itself.\n\n- Category: spec\n- Severity: low\n- File: `plugins/shipwright-grade/skills/grade/references/how-it-grades.md:6-8`\n- Finding: The split places \"which target counts as which\" in SKILL.md and the derivation in the reference, with a cross-reference in each direction. This is coherent, but note the SKILL.md now says \"The one judgement left to you is whether a clarifying question is worth asking\" immediately after linking the reference \u2014 the \"questions of the truth table\" required by the thin contract are not visible in the diff hunks and cannot be confirmed present in the retained sections.\n- Suggestion: Verify the truth-table questions (and the word-for-word description in the unchanged frontmatter) still exist in the retained SKILL.md sections; they are outside the diff so this review cannot attest to them.\n\n### Non-issues checked\n\n- Content preservation: the moved text (authoritative/heuristic details, scored dimensions, determinism/sampling, git/gh/clone hardening) is verbatim from the removed hunks \u2014 no factual drift introduced, consistent with the \"convert 1:1, findings recorded not fixed\" rule.\n- No code, exports, or behavior changes; no security surface touched (the safety text is documentation of existing hardening).\n- No strict-stop conditions apparent: the changes require no new operator answers.\n\n## Overall assessment\n\nShip-as-is: the thinning is a faithful 1:1 move of content into references with no drift, and the only open questions (frontmatter description, truth-table section, pin status, level-2 green) lie in parts of the repo not shown in this diff and need a checklist confirmation, not changes to the diff.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category:** spec \u00b7 **Severity:** medium  \n  **File:line:** `plugins/shipwright-grade/skills/grade/SKILL.md:135`  \n  **Finding:** The new \u201cTargets and what leaves the machine\u201d section keeps detailed clone mechanics, enrichment sources, and fallback behavior in the skill body. The thin contract calls for the truth-table questions and references. Moving the scoring and safety sections only partially completes that reduction.  \n  **Suggestion:** Keep the target and network decisions in the skill as truth-table questions. Move the operational detail to the linked references, preserving the existing behavior.\n\n- **Category:** spec \u00b7 **Severity:** medium  \n  **File:line:** `plugins/shipwright-grade/skills/grade/SKILL.md:87`  \n  **Finding:** The skill still carries the explicit pins for `tests/test_clone.py` and `tests/test_resolve_target.py`. The supplied diff adds two references but moves or replaces neither pin, so the P11 requirement is unmet.  \n  **Suggestion:** Move or replace the pins at the required destination in the same diff and verify them with the level-2 check.\n\n**Overall assessment:** Ship-with-fixes. The diff preserves the description and introduces no executable changes, but the thin-contract and pin-migration criteria remain incomplete, and level 2 could not be verified from the supplied diff.  \nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-08-tw-grade-thin-skill",
+    "at": "2026-12-08T12:31:51.598488+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

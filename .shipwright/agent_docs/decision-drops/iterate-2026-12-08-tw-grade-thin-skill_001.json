@@ -1,0 +1,14 @@
+{
+  "run_id": "iterate-2026-12-08-tw-grade-thin-skill",
+  "date": "2026-12-08",
+  "section": "Iterate - change: thin grade skill",
+  "title": "The grade skill is the thin contract plus two references",
+  "context": "The grade skill mixed what every run needs with explanation a run rarely needs.",
+  "decision": "SKILL.md keeps the contract, mode, command, targets and consent, and the questions; explanation and safety detail live in two references one level down.",
+  "consequences": "No behaviour changes. The conversion definition and frozen inventory still name SKILL.md only.",
+  "rationale": "The skill must stay readable for consent and exit codes while the rest is read on demand.",
+  "rejected": "Moving the cross-repo contract out as well: its tests and maintainers expect it in SKILL.md.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-tw-grade-thin-skill-thin-contract.md"
+}

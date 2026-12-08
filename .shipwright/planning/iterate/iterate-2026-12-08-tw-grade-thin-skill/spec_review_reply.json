@@ -1,0 +1,71 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "summary": "PASS on the final code commit with the Safety section and main merged in: description and cross-repo contract unchanged, removed statements moved, the Safety summary is true of the grade scripts, no runtime code, trace, promise test or lock changed.",
+  "ac_verdicts": [
+    {
+      "ac": "FR-01.18.AC01",
+      "verdict": "matches",
+      "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:160",
+      "reason": "Documentation only; read-only promise restated in Safety and holds in the code.",
+      "weakens": false
+    },
+    {
+      "ac": "FR-01.18.AC02",
+      "verdict": "matches",
+      "diff_location": "plugins/shipwright-grade/skills/grade/references/how-it-grades.md:31",
+      "reason": "Determinism statement moved verbatim; no grading code changed.",
+      "weakens": false
+    },
+    {
+      "ac": "FR-01.18.AC03",
+      "verdict": "matches",
+      "diff_location": "plugins/shipwright-grade/skills/grade/references/how-it-grades.md:7",
+      "reason": "Same-engine text moved verbatim; engine untouched.",
+      "weakens": false
+    },
+    {
+      "ac": "FR-01.18.AC04",
+      "verdict": "matches",
+      "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:23",
+      "reason": "n/a handling unchanged in prose and code.",
+      "weakens": false
+    },
+    {
+      "ac": "FR-01.18.AC05",
+      "verdict": "matches",
+      "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:23",
+      "reason": "No runtime change; the no-false-F behaviour is untouched.",
+      "weakens": false
+    },
+    {
+      "ac": "FR-01.18.AC06",
+      "verdict": "matches",
+      "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:105",
+      "reason": "No scoring or cap code touched.",
+      "weakens": false
+    },
+    {
+      "ac": "FR-01.18.AC07",
+      "verdict": "matches",
+      "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:24",
+      "reason": "Controls-to-light-up text and code unchanged.",
+      "weakens": false
+    },
+    {
+      "ac": "FR-01.18.AC08",
+      "verdict": "matches",
+      "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:141",
+      "reason": "Both consents stated; network policy code unchanged.",
+      "weakens": false
+    },
+    {
+      "ac": "FR-01.18.AC09",
+      "verdict": "matches",
+      "diff_location": "plugins/shipwright-grade/scripts/lib/render_markdown.py:82",
+      "reason": "No intent-note code touched.",
+      "weakens": false
+    }
+  ]
+}
