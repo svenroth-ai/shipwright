@@ -25,8 +25,8 @@ if str(_LIB) not in sys.path:
     sys.path.insert(0, str(_LIB))
 
 from engine_bridge import EngineUnavailableError  # noqa: E402
-from gh_bridge import is_github_com_remote, run_gh  # noqa: E402
-from git_exec import remote_url  # noqa: E402
+from gh_bridge import GhRunner, is_github_com_remote, run_gh  # noqa: E402
+from git_exec import GitRunner, remote_url  # noqa: E402
 from grade_inputs_projector import grade_context  # noqa: E402
 from html_report import render_html  # noqa: E402
 from intent_note import intent_note  # noqa: E402
@@ -84,14 +84,26 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def run(argv: list[str]) -> int:
+def run(
+    argv: list[str], *, gh: GhRunner | None = None,
+    clone_git: GitRunner | None = None,
+) -> int:
+    """Grade the target named in ``argv`` and print the report.
+
+    ``gh`` and ``clone_git`` are the **test seams** for the outward calls: the
+    ``gh`` runner and the git runner of the one network clone. Only a Python
+    caller can set them; no argument, environment variable or file of the graded
+    repository does. Unset, the real ``gh`` and ``git`` run.
+    """
+    gh = gh or run_gh
     _force_utf8_stdio()
     args = _parse_args(argv)
     # A remote target is shallow-cloned into a throwaway tempdir that is purged
     # when the `with` block exits — the model is fully materialised inside it, so
     # rendering below is safe after the clone is gone.
     try:
-        with open_target(args.path, allow_clone=not args.no_clone) as target:
+        with open_target(args.path, allow_clone=not args.no_clone,
+                         clone_git=clone_git) as target:
             context = RepoContext(target)
             target_remote = remote_url(target.local_path)
             # A github.com URL / owner-repo target is fetched from github.com
@@ -111,9 +123,9 @@ def run(argv: list[str]) -> int:
                 allow_network=allow_network,
                 allow_private=args.allow_network_private,
                 remote_url=target_remote,
-                gh=run_gh,
+                gh=gh,
             )
-            model = grade_context(context, policy=policy, gh=run_gh)
+            model = grade_context(context, policy=policy, gh=gh)
             # U6c: what the grade says about product intent. Read inside the `with` (a clone is purged on exit); it goes to the
             # text renderers beside the model, never into it, so the JSON wire shape gets no field.
             intent = intent_note(target.local_path)
