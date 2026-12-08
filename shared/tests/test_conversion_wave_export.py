@@ -69,10 +69,32 @@ def test_the_refreshed_export_of_the_units_own_plugin_is_accepted(repo):
     assert t0_refusals(repo) == []
 
 
-def test_a_checkout_with_windows_line_ends_is_read_like_the_conversion_check_reads_it(repo):
-    git(repo, "config", "core.autocrlf", "false")
-    put(repo, EXPORT, fresh(), newline="\r\n")
-    assert t0_refusals(repo) == []
+def test_a_finding_fix_that_refreshes_the_export_passes_the_whole_check(repo):
+    put(repo, EXPORT, fresh())
+    put(repo, ".shipwright/planning/iterate/r1/ac-record.jsonl", json.dumps({"seq": 1, "items": [{"kind": "change", "ac": "x"}]}) + "\n")
+    commit(repo)
+    rc, out, err = run(repo, "check", "--unit", "Wf-F-01", "--base", "start", "--run-id", "r1")
+    assert (rc, json.loads(out)["refusals"]) == (0, []), err
+
+
+@pytest.mark.parametrize("promise, accepted", [("new", True), ("old", False)])
+def test_windows_line_ends_are_read_like_the_conversion_check_reads_them(repo, promise, accepted):
+    git(repo, "config", "core.autocrlf", "false")   # the committed blob really holds CRLF
+    put(repo, EXPORT, jp.dump(jp.export_trace(promises(promise))), newline="\r\n")
+    assert (t0_refusals(repo) == []) is accepted
+
+
+def test_a_weight_unit_never_depends_on_the_export_lookup(repo):
+    good = (repo / REGISTRY).read_text(encoding="utf-8")
+    put(repo, REGISTRY, json.dumps({"plugins": None}))
+    commit(repo, "a branch point whose registry the lookup cannot read")
+    git(repo, "tag", "-f", "start")
+    put(repo, REGISTRY, good)
+    commit(repo)
+    rc, _out, err = run(repo, "check", "--unit", "Ww-W-01", "--base", "start")
+    assert rc == 1, err
+    rc, _out, err = run(repo, "check", "--unit", "Wf-F-01", "--base", "start")
+    assert rc == 2 and "TypeError" in err
 
 
 @pytest.mark.parametrize("text", [
