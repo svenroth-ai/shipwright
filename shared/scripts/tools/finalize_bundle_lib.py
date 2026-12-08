@@ -148,7 +148,7 @@ def validate(payload: object) -> str:
         raise BundleValidationError("'decision' (object) is required")
     _reject_unknown(decision, _DECISION_ALLOWED, "decision")  # catch a misspelled optional flag
     try:  # before F1/F3 run: a missing answer says here how to give it
-        check_answers(*(decision.get(key) for key in _DECISION_ANSWERS))
+        check_answers(*(decision.get(key) for key in _DECISION_ANSWERS), decision.get("title"))
     except ValueError as exc:
         raise BundleValidationError(f"decision (keys supersedes, kind): {exc}") from exc
     for key in _DECISION_REQUIRED:

@@ -41,7 +41,7 @@ def find_existing_drop(dd: Path, safe: str, payload: dict) -> Path | None:
         if not isinstance(data, dict):
             continue
         keys = _DEDUP_KEYS
-        if "kind" not in data and payload["kind"] == "decision":  # written before the questions: a decision
+        if "kind" not in data:  # written before the questions: the retry answers them now
             keys = tuple(k for k in keys if k not in ("kind", "supersedes_none"))
         if all(data.get(k) == payload.get(k) for k in keys):
             return existing

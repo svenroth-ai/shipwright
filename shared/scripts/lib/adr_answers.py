@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 from typing import Iterable
 
+from .adr_entries import has_supersede_marker
 from .adr_retention import RETENTION_RULE
 from .adr_supersede import parse_targets
 
@@ -28,12 +29,17 @@ _ASK_KIND = (
     f"in-force index). {RETENTION_RULE}"
 )
 _FINISHED_REPLACES = (
-    "a finished-work record cannot replace a decision: what replaces a decision is itself one, "
-    "so pass --kind decision (or --supersedes none)"
+    "a finished-work record cannot replace a decision. A run that replaces a decision is a decision: "
+    "pass --kind decision. Pass --supersedes none only if it truly replaces nothing."
+)
+_TITLE_REPLACES = (
+    "the title carries a (supersedes ADR-N) marker, which retires that decision, and a finished-work "
+    "record cannot replace a decision. A run that replaces a decision is a decision: pass --kind decision. "
+    "If it truly replaces nothing, take the marker out of the title."
 )
 
 
-def check_answers(supersedes: str | Iterable[str] | None, kind: str | None) -> list[str]:
+def check_answers(supersedes: str | Iterable[str] | None, kind: str | None, title: str | None = None) -> list[str]:
     """The replaced ADR ids (empty for ``none``), or :class:`ValueError` naming every problem."""
     values = [] if supersedes is None else list(supersedes) if isinstance(supersedes, (list, tuple)) else [supersedes]
     missing = ([] if values else [_ASK_SUPERSEDES]) + ([] if kind else [_ASK_KIND])
@@ -41,6 +47,8 @@ def check_answers(supersedes: str | Iterable[str] | None, kind: str | None) -> l
         raise ValueError("\n".join(missing))
     if kind not in KINDS:
         raise ValueError(f"--kind {kind!r} is not one of {', '.join(KINDS)}")
+    if kind == FINISHED_WORK and isinstance(title, str) and has_supersede_marker(title):
+        raise ValueError(_TITLE_REPLACES)
     tokens = [t.strip().lower() for v in values for t in str(v).split(",")]
     if NONE in tokens:
         if set(tokens) != {NONE}:

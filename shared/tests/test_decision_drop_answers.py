@@ -56,7 +56,9 @@ def _cli(root: Path, *answers: str) -> int:
     (["--supersedes", "none"], ["--kind", "finished-work", "A record of finished work is not a decision"]),
     (["--supersedes", "none,ADR-001", "--kind", "decision"], ["none"]),
     (["--supersedes", "", "--kind", "decision"], ["ADR-NNN"]),
-    (["--supersedes", "ADR-001", "--kind", "finished-work"], ["finished-work", "--kind decision"]),
+    (["--supersedes", "ADR-001", "--kind", "finished-work"],
+     ["A run that replaces a decision is a decision: pass --kind decision",
+      "--supersedes none only if it truly replaces nothing"]),
     (["--supersedes", "none", "--kind", "chore"], ["chore", "finished-work"]),
     (["--supersedes", "ADR-999", "--kind", "decision"], ["ADR-999"]),
 ])
@@ -106,6 +108,24 @@ def test_the_finalize_bundle_hands_both_answers_to_the_writer(tmp_path):
     assert argv[argv.index("--kind") + 1] == "decision"
 
 
+@pytest.mark.covers("FR-01.11/AC138")
+def test_finished_work_cannot_replace_a_decision_through_its_title(tmp_path):
+    root = _project(tmp_path)
+    marked = {**_FIELDS, "title": "Split the module (Supersedes ADR-001)"}
+    with pytest.raises(wdd.DecisionDropError, match="title.*--kind decision"):
+        wdd.write_decision_drop(root, **marked, supersedes="none", kind="finished-work")
+    assert _drops(root) == []
+    calls: list = []
+    decision = {k: v for k, v in marked.items() if k != "run_id"}
+    payload = {"run_id": _RUN, "decision": {**decision, "supersedes": "none", "kind": "finished-work"},
+               "changelog": [{"category": "Changed", "bullet": "b"}], "iterate_entry": {"type": "change"},
+               "finalize": {"reason": "r", "event_extras": {}}}
+    with pytest.raises(BundleValidationError, match="title"):
+        run(payload, tmp_path, runner=lambda argv, cwd: calls.append(argv))
+    assert calls == []
+    assert wdd.write_decision_drop(root, **marked, supersedes="none", kind="decision").is_file()
+
+
 # --- accepted answers are recorded ------------------------------------------
 
 @pytest.mark.covers("FR-01.11/AC138")
@@ -128,19 +148,21 @@ def test_a_valid_target_is_accepted_and_recorded(tmp_path):
 
 
 @pytest.mark.covers("FR-01.11/AC138")
-def test_a_retry_returns_the_same_drop_also_for_a_drop_written_before_the_questions(tmp_path):
+@pytest.mark.parametrize("kind", ["decision", "finished-work"])
+def test_a_retry_returns_the_same_drop_also_for_a_drop_written_before_the_questions(tmp_path, kind):
     root = _project(tmp_path)
-    first = wdd.write_decision_drop(root, **_FIELDS, supersedes="none", kind="decision")
-    assert wdd.write_decision_drop(root, **_FIELDS, supersedes="none", kind="decision") == first
+    first = wdd.write_decision_drop(root, **_FIELDS, supersedes="none", kind=kind)
+    assert wdd.write_decision_drop(root, **_FIELDS, supersedes="none", kind=kind) == first
     data = json.loads(_read(first))
     del data["kind"], data["supersedes_none"]
     first.write_text(json.dumps(data), encoding="utf-8")
-    assert wdd.write_decision_drop(root, **_FIELDS, supersedes="none", kind="decision") == first
+    assert wdd.write_decision_drop(root, **_FIELDS, supersedes="none", kind=kind) == first
     healed = json.loads(_read(first))  # the answers just given are recorded, nothing else moves
-    assert healed == {**data, "kind": "decision", "supersedes_none": True}
+    assert healed == {**data, "kind": kind, "supersedes_none": True}
     assert _drops(root) == [first]
-    # another answer is another record, not a retry
-    assert wdd.write_decision_drop(root, **_FIELDS, supersedes="none", kind="finished-work") != first
+    # once answered, another answer is another record, not a retry
+    other = "finished-work" if kind == "decision" else "decision"
+    assert wdd.write_decision_drop(root, **_FIELDS, supersedes="none", kind=other) != first
 
 
 # --- release (AC139) --------------------------------------------------------

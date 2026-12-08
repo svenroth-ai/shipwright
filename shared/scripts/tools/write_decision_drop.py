@@ -153,7 +153,7 @@ def write_decision_drop(
 
     project_root = Path(project_root).resolve()
     try:  # checked against the log as it is now; the release checks again
-        targets = check_answers(supersedes, kind)
+        targets = check_answers(supersedes, kind, title)
         replaced = check_against_project(project_root, targets) if targets else []
     except (OSError, ValueError) as exc:
         raise DecisionDropError(str(exc)) from exc

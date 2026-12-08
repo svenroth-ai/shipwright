@@ -135,6 +135,11 @@ class Entry:
         return tuple(out)
 
 
+def has_supersede_marker(title: str) -> bool:
+    """Whether a title retires an earlier decision by itself: ``(supersedes ADR-N)``."""
+    return _TITLE_MARKER_RE.search(title) is not None
+
+
 def _norm(num: str) -> str:
     return num.lstrip("0") or "0"
 

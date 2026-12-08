@@ -12,7 +12,7 @@
 - A drop without `kind` folds as a decision.
 - Added beyond the spec: `finished-work` cannot name a replaced decision (the target would leave the
   in-force index with nothing in force in its place); a stored drop with contradicting answers is kept
-  and reported.
+  and reported. The same refusal covers a `(supersedes ADR-N)` title marker on `finished-work`.
 
 ## Frozen harness caller
 `plugins/shipwright-changelog/tests/golden/scenario_support.py` is frozen by `golden.lock.json` and
@@ -22,7 +22,8 @@ called the writer without the answers. The operator approved the one-line change
 ## Known consequences
 - A release tool older than this change folds a `finished-work` drop as a decision (visible, not lost).
 - A caller outside the shipped instructions that writes drops now fails until it passes both answers.
-- A retry that changes an answer is a new drop, like any other changed field.
+- A retry that changes an answer is a new drop, like any other changed field. A drop written before the
+  questions has no answer to change: a retry of either kind matches it and records the answers on it.
 - Pending finished-work drops still show in the local pending-drops summary until released.
 
 ## Internal Architecture Review
@@ -54,8 +55,17 @@ approval, and the row carries no command); marking pending finished-work rows in
 | medium (openai): retry of a pre-change drop records no answers | accepted-and-fixed: the answers are written into the matching drop |
 | medium (openai): a number as supersedes escapes validation as a crash | accepted-and-fixed |
 | low (openai): supersedes_none false is consumed | accepted-and-fixed: drop kept and reported |
-| low (glm): finished-work retry matches a pre-change drop | rejected: the match already requires kind decision, and a test pins it |
+| low (glm): finished-work retry matches a pre-change drop | first rejected; reversed after the doubt review below: the retry matches and records the answers |
 | low (glm): status line insertion could silently miss | rejected: the heading comes from the same renderer and a test pins the line |
+
+## Doubt-Review-Findings
+| Finding | Disposition |
+|---|---|
+| the finished-work refusal offers `--supersedes none` as a way out, leaving the replaced decision in force | accepted-and-fixed: the message sends a replacing run to `--kind decision` |
+| a finished-work drop can retire a decision through the title marker | accepted-and-fixed in the writer and the bundle check; `successors()` is unchanged, so entries deprecated later keep replacing what they replaced |
+| a finished-work retry after a plugin update duplicates the pre-change drop | accepted-and-fixed |
+| a run still holding the old F3 text is refused | not changed: the refusal is loud, names the flags and writes nothing |
+| a hand-edited drop with contradicting answers | not changed: it is kept and reported like a bad supersedes target |
 
 ## Self-Review
 1. Spec compliance: pass. 2. Error handling: pass, refusals precede
