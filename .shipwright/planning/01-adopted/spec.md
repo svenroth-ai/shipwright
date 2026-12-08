@@ -444,10 +444,6 @@ _Where the work detail lives_ at the end of this document.
   the checks git runs, then the shipwright-build plugin stops it just as it does in the other shell,
   and tells the assistant why.
   (iterate-2026-12-08-shell-guards-both-shells)
-- (E) [AC15] Given an assistant works in PowerShell, when it is about to delete a drive, the file
-  system root or the user's home folder with all its content, then the shipwright-build plugin stops
-  it; deleting a folder inside a project runs untouched.
-  (iterate-2026-12-08-shell-guards-both-shells)
 
 <a id="fr-0106"></a>
 ### FR-01.06 — Multi-level project testing

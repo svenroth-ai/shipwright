@@ -169,7 +169,7 @@ These rules are also enforced by hooks (see `docs/hooks-and-pipeline.md`):
 
 | Hook | Enforces |
 |---|---|
-| `validate_command.sh` | Blocks rm -rf, push --force to main, DROP DATABASE |
+| `validate_command.sh` | Blocks push --force to main, git reset --hard, --no-verify, DROP DATABASE |
 | `check_secrets.sh` | Scans for API keys, tokens, passwords in written files |
 | `check_destructive_migration.sh` | Warns on DROP/TRUNCATE/DELETE in migration .sql files (does not check for down.sql) |
 | `check_file_size.py` | Warns if file exceeds size limit |

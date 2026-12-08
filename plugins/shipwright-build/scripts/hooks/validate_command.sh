@@ -3,8 +3,7 @@
 #
 # Reads JSON payload from stdin, checks a Bash or PowerShell command for
 # dangerous patterns. A PowerShell command is rewritten to POSIX spellings first
-# (powershell_guard.py, which also judges recursive Remove-Item of a drive, root
-# or home folder), so the checks below read both.
+# (powershell_guard.py), so the checks below read both.
 # Exit 0 = allow, Exit 2 = block (soft block with message).
 #
 # Blocked patterns:
@@ -12,8 +11,9 @@
 #     named, at the checked-out branch) — see force_push_guard.py
 #   - git reset --hard and --no-verify — see git_bypass_guard.py (a project may
 #     switch this one off)
-#   - rm -rf / (root deletion)
 #   - DROP DATABASE (raw SQL execution)
+#
+# No delete rule: Claude Code checks removals of critical paths itself.
 
 set -euo pipefail
 
@@ -103,21 +103,13 @@ if grep -qE '"tool_name"[[:space:]]*:[[:space:]]*"PowerShell"' <<<"$INPUT"; then
         PS_RC=0
         REWRITTEN=$(printf '%s' "$INPUT" | "$PYTHON" "$GUARD_DIR/powershell_guard.py" 2>/dev/null | tr -d '\r') || PS_RC=$?
     fi
-    DELETE_MSG="BLOCKED [never-recursive-delete-root]: recursive delete of a drive, root or home folder is not allowed."
-    if [ "$PS_RC" -eq 3 ]; then
-        _block "$DELETE_MSG"
-    elif [ "$PS_RC" -eq 0 ]; then  # empty: nothing runs (a comment)
+    if [ "$PS_RC" -eq 0 ]; then  # empty: nothing runs (a comment)
         CHECKED="$REWRITTEN"
     else
         # Coarse: join backtick continuations, open up script blocks.
         CHECKED=$(printf '%s\n' "$COMMAND" \
             | awk '{ if (sub(/`[ \t]*$/, " ")) printf "%s", $0; else print }' | tr '`{}' '   ') \
             || CHECKED="$COMMAND"
-        ROOT='((~|\$\{?home\}?|\$env:userprofile|\$env:systemdrive|[a-z]:)[\\/]*|[\\/]+)\*?'
-        if grep -qiE '(^|[^a-z-])(remove-item|rm|ri|del|erase|rd|rmdir)[[:space:]].*-r' <<<"$CHECKED" \
-           && grep -qiE "(^|[[:space:],\"'])${ROOT}([[:space:],;\"')]|\$)" <<<"$CHECKED"; then
-            _block "$DELETE_MSG"
-        fi
         WHY="PowerShell reader unavailable"
         [ "$PS_RC" -eq 4 ] && WHY="PowerShell command not readable"
         echo "validate_command: $WHY, used the coarse fallback check" >&2 || true
@@ -220,12 +212,7 @@ if [ "$BYPASS_RC" -eq 3 ]; then
     _block "$BYPASS_MSG"
 fi
 
-# 2. rm -rf with root or home
-if echo "$CHECKED" | grep -qE 'rm\s+-rf\s+(/|~|\$HOME)'; then
-    _block "BLOCKED: rm -rf on root/home directory is not allowed."
-fi
-
-# 3. DROP DATABASE
+# 2. DROP DATABASE
 if echo "$CHECKED" | grep -qiE 'DROP\s+DATABASE'; then
     _block "BLOCKED: DROP DATABASE detected. This requires manual execution."
 fi

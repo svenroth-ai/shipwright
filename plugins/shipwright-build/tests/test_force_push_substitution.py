@@ -1,0 +1,69 @@
+"""A forced push run by a command substitution or a nested shell (real hook, real bash)."""
+
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "hooks" / "validate_command.sh"
+
+
+def _bash() -> str:
+    if os.name == "nt":
+        git = shutil.which("git")
+        if git:
+            candidate = Path(git).resolve().parent.parent / "bin" / "bash.exe"
+            if candidate.is_file():
+                return str(candidate)
+    resolved = shutil.which("bash")
+    if resolved:
+        return resolved
+    if os.environ.get("CI", "").lower() in ("true", "1"):
+        raise AssertionError("bash is required in CI; install Git Bash / bash")
+    pytest.skip("bash is required to exercise shell hook behavior")
+    raise AssertionError("pytest.skip() must not return")
+
+
+def _validate(command: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [_bash(), str(SCRIPT)],
+        input=json.dumps({"tool_input": {"command": command}}),
+        capture_output=True, text=True, encoding="utf-8",
+    )
+
+
+@pytest.mark.covers("FR-01.05/AC09")
+@pytest.mark.parametrize("command", [
+    'echo "$(git push -f origin main)"',
+    'x="`git push --force origin main`"',
+    'git commit -m "$(git push -f origin main)"',
+    "cat <<EOF\n$(git push -f origin main)\nEOF",
+    'echo "$(bash -c \'git push -f origin main\')"',
+    'echo "a $(true && git push origin +main) b"',
+    'echo "$(echo "$(git push -f origin main)")"',
+    "bash -c 'echo \"$(git push -f origin main)\"'",
+    "eval 'echo \"$(git push -f origin main)\"'",
+    "bash <<EOF\ngit push -f origin main\nEOF",
+    "sh -s <<'EOF'\ngit push --force origin main\nEOF",
+    # unreadable for the second reader: the coarse check decides
+    'echo "$(git push -f origin main',
+])
+def test_a_push_run_by_a_substitution_or_nested_shell_is_blocked(command):
+    result = _validate(command)
+    assert result.returncode == 2, command
+    assert "BLOCKED" in result.stderr
+
+
+@pytest.mark.covers("FR-01.05/AC09")
+@pytest.mark.parametrize("command", [
+    "echo '$(git push -f origin main)'",
+    "cat <<'EOF'\n$(git push -f origin main)\nEOF",
+    'echo "\\$(git push -f origin main)"',
+    'echo "$(git push -f origin feature/x)"',
+])
+def test_substitution_text_that_runs_no_forced_push_is_allowed(command):
+    result = _validate(command)
+    assert result.returncode == 0, (command, result.stderr)

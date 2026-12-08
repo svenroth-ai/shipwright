@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-08-guard-substitution-delete-scope",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T20:06:30.961777+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Step 2 says a reader error returns \"undecided\" and \"the coarse check decides\" — this is fail-open. A payload crafted to make `shell_commands.split` error (deep nesting, unbalanced quotes) falls back to the exact reader that is known to miss quoted substitutions, reintroducing the AC-1 bypass by construction.",
+          "suggestion": "Confirm the split reader raises on genuinely malformed input (where the coarse reader also fails, so behavior is unchanged) versus on valid shell it can't parse. If the latter is reachable, fail toward the more conservative verdict, or at least add a test pinning that malformed-but-valid-quoting input is still caught by the coarse reader.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "shell_commands.split` is described as descending into substitutions, but the change requires it to correctly parse PowerShell command substitutions inside double quotes (`$(...)`, backticks) for AC-1's PowerShell payload. The plan doesn't state whether `split` is PowerShell-aware or Bash-only; the existing git checks using it may only exercise Bash.",
+          "suggestion": "Verify `shell_commands.split` handles PowerShell quoting/substitution semantics before relying on it for the PowerShell side; if it's Bash-only, the PowerShell fix needs a different mechanism (e.g., the rewrite path in `powershell_guard.py`) and the plan should say so.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Removing exit 3 from `powershell_guard.py` changes the meaning of that exit code contract at the `validate_command.sh` boundary. Any other consumer (or future hook) branching on exit 3, or tests asserting \"unknown exit\" behavior, will silently shift.",
+          "suggestion": "Grep for `exit 3` / `$? == 3` consumers across the hook scripts and tests before deleting; ensure the rewritten-command/stdout contract (AC boundary table) is explicitly asserted in the integration test rewrite (step 4 already gestures at this — make it concrete: assert both exit code and stdout content).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "AC-3 removes the only in-plugin stop for recursive deletes below home (e.g., `~/.ssh`). The operator accepted this, and it's honestly registered, but the session-permission-mode coverage is conditional (bypass mode off, harness supported) — the register should not imply coverage that is conditional.",
+          "suggestion": "In AC-5's register entry, state the conditionality explicitly (\"covered only when platform check is active\") rather than just naming the platform check as the cover.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The union semantics in step 2 (\"can add a block, never remove one\") are good, but `-c`/`eval` recursion is applied to the new word lists. Recursing over parser output could duplicate work or recurse on words that themselves contain nested `-c`, with no stated depth cap.",
+          "suggestion": "Reuse the existing recursion depth limit (if one exists for the coarse path) for the new path; a shared cap avoids unbounded recursion on adversarial nesting.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The rejected alternative (parsed delete rule) reasoning is sound — reimplementing the platform check with a narrower list is genuinely worse. No over-production concerns; the change is appropriately scoped.",
+          "suggestion": "None.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-08T20:06:09.458361+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** Step 2 says a reader error returns \"undecided\" and \"the coarse check decides\" — this is fail-open. A payload crafted to make `shell_commands.split` error (deep nesting, unbalanced quotes) falls back to the exact reader that is known to miss quoted substitutions, reintroducing the AC-1 bypass by construction.\n  **Suggestion:** Confirm the split reader raises on genuinely malformed input (where the coarse reader also fails, so behavior is unchanged) versus on *valid* shell it can't parse. If the latter is reachable, fail toward the more conservative verdict, or at least add a test pinning that malformed-but-valid-quoting input is still caught by the coarse reader.\n\n- **Category: dependency — Severity: medium**\n  **Finding:** `shell_commands.split` is described as descending into substitutions, but the change requires it to correctly parse **PowerShell** command substitutions inside double quotes (`$(...)`, backticks) for AC-1's PowerShell payload. The plan doesn't state whether `split` is PowerShell-aware or Bash-only; the existing git checks using it may only exercise Bash.\n  **Suggestion:** Verify `shell_commands.split` handles PowerShell quoting/substitution semantics before relying on it for the PowerShell side; if it's Bash-only, the PowerShell fix needs a different mechanism (e.g., the rewrite path in `powershell_guard.py`) and the plan should say so.\n\n- **Category: risk — Severity: medium**\n  **Finding:** Removing exit 3 from `powershell_guard.py` changes the meaning of that exit code contract at the `validate_command.sh` boundary. Any other consumer (or future hook) branching on exit 3, or tests asserting \"unknown exit\" behavior, will silently shift.\n  **Suggestion:** Grep for `exit 3` / `$? == 3` consumers across the hook scripts and tests before deleting; ensure the rewritten-command/stdout contract (AC boundary table) is explicitly asserted in the integration test rewrite  […truncated]\n\n[openai] 1. **Category — edge-case · Severity — medium**  \n   **Finding.** AC-1 and AC-2 use Bash heredoc terminology for both shells. PowerShell uses expandable and literal here-strings, and its rewrite must preserve that distinction before the shared parser sees the command. A test that sends Bash syntax under the PowerShell tool name could pass while missing the PowerShell bug.  \n   **Suggestion.** Exercise native syntax through each tool’s real hook entry point. Cover double-quoted strings and expanding multiline forms, paired with single-quoted strings and literal multiline forms. Assert exit 2 with a forced-push reason for expanding cases and exit 0 for literal cases.\n\n2. **Category — risk · Severity — medium**  \n   **Finding.** The plan conflates failure in the new parsing pass with the existing `undecided` result. If the old reader would allow a command and the new pass raises an error, routing that command through the coarse check can change its verdict and violate AC-4.  \n   **Suggestion.** Preserve the legacy result when the added pass fails. Reuse the existing command evaluator for words returned by `shell_commands.split`, and test the distinction between a legacy `undecided` result and a legacy allow followed by a parser error.\n\n3. **Category — risk · Severity — medium**  \n   **Finding.** One recursive-delete pass case leaves three independent removal points under-tested. The Bash text matcher, parsed PowerShell check, and PowerShell fallback can each regress independently.  \n   **Suggestion.** Parameterize the existing hook tests with inputs that previously hit each branch. Assert exit 0 and no delete diagnostic, including when the PowerShell helper is unavailable. Pass the payloads to the validator as data.\n\n4. **Category — security · Severity — medium**  \n   **Finding.** Claude Code’s coverage differs by tool and permission mode. Recognized Bash removals can proceed after approval, and some commands escape recognition. Native PowerShell denies re […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T20:06:08.156069+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T20:06:08.508907+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

@@ -11,9 +11,15 @@ not commands), the force flag must be a whole argument of the push (-f, a
 short cluster containing f, --force, --force-with-lease, a +refspec), and
 main/master must be the push target.
 
+The line reader below takes a quoted ``$(...)`` for text, so the commands
+``shell_commands`` finds (substitutions run, also inside double quotes and
+unquoted heredocs) are judged as well. The second reading only adds blocks.
+
 Known limits (a denylist over shell text, not a sandbox): a quoted string that
 spans several lines is inspected line by line, so prose inside it that looks
-like a force push can still block; an argument-less force push is judged by the
+like a force push can still block; text ``shell_commands`` cannot read (an
+unterminated quote, a ``case`` pattern inside ``$()``) is left to the coarse
+check, which over-blocks; an argument-less force push is judged by the
 hook's own checkout (or ``git -C``), not by a preceding ``cd``; ``--tags`` with
 no refspec on a protected checkout is treated like any argument-less push.
 """
@@ -21,6 +27,11 @@ import re
 import shlex
 import subprocess
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import shell_commands  # noqa: E402
 
 BLOCK_EXIT = 3
 UNDECIDED_EXIT = 4  # internal error: the caller falls back to its coarse check
@@ -99,6 +110,18 @@ def segments(cmd):
         yield from _emit(seg)
 
 
+def commands(cmd):
+    """Both readings of ``cmd``: the line reader's, then every substitution's."""
+    yield from segments(cmd)
+    for simple in shell_commands.split(cmd):
+        yield from _emit(simple.words)
+        exe = _exe_index(simple.words)
+        if (exe is not None and _basename(simple.words[exe]).lower() in SHELLS
+                and all(a.startswith("-") for a in simple.words[exe + 1:])):
+            for text in simple.stdin:  # the shell reads its script from stdin
+                yield from commands(text)
+
+
 def _nested(seg):
     """Commands passed as a string to a shell (``bash -c "..."``) or eval."""
     exe = _exe_index(seg)
@@ -107,11 +130,11 @@ def _nested(seg):
     head = _basename(seg[exe])
     rest = seg[exe + 1:]
     if head == "eval":
-        yield from segments(" ".join(rest))
+        yield from commands(" ".join(rest))
     elif head in SHELLS:
         for prev, tok in zip(rest, rest[1:]):
             if prev.startswith("-") and not prev.startswith("--") and "c" in prev[1:]:
-                yield from segments(tok)
+                yield from commands(tok)
 
 
 def _exe_index(seg):
@@ -213,7 +236,7 @@ def blocked(args, cwd=None):
 def main():
     try:
         cmd = sys.stdin.buffer.read().decode("utf-8", "replace")
-        for seg in segments(cmd):
+        for seg in commands(cmd):
             parsed = push_args(seg)
             if parsed is not None and blocked(*parsed):
                 return BLOCK_EXIT
