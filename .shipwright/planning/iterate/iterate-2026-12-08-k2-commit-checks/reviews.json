@@ -32,29 +32,54 @@
     },
     "code": {
       "review_type": "code",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "docs/hooks-and-pipeline.md",
+          "line": 3543,
+          "finding": "The release exemption is written as Release vX.Y.Z; pre-release titles pass too.",
+          "suggestion": "Optional wording; left as is, unit C4 rewrites this document.",
+          "source": "code-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-08T13:15:45.565092+00:00",
-      "disposition": "Campaign unit K2: the orchestrator runs the cascade (3f-bis) before merge.",
-      "recorded_by": "none",
+      "completed_at": "2026-12-08T14:49:27.878932+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1f5746975cfa210cfda230e712fa83b1eca6f72a",
+      "reviewer_notes": "Three earlier lows closed in the fix round."
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": null,
+          "file": "scripts/hooks/pre-commit",
+          "line": 1,
+          "finding": "Claim under doubt: each worktree runs its own branch's hooks — core.hooksPath in this clone is an absolute path into the main checkout.",
+          "suggestion": "Recorded in the ADR as an accepted limit.",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-08T13:15:45.786354+00:00",
-      "disposition": "Campaign unit K2: the orchestrator runs the cascade (3f-bis) before merge.",
-      "recorded_by": "none",
+      "completed_at": "2026-12-08T14:49:28.020242+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1f5746975cfa210cfda230e712fa83b1eca6f72a"
     },
     "external_code": {
       "review_type": "external_code",
@@ -102,16 +127,34 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-08T13:15:45.343728+00:00",
-      "disposition": "Campaign unit K2: the orchestrator runs the cascade (3f-bis) before merge.",
-      "recorded_by": "none",
+      "completed_at": "2026-12-08T14:49:27.730702+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1f5746975cfa210cfda230e712fa83b1eca6f72a",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.17.AC11",
+          "verdict": "matches",
+          "diff_location": "scripts/commit_checks.py",
+          "reason": "commit-msg refuses a non-conventional first line; CI judges only the landed line and names the repair.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.17.AC12",
+          "verdict": "matches",
+          "diff_location": "scripts/hooks/pre-commit",
+          "reason": "Staged env files, migrations without rollback and misplaced down files are refused; removals pass.",
+          "weakens": false
+        }
+      ]
     },
     "plan_internal": {
       "review_type": "plan_internal",
