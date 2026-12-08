@@ -71,6 +71,7 @@
           "plugins/shipwright-changelog/tests/test_git_utils.py",
           "plugins/shipwright-changelog/tests/test_integration.py",
           "plugins/shipwright-changelog/tests/test_release_cli.py",
+          "plugins/shipwright-changelog/tests/test_release_cli_aggregate.py",
           "plugins/shipwright-changelog/tests/test_release_doc_inbox.py",
           "plugins/shipwright-changelog/tests/test_breaking_marker_boundary.py",
           "plugins/shipwright-changelog/tests/test_release_closed_mark_e2e.py",
@@ -85,6 +86,7 @@
           "plugins/shipwright-changelog/tests/test_release_guard_stop3.py",
           "plugins/shipwright-changelog/tests/test_release_guard_u7.py",
           "plugins/shipwright-changelog/tests/test_release_merge_proof.py",
+          "plugins/shipwright-changelog/tests/test_release_merge_proof_verify.py",
           "plugins/shipwright-changelog/tests/test_release_merge_proof_e2e.py",
           "plugins/shipwright-changelog/tests/test_release_merge_ready.py",
           "plugins/shipwright-changelog/tests/test_release_merge_ready_e2e.py",
@@ -113,6 +115,7 @@
           "plugins/shipwright-changelog/tests/test_release_stop3_commit.py",
           "plugins/shipwright-changelog/tests/test_release_sync_five_formats.py",
           "plugins/shipwright-changelog/tests/test_release_u11.py",
+          "plugins/shipwright-changelog/tests/test_release_u11_switch.py",
           "plugins/shipwright-changelog/tests/test_setup_changelog_version_suggestion.py",
           "plugins/shipwright-changelog/tests/test_skill_release_flag_wiring.py"
         ],

@@ -1,0 +1,10 @@
+{"items": [
+ {"name": "Spec Compliance", "verdict": "pass", "note": "11 files split or shortened, 2 recorded exceptions, G4 event on the branch; nothing beyond the spec but one follow-up triage card."},
+ {"name": "Error Handling", "verdict": "pass", "note": "The moved recorders keep their try/except and fail-open behaviour unchanged."},
+ {"name": "Security Basics", "verdict": "pass", "note": "No new input, secret or permission path."},
+ {"name": "Test Quality", "verdict": "pass", "note": "Test bodies moved verbatim; collected set identical per root; affected modules run green."},
+ {"name": "Performance Basics", "verdict": "pass", "note": "One extra module import in a Stop hook."},
+ {"name": "Naming & Structure", "verdict": "pass", "note": "Every touched file is at or under 300 lines except the two recorded exceptions."},
+ {"name": "Affected Boundaries", "verdict": "n/a", "note": "No serialized format changes."},
+ {"name": "Test Hygiene Probe", "verdict": "pass", "note": "scan_test_hygiene.py --diff reports no findings."}
+]}
