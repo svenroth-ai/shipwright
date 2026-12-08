@@ -118,3 +118,21 @@ def test_require_skips_a_partly_reaped_newer_version(tmp_path: Path):
         anchor, "shipwright-compliance", require="scripts/tools/update_compliance.py",
     )
     assert found == good
+
+
+@pytest.mark.covers("FR-01.06/AC15")
+def test_beside_shared_prefers_the_installed_version_over_a_plugins_leftover(tmp_path: Path):
+    _plugin(tmp_path / "plugins" / "shipwright-iterate")  # no orphan marker
+    _plugin(tmp_path / "shipwright-iterate" / "0.4.1")
+    assert sp.find_plugin_beside_shared(tmp_path, "shipwright-iterate") == (
+        tmp_path / "shipwright-iterate" / "0.4.1"
+    )
+
+
+@pytest.mark.covers("FR-01.06/AC15")
+def test_beside_shared_finds_the_checkout_plugin_and_reports_absence(tmp_path: Path):
+    assert sp.find_plugin_beside_shared(tmp_path, "shipwright-iterate") is None
+    _plugin(tmp_path / "plugins" / "shipwright-iterate")
+    assert sp.find_plugin_beside_shared(tmp_path, "shipwright-iterate") == (
+        tmp_path / "plugins" / "shipwright-iterate"
+    )

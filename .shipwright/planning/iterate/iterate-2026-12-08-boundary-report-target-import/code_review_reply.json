@@ -1,0 +1,8 @@
+{
+  "section": "iterate-2026-12-08-boundary-report-target-import",
+  "review": [
+    {"severity": "low", "category": "correctness", "file": "shared/scripts/lib/sibling_plugin.py", "line": 97, "finding": "find_plugin_beside_shared still falls back to <base>/plugins/<name> when no installed version is usable, although the docstring says that tree in a cache can only be a leftover. An unmarked leftover would then be loaded instead of raising 'not installed'. Not a regression; the checkout needs the fallback.", "suggestion": "Make docstring and code agree."},
+    {"severity": "low", "category": "readability", "file": "shared/scripts/lib/sibling_plugin.py", "line": 1, "finding": "The module docstring still describes only callers inside a plugin that load the file by path.", "suggestion": "Name the shared/ caller and the package import."},
+    {"severity": "low", "category": "correctness", "file": "integration-tests/test_contracts_installed_layout.py", "line": 96, "finding": "The compliance probe runs with site-packages without saying why, and no test drives the compliance 'not installed' ImportError.", "suggestion": "Add the error-path test and the isolation comment."}
+  ]
+}

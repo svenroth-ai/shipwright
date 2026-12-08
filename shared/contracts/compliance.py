@@ -53,6 +53,8 @@ import json
 import sys
 from pathlib import Path
 
+from shared.scripts.lib.sibling_plugin import find_plugin_beside_shared
+
 # ---------------------------------------------------------------------------
 # Sys.path bootstrap.
 #
@@ -69,20 +71,22 @@ from pathlib import Path
 # ---------------------------------------------------------------------------
 
 _THIS_FILE = Path(__file__).resolve()
-# shared/contracts/compliance.py -> shared/ -> repo_root/
-_REPO_ROOT = _THIS_FILE.parent.parent.parent
+# shared/contracts/compliance.py -> shared/ -> repo root or <cache>/shipwright
+_BASE = _THIS_FILE.parent.parent.parent
+_FOUND = find_plugin_beside_shared(
+    _BASE, "shipwright-compliance", require="scripts/lib/data_collector.py")
+
+if _FOUND is None:
+    raise ImportError(
+        "shared.contracts.compliance: the plugin shipwright-compliance is not "
+        f"installed beside {_BASE / 'shared'}. Install or update it."
+    )
+
 # Resolved, not merely joined: the capture check below compares it against
 # `Path(module.__file__).resolve().parents`. If any component were a symlink
 # or a Windows junction, an unresolved join would never match and a
 # perfectly healthy process would be refused.
-_COMPLIANCE_PLUGIN_ROOT = (_REPO_ROOT / "plugins" / "shipwright-compliance").resolve()
-
-if not _COMPLIANCE_PLUGIN_ROOT.is_dir():  # pragma: no cover — defensive
-    raise ImportError(
-        "shared.contracts.compliance: could not locate shipwright-compliance "
-        f"plugin at {_COMPLIANCE_PLUGIN_ROOT}. Repo layout has changed; the "
-        "contract must be updated to match."
-    )
+_COMPLIANCE_PLUGIN_ROOT = _FOUND.resolve()
 
 _plugin_root_str = str(_COMPLIANCE_PLUGIN_ROOT)
 if _plugin_root_str not in sys.path:

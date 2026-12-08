@@ -55,6 +55,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+from shared.scripts.lib.sibling_plugin import find_plugin_beside_shared
+
 # ---------------------------------------------------------------------------
 # Sys.path bootstrap.
 #
@@ -62,7 +64,8 @@ from pathlib import Path
 # external package dependencies and lives in a flat `scripts/lib/` layout
 # (no `__init__.py`). Insert that directory ahead of conflicting `scripts`
 # packages from sibling plugins so the import resolves to THIS classifier.
-# Anchoring is deterministic on the contract file's own location.
+# Anchoring is deterministic on the contract file's own location, in both the
+# checkout and the installed plugin cache (`find_plugin_beside_shared`).
 #
 # Reviewer-flagged Gemini-H2 / OpenAI-L11: the insert is guarded by a
 # `not in sys.path` check so repeated imports do not accumulate paths.
@@ -72,17 +75,18 @@ from pathlib import Path
 # ---------------------------------------------------------------------------
 
 _THIS_FILE = Path(__file__).resolve()
-# shared/contracts/iterate.py -> shared/ -> repo_root/
-_REPO_ROOT = _THIS_FILE.parent.parent.parent
-_ITERATE_LIB = _REPO_ROOT / "plugins" / "shipwright-iterate" / "scripts" / "lib"
+# shared/contracts/iterate.py -> shared/ -> repo root or <cache>/shipwright
+_BASE = _THIS_FILE.parent.parent.parent
+_ITERATE_ROOT = find_plugin_beside_shared(
+    _BASE, "shipwright-iterate", require="scripts/lib/classify_complexity.py")
 
-if not _ITERATE_LIB.is_dir():  # pragma: no cover — defensive
+if _ITERATE_ROOT is None:
     raise ImportError(
-        "shared.contracts.iterate: could not locate shipwright-iterate plugin "
-        f"lib at {_ITERATE_LIB}. Repo layout has changed; the contract must "
-        "be updated to match."
+        "shared.contracts.iterate: the plugin shipwright-iterate is not installed "
+        f"beside {_BASE / 'shared'}. Install or update it."
     )
 
+_ITERATE_LIB = _ITERATE_ROOT / "scripts" / "lib"
 _iterate_lib_str = str(_ITERATE_LIB)
 if _iterate_lib_str not in sys.path:
     sys.path.insert(0, _iterate_lib_str)

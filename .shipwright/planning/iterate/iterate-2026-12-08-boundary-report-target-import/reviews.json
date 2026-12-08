@@ -1,0 +1,188 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-08-boundary-report-target-import",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T10:53:48.260602+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T10:53:48.392806+00:00",
+      "disposition": "small iterate: this pass runs at medium+",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/sibling_plugin.py",
+          "line": 97,
+          "finding": "find_plugin_beside_shared still falls back to <base>/plugins/<name> when no installed version is usable, although the docstring says that tree in a cache can only be a leftover. An unmarked leftover would then be loaded instead of raising 'not installed'. Not a regression; the checkout needs the fallback.",
+          "suggestion": "Make docstring and code agree.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/lib/sibling_plugin.py",
+          "line": 1,
+          "finding": "The module docstring still describes only callers inside a plugin that load the file by path.",
+          "suggestion": "Name the shared/ caller and the package import.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "integration-tests/test_contracts_installed_layout.py",
+          "line": 96,
+          "finding": "The compliance probe runs with site-packages without saying why, and no test drives the compliance 'not installed' ImportError.",
+          "suggestion": "Add the error-path test and the isolation comment.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-08T10:56:25.947163+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "boundary-contract",
+          "file": "plugins/shipwright-test/scripts/tools/boundary_coverage_report.py",
+          "line": null,
+          "finding": "Claim under doubt: the report runs inside any target project — A target environment that installs its own regular top-level package named shared shadows Shipwright's namespace package.",
+          "suggestion": "Rebuttal or named error.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden-coupling",
+          "file": "shared/scripts/lib/sibling_plugin.py",
+          "line": null,
+          "finding": "Claim under doubt: the cache plugins tree can only be a leftover — ensure_shared_cache.py writes it on purpose as a mirror that can be stale.",
+          "suggestion": "Correct docstring and fixture.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "concurrency-ordering",
+          "file": "plugins/shipwright-compliance/scripts/lib/ci_security.py",
+          "line": null,
+          "finding": "Claim under doubt: dropping the eager imports changes nothing — No consumer breaks; one comment in ci_security.py names an import chain that no longer exists.",
+          "suggestion": "Update the comment.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-08T10:58:19.813368+00:00",
+      "disposition": "medium: rebutted, pre-existing shared.* import pattern, fails loudly, out of scope; both lows fixed (docstring, stale-mirror fixture, ci_security comment). Code-review lows fixed the same way plus the compliance error-path test.",
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T10:53:48.805276+00:00",
+      "disposition": "small iterate: this pass runs at medium+",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T10:54:43.645803+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.06.AC15",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-test/scripts/tools/boundary_coverage_report.py:122",
+          "reason": "Report loads from an installed plugin and lists declared pairs.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.06.AC16",
+          "verdict": "matches",
+          "diff_location": "shared/contracts/iterate.py:77",
+          "reason": "Missed declarations are flagged from the cache layout.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.13.AC01",
+          "verdict": "matches",
+          "diff_location": "shared/contracts/compliance.py:168",
+          "reason": "Onboarding evidence loads the installed compliance plugin; link is indirect.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T10:53:48.531477+00:00",
+      "disposition": "small iterate: this pass runs at medium+",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T10:53:48.666226+00:00",
+      "disposition": "small iterate: this pass runs at medium+",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

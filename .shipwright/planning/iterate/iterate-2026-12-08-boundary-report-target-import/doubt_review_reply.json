@@ -1,0 +1,11 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "cross-plugin imports",
+  "doubts": [
+    {"severity": "medium", "lens": "boundary-contract", "claim_under_doubt": "the report runs inside any target project", "disproof_attempt": "A target environment that installs its own regular top-level package named shared shadows Shipwright's namespace package.", "file": "plugins/shipwright-test/scripts/tools/boundary_coverage_report.py", "what_would_resolve_it": "Rebuttal or named error."},
+    {"severity": "low", "lens": "hidden-coupling", "claim_under_doubt": "the cache plugins tree can only be a leftover", "disproof_attempt": "ensure_shared_cache.py writes it on purpose as a mirror that can be stale.", "file": "shared/scripts/lib/sibling_plugin.py", "what_would_resolve_it": "Correct docstring and fixture."},
+    {"severity": "low", "lens": "concurrency-ordering", "claim_under_doubt": "dropping the eager imports changes nothing", "disproof_attempt": "No consumer breaks; one comment in ci_security.py names an import chain that no longer exists.", "file": "plugins/shipwright-compliance/scripts/lib/ci_security.py", "what_would_resolve_it": "Update the comment."}
+  ],
+  "summary": "One medium (own shared package in the target, pre-existing pattern), two low (mirror docstring and fixture, stale comment)."
+}

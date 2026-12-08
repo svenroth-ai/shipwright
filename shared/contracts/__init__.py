@@ -20,10 +20,11 @@ Contracts currently published:
 Shipwright's cross-plugin API. Breaking changes go through an ADR; tests
 under `integration-tests/` pin the surface (see
 `test_shared_contracts_consumers.py`).
+
+**No eager imports.** Each contract needs its own source plugin installed, so
+importing one must not load the other.
 """
 
 from __future__ import annotations
-
-from shared.contracts import compliance, iterate
 
 __all__ = ["compliance", "iterate"]
