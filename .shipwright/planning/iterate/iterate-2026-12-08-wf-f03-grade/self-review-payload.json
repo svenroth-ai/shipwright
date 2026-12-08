@@ -1,0 +1,11 @@
+{
+  "items": [
+    {"name": "Spec Compliance", "verdict": "pass", "note": "FR-01.18/AC08, the requirement row, help, skill text and guide say a typed github.com address is the first consent; the F-03 disposition line is closed; the wave check exits 0."},
+    {"name": "Error Handling", "verdict": "pass", "note": "No code path changed; only help strings, comments and a docstring in the Python files."},
+    {"name": "Security Basics", "verdict": "pass", "note": "Consent behaviour is unchanged and now pinned: without the private flag a private repository behind a typed address gets the visibility question only."},
+    {"name": "Test Quality", "verdict": "pass", "note": "The new test drives both runs through the real policy with a recording gh stand-in; the help test was red against the old help text."},
+    {"name": "Performance Basics", "verdict": "pass", "note": "No runtime change."},
+    {"name": "Naming & Structure", "verdict": "pass", "note": "One new parametrized test and one help test in the existing class; ruff is clean."},
+    {"name": "Affected Boundaries", "verdict": "pass", "note": "No serialized format changed; the report JSON shape is untouched."}
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-08-wf-f03-grade",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T22:19:00.881585+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T22:19:10.492978+00:00",
+      "disposition": "small unit, 89 changed lines, no risk flag: plan review not required (Step 3.4)",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-grade/scripts/lib/network_policy.py",
+          "line": 75,
+          "finding": "A comment in a file this diff already touches still assumes the old wording. The comment says the visibility question is sent because 'the user opted into the network with --allow-network'. The module docstring above it was rewritten (lines 3-14) to say a typed github.com address is also the first consent, so the two now disagree. This is the same kind of stale wording the round-2 fix for 'public' targeted.",
+          "suggestion": "Reword it to '(the user gave the first consent: --allow-network or a typed github.com address)'. Optional: line 65's hint 'pass --allow-network to enrich via GitHub' is still accurate, because only a local path or a non-github.com URL reaches that branch. Leave it as it is.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-grade/tests/test_grade_cli.py",
+          "line": 262,
+          "finding": "`help_text.count(\"github.com address typed as the target\") == 2` checks that the phrase appears exactly twice in the help text. That ties the test to exact wording rather than to what it means: if someone adds a third mention, or shortens one of the two help strings, the test fails even though the help is still correct. This is optional and does not block.",
+          "suggestion": "Optional: check `>= 2`, or check each option's help text separately (both --allow-network and --allow-network-private must name the typed address).",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-08T22:24:53.178810+00:00",
+      "disposition": "Both low, not applied. (1) Inline comment in network_policy.py still names only the flag; the module docstring above it states the full rule; a change would void three reviews for one comment. (2) The exact count pins both help strings on purpose. Round 1 also: stale comments in golden oracle.py and scenarios.py stay, the golden-file permission covers behaviour changes only.",
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "aa3c7cc779418a724cd6e529c0bb368a959aa756",
+      "reviewer_notes": "Round 2, whole diff re-read. Correctness: the code behaves the same as before. The diff only changes the docstring, the comment and the argparse help in grade.py and network_policy.py. At grade.py:124 a typed github.com URL already counts as the first consent, and with --allow-network-private alone the visibility question is asked and enrichment then runs. The new parametrized test checks both sides against the real run(): without the flag, only the visibility question is asked; with the flag, more questions follow. FR-01.18 row, AC08 body, trace.json, promise_list.json (same sentence and hash in both), guide.md Appendix B, SKILL.md, FINDINGS disposition and the changelog drop all say the same thing, and the 'public' wording is gone from SKILL.md and guide.md. AC08 correctly excludes a local folder whose remote is on github.com, which matches input_kind == 'url' in grade.py. Out-of-scope items (safety.md, the owner/repo shorthand F-15, golden oracle/scenarios comments) wer […truncated]"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T22:24:34.372018+00:00",
+      "disposition": "Round 1: medium (shorthand named as consent) and low (stale 'public') fixed in aa3c7cc77; low (report-stamp sentence) rebutted, finding F-04 owns it. Round 2: no doubts.",
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "aa3c7cc779418a724cd6e529c0bb368a959aa756"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T22:19:11.072161+00:00",
+      "disposition": "small unit, 89 changed lines, no risk flag",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T22:23:58.344819+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "aa3c7cc779418a724cd6e529c0bb368a959aa756",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.18.AC08",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/tests/test_grade_cli.py:196",
+          "reason": "The added text matches the unchanged behaviour: a typed github.com address enriches by default as the first consent. Without --allow-network-private only the visibility question is sent and enrichment stays off; with it alone, enrichment runs. A local path still needs an explicit --allow-network (grade.py comment and network_policy docstring), and the new parametrised test exercises both typed-address branches.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T22:19:10.685446+00:00",
+      "disposition": "small unit, 89 changed lines, no risk flag: plan review not required (Step 3.4)",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T22:19:10.891342+00:00",
+      "disposition": "small unit, 89 changed lines, no risk flag: plan review not required (Step 3.4)",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}
