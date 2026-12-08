@@ -1,0 +1,1 @@
+- (2026-12-08) iterate — Splitting a test file: autouse fixtures stop applying in the new half, and the events replay gate selects files by content, so a half can drop out while the gate stays green; compare both before and after. [→ iterate-2026-12-08-compliance-g4-h1]
