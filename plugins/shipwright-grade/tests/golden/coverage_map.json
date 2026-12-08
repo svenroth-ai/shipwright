@@ -1,0 +1,46 @@
+{
+  "pinned_sha256": "399f603a772b9089692baaca1009d1ef81bdb808e891e143f10add1216d796d9",
+  "inventory": {
+    "Shipwright Grade > Usage": {"scenarios": ["S1", "S2", "S3", "S4", "S5"]},
+    "Shipwright Grade > What it does, step by step": {"scenarios": ["S1", "S2", "S3", "S4", "S5"]},
+    "Shipwright Grade > Interactive vs standalone": {
+      "scenarios": ["S1"],
+      "note": "S1 exercises the standalone half (no input, nothing is asked). The session questions are not replayed: the command has no input for their answers (finding F-13)."
+    }
+  },
+  "lines": {
+    "4": {"not_replayed": "the skill's trigger description: no command or branch of a run"},
+    "9": {"not_replayed": "the skill's trigger description: no command or branch of a run"},
+    "19": {"replayed": ["S1/json", "S3/url"]},
+    "50": {"replayed": ["S1/json", "S2/network"]},
+    "61": {"not_replayed": "versioning rule of the report contract with the web interface, held by the schema contract tests"},
+    "66": {"not_replayed": "versioning rule of the report contract with the web interface, held by the schema contract tests"},
+    "76": {"not_replayed": "scope of the report contract with the web interface: no run takes a branch here"},
+    "79": {"not_replayed": "behaviour of the receiving side, which is another repository"},
+    "97": {"replayed": ["S1/managed", "S1/stale"]},
+    "109": {"replayed": ["S1/json", "S3/url"]},
+    "110": {"replayed": ["S1/json", "S2/network"]},
+    "111": {"replayed": ["S1/json"]},
+    "118": {"replayed": ["S5/one-consent", "S5/two-consents"]},
+    "119": {"replayed": ["S5/two-consents", "S2/gh-absent"]},
+    "120": {"replayed": ["S2/gh-absent", "S1/json"]},
+    "121": {"replayed": ["S1/json"]},
+    "124": {"not_replayed": "licence line needs a lockfile with installed package metadata: no scenario repository carries one; a unit that moves or changes this behaviour first adds a scenario for it"},
+    "129": {"replayed": ["S1/json", "S2/network"]},
+    "132": {"replayed": ["S1/json", "S1/managed"]},
+    "136": {"replayed": ["S1/terminal"]},
+    "138": {"replayed": ["S1/terminal", "S1/json", "S1/markdown", "S1/html"]},
+    "142": {"replayed": ["S1/dot"]},
+    "143": {"replayed": ["S3/url"]},
+    "144": {"replayed": ["S3/shorthand"]},
+    "145": {"replayed": ["S3/shorthand"]},
+    "159": {"replayed": ["S3/url", "S4/other-host-asked"]},
+    "161": {"replayed": ["S5/url-private", "S5/two-consents"]},
+    "180": {"replayed": ["S1/stale"]},
+    "197": {"not_replayed": "session questions: the command has no input for their answers (finding F-13); no trace covers them, so a unit that moves or changes this prose first adds a scenario for it"},
+    "200": {"not_replayed": "session questions: the command has no input for their answers (finding F-13); no trace covers them, so a unit that moves or changes this prose first adds a scenario for it"},
+    "201": {"not_replayed": "session questions: the command has no input for their answers (finding F-13); no trace covers them, so a unit that moves or changes this prose first adds a scenario for it"},
+    "207": {"replayed": ["S1/json"]},
+    "221": {"replayed": ["S4/http-scheme", "S4/no-clone"]}
+  }
+}
