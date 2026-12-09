@@ -159,10 +159,15 @@ def _run_verifier(proj: Path, run_id: str, commit: str = "abc123def456") -> tupl
 
 
 def _reds(code: int, output: str) -> list[str]:
-    """The FAIL lines other than the test-tag gate's non-git STOP, which must be there."""
+    """The FAIL lines other than the two diff-reading gates' non-git STOPs, which must both be there."""
     fails = [ln for ln in output.splitlines() if "FAIL" in ln]
-    assert code == 1 and any("test tag binding" in f and "not a git work tree" in f for f in fails), output
-    return [f for f in fails if "test tag binding" not in f and "classed test set" not in f]
+
+    def stop(line: str, gate: str) -> bool:
+        return gate in line and "not a git work tree" in line
+
+    assert code == 1 and any(stop(f, "test tag binding") for f in fails), output
+    assert any(stop(f, "classed test set") for f in fails), output
+    return [f for f in fails if not (stop(f, "test tag binding") or stop(f, "classed test set"))]
 
 
 # --- Happy path (exit 0) and the two claims the F0.5 audit now refuses (exit 1) ---

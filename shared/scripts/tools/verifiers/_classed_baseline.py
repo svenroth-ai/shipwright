@@ -85,10 +85,15 @@ def parse_baseline(text: str | None, where: str = BASELINE_PATH) -> tuple[Baseli
 
 def judge(honoured: dict[str, str], base: Baseline, head: Baseline,
           same_body: Callable[[str, str], bool] | None = None,
-          still_there: Callable[[str], bool] | None = None) -> tuple[list[str], list[str]]:
+          still_there: Callable[[str], bool] | None = None,
+          existed_at_base: Callable[[str], bool] | None = None,
+          honoured_base: dict[str, str] | None = None) -> tuple[list[str], list[str]]:
     """``(problems, warnings)``; no problem = the recorded set follows the honoured set with a reason per change.
     ``same_body(old id, new id)`` (the check passes the gate's body digests) makes a ``move`` verifiable: a move is
-    one-to-one and keeps the test's normalised body, so an unrelated replacement cannot ride under the label."""
+    one-to-one and keeps the test's normalised body, so an unrelated replacement cannot ride under the label.
+    ``existed_at_base(id)`` refuses a move onto an id that already existed at the merge-base (not a new name).
+    ``honoured_base`` (id -> class the code honoured at the merge-base; ``None`` = not computed) keeps the base baseline
+    honest: a test honoured at base that the base baseline did not list must not vanish or change class unrecorded."""
     problems: list[str] = []
     stale = sorted(set(honoured) - set(head.classed))
     gone = sorted(set(head.classed) - set(honoured))
@@ -110,12 +115,24 @@ def judge(honoured: dict[str, str], base: Baseline, head: Baseline,
                  for f, t in sorted(claimed) if f in once and t in once and same_body is not None and not same_body(f, t)]
     problems += [f"move {f} -> {t}: {f} still exists at head, so it is not a rename - retire it with a reason"
                  for f, t in sorted(claimed) if still_there is not None and still_there(f)]
-    claimed = [(f, t) for f, t in claimed if not (still_there is not None and still_there(f))]
+    problems += [f"move {f} -> {t}: {t} already existed at the merge-base, so it is not a new name - a rename needs a new id"
+                 for f, t in sorted(claimed) if existed_at_base is not None and existed_at_base(t)]
+    claimed = [(f, t) for f, t in claimed if not (still_there is not None and still_there(f))
+               and not (existed_at_base is not None and existed_at_base(t))]
     moves = {(f, t) for f, t in claimed if f in once and t in once and (same_body is None or same_body(f, t))
              and base.classed[f][0] == head.classed[t][0]}
     moved_from, moved_to = {f for f, _ in moves}, {t for _, t in moves}
     for f, t in sorted(p for p in claimed if p not in moves and base.classed[p[0]][0] != head.classed[p[1]][0]):
         problems.append(f"move {f} -> {t} changes the class: that is a retirement plus an addition, not a move")
+    head_pairs = {(f, t) for f, t, _r in head.moves}
+    problems += [f"move {f} -> {t} is recorded at the merge-base but missing at head - records of earlier changes are "
+                 "history and stay in the file" for f, t, _r in base.moves if (f, t) not in head_pairs]
+    problems += [f"{t} is recorded as retired at the merge-base but its record is missing at head - records of earlier "
+                 "changes are history and stay in the file" for t in sorted(base.retired)
+                 if t not in head.retired and t not in head.classed]
+    if honoured_base is not None:
+        bootstrap = not (base.classed or base.moves or base.retired)
+        problems += _base_out_of_sync(honoured, honoured_base, base, head, bootstrap)
     dropped = [t for t in removed if t not in moved_from]
     fresh = {t for t, why in head.retired.items() if base.retired.get(t) != why}  # a record from an earlier change is history
     unrecorded = [t for t in dropped if t not in fresh]
@@ -136,3 +153,25 @@ def judge(honoured: dict[str, str], base: Baseline, head: Baseline,
     warnings += [f"{t} left the classed set: {head.retired[t]}" for t in dropped if t in head.retired]
     warnings += [f"{f} -> {t} is a recorded move: {r}" for f, t, r in head.moves if (f, t) in moves]
     return problems, warnings
+
+
+def _base_out_of_sync(honoured: dict[str, str], honoured_base: dict[str, str], base: Baseline, head: Baseline,
+                      bootstrap: bool) -> list[str]:
+    """A test the code honoured at the merge-base that the base baseline never listed is the one loss ``judge`` cannot
+    see from the two baselines alone. Where a base baseline exists it fails when the test is gone or reclassed at head;
+    with no base baseline (the bootstrap change) the head baseline must keep it, retire it or record a move away."""
+    where = "bootstrap: no baseline at the merge-base" if bootstrap else "baseline out of sync at the merge-base"
+    moved_away = {f for f, _t, _r in head.moves}
+    out = []
+    for test, label in sorted(honoured_base.items()):
+        if test in base.classed:
+            continue
+        if bootstrap:
+            kept = test in head.classed and head.classed[test][0] == label
+            if not (kept or test in head.retired or test in moved_away):
+                out.append(f"{test} was honoured as {label!r} at the merge-base ({where}) but the recorded set at head "
+                           "neither keeps it nor lists it as retired with a reason")
+        elif honoured.get(test) != label:
+            out.append(f"{test} was honoured as {label!r} at the merge-base but is missing from the base baseline "
+                       f"({where}) and is gone or reclassed at head - the loss was never recorded")
+    return out

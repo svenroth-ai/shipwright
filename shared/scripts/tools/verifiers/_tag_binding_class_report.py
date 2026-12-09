@@ -20,7 +20,7 @@ from pathlib import Path
 from lib.test_class_marks import load_vocabulary
 
 from ._layer_coverage_ac import spec_text_at
-from ._layer_coverage_regen import _base_and_renames, _load_collector, _merge_base
+from ._layer_coverage_regen import _base_and_renames, _base_candidates, _load_collector, _merge_base
 from ._tag_binding_catalog import CatalogError
 from ._tag_binding_class_set import ClassSet, class_set, declaring_ids, digest_reader, load_catalogs
 from .git_helpers import _run_git, git_context
@@ -32,10 +32,7 @@ __all__ = ["tree_class_report"]
 def _at_rest(root: Path, head: str) -> bool:
     """HEAD IS the tip of a resolvable default branch (no earlier base exists, so the committed catalog is the base).
     ``_merge_base`` answers ``""`` both then and when NO default-branch ref resolves; only the first is at rest."""
-    refs = ["origin/main", "origin/master", "main", "master"]
-    rc, sym, _ = _run_git(root, "rev-parse", "--abbrev-ref", "origin/HEAD")
-    refs += [sym.strip()] if rc == 0 and sym.strip().startswith("origin/") else []
-    return any(_run_git(root, "rev-parse", "--verify", "-q", ref)[1].strip() == head for ref in refs)
+    return any(_run_git(root, "rev-parse", "--verify", "-q", ref)[1].strip() == head for ref in _base_candidates(root))
 
 
 def tree_class_report(project_root: Path | str, manifest: dict) -> ClassSet:

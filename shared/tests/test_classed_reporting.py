@@ -15,7 +15,9 @@ import pytest
 from tools.verifiers import tag_binding_gate as gate
 from tools.verifiers._classed_baseline import BASELINE_PATH
 from tools.verifiers.common import Severity
-from tools.verifiers._layer_coverage_regen import _load_collector
+from tools.verifiers._layer_coverage_regen import _load_collector, _merge_base
+from tools.verifiers._tag_binding_class_set import declaring_ids, marked_files
+from tools.verifiers.git_helpers import _run_git
 from tools.verifiers.classed_set_ratchet import check_classed_set_ratchet
 
 from tools.verifiers._layer_coverage_regen import clear_regen_cache
@@ -227,3 +229,50 @@ def test_a_test_in_an_unchanged_file_cannot_take_the_origin_of_a_deleted_tagged_
     result = check_classed_set_ratchet(root, RUN, head)
     assert result.data["classed"] == [PROBE] and result.ok, result.detail
     assert _report(root)["classed_tests"] == {"infra": [PROBE]}
+
+
+@pytest.mark.covers("FR-01.11/AC151")
+def test_a_classed_test_the_merge_base_honoured_cannot_vanish_with_no_baseline_at_all(tmp_path):
+    """The bootstrap change: no baseline at the merge-base, a classed test honoured there, the marker removed at head."""
+    base = {**_py_base(), **_catalog("tests/test_a.py"), "tests/test_a.py": _OLD + _MARKED}
+    root, sha = _repo(tmp_path, base, {"tests/test_a.py": _OLD + "\n\ndef test_probe():\n    assert True\n"})
+    result = check_classed_set_ratchet(root, RUN, sha)
+    assert result.ok is False and f"{PROBE} was honoured as 'infra' at the merge-base" in result.detail
+
+
+@pytest.mark.covers("FR-01.11/AC151")
+def test_a_base_baseline_that_missed_a_honoured_test_is_out_of_sync_at_the_merge_base(tmp_path):
+    two = _MARKED + '\n\n@pytest.mark.covers_none("infra")\ndef test_other():\n    assert True\n'
+    other = "tests/test_a.py::test_other"
+    base = {**_py_base(), **_catalog("tests/test_a.py"), "tests/test_a.py": _OLD + two, **_baseline(other)}
+    head = {"tests/test_a.py": _OLD + two.replace('@pytest.mark.covers_none("infra")\ndef test_probe', "def test_probe")}
+    root, sha = _repo(tmp_path, base, head)
+    result = check_classed_set_ratchet(root, RUN, sha)
+    assert result.ok is False and "baseline out of sync at the merge-base" in result.detail and PROBE in result.detail
+
+
+def test_one_git_grep_names_the_marked_files_and_unmarked_ones_are_never_read(tmp_path):
+    root, sha = _repo(tmp_path, {**_py_base(), "tests/test_b.py": "def test_b():\n    assert True\n"},
+                      {"tests/test_a.py": _OLD + _MARKED})
+    git = lambda *args: _run_git(root, *args)  # noqa: E731
+    assert marked_files(git, sha) == {"tests/test_a.py"}
+    assert marked_files(git, _git(root, "rev-parse", "main")) == set()
+    manifest = {"untagged_tests": ["tests/test_a.py::test_probe", "tests/test_b.py::test_b"]}
+    reads = []
+    declaring_ids(lambda path, _side: reads.append(path) or _OLD + _MARKED, manifest, {"tests/test_a.py"})
+    assert reads == ["tests/test_a.py"]
+
+
+def test_a_pushed_upstream_of_the_branch_itself_is_not_taken_as_its_base(tmp_path):
+    """origin/HEAD unset, the feature branch pushed with its upstream, a later local commit: the base is still main."""
+    root, first = _repo(tmp_path, _py_base(), {"tests/test_a.py": _OLD + _MARKED})
+    remote = tmp_path / "remote.git"
+    remote.mkdir()
+    _git(remote, "init", "-q", "--bare")
+    _git(root, "remote", "add", "origin", str(remote))
+    _git(root, "push", "-q", "origin", "main")
+    _git(root, "push", "-q", "-u", "origin", "feature")
+    _write(root, {"tests/test_b.py": "def test_b():\n    assert True\n"})
+    later = _commit(root)
+    assert _run_git(root, "rev-parse", "--abbrev-ref", "origin/HEAD")[0] != 0
+    assert _merge_base(root, later) == _git(root, "rev-parse", "main") != first

@@ -24,7 +24,8 @@ from ._tag_binding_core import _digests, _is_test_id, _split, manifest_tagged_id
 from ._tag_binding_infra import class_marks
 from ._tag_binding_infra_pass import classify, units_by_test
 
-__all__ = ["Catalogs", "ClassSet", "class_set", "declaring_ids", "digest_reader", "load_catalogs"]
+__all__ = ["Catalogs", "ClassSet", "class_set", "declaring_ids", "digest_reader", "load_catalogs", "marked_files",
+           "memo_reader"]
 
 Reader = Callable[[str, str], "str | None"]
 _MARKERS = ("covers_none", "@covers-none")  # a file without either substring declares no class
@@ -58,7 +59,34 @@ def load_catalogs(read: Reader, vocab: dict[str, str]) -> Catalogs:
     return Catalogs(catalog, catalog_warning, head_catalog, head_warning, base_text, head_text, base_legacy)
 
 
-def declaring_ids(read: Reader, head: dict) -> list[str]:
+def memo_reader(read: Reader) -> Reader:
+    """``read`` remembered per ``(path, side)``: a tree file is fetched once however many passes look at it."""
+    seen: dict[tuple[str, str], str | None] = {}
+
+    def memo(path: str, side: str) -> str | None:
+        key = (path, side)
+        if key not in seen:
+            seen[key] = read(path, side)
+        return seen[key]
+    return memo
+
+
+def marked_files(run_git: Callable[..., tuple[int, str, str]], rev: str) -> set[str] | None:
+    """The files of commit ``rev`` that contain a class marker, by ONE ``git grep`` instead of a ``git show`` per test
+    file. ``None`` = git could not answer (the caller then reads every file, as before)."""
+    args = ["grep", "-l", "-z", "-F"]
+    for marker in _MARKERS:
+        args += ["-e", marker]
+    rc, out, _ = run_git(*args, rev)
+    if rc == 1 and not out:
+        return set()
+    if rc != 0:
+        return None
+    prefix = f"{rev}:"
+    return {part[len(prefix):] for part in out.split("\0") if part.startswith(prefix)}
+
+
+def declaring_ids(read: Reader, head: dict, marked: set[str] | None = None) -> list[str]:
     ids = set(head.get("untagged_tests") or []) | manifest_tagged_ids(head)
     seen: dict[str, bool] = {}
     out = []
@@ -66,6 +94,8 @@ def declaring_ids(read: Reader, head: dict) -> list[str]:
         path, name = _split(test)
         if not (_is_test_id(test) and name and language_of(path)):
             continue
+        if marked is not None and path not in marked:
+            continue  # the one git grep already said this file carries no marker
         if path not in seen:
             text = read(path, "head")
             seen[path] = bool(text) and any(m in text for m in _MARKERS)
@@ -75,16 +105,17 @@ def declaring_ids(read: Reader, head: dict) -> list[str]:
 
 
 def class_set(read: Reader, head: dict, catalogs: Catalogs, vocab: dict[str, str], *, base: dict | None = None,
-              changed: set[str] | None = None, digests=None) -> ClassSet:
+              changed: set[str] | None = None, digests=None, marked: set[str] | None = None) -> ClassSet:
     """Honoured classed tests of ``head``. ``base``/``changed``/``digests`` all given = the per-diff decision of the
     gate; all absent = the whole-repo decision (the head manifest is its own base, nothing changed)."""
+    read = memo_reader(read)
     base = head if base is None else base
     changed = set() if changed is None else changed
     if digests is None:
         digests = lambda _t, _side: ("unchanged",)  # noqa: E731 - a whole-repo tree has no diff: no test is new
     if catalogs.catalog is None:
         return ClassSet({}, [], [f"{CATALOG_PATH} could not be read at the merge-base, so no test is classed"])
-    ids = declaring_ids(read, head)
+    ids = declaring_ids(read, head, marked)
     head_ids = set(head.get("untagged_tests") or []) | manifest_tagged_ids(head)
     res = classify(ids, read, digests, catalogs.catalog, units_by_test(base), units_by_test(head), head_ids,
                    changed, _is_test_id, vocab, catalogs.head_catalog)

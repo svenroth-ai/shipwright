@@ -524,7 +524,7 @@ def test_run_all_checks_returns_green_on_happy_path(tmp_path):
     results = run_all_checks(proj, run_id="iterate-foo", commit_hash="abcd1234")
     red = [f"{r.name}: {r.detail}" for r in results if r.ok is False]  # None = deliberate skip, not red
     # Only the two diff-reading gates' non-git STOPs may be red (U1: an unobtainable diff never SKIPs).
-    assert [r.split(":")[0][:15] for r in red] == ["test tag bindin", "classed test se"] and "not a git work tree" in red[0], red
+    assert len(red) == 2 and red[0].startswith("test tag binding") and red[1].startswith("classed test set") and all("not a git work tree" in r for r in red), red
 
 
 def test_run_all_checks_returns_red_when_run_id_missing(tmp_path):
@@ -591,7 +591,7 @@ def test_run_all_checks_green_under_drop_directory_model(tmp_path):
     failures = [f"{r.name}: {r.detail}" for r in results if r.ok is False]  # None = deliberate skip
     # Only the two diff-reading gates' non-git STOPs may be red (U1).
     assert len(failures) == 2 and failures[0].startswith("test tag binding"), failures
-    assert failures[1].startswith("classed test set") and "not a git work tree" in failures[0], failures
+    assert failures[1].startswith("classed test set") and all("not a git work tree" in f for f in failures), failures
 
 
 # ──────────────────────────────────────────────────────────────────────

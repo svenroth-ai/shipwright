@@ -161,3 +161,46 @@ def test_a_move_whose_source_still_exists_is_not_a_rename():
                         still_there=lambda test: test == A)
     assert any("still exists at head" in p for p in problems)
     assert judge({B: "tooling"}, _b({A: "tooling"}), _b({B: "tooling"}, moves=[move]), still_there=lambda _t: False)[0] == []
+
+
+def test_a_move_onto_an_id_that_existed_at_the_merge_base_is_not_a_rename():
+    move = (A, B, "renamed")
+    existing = lambda test: test == B  # noqa: E731 - B was a (tagged or untagged) test at the merge-base
+    problems, _ = judge({B: "tooling"}, _b({A: "tooling"}), _b({B: "tooling"}, moves=[move]), existed_at_base=existing)
+    assert any("already existed at the merge-base" in p for p in problems)
+    assert any("left the classed set without a record" in p for p in problems)  # and it excuses nothing
+    assert judge({B: "tooling"}, _b({A: "tooling"}), _b({B: "tooling"}, moves=[move]), existed_at_base=lambda _t: False)[0] == []
+
+
+def test_a_recorded_move_or_retirement_of_an_earlier_change_cannot_be_deleted():
+    base = _b({A: "tooling"}, moves=[(C, B, "an earlier rename")], retired={C: 1})
+    dropped_move = judge({A: "tooling"}, base, _b({A: "tooling"}, retired={C: 1}))[0]
+    assert any(f"move {C} -> {B} is recorded at the merge-base but missing at head" in p for p in dropped_move)
+    dropped_retired = judge({A: "tooling"}, base, _b({A: "tooling"}, moves=[(C, B, "an earlier rename")]))[0]
+    assert any(f"{C} is recorded as retired at the merge-base but its record is missing" in p for p in dropped_retired)
+    assert judge({A: "tooling"}, base, base) == ([], [])
+    # a retired id that is classed again takes its record out, as the rule above demands
+    again = judge({A: "tooling", C: "tooling"}, _b({A: "tooling"}, retired={C: 1}), _b({A: "tooling", C: "tooling"}))[0]
+    assert not any("missing at head" in p for p in again)
+
+
+def test_a_base_baseline_that_missed_a_honoured_test_fails_when_it_is_gone_or_reclassed_at_head():
+    base = _b({B: "tooling"})  # the base baseline never listed A, which the code honoured at the merge-base
+    gone = judge({B: "tooling"}, base, _b({B: "tooling"}), honoured_base={A: "tooling", B: "tooling"})[0]
+    assert any(p.startswith(A) and "baseline out of sync at the merge-base" in p for p in gone)
+    reclassed = judge({A: "infra", B: "tooling"}, base, _b({A: "infra", B: "tooling"}),
+                      honoured_base={A: "tooling", B: "tooling"})[0]
+    assert any(p.startswith(A) and "out of sync" in p for p in reclassed)
+    kept = judge({A: "tooling", B: "tooling"}, base, _b({A: "tooling", B: "tooling"}),
+                 honoured_base={A: "tooling", B: "tooling"})[0]
+    assert not any("out of sync" in p for p in kept)
+
+
+def test_the_bootstrap_baseline_must_keep_or_retire_what_the_merge_base_honoured():
+    base = _b({})
+    lost = judge({}, base, _b({}), honoured_base={A: "tooling"})[0]
+    assert any(p.startswith(A) and "no baseline at the merge-base" in p for p in lost)
+    assert not any("no baseline at the merge-base" in p
+                   for p in judge({A: "tooling"}, base, _b({A: "tooling"}), honoured_base={A: "tooling"})[0])
+    assert not any("no baseline at the merge-base" in p
+                   for p in judge({}, base, _b({}, retired={A: 1}), honoured_base={A: "tooling"})[0])

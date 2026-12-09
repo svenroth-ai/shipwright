@@ -30,7 +30,12 @@ from . import _test_links_io as io
 from ._classed_report import apply_classed, classed_tests
 from ._lib_loader import load_shared_lib
 from ._file_tags import parse_file
-from ._test_links_requirements import assert_keys_derive_from_ids, build_requirement_index, build_requirement_nodes, file_hit
+from ._test_links_requirements import (
+    assert_keys_derive_from_ids,
+    build_requirement_index,
+    build_requirement_nodes,
+    file_hit,
+)
 from ._test_links_scenarios import scenarios_by_requirement
 
 COLLECTOR_VERSION = "test_links/1.0.0"
@@ -234,12 +239,10 @@ def generate_file(project_root, data=None) -> Path:
     dirs is the shared engine's job (adopt TT7 / retrofit TT8), not a compliance regen.
     """
     project_root = Path(project_root).resolve()
-    # TT-EV: refresh the per-test execution-evidence index from any raw runner
-    # reports THIS regen dropped, so coverage is execution-backed (R1). If no fresh
-    # report was produced, we pass EMPTY evidence (fail-closed not_run) rather than
-    # trusting a prior run's possibly-stale index — a regen with no evidence can
-    # never self-report a previous pass. The on-disk index is left untouched for
-    # audit; enforcing gates (TT2/TT5) regenerate base+head themselves (R3).
+    # TT-EV: refresh the per-test execution-evidence index from any raw runner reports THIS regen dropped, so
+    # coverage is execution-backed (R1). No fresh report = EMPTY evidence (fail-closed not_run), never a prior run's
+    # possibly-stale index: a regen with no evidence can never self-report a previous pass. The on-disk index is left
+    # untouched for audit; enforcing gates (TT2/TT5) regenerate base+head themselves (R3).
     from ._execution_evidence_io import refresh_index  # noqa: PLC0415 — local to avoid import cost when unused
     fresh = refresh_index(project_root)
     evidence = io.load_evidence(project_root) if fresh else {}

@@ -160,6 +160,15 @@ def test_new_tag_outside_the_expected_frs_warns_and_inside_does_not():
 
 
 @pytest.mark.covers("FR-01.11/AC41")
+@pytest.mark.parametrize("suffix", [".mjs", ".cjs"])
+def test_a_module_or_commonjs_test_file_is_digested_so_a_move_is_matched(suffix):
+    old, new = f"e2e/old{suffix}", f"e2e/new{suffix}"
+    body = "test('one', async () => {\n  await run('/');\n});\n"
+    assert body_digests(body, old, "one") == body_digests(body, new, "one") != ()
+    assert body_digests(body, old, "one") is not None
+
+
+@pytest.mark.covers("FR-01.11/AC41")
 def test_ts_body_digest_ignores_comments_whitespace_and_the_title():
     a = "test('one', async ({ page }) => {\n  // note\n  await page.goto('/');\n});\n"
     b = "test(\n  'two',\n  async ({ page }) => {\n    await page.goto('/');   /* moved */\n  },\n);\n"
