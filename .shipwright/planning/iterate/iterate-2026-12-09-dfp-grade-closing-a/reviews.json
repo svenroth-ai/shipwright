@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-dfp-grade-closing-a",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T15:58:29.007321+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T16:06:36.228412+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T16:05:12.301349+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "36f955059aa53ab56a56377295a6ff51eb37f0af",
+      "reviewer_notes": "No findings. I checked the files in C:\\01_Development\\shipwright\\.worktrees\\dfp-grade-closing-a using Read and Grep only. I could not run git, so I did not run the git diff command myself. (1) In .shipwright/planning/campaigns/dfp-grade-FINDINGS.md, lines 135 and 143 (the F-17 and F-18 dispositions) now parse as one `unit ...` value each. In shared/scripts/lib/findings_disposition.py, line 71 splits a disposition on `;` and line 34 allows one optional parenthetical with one level of nesting. Neither note has a nested parenthesis, so the old `;` would have split each note into values the parser rejects, and the `,` fix is correct. (2) .shipwright/planning/campaigns/dfp-grade-t0/savings.json has `version` 1, a `tz` block that I believe is unchanged (I could not diff it), and an `after_wave` block holding all six MEASURES keys (shared/scripts/lib/conversion_closure.py:30) as numbers, not booleans. `removed` is absent, which defaults to []. savings_problems() therefore returns […truncated]"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": ".shipwright/planning/campaigns/dfp-grade-t0/savings.json",
+          "line": null,
+          "finding": "Claim under doubt: after_wave.test_seconds 120.492 is disclosed as not like for like, so recording it is harmless — The disclosure is only in the PR body. shared/scripts/lib/conversion_final.py:62-67 (_savings) renders every MEASURES key under the heading '## What it saved' with a Change column computed as round(b - a, 3). The permanent final report will therefore show 'test run time (seconds) | 277.1 | 120.492 | -156.608' as a saving, with no caveat. Most of that comes from the platform switch (Windows to WSL under parallel load), not from the wave. The same table shows 'tests +152', which a reader of 'What it saved' will also misread. Nothing in savings.json can carry a note: closure.savings_problems ignores extra keys and render never prints them. The PR body disappears from view and the generated report stays.",
+          "suggestion": "Either measure after_wave on the same platform and setup as Tz (Windows, no parallel load), or make sure the final report or its closing note states the platform difference next to the number. A rebuttal is also acceptable if the operator reads the report with the PR body alongside it.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "docs/guide.md",
+          "line": null,
+          "finding": "Claim under doubt: the guide's /shipwright-grade entry is aligned with SKILL.md — docs/guide.md:2806 says '(major = breaking, the consumer refuses to render; ...)'. That states the WebUI's behaviour as fact. plugins/shipwright-grade/skills/grade/SKILL.md:77-81 says the opposite: 'This contract binds this side only ... it makes no promise about how the receiving side behaves'. Lines 58-60 of SKILL.md phrase the refusal as a requirement on the WebUI ('must refuse'), not as a guarantee. The guide promises something the skill explicitly disclaims. If this sentence predates the diff, the alignment pass missed it.",
+          "suggestion": "Reword to 'major = breaking: the consumer is expected to refuse to render it' (or similar), or rebut by showing the sentence is out of this iterate's scope.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": "docs/guide.md",
+          "line": null,
+          "finding": "Claim under doubt: 'Grades what the commit of a local path holds (uncommitted and untracked files do not count)' is true without exception — plugins/shipwright-grade/skills/grade/references/how-it-grades.md:38-39 names an exception: 'a commit that cannot be checked out on its own leaves the folder graded as it lies'. The guide at docs/guide.md:2806 states the rule with no exception. Its 'what stays with the machine' list names only installed packages and a shallow copy. SKILL.md:197 has the same gap, so the guide matches the skill, but both are narrower than the reference.",
+          "suggestion": "Add the third exception to the parenthesis ('installed packages, a shallow copy, a commit that cannot be checked out alone'), or rebut by arguing it is too rare to belong in the guide.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "README.md",
+          "line": null,
+          "finding": "Claim under doubt: no README sentence is false after the F-15 change — README.md:169 says 'read-only Control Grade (A–F) for any local path or URL'. After F-15 and the scheme allowlist (safety.md:27-28), only https:// and git@ or ssh:// addresses written in full are accepted. http://, git://, file:// and the owner/repo short form are refused. 'Any URL' over-claims. The README is not in this diff, but the brief asked for README sentences that are now false.",
+          "suggestion": "'for any local path or a full https/ssh address', or rebut by arguing that 'URL' is understood loosely in a summary table.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T16:06:36.069719+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "36f955059aa53ab56a56377295a6ff51eb37f0af"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T16:06:36.672949+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T16:05:12.140005+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "36f955059aa53ab56a56377295a6ff51eb37f0af"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T16:06:36.365819+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T16:06:36.513382+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

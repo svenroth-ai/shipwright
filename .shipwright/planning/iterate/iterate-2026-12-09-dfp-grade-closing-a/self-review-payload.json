@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"The three open points of the closing task are done: two malformed disposition lines, the after_wave measurement, the stale guide sentences."},
+{"name":"Error Handling","verdict":"n/a","note":"No code changed; data and prose only."},
+{"name":"Security Basics","verdict":"n/a","note":"No code, no input handling, no secrets."},
+{"name":"Test Quality","verdict":"pass","note":"check_findings_closed.py exits 0 (18 of 18); conversion_wave.py final exits 0; the F0 suite incl. the shipwright-grade root passed on the code commit."},
+{"name":"Performance Basics","verdict":"n/a","note":"No runtime change."},
+{"name":"Naming & Structure","verdict":"pass","note":"savings.json keeps tz unchanged and adds after_wave with the six keys of MEASURES."},
+{"name":"Affected Boundaries","verdict":"pass","note":"savings.json is read by conversion_closure.savings_problems; verified through conversion_wave.py final."},
+{"name":"Test Hygiene Probe","verdict":"n/a","note":"No test added or edited."}
+]}
