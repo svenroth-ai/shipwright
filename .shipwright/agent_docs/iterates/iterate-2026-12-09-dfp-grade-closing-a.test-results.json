@@ -1,0 +1,52 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-09-dfp-grade-closing-a",
+    "date": "2026-12-09",
+    "unit": {
+      "status": "passed",
+      "passed": 31903,
+      "skipped": 96,
+      "total": 31999
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "n/a",
+      "justification": "Docs and data only: two finding lines, one measurement record and guide sentences; no behavior to test. Checked by check_findings_closed.py (18 of 18) and conversion_wave.py final (exit 0).",
+      "behaviors": [],
+      "counts": {
+        "testable": 0,
+        "tested": 0,
+        "untestable": 0,
+        "untested_testable": 0
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-09-24-r5b-merge-lane",
+    "commit": "032d1ebbf0ef9c99eb98f240c8f1110e981a32a5",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

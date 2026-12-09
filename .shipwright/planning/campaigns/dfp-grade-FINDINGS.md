@@ -132,7 +132,7 @@ Disposition: F-16: unit dfp-grade/Wf-F-16 (gate 1: the promise tests alone carry
   - Expected: text and code agree.
   - Severity: contradiction. The summary in `SKILL.md` states only what holds (unit Tw); the reference keeps the older wording.
   - Proposed fix: route that `git log` through a hardened call and decide whether JSON strings are stripped, or narrow the three sentences; change the reference and `SKILL.md` together.
-Disposition: F-17: unit dfp-grade/Wf-F-17 (gate 1: the compliance reader's git log now runs through the hardened runner with the output cap, the JSON form strips control characters from every string as the other forms do, and the consent sentence already said a typed github.com address counts; the safety reference and the skill text were changed together, named in FR-01.18/AC01 and held by a test in the plugin)
+Disposition: F-17: unit dfp-grade/Wf-F-17 (gate 1: the compliance reader's git log now runs through the hardened runner with the output cap, the JSON form strips control characters from every string as the other forms do, and the consent sentence already said a typed github.com address counts, and the safety reference and the skill text were changed together, named in FR-01.18/AC01 and held by a test in the plugin)
 
 - **F-18: In the Codex bundle the skill's own command line does not point at the command**
   - Today: `skills/grade/SKILL.md` calls `uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/grade.py"`. The bundle holds the command at `origin/shipwright-grade/scripts/tools/grade.py`, carries no `pyproject.toml` for the plugin, and `shared/scripts/tools/build_codex_plugin.py` states that it does not rewrite paths in skill prose.
@@ -140,7 +140,7 @@ Disposition: F-17: unit dfp-grade/Wf-F-17 (gate 1: the compliance reader's git l
   - Expected: the Codex skill runs the grade as written.
   - Severity: gap. It is a property of the bundle builder and not specific to this plugin.
   - Proposed fix: rewrite skill paths in the bundle builder, or give the bundled skills a Codex-specific line; its own change.
-Disposition: F-18: unit dfp-grade/Wf-F-18 (gate 1: the bundle builder rewrites the plugin-root paths in every bundled skill the way it already does for hook commands and ships each plugin's project file and lock next to its scripts, so the skill's own command line runs as written in the Codex bundle; named in FR-01.21/AC07 and held by a test that runs the grade command from a built bundle)
+Disposition: F-18: unit dfp-grade/Wf-F-18 (gate 1: the bundle builder rewrites the plugin-root paths in every bundled skill the way it already does for hook commands and ships each plugin's project file and lock next to its scripts, so the skill's own command line runs as written in the Codex bundle, named in FR-01.21/AC07 and held by a test that runs the grade command from a built bundle)
 
 ## Proposed promise list (the acceptance criteria in scope, in plain words)
 

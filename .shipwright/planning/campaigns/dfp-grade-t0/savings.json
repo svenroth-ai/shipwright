@@ -7,5 +7,13 @@
     "orphans_removed": 0,
     "prompt_lines": 253,
     "gates": 5
+  },
+  "after_wave": {
+    "tests": 641,
+    "test_seconds": 120.492,
+    "pins_replaced": 0,
+    "orphans_removed": 0,
+    "prompt_lines": 294,
+    "gates": 5
   }
 }

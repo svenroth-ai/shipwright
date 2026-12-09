@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-dfp-grade-closing-a",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T15:58:29.007321+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T16:06:36.228412+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T16:23:28.538396+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "ccd7ed873c802532ae5b2f08951422726a4aead5",
+      "reviewer_notes": "I found nothing to fix. I could only use Read, Grep and Glob, so I could not run `git diff origin/main ccd7ed873`. Instead I checked the files as they stand in C:\\01_Development\\shipwright\\.worktrees\\dfp-grade-closing-a against the sources.\n\n(1) Findings file: the F-17 and F-18 answer lines in .shipwright/planning/campaigns/dfp-grade-FINDINGS.md (lines 135 and 143) now hold one `unit ...` value each, followed by one parenthetical with no nested brackets and no `;`. That matches VALUES['unit'] with _NOTE in shared/scripts/lib/findings_disposition.py, so both findings count as closed. A grep found no other `Disposition:` line in the file that still contains a `;`.\n\n(2) savings.json: it has version 1, `tz` is unchanged, and `after_wave` has all six MEASURES as numbers that are not booleans. There is no `removed` key, which defaults to []. So conversion_closure.savings_problems() returns no problems. Count method for prompt_lines 294: the Read tool shows SKILL.md 215 lines, ho […truncated]"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "docs/guide.md",
+          "line": null,
+          "finding": "Claim under doubt: The guide's conversion-check sentence (docs/guide.md:2238) now says exactly what check_plugin_conversion.py verifies — check_report (shared/scripts/tools/check_plugin_conversion.py:156-159) checks four things in the JUnit report: passing promises, the sentinel, the seeded regressions and `named_problems(\"required test\", entry.get(\"required\", []), cases)`. The guide lists only the first three: 'every promise marked `passing` really ran and passed, the golden-freeze test ran, and every seeded regression was caught'. For shipwright-grade, the registry (shared/config/plugin_conversion.json:64-71) names six `required` trace and coverage tests that must run and pass. A reader of the guide does not learn that a filtered JUnit report without those six tests fails the check. Smaller point: the code requires the sentinel to have 'ran and passed', but the guide says only 'ran'. The Tz ADR (Limits) also records that the sentinel passes without checking anything while no golden.lock.json exists, and plugins/shipwright-grade/tests/golden/ holds none today.",
+          "suggestion": "Add 'and every required test the registry names ran and passed', and change 'the golden-freeze test ran' to 'ran and passed'. Or rebut it: the sentence is meant as a summary, not a complete list.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T16:24:50.449993+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "ccd7ed873c802532ae5b2f08951422726a4aead5"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T16:06:36.672949+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T16:23:28.292268+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "ccd7ed873c802532ae5b2f08951422726a4aead5"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T16:06:36.365819+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T16:06:36.513382+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "docs + campaign data feeding a deterministic final report (savings.json read by shared/scripts/lib/conversion_final.py; FINDINGS read by shared/scripts/lib/findings_disposition.py)",
+  "doubts": [
+    {
+      "severity": "low",
+      "lens": "boundary & contract",
+      "claim_under_doubt": "The guide's conversion-check sentence (docs/guide.md:2238) now says exactly what check_plugin_conversion.py verifies",
+      "disproof_attempt": "check_report (shared/scripts/tools/check_plugin_conversion.py:156-159) checks four things in the JUnit report: passing promises, the sentinel, the seeded regressions and `named_problems(\"required test\", entry.get(\"required\", []), cases)`. The guide lists only the first three: 'every promise marked `passing` really ran and passed, the golden-freeze test ran, and every seeded regression was caught'. For shipwright-grade, the registry (shared/config/plugin_conversion.json:64-71) names six `required` trace and coverage tests that must run and pass. A reader of the guide does not learn that a filtered JUnit report without those six tests fails the check. Smaller point: the code requires the sentinel to have 'ran and passed', but the guide says only 'ran'. The Tz ADR (Limits) also records that the sentinel passes without checking anything while no golden.lock.json exists, and plugins/shipwright-grade/tests/golden/ holds none today.",
+      "file": "docs/guide.md",
+      "what_would_resolve_it": "Add 'and every required test the registry names ran and passed', and change 'the golden-freeze test ran' to 'ran and passed'. Or rebut it: the sentence is meant as a summary, not a complete list."
+    }
+  ],
+  "summary": "1 low doubt (boundary & contract, guide wording). I attacked these points and found nothing to disprove: (1) Reversibility and format of the FINDINGS edit: the F-17 and F-18 lines (dfp-grade-FINDINGS.md:135,143) match VALUES['unit'] with one parenthetical and no nested parentheses. All 18 disposition lines are single, well formed and not orphaned. (2) savings.json against its readers: savings_problems needs version 1 and all six MEASURES as numbers in both tz and after_wave, and both are present. conversion_final._savings computes b - a per key without error. (3) tests=641 is comparable with Tz's 489: the grade plugin's `-m 'not empirical'` held under F0, so the empirical tests did not inflate the count. (4) prompt_lines=294 matches. (5) The guide's /shipwright-grade entry matches SKILL.md and both references. (6) The bundle claim matches build_codex_plugin.py and check_plugin_conversion.py:188."
+}
