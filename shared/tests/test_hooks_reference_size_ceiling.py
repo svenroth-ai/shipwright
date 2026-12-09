@@ -9,7 +9,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 REFERENCE = REPO_ROOT / "docs" / "hooks-and-pipeline.md"
-# 3 to 4% above the size after both halves were cut (596,309 before the second cut, 449,731 after). Do not
+# 3 to 4% above the size after both halves were cut (596,309 before the second cut, 452,085 after). Do not
 # raise it to make room for history or reasons: those belong in decision records and git.
 CEILING_BYTES = 465_000
 

@@ -44,7 +44,7 @@ These are mechanical and reading checks. They do not prove that no sentence-leve
 
 | | Before | After |
 |---|---|---|
-| whole document | 596,309 | 449,731 |
+| whole document | 596,309 | 452,085 |
 | ceiling | 620,000 | 465,000 |
 
 Headroom rule: the ceiling is set 3 to 4 percent above the measured size.
@@ -68,3 +68,7 @@ Headroom rule: the ceiling is set 3 to 4 percent above the measured size.
 | 5756 | e2e run 22: 63 uncommitted files | history only |
 
 Kept date: `full-corpus mode from 2026-12-14` is a rule switch (`agent_doc_shape.CLOSED_FROM`), not history.
+
+## Review round 1
+
+The spec review found two wrong statements (release merge command without the PR argument; the change classification rule without `new_frs`) and a set of dropped clauses. All were checked against the code and restored. Claude Code firing every enabled plugin's hooks is already stated in the first half and was not repeated.
