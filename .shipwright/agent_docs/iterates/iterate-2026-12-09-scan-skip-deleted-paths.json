@@ -1,0 +1,31 @@
+{
+  "run_id": "iterate-2026-12-09-scan-skip-deleted-paths",
+  "date": "2026-12-09T08:20:29.252672Z",
+  "event_at": "2026-12-09T07:21:26.587368+00:00",
+  "type": "bug",
+  "complexity": "trivial",
+  "prior_source": "default",
+  "branch": "iterate/scan-skip-deleted-paths",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-09-scan-skip-deleted-paths",
+  "test_completeness": {
+    "status": "n/a",
+    "reason_code": "trivial-auto"
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_scan_test_hygiene_cli.py -q",
+    "exit_code": 0,
+    "tests_run": 7,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\scan-skip-deleted-paths\\.shipwright\\runs\\iterate-2026-12-09-scan-skip-deleted-paths\\surface_verification.log",
+    "timestamp": "2026-12-09T08:18:48.751Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}
