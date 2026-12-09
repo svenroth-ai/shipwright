@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "1. **Category** \u2014 edge-case  \n   **Severity** \u2014 medium  \n   **Finding** \u2014 The plan covers a missing relative path and an existing directory. An existing regular file at the same `name/name` shape could still take the wrong branch if the resolver checks only whether the path exists.  \n   **Suggestion** \u2014 Use the resolver\u2019s directory check for local targets and preserve its local error for regular files. Add a case proving that a file at `work/myapp` triggers neither `gh` nor `git clone`.\n\n2. **Category** \u2014 risk  \n   **Severity** \u2014 medium  \n   **Finding** \u2014 The launcher test proves that one full address still fetches, while the resolver change affects three supported address forms. A regression in `ssh://` or `git@host:path` could pass the launcher test and the updated shorthand golden.  \n   **Suggestion** \u2014 Parameterize the existing resolver and clone tests across HTTPS, SSH URLs, and `git@host:path`. Include an incomplete address such as `git@host:` and verify that it fails without a fetch. Keep the launcher test focused on the no-fetch behavior and one successful full-address case.\n\n3. **Category** \u2014 dependency  \n   **Severity** \u2014 medium  \n   **Finding** \u2014 The mini-plan lists the sentence, hash, disposition, and golden changes but omits the required P21 `change` item, the `F-15` citations on every moved trace field or lock entry, and the checker run against the commit.  \n   **Suggestion** \u2014 Make those explicit completion steps. Confirm the campaign worktree and state path are available, then run the specified check after committing. If a refusal requires a correction, commit the correction before rerunning the checker.\n\nThe proposed resolver and clone changes address F-15 directly. The plan needs coverage for the affected address forms and explicit completion steps for the conversion gate. This review is based on the supplied plan because local workspace access was blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "## Findings\n\n- **Category: approach / risk** \u2014 **Severity: medium** \u2014 Changing `FR-01.18/AC01` \"auto, unconfirmed\" may violate the brief's own rule that anything requiring another operator answer is a STRICT-STOP. An acceptance-criterion sentence is exactly the kind of thing gate answers cover; the brief says the recorded answers in `decisions.resolved.json` are the only source. If F-15's disposition doesn't already authorize rewording the FR, stop and ask rather than writing it \"auto.\"\n  **Suggestion:** Confirm the FR/AC rewording is within the recorded disposition for F-15 before touching `promise_list.json` and the T0 trace hash; if not, STRICT-STOP per the brief.\n\n- **Category: edge-case** \u2014 **Severity: medium** \u2014 `name/name` is a shape, not a protocol. A user with an existing *relative* two-segment path (e.g., `work/myapp`) must still be treated as local \u2014 the plan states this, but the key ambiguity is order of checks: `is_remote_target` must only fire when the path does *not* resolve locally. Also unhandled: what about `./work/myapp` or `work/myapp/` (trailing slash) \u2014 do these still pass the \"full address\" test or accidentally trip the shorthand error?\n  **Suggestion:** Make resolution order explicit: (1) full-address prefixes \u2192 remote, (2) exists on disk \u2192 local, (3) otherwise \u2192 the new TargetError. Ensure trailing slashes and `./` prefixes normalize before the `name/name` shape check.\n\n- **Category: risk** \u2014 **Severity: low** \u2014 `normalize_url` dropping shorthand expansion may affect other call sites than `clone.py` (e.g., cache keys, trace fields, or the golden oracle's recorded URLs). If any golden trace recorded the expanded `https://github.com/owner/repo` URL for a shorthand input, those oracles will now fail or silently need re-recording beyond S3/S4.\n  **Suggestion:** Grep for `normalize_url` and `github.com` in oracles/traces before assuming only S3/S4 change; re-record exactly the affected traces and confirm the checker's diff-based trace validation agrees.\n\n- **Category: edge-case** \u2014 **Severity: low** \u2014 The error message must be careful not to mislead: a user with a *local* folder that simply doesn't exist yet (e.g., they're in the wrong cwd) will now be told \"a web address must be written in full\" even though they meant a local path. The combined message (\"path does not exist where the command runs\u2026\") handles this, but the golden oracle should assert both halves of the message for the shorthand scenario.\n  **Suggestion:** Add an oracle assertion that the error names both the local-path failure and the full-address requirement, so the message can't drift to web-only guidance.\n\n- **Category: risk** \u2014 **Severity: low** \u2014 Re-recording S3's trace with exit 2 changes the trace hash; if the checker validates that only `F-15`-cited deltas are in the commit, every re-recorded trace field and the FR sentence must cite `F-15` (the acceptance criteria require this, but it's easy to miss the S4 trace and `promise_list.json` hash).\n  **Suggestion:** Before the final `conversion_wave.py check` run, verify each changed trace entry and the promise hash carry the `F-15` citation; the checker should catch it, but catching it manually avoids a redo cycle.\n\n- **Category: over-production** \u2014 **Severity: low** \u2014 The plan is appropriately scoped; one caution: adding a new dedicated golden test `test_name_slash_name_not_fetched` duplicating the unit tests' spies. If the golden harness already records outgoing calls for S3, extending the S3 oracle may suffice rather than a whole new golden file.\n  **Suggestion:** Prefer extending the S3 oracle if it already captures outgoing-call records; only add the new golden file if S3 can't express the \"no gh, no clone\" assertion.\n\n## Overall assessment\n\nThe approach is sound and well-scoped: closing the shorthand-expansion behavior is the correct fix for F-15 and the test coverage (unit + golden, both directions) is right. The main things to nail down are the STRICT-STOP question on the auto FR rewording and making the local-vs-shorthand resolution order explicit in `resolve_target.py`.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-09-wf-f15-grade",
+    "at": "2026-12-09T09:49:20.054223+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

@@ -1,0 +1,1 @@
+- (2026-12-09) F3a - when a unit makes the tool run from another folder, ask what its relative inputs now match: a name/name that exists nowhere was silently read as a remote one. [-> iterate-2026-12-09-wf-f15-grade]

@@ -22,8 +22,8 @@ the system's, so no hook or filter command runs for the files being graded.
 
 **Untrusted-clone hardening.** A URL target is cloned by the same list-argument
 runner into a `tempfile.TemporaryDirectory` purged on exit (even on a crash). The
-clone is **scheme-allowlisted** (only `https://`, `git@host:owner/repo` (also as `ssh://git@host/owner/repo`), or
-`owner/repo`; `http://`/`git://`/`file://`/`ext::…` are rejected), **treeless +
+clone is **scheme-allowlisted** (only `https://` or `git@host:owner/repo` (also as `ssh://git@host/owner/repo`), each written in
+full; a bare `owner/repo` is no address and is never fetched; `http://`/`git://`/`file://`/`ext::…` are rejected), **treeless +
 single-branch + no-tags + no-submodule-recursion**, with the `ext` and `file` git
 transports disabled — so a hostile `.gitmodules` or `ext::` remote can neither
 execute a command nor read local files. The clone checks out under the user's own

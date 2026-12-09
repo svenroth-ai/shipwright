@@ -118,7 +118,7 @@ Disposition: F-14: unit dfp-grade/Wf-F-14 (gate 1: the sentences that no longer 
   - Expected: FR-01.18/AC08. AC01 also presumes that the report is about the repository the user meant.
   - Severity: ac-violation, the most serious entry of this file: no consent is given and the wrong repository can be graded.
   - Proposed fix: treat the shorthand as remote only when the user says so (a full address or a flag), or stop with an error when the input could be a local path.
-Disposition: F-15: later (awaiting the gate answer)
+Disposition: F-15: unit dfp-grade/Wf-F-15 (gate 1: the owner/repo shorthand is dropped, only a web address written in full is fetched, a name/name that is no folder stops with an error and fetches nothing, named in FR-01.18/AC01 and held by a test in the plugin)
 
 - **F-16: The behaviour table cannot show a change in consent behaviour**
   - Today: the definition (`conversion_definition.json`) has two table axes, target and GitHub enrichment. Neither says which consent flags were given or whether the repository is private, so no cell can differ when consent behaviour changes. Scenario S5 (private repository, second consent) has the same axis values as S1; consent appears in its title only, and no scenario covers a web address with the private flag alone (F-03). No test names any scenario yet.
