@@ -1789,6 +1789,11 @@ A nested run uses its parent's grant.
   runs in the folder the session is in, so that a single dot is the project to grade,
   a relative path is read from that folder, and two names joined by a slash with no
   such folder there are taken as a GitHub shorthand.
+  What the skill text and the help of the grading command say matches what the grader
+  does: that a repository is named by a local folder or by a web address, which git and
+  GitHub calls are held to their safeguards and by which consent, where the project's
+  own records may be kept for a grade to be read from them, and when a grade is called
+  an estimate from the outside.
 - (E) [AC02] Given the same repository at the same point in its history, when it is
   graded twice and GitHub enrichment is on in neither run, then the same grade
   comes out — the judgement is derived rather than formed, so two people

@@ -109,7 +109,7 @@ Disposition: F-13: later (awaiting the gate answer)
   - `scripts/lib/routing.py:8-13` still says the grade is always an estimate.
   - Severity: docs.
   - Proposed fix: correct the sentences when the instruction text is rewritten.
-Disposition: F-14: later (awaiting the gate answer)
+Disposition: F-14: unit dfp-grade/Wf-F-14 (gate 1: the sentences that no longer matched are corrected in the skill text, its safety reference, the command help and the two code headers, named in FR-01.18/AC01 and held by a test in the plugin, and the git runner and first-consent sentences had moved to the safety reference and were corrected there)
 
 - **F-15: A local path that does not exist where the tool runs is taken as a GitHub name, sent to github.com and graded without any flag**
   - Today: an input shaped `name/name` for which no folder exists counts as a GitHub shorthand (`scripts/lib/resolve_target.py:136`), is cloned from `https://github.com/<name>/<name>` (`scripts/lib/clone.py:74-75`) and, being a github.com target, is enriched with no flag (`scripts/tools/grade.py:108-109`). With F-12 (the tool runs from the plugin folder) a user's relative path such as `work/myapp` does not exist there. If a public repository of that name exists, a stranger's project is graded as the user's.
