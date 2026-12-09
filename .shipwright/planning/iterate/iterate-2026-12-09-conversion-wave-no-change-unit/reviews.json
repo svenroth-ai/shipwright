@@ -61,12 +61,13 @@
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-09T05:43:07.964686+00:00",
+      "completed_at": "2026-12-09T06:09:32.568430+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
+      "verdict": "pass",
       "reviewed_commit": "8725f4834c15b2908d503e006a0e72465f400504",
       "reviewer_notes": "No high or medium defects found. Checked: (1) A Wf unit reaches the no-item branch only when the change has no moves (golden.lock files, promise.lock entries, REQUIRED set additions or removals), deltas, dropped deltas, removals (including deletions with no row), gone gates, required_dropped or required_touched, and touches no export and no file under the golden folder. That covers promise.lock.json, golden.lock.json and approved_deltas.json, because those files sit in the golden folder. (2) Ww keep+promise and Ww remove units that change nothing are still refused (the prefix/do condition on line 225). The remove_if_tp_test fallback behaves as before, except that required_touched now also blocks it, which is stricter. (3) required_touched is computed against the REQUIRED set at the branch point; additions to REQUIRED already show up as moves. The architecture-rules check was not run: I did not read .shipwright/agent_docs/conventions.md in this pass. The accepted lows (stal […truncated]"
     },
@@ -86,12 +87,13 @@
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-09T05:45:04.841618+00:00",
+      "completed_at": "2026-12-09T06:09:32.708822+00:00",
       "disposition": "Low doubt rebutted: the item never proved a fix either; the finding's own AC is judged by the review cascade and F11, and the empty-unit case is pinned by a test on purpose.",
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
+      "verdict": "pass",
       "reviewed_commit": "8725f4834c15b2908d503e006a0e72465f400504"
     },
     "external_code": {
@@ -164,12 +166,13 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T05:42:21.803508+00:00",
+      "completed_at": "2026-12-09T06:09:32.398172+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
+      "verdict": "pass",
       "reviewed_commit": "8725f4834c15b2908d503e006a0e72465f400504"
     },
     "plan_internal": {
