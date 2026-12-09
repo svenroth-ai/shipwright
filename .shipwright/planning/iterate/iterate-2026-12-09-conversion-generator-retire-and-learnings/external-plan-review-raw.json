@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n**Approach \u2014 sound.** Extending findings/decisions/extend/report machinery with a severity word rather than a parallel pipeline is the right call; the rejected wave-unit alternative is correctly ruled out (retire must precede Ts/T1, wave checker refuses pre-Tz). No over-production: no new answer file, no panel, no new dependency.\n\n- **Category: risk \u2014 Severity: medium** \u2014 The design note says a campaign without retire findings \"behaves exactly as before,\" but step 7 (`RUNNER_RULES` merged into *every* unit text) changes rendered unit texts for **all** campaigns, including dfp-grade regenerations. The probe showed two changed lines in the fixture, which confirms the concern, not dismisses it: the mitigation is purely operational (\"dfp-grade is finished\"). If anyone regenerates a finished campaign after this upgrade, unit hashes change and any pin/lock comparison against stored texts fails. Suggestion: record a generator version stamp in the decisions file or report (the plan mentions a \"Version stamp\" in Design Notes but the mini-plan never implements it), so a mismatch is detected and explained rather than surfacing as a cryptic hash diff.\n\n- **Category: edge-case \u2014 Severity: medium** \u2014 The interrupted-`extend`-resume scenario is acknowledged but unhandled: if `extend` is interrupted mid-run and the generator is upgraded between attempts, rebuilt units won't match partially-written ones. Suggestion: make `extend` idempotent per unit (skip units whose id already exists with matching generator version) or refuse resume on version mismatch with a clear message.\n\n- **Category: edge-case \u2014 Severity: medium** \u2014 AC153 \"retried once after a timeout, only half-made leftovers removed\" is under-specified: what is the timeout value, how is \"half-made\" detected (marker file? directory existence? partial checkout?), and what happens if the retry also fails \u2014 propagate error or leave a diagnostic? Also confirm removal only touches paths created by the failed attempt, not a pre-existing worktree at the same path (a collision there would be data loss).\n\n- **Category: edge-case \u2014 Severity: medium** \u2014 AC151 \"compared like for like\": with `before`/`host` now optional in `savings.json`, `conversion_final._savings` must define behavior for mixed data \u2014 a measurement with `before` next to one without, or different `host` values. Suggestion: skip the comparison for pairs missing either field and say so in the report; never compare a `before` from one host against an `after` from another.\n\n- **Category: dependency \u2014 Severity: low** \u2014 AC number collision: the ac-record is already frozen with AC150\u2013AC155, but the plan defers \"merge origin/main and recheck\" to after implementation. If a collision exists, renumbering after the record is frozen means rewriting `ac-record.jsonl` and every reference. Suggestion: do the main merge and AC-number check *now*, before writing code against those ids.\n\n- **Category: edge-case \u2014 Severity: low** \u2014 The \"key only present when there are some\" rule for `retire` in the decisions JSON creates two shapes to test. The round-trip tests (template \u2192 validate \u2192 resolve) should explicitly cover both the with- and without-retire shapes, plus the half-written retire finding refusal path (a finding with `Severity: retire` but missing reason letter or evidence).\n\n- **Category: edge-case \u2014 Severity: low** \u2014 Stop function allowing `change`/`remove` on `Rt` units: confirm the `remove` path is what feeds `_lost` counts in the final report (AC150's \"counts removed tests\") and that a `remove` with no earlier `change` in the same unit is either valid or reported as a problem, not silently accepted.\n\nNo security concerns: this is developer machinery with no exposed surface; the golden-approval gate (`golden_edits` key) actually tightens the existing flow.\n\n## Overall assessment\n\nThe approach is well-chosen and lean; the main gaps are around the \"exactly as before\" claim versus the global RUNNER_RULES text change (needs an implemented version stamp, not just a note), and under-specified AC153 retry/cleanup semantics. All findings are addressable without changing the design.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Security \u00b7 High**  \n   **Finding.** The plan grants `Rt` units `change` and `remove` permissions without specifying how the stop function ties those actions to the approved finding. The runner prompt and continued lock checks leave an approval gap for changes outside the finding\u2019s scope.  \n   **Suggestion.** Require the stop function to verify that the unit maps to an approved retire decision and that each change or removal falls within its approved scope. Define what `golden_edits` authorizes, default it to denied, and check it wherever golden edits are permitted.\n\n2. **Risk \u00b7 High**  \n   **Finding.** A timed-out `git worktree add` can leave a usable worktree, partial Git registration, or a process still writing. The plan does not define how cleanup distinguishes those states from a pre-existing worktree.  \n   **Suggestion.** Establish that the destination is unused before the first attempt. After a timeout, confirm the process has exited and inspect both the destination and Git\u2019s worktree registration. Reuse a completed worktree if it matches the requested checkout, clean up only partial state owned by this attempt, and fail safely when ownership is unclear.\n\n3. **Approach \u00b7 Medium**  \n   **Finding.** The gate-1 contract specifies how `take along` maps to `retire`, but leaves rejection, deferral, and missing answers undefined. The final report\u2019s check for a missing unit runs after the point where the generator should prevent an unresolved campaign from proceeding.  \n   **Suggestion.** Define which existing dispositions allow gate 1 to close. Require each retire finding to have an explicit valid disposition, generate exactly one `Rt` unit per approved retirement, and verify the decision-to-unit mapping before releasing `Ts` or `T1`.\n\n4. **Edge case \u00b7 Medium**  \n   **Finding.** Optional `before` and `host` fields preserve compatibility with existing savings records, but records with missing or mismatched hosts cannot support a like-for-like growth or savings claim.  \n   **Suggestion.** Use the same comparability rule in closure validation and final reporting. Report growth or savings only for comparable measurements, and label legacy or mismatched measurements as non-comparable. Cover same-host growth, mismatched hosts, and missing metadata.\n\n5. **Risk \u00b7 Medium**  \n   **Finding.** Updating the shared runner text can strand an interrupted `extend` when it checks the regenerated output against units already written. The status of the two named campaigns addresses their rollout timing, but the plan leaves recovery for a partial extension undefined.  \n   **Suggestion.** Pin the renderer version for a started extension or document how to resume it with the pre-upgrade generator. Check that recovery preserves existing units and decision hashes.\n\nReusing the existing conversion flow and placing retire units before `Ts` and `T1` is sound. Tighten the approval checks, timeout recovery, and measurement rules before implementation. This review is based on the supplied specification and mini-plan because workspace access was blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-09-conversion-generator-retire-and-learnings",
+    "at": "2026-12-09T21:36:40.979409+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

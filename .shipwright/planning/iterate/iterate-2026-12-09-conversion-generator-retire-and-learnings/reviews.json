@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-conversion-generator-retire-and-learnings",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T21:40:44.220891+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": "openrouter",
+      "completed_at": "2026-12-09T21:38:48.858055+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "unstructured",
+      "raw_excerpt": "[glm] ## Findings\n\n**Approach — sound.** Extending findings/decisions/extend/report machinery with a severity word rather than a parallel pipeline is the right call; the rejected wave-unit alternative is correctly ruled out (retire must precede Ts/T1, wave checker refuses pre-Tz). No over-production: no new answer file, no panel, no new dependency.\n\n- **Category: risk — Severity: medium** — The design note says a campaign without retire findings \"behaves exactly as before,\" but step 7 (`RUNNER_RULES` merged into *every* unit text) changes rendered unit texts for **all** campaigns, including dfp-grade regenerations. The probe showed two changed lines in the fixture, which confirms the concern, not dismisses it: the mitigation is purely operational (\"dfp-grade is finished\"). If anyone regenerates a finished campaign after this upgrade, unit hashes change and any pin/lock comparison against stored texts fails. Suggestion: record a generator version stamp in the decisions file or report (the plan mentions a \"Version stamp\" in Design Notes but the mini-plan never implements it), so a mismatch is detected and explained rather than surfacing as a cryptic hash diff.\n\n- **Category: edge-case — Severity: medium** — The interrupted-`extend`-resume scenario is acknowledged but unhandled: if `extend` is interrupted mid-run and the generator is upgraded between attempts, rebuilt units won't match partially-written ones. Suggestion: make `extend` idempotent per unit (skip units whose id already exists with matching generator version) or refuse resume on version mismatch with a clear message.\n\n- **Category: edge-case — Severity: medium** — AC153 \"retried once after a timeout, only half-made leftovers removed\" is under-specified: what is the timeout value, how is \"half-made\" detected (marker file? directory existence? partial checkout?), and what happens if the retry also fails — propagate error or leave a diagnostic? Also confirm removal only touches paths created by the fai […truncated]\n\n[openai] 1. **Security · High**  \n   **Finding.** The plan grants `Rt` units `change` and `remove` permissions without specifying how the stop function ties those actions to the approved finding. The runner prompt and continued lock checks leave an approval gap for changes outside the finding’s scope.  \n   **Suggestion.** Require the stop function to verify that the unit maps to an approved retire decision and that each change or removal falls within its approved scope. Define what `golden_edits` authorizes, default it to denied, and check it wherever golden edits are permitted.\n\n2. **Risk · High**  \n   **Finding.** A timed-out `git worktree add` can leave a usable worktree, partial Git registration, or a process still writing. The plan does not define how cleanup distinguishes those states from a pre-existing worktree.  \n   **Suggestion.** Establish that the destination is unused before the first attempt. After a timeout, confirm the process has exited and inspect both the destination and Git’s worktree registration. Reuse a completed worktree if it matches the requested checkout, clean up only partial state owned by this attempt, and fail safely when ownership is unclear.\n\n3. **Approach · Medium**  \n   **Finding.** The gate-1 contract specifies how `take along` maps to `retire`, but leaves rejection, deferral, and missing answers undefined. The final report’s check for a missing unit runs after the point where the generator should prevent an unresolved campaign from proceeding.  \n   **Suggestion.** Define which existing dispositions allow gate 1 to close. Require each retire finding to have an explicit valid disposition, generate exactly one `Rt` unit per approved retirement, and verify the decision-to-unit mapping before releasing `Ts` or `T1`.\n\n4. **Edge case · Medium**  \n   **Finding.** Optional `before` and `host` fields preserve compatibility with existing savings records, but records with missing or mismatched hosts cannot support a like-for-like growth  […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T21:40:36.455109+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T21:38:49.014084+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}
