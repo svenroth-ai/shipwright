@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-wf-f13-grade",
+  "date": "2026-12-09",
+  "section": "Iterate - change: drop the optional questions of a grade session (dfp-grade F-13)",
+  "title": "A grade session asks no optional questions",
+  "context": "The grade skill let a session ask up to two clarifying questions and promised stamped answers and an override mode, but the grading script has no input that takes an answer.",
+  "decision": "Drop the two optional questions and the promise; FR-01.18 AC01 says a session asks none and a test in the plugin holds it. The gate-1 operator answer chose dropping over giving the answer a place in the report.",
+  "consequences": "The skill text offers no question beyond finding the target and giving the consents; the script and every report stay as they were.",
+  "rationale": "A question whose answer changes nothing is noise, and giving the answer a defined place would be a new feature, not a 1:1 conversion.",
+  "rejected": "Give the answer a place in the report (a new input and report field), left to a later decision.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

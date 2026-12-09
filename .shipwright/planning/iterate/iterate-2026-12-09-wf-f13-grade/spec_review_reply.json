@@ -1,0 +1,46 @@
+## Stage 1 (spec compliance): PASS for Wf-F-13 at head e5e4a00a
+
+The merge of main did not damage any file in the unit, and the unit's own change still meets the spec and the gate-1 decision. I had no git access, so I read the files at the head in the worktree and compared them with the spec, the claims file and the round-2 review record. I did not run tests or `conversion_wave.py check`; both are outside this stage.
+
+**1. No optional question is offered anywhere.**
+- `plugins/shipwright-grade/skills/grade/SKILL.md:192-197` says a session asks "**no optional questions**" and gives the reason (the script has no input that takes an answer).
+- The only remaining questions are an unclear target and a consent named under *Usage*. Both map to real `grade.py` inputs, so they are not optional questions.
+- I searched the whole tree for "at most two", "clarifying question", "provenance-stamped", "override mode" and "optional question". The old offer survives only in places where it belongs:
+  - the frozen pin `plugins/shipwright-grade/tests/golden/pinned_prose/SKILL.md.pin:196-203` (the original text, kept for comparison);
+  - the finding's own "Today" description in FINDINGS.md:99 and the T0 notes at FINDINGS.md:185;
+  - older records.
+- The other "clarifying" hits belong to other skills (project, run, guide.md:761).
+
+**2. The criterion, the skill text and the test agree.**
+- The criterion at `.shipwright/planning/01-adopted/spec.md:1792-1793` reads: "A session asks no optional questions, because the grading script has no input that takes the answer to one, and the skill text offers none." The merge moved this sentence by two lines; the text is unchanged.
+- That text is word for word the claim's `new_text` in `ac-claims.json`.
+- `plugins/shipwright-grade/tests/test_session_asks_no_optional_questions.py` is tagged as covering `FR-01.18/AC01`. It checks three things:
+  - the "Interactive vs standalone" section contains the "no optional questions" statement;
+  - none of the six old phrases appears anywhere in SKILL.md;
+  - the command accepts exactly `{-h, --help, --format, --allow-network, --allow-network-private, --no-clone}`, and `grade.py` reads no `stdin` and calls no `input(`.
+
+**3. The F-13 disposition is closed** and reads correctly next to the merged F-10 line.
+- `.shipwright/planning/campaigns/dfp-grade-FINDINGS.md:102` assigns F-13 to unit dfp-grade/Wf-F-13 and states the gate-1 decision, the AC01 sentence and the plugin test.
+- The F-10 disposition at line 81 is intact and separate.
+- The promise-list table row for AC01 (line 151, "F-10, F-15") is untouched; it also omits F-11 and F-12, so leaving F-13 out matches the earlier units.
+
+**4. promise_list.json and trace.json agree and cite F-13.**
+- `plugins/shipwright-grade/tests/golden/promise_list.json:8-31` and `.shipwright/planning/campaigns/dfp-grade-t0/trace.json:7-30` have the same AC01 sentence, ending "The skill text says that a session asks no optional questions."
+- Both carry the same `content_hash` `29d9f34a...14bf38e8`.
+- Both notes end "...checked by test_session_asks_no_optional_questions (F-13), not by the locked promise tests."
+- F-10's `more_checks` entry (`test_ac01_grading_leaves_every_file_of_the_repository_as_it_was`) is present in both, so the merge kept main's change.
+- I could not recompute the hash here. The criterion text equals the frozen claim text, so the merge did not change what the hash was taken over.
+
+**Scope:** the change is limited to the F-13 change item. Nothing else in the plugin changed, so the 1:1 conversion rule holds.
+
+```json
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "summary": "At head e5e4a00a the unit's own change is intact after the merge. SKILL.md:192-197 says a session asks no optional questions; the only questions left (an unclear target, a consent) map to inputs grade.py has. No offer, answer stamp or override mode remains outside the frozen SKILL.md.pin, the finding's own description and old records. The criterion (spec.md:1792-1793, equal to the claim's new_text), the skill text and test_session_asks_no_optional_questions.py agree. The F-13 disposition (FINDINGS.md:102) is closed next to the intact F-10 line (81). promise_list.json and trace.json agree on the AC01 sentence, the content_hash and the F-13 note, and both keep F-10's more_checks entry. Code-reviewer may run.",
+  "ac_verdicts": [
+    {"ac": "FR-01.18.AC01", "verdict": "matches", "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:192", "reason": "The skill text says a session asks no optional questions and offers none, grade.py has no input for an answer, and test_session_asks_no_optional_questions.py holds both; new_text only adds that sentence to old_text.", "weakens": false}
+  ]
+}
+```

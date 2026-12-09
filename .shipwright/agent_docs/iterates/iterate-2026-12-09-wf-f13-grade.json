@@ -1,0 +1,51 @@
+{
+  "run_id": "iterate-2026-12-09-wf-f13-grade",
+  "date": "2026-12-09T07:42:37.376495Z",
+  "event_at": "2026-12-09T07:41:39.162530+00:00",
+  "type": "change",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/campaign-dfp-grade--Wf-F-13-a1",
+  "spec": ".shipwright/planning/iterate/iterate-2026-12-09-wf-f13-grade/plan.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-09-wf-f13-grade",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "the interactive paragraph says a session asks no optional questions, and no old offer (two questions, stamped answers, override mode, a CI run to point at) is left in the skill text",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/test_session_asks_no_optional_questions.py::test_session_asks_no_optional_questions PASSED; ::test_no_optional_question_or_answer_stamp_is_offered_anywhere_in_the_skill_text PASSED"
+      },
+      {
+        "behavior": "the grading command has no input that takes an answer: its full option set is pinned and it reads no stdin",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/test_session_asks_no_optional_questions.py::test_the_command_has_no_input_for_an_answer PASSED"
+      },
+      {
+        "behavior": "the AC01 hash in the promise list and the T0 export follow the spec text",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/golden/test_promises_meta.py::test_every_criterion_has_one_entry_anchored_to_its_current_text PASSED"
+      }
+    ],
+    "enumeration_basis": {
+      "covered_acs": 1,
+      "acs": 1
+    },
+    "counts": {
+      "tested": 3,
+      "testable": 3,
+      "untestable": 0,
+      "untested_testable": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "none",
+    "justification": "Plugin skill text, requirement text and test change only; no served surface, covered by the plugin test suite."
+  },
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}
