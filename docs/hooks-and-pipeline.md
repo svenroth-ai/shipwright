@@ -1195,7 +1195,7 @@ Tool names use short form: `Bash`, `Write`, `Edit`, `Read`, `Glob`, `Grep`.
 
 A plugin may also ship a sibling `hooks-codex/hooks.json` (same shape) for a
 hook that only the Codex bundle build should register — see "Runtime-scoped
-hook registration (R2)" below. Claude Code's own loader never reads it.
+hook registration" below. Claude Code's own loader never reads it.
 
 **Tests that run every hook.** `shared/scripts/lib/hook_matrix.py` finds every command hook in
 `plugins/*/hooks/hooks.json` and `plugins/*/hooks-codex/hooks.json` (an unreadable manifest is an
@@ -1911,8 +1911,8 @@ Both are registered in every plugin's `hooks.json`.
 
 - Recomputes the whole transcript on every Stop (dedup by `requestId`, phase-tagged from the
   `iterate_phase_groups` marks, priced per token type incl. cache read/write TTL) and overwrites one
-  JSON file. The former `track_tool_calls.py` counter is retired: registered nowhere, the file is a
-  no-op kept for sessions that loaded the old manifest.
+  JSON file. `track_tool_calls.py` is registered nowhere; the file is a no-op kept for sessions whose
+  loaded manifest still names it.
 - Session id: stdin payload first, env var second (`context_cost_core.resolve_session_id`).
   Bash-invoked readers (`estimate_context_pressure.py`, on demand, measured exchange count only;
   the F5b fold) read the env var.
@@ -2806,625 +2806,288 @@ The hook names no phase skill.
 
 ## Codex Plugin Bundle
 
-M1/M2 of `Spec/codex-runtime-integration-spec.md` §7 (scoped for the first
-slice by `Spec/codex-plugin-execution-reliability.md`): a real, installable
-Codex plugin bundle built from the same 14 `plugins/*` + `shared/` source
-Claude's own marketplace reads — never a hand-edited second copy.
+An installable Codex plugin bundle built from the same 14 `plugins/*` + `shared/` source that Claude's marketplace reads, never a hand-edited second copy (`Spec/codex-runtime-integration-spec.md` §7, `Spec/codex-plugin-execution-reliability.md`).
 
-- **Builder:** `shared/scripts/tools/build_codex_plugin.py`
-  (`--project-root . --out dist/codex-plugin`, gitignored output). Reads
-  every plugin's `.claude-plugin/plugin.json` + `hooks/hooks.json` +
-  `skills/` + `scripts/`, plus `shared/`, and emits one
-  `.codex-plugin/plugin.json` with an inline, deduplicated hook inventory,
-  a flattened `skills/`, per-origin-namespaced `origin/<plugin-name>/scripts/`,
-  a single copy of `shared/`, a `BUILD_MANIFEST.json` (bundled-relative-path
-  → sha256 map), and a local `.agents/plugins/marketplace.json` for
-  `codex plugin marketplace add`/`codex plugin add` during development.
-  Excludes `__pycache__`/`.venv`/`tests`/etc. from every copied tree (not
-  only `shared/`) — a developer's local bytecode cache must never make the
-  rebuild non-deterministic.
-- **Hook-merge semantics:** `shared/scripts/tools/codex_hook_inventory.py`
-  (dedup/ordering policy) + `codex_hook_merge.py` (rewrite/order-merge
-  primitives). Groups by `(event, matcher)`, then by the invoked script's plugin-relative
-  path (so a byte-identical own-plugin script registered in every plugin,
-  e.g. `run_if_cache_ready.py`, keys the same across origins even though its
-  *bundled* path differs per origin). Within a key: the invocation prefix
-  (interpreter + flags before the script) must match exactly across
-  contributors or it is a genuine collision (`BundleCollisionError`); when it
-  matches, trailing arguments are **unioned** (deduped, stable order) rather
-  than treated as a conflict — because today, each plugin's own copy of a
-  shared dispatcher hook (e.g. `run_if_cache_ready.py`'s trailing
-  shared-script arguments) already fires independently per session, so a
-  session already receives the union across every installed plugin; merging
-  to one Codex hook must preserve that, not silently keep one plugin's
-  shorter argument list.
-- **Drift/verifier:** `shared/scripts/tools/verify_codex_plugin_bundle.py`
-  (`--project-root . --bundle-dir dist/codex-plugin`). Rebuilds fresh into a
-  throwaway directory and diffs its file-hash tree against the live bundle —
-  never trusts the live bundle's own `BUILD_MANIFEST.json`, since that could
-  itself be stale or hand-edited. Reports **stale** (hash differs — source
-  changed, bundle not rebuilt), **missing** (fresh rebuild has a file the
-  live bundle lacks), and **undeclared** (live bundle has a file a fresh
-  rebuild would not produce — hand-edited content or a path escape).
-- **Plugin-root resolution:** see "Shared Hook: capture_session_id.py" above
-  — `shared/scripts/lib/plugin_root.py` is what lets a hook body run
-  unmodified whether invoked from Claude's cache or this bundle.
-- **Merge-time ordering (proven statically):** `build_hook_inventory`
-  order-preserves BOTH one dispatcher's trailing arguments and, separately,
-  the sequence of distinct hook entries within one `(event, matcher)`
-  bucket across plugins (`_merge_preserving_order`, applied twice — doubt-
-  review round 2, 2026-09-20, found the second level was missing and it was
-  fixed). Verified against the real 14-plugin bundle: the merged Stop chain
-  matches `shared/tests/test_audit_compliance_on_stop_wiring.py`'s own
-  declared invariant (`iterate_stop_finalize.py` < `audit_phase_quality_on_stop.py`
-  < `audit_compliance_on_stop.py` < ... < `aggregate_triage_on_stop.py`).
-- **Known false, corrected R1b:** the previous version of this section left
-  hook *execution* under Codex as "not yet proven." It has since been
-  proven **negative**: Codex CLI does not execute a plugin-bundled `hooks`
-  key at all — confirmed via 8 live Codex invocations across every
-  event/path/trust-bypass combination tried, producing zero fires, and
-  corroborated by two open upstream bugs,
-  [openai/codex#16430](https://github.com/openai/codex/issues/16430)
-  ("Plugin docs/examples imply plugin-local hooks are supported, but the
-  runtime only loads hooks from config-layer locations") and
-  [openai/codex#39895](https://github.com/openai/codex/issues/39895) (a
-  related manifest-precedence bug, same silent-no-op symptom, no error/log/
-  `codex doctor` diagnostic). This bundle's merge-time ordering
-  (`build_hook_inventory`) remains correct by construction and is still what
-  the config-layer shim below reads — only the *execution path* from the
-  bundle's own `.codex-plugin/plugin.json` is dead. See "Codex Hooks
-  Config-Layer Shim" below for the working alternative.
+- **Builder:** `shared/scripts/tools/build_codex_plugin.py` (`--project-root . --out dist/codex-plugin`, gitignored output). Reads every plugin's `.claude-plugin/plugin.json`, `hooks/hooks.json`, `skills/` and `scripts/`, plus `shared/`. Emits:
+  - one `.codex-plugin/plugin.json` with an inline, deduplicated hook inventory;
+  - a flattened `skills/`, per-origin `origin/<plugin-name>/scripts/`, one copy of `shared/`;
+  - `BUILD_MANIFEST.json` (bundled relative path → sha256);
+  - a local `.agents/plugins/marketplace.json` for `codex plugin marketplace add` / `codex plugin add` during development.
+
+  Every copied tree excludes `__pycache__`, `.venv`, `tests` and the like, so a local bytecode cache cannot make a rebuild non-deterministic.
+- **Hook merge:** `shared/scripts/tools/codex_hook_inventory.py` (dedup and ordering policy) + `codex_hook_merge.py` (rewrite and order-merge primitives). Hooks group by `(event, matcher)`, then by the invoked script's plugin-relative path (so `run_if_cache_ready.py`, registered in every plugin, keys the same across origins). Within a key the invocation prefix (interpreter + flags before the script) must match across contributors, else `BundleCollisionError`; when it matches, trailing arguments are **unioned** (deduped, stable order), because under Claude a session already receives every installed plugin's list.
+- **Ordering:** `build_hook_inventory` preserves the order of one dispatcher's trailing arguments and, separately, of the distinct hook entries within one `(event, matcher)` bucket across plugins (`_merge_preserving_order`, applied twice). The merged Stop chain matches the invariant in `shared/tests/test_audit_compliance_on_stop_wiring.py` (`iterate_stop_finalize.py` < `audit_phase_quality_on_stop.py` < `audit_compliance_on_stop.py` < ... < `aggregate_triage_on_stop.py`).
+- **Drift verifier:** `shared/scripts/tools/verify_codex_plugin_bundle.py` (`--project-root . --bundle-dir dist/codex-plugin`) rebuilds into a throwaway directory and diffs file hashes against the live bundle; it never trusts the live `BUILD_MANIFEST.json`. Reports **stale** (hash differs), **missing** (rebuild has a file the live bundle lacks) and **undeclared** (live bundle has a file a rebuild would not produce: hand-edit or path escape).
+- **Plugin-root resolution:** `shared/scripts/lib/plugin_root.py` lets a hook body run unmodified from Claude's cache or this bundle (see "Shared Hook: capture_session_id.py").
+- **Plugin-bundled hooks do not execute.** Codex CLI does not run a plugin bundle's `hooks` key, silently: no error, log or `codex doctor` diagnostic ([openai/codex#16430](https://github.com/openai/codex/issues/16430), [openai/codex#39895](https://github.com/openai/codex/issues/39895)). The merged inventory is what the config-layer shim below reads.
 
 ---
 
 ## Codex Hooks Config-Layer Shim
 
-R1b (`codex-plugin-execution-reliability` campaign, sub-iterate R1b) works
-around the dead plugin-bundle hook path above. The one confirmed-working
-mechanism is a **config-layer** hooks file that Codex reads independently of
-plugin installation: `~/.codex/hooks.json` (global) or
-`<project>/.codex/hooks.json` (project-local, gated on that project's
-`.codex/` layer being trusted).
+Codex runs hooks only from a config-layer file: `~/.codex/hooks.json` (global) or `<project>/.codex/hooks.json` (project-local, only when that `.codex/` layer is trusted).
 
-- **Global, not project-local.** `C-02` (`spec.md` Constraints) forbids
-  installing anything into a project's own settings; a per-project
-  `.codex/hooks.json` is exactly that, and would additionally need the
-  operator to grant Codex's project-trust to every fresh
-  `.worktrees/<slug>` directory an iterate creates (trust is keyed by
-  literal absolute path) before that iterate's hooks would ever fire.
-  Global hooks are documented as trust-independent, so neither problem
-  applies. Every Shipwright hook script already no-ops outside a real
-  Shipwright project (the `.shipwright/` presence guard used pervasively),
-  so registering them globally is not a new safety concern — the same guard
-  already relied on elsewhere.
-- **Sync command:** `uv run shared/scripts/tools/codex_hooks_sync.py
-  [--bundle-root <path>] [--codex-home <path>] [--yes]` (bundle root and
-  codex home both default to the resolved plugin root and `~/.codex`
-  respectively). Reads the bundle's already-merged `hooks` key (same
-  `build_hook_inventory` output the dead plugin path also reads) and merges
-  it additively into `~/.codex/hooks.json`. Before writing, prints the
-  resolved bundle root and the exact hook events/commands about to be
-  merged and requires an interactive `y`/`N` confirmation — a cheap
-  mitigation for the fact that bundle-root resolution verifies shape, not
-  authenticity (see the ADR's Accepted Risk section). `--yes` skips the
-  prompt for scripted/test use; a future automated caller should only pass
-  it once it has established equivalent trust some other way. Manually run
-  today; R2's terminal helper (paused, blocked on this landing) is the
-  intended automatic trigger once it resumes.
-- **Launcher scripts, not inline commands.** Codex runs a hook's `command`
-  string on Windows via `cmd.exe /C "<command_line>"`, wrapping the WHOLE
-  string in one extra, unconditional quote pair. `cmd.exe /C` only parses
-  cleanly with exactly one quote pair total, and every real Shipwright hook
-  command embeds its own quoted paths (`uv run "${CLAUDE_PLUGIN_ROOT}/..."
-  "${CLAUDE_PLUGIN_ROOT}/../../shared/..."`, often several) — so Codex's own
-  wrap breaks the whole line silently (traced by reading
-  `codex-rs/hooks/src/engine/command_runner.rs` directly; confirmed
-  empirically, 8 zero-fire invocations until the bug was found and worked
-  around). The sync tool writes one small launcher script per hook handler
-  (`.cmd` on Windows, `.sh` + executable bit on POSIX) into
-  `~/.codex/shipwright-hooks/`, holding the real invocation, and puts only
-  that launcher's bare path — no embedded quotes, no arguments — into
-  `hooks.json`. A single quoted token with no arguments is `cmd.exe`'s
-  documented "preserve as executable name" special case, so this is safe
-  even when the path itself contains spaces.
-- **Ownership + idempotency.** A `hooks.json` entry is Shipwright's
-  if-and-only-if its command resolves inside `~/.codex/shipwright-hooks/` —
-  self-evident from the entry alone, so re-running the sync never needs a
-  sidecar to know what to replace (a sidecar,
-  `~/.codex/.shipwright-hooks-managed.json`, is still written as a
-  human-readable record, but is not load-bearing). Every prior
-  Shipwright-owned entry is removed and the launcher directory regenerated
-  from scratch on each run; anything an operator or another tool added
-  directly to `hooks.json` is left untouched.
-- **`env` is empty for config-layer hooks, with one deliberate exception
-  (R2).** Unlike plugin-bundled hooks (which Codex documents as receiving
-  `PLUGIN_ROOT`/`PLUGIN_DATA` and the `CLAUDE_PLUGIN_ROOT` compatibility
-  alias), a global/config-layer hook receives no injection of its own —
-  confirmed empirically (captured hook payloads showed `"env": {}`). The
-  sync tool therefore rewrites every `${CLAUDE_PLUGIN_ROOT}` token to the
-  bundle's literal absolute path at sync time; it never relies on the
-  placeholder resolving itself. **As of R2** (`codex-plugin-execution-
-  reliability`, M3), `codex_hooks_launcher.py` additionally writes one
-  `SHIPWRIGHT_PLUGIN_ROOT=<bundle_root>` assignment into every generated
-  launcher body, immediately before the real invocation (`set
-  "SHIPWRIGHT_PLUGIN_ROOT=<root>"` on Windows; three separate
-  assign/`export`/`exec` lines on POSIX, value `shlex.quote()`-wrapped) — the
-  one env var `resolve_plugin_root()` already checks highest-priority, so
-  `is_codex_runtime()` (see "Codex Activation Protocol" below) can resolve
-  correctly under a real Codex-invoked hook. No other env var is injected;
-  `command.env_clear()` on Codex's side means nothing ambient leaks in
-  either direction.
-- **macOS risk, not yet proven at this writing.** Codex picks the shell via
-  `$SHELL` and runs it as `-lc` (login + command) — a login shell sources
-  `.zprofile`/`.zlogin` but not `.zshrc`, so a hook relying on PATH entries
-  set up only in `.zshrc` (Homebrew shims, pyenv, nvm) could fail with
-  "command not found" independent of the quoting fix above. Flagged for the
-  first macOS live-proof round to check explicitly.
+- **Global, not project-local.** Constraint `C-02` forbids installing anything into a project's own settings, and Codex project trust is keyed by absolute path, so every fresh `.worktrees/<slug>` would need a new grant. Global hooks need no trust. Every Shipwright hook script no-ops outside a Shipwright project (`.shipwright/` presence guard).
+- **Sync command:** `uv run shared/scripts/tools/codex_hooks_sync.py [--bundle-root <path>] [--codex-home <path>] [--yes]` (defaults: the resolved plugin root and `~/.codex`). Merges the bundle's `hooks` key additively into `~/.codex/hooks.json`. Before writing it prints the bundle root and the exact events and commands and asks for `y`/`N`, because bundle-root resolution verifies shape, not authenticity. `--yes` skips the prompt (scripted and test use; an automated caller may pass it only after establishing that trust another way). Run manually.
+- **Launcher scripts, not inline commands.** On Windows Codex runs a hook `command` via `cmd.exe /C` with one extra quote pair around the whole string, so a command with its own quoted paths fails silently. The sync tool writes one launcher per hook handler (`.cmd` on Windows, executable `.sh` on POSIX) into `~/.codex/shipwright-hooks/` and puts only that launcher's path, with no arguments, into `hooks.json`: bare, with no quotes of its own, on Windows (Codex's wrap supplies the one pair, safe with spaces), `shlex`-quoted on POSIX.
+- **Ownership and idempotency.** A `hooks.json` entry is Shipwright's exactly when its command resolves inside `~/.codex/shipwright-hooks/`. Each run removes all such entries and regenerates the launcher directory; entries added by the operator or another tool stay. The sidecar `~/.codex/.shipwright-hooks-managed.json` is a readable record only.
+- **Environment.** A config-layer hook receives no environment injection (no `PLUGIN_ROOT`, `PLUGIN_DATA` or `CLAUDE_PLUGIN_ROOT`), so the sync tool rewrites every `${CLAUDE_PLUGIN_ROOT}` to the bundle's absolute path. The one variable `codex_hooks_launcher.py` sets, before the real invocation, is `SHIPWRIGHT_PLUGIN_ROOT=<bundle_root>` (`set "..."` on Windows; assign, `export`, `exec` lines on POSIX, value `shlex.quote()`d), which `resolve_plugin_root()` checks first. Codex clears the hook's environment, so nothing ambient leaks either way.
+- **macOS, not proven:** Codex runs `$SHELL -lc`, a login shell that sources `.zprofile`/`.zlogin` but not `.zshrc`; a hook relying on `PATH` entries set only in `.zshrc` (Homebrew, pyenv, nvm) could fail with "command not found".
 
 ---
 
-## Codex Activation Protocol (R2/M3)
+## Codex Activation Protocol
 
-R2 (`codex-plugin-execution-reliability` campaign, sub-iterate R2, M3) adds
-the first hooks that actually *enforce* something through the config-layer
-shim above, rather than just running unconditionally like every pre-existing
-hook. Two new hooks, registered Codex-only in
-`plugins/shipwright-iterate/hooks-codex/hooks.json` (see "Runtime-scoped
-hook registration (R2)" above — never read by Claude Code's own loader):
-`codex_activation_mint.py` (`UserPromptSubmit`) and
-`codex_pretooluse_gate.py` (`PreToolUse`, catch-all matcher within that
-Codex-only manifest — see the Hooks Registry rows in the
-`### shipwright-iterate` table above for their per-script behavior). This
-section is the contract between them.
+The contract between two Codex-only hooks registered in `plugins/shipwright-iterate/hooks-codex/hooks.json` (never read by Claude Code): `codex_activation_mint.py` (`UserPromptSubmit`) and `codex_pretooluse_gate.py` (`PreToolUse`, catch-all matcher). Per-script behavior: Hooks Registry, `### shipwright-iterate`.
 
-- **Runtime discriminator — coarse pre-check, not the real gate.** Both new
-  hooks no-op immediately unless `shared/scripts/lib/codex_runtime.py`'s
-  `is_codex_runtime()` is true: it resolves the plugin root via
-  `resolve_plugin_root()` (`SHIPWRIGHT_PLUGIN_ROOT` > `CLAUDE_PLUGIN_ROOT` >
-  `PLUGIN_ROOT`, now populated for a real Codex-invoked hook by the launcher
-  injection above) and verifies BOTH bundle markers
-  (`BUILD_MANIFEST.json`, `.codex-plugin/plugin.json`) are actually present
-  at that path — not a bare env-var-presence check, so an ordinary inherited
-  `PLUGIN_ROOT` from an unrelated shell/wrapper cannot arm anything.
-  **This answers "is my resolved plugin root a real Codex bundle", never "is
-  this the live, armed session I care about."** Since `~/.codex/hooks.json`
-  is global, every Codex session on the machine shares the same bundle root,
-  so this check is permanently true for any real Codex session once the
-  launcher injection is working — it was always meant as the coarse
-  "are we even under Codex at all" pre-check, not a per-session gate. Do not
-  read it as R2's real gate; it never was.
-- **The real per-session gate is the activation record**
-  (`shared/scripts/lib/codex_activation_record.py`), keyed on
-  `session_id`/`turn_id`/`cwd`/`generation`/`expiry`, stored one JSON file
-  per `session_id` under `.shipwright/runtime/codex-activation/` (gitignored
-  by the existing `/.shipwright/*` wildcard) plus a sibling `.consumed`
-  exclusive-consume marker. `mint()` is **exclusive-create only**
-  (`os.O_CREAT | O_EXCL`): the session's FIRST `UserPromptSubmit` decides
-  `armed: true` (the first prompt matched the envelope grammar below) or
-  `armed: false` (it didn't) — every later prompt in the same session finds
-  the record already exists and mint is a no-op, by construction, not by an
-  extra check. `cwd` is normalized through `shared/scripts/lib/git_base
-  .main_repo_root` before storage/comparison, so a worktree-path vs.
-  main-repo-path spelling of the same session's `cwd` can never split state
-  across two records. `consume()` is a SEPARATE exclusive-create of the
-  `.consumed` marker — a one-time claim by `codex_pretooluse_gate.py`, never
-  an overwrite. **Fail-open, unconditionally:** absent, expired, corrupt,
-  schema-mismatched, or cwd-mismatched all resolve to `None`/"treat as
-  unarmed" — never an exception, never a deny. This is R0's Contract,
-  restated: the mechanism can only ever fail toward doing nothing.
-- **Envelope grammar** (`shared/scripts/lib/codex_envelope_grammar.py`) —
-  the closed, ASCII, single-line wire format a terminal helper
-  (`shared/scripts/tools/codex_activation_helper.py`) embeds in the first
-  prompt of a fresh Codex session: `[SHIPWRIGHT-CODEX-ACTIVATE-v1|skill_id=
-  <id>|args_b64=<base64url-json>]`. `parse()` never raises and rejects
-  ambiguous input outright (two-or-more matches in one text → `None`, same
-  as no match) rather than picking the first — closed-grammar discipline
-  over text a pasted log/README could coincidentally contain. `compose()`
-  and `parse()` live in one shared module so the helper and the mint hook
-  can never drift apart on wire format.
-- **Unarmed-launch visibility (R0 named gap 2).** The session's genuinely-
-  first eligible `PreToolUse` call, when no envelope was recognized in the
-  first prompt (`armed: false`), returns a non-blocking
-  `hookSpecificOutput.permissionDecision: "allow"` with a
-  `permissionDecisionReason` explaining the session is unarmed and the
-  mandatory setup step will not be enforced — the fail-open default is never
-  silent. Fires exactly once per session (the same `consume()` exclusivity
-  that settles the armed matrix below); every later call in an unarmed
-  session allows silently. A `SessionStart` hook could not do this instead —
-  mint happens on the session's first `UserPromptSubmit`, which runs after
-  `SessionStart`, so at `SessionStart` time the armed/unarmed outcome isn't
-  known yet.
-- **`PreToolUse` allow/deny matrix.** While armed and unsettled (the
-  session's own durable first-call-settled flag, same exclusive-consume
-  primitive, still unclaimed): a `Bash`-class call is tokenized (`shlex`)
-  and basename-matched against `setup_iterate_worktree.py` — single-segment
-  match, or a sequential (`&&`/`;`-only) chain whose every prefix segment is
-  a bare `cd <path>` and whose last segment matches; any `|`/`||` anywhere
-  denies outright regardless of match position (closes a compound-command-
-  smuggling gap a code review found during this run: a segment-level `any()`
-  match previously let `rm -rf x && uv run setup_iterate_worktree.py` pass
-  in full because one segment matched). Any non-`Bash`/unrecognized local
-  tool class **denies by default** while armed-and-unsettled — an
-  unrecognized class must reach this hook to be denied, not bypass it via
-  an unmatched matcher. A matching call consumes the settle-flag and
-  allows; anything else consumes and denies, with the exact runnable setup
-  command in the deny reason. Once settled, every later call in the session
-  allows unconditionally. Scope: the local function-tool path only —
-  Codex's hosted tools bypass `PreToolUse` entirely, a Codex-side fact this
-  hook cannot change. Basename-only matching (no path/identity verification
-  against the real script location) is an accepted residual risk under the
-  threat model below, not a hardened boundary.
-- **Threat model: cooperative local-process enforcement, not an adversarial
-  boundary.** A model or process with shell access in the same workspace
-  could write its own `armed`/`.consumed` state directly — the guarantee
-  this protocol provides is "a cooperating-but-forgetful session can't
-  silently skip the worktree-setup step," not protection against a session
-  actively trying to evade it (external review, openai low-7), consistent
-  with how R0 already framed envelope authenticity for the mint side.
-- **Scope-broadening under Codex's merged bundle — PROJECT scope, not plugin
-  scope:** unrelated to this protocol, but a hook-parity audit surfaced it
-  during R2. Claude Code already fires every *enabled* plugin's hooks with no
-  active-plugin filter (see "Fan-out consolidation" above) — a hook
-  registered in only one plugin already fires regardless of which workflow is
-  nominally active, as long as that plugin is installed, which for this
-  monorepo's normal all-14-plugins setup it always is. What Codex's merged
-  bundle actually broadens is reach across *projects*: its build writes one
-  GLOBAL `~/.codex/hooks.json` (R1b), so a hook fires for every matching call
-  in every Codex session on the machine, including sessions in unrelated
-  repos — a reach Claude's per-project plugin-cache install never had. Full
-  classification of every hook's tier under this reality:
-  `.shipwright/planning/iterate/iterate-2026-09-20-r2-m3-hook-parity-iterate-only/hook-inventory.md`.
-- **Runtime-scoped hook registration (R2):** a plugin can additionally ship
-  `hooks-codex/hooks.json` (identical `{"hooks": {...}}` shape to
-  `hooks/hooks.json`), read only by the Codex bundle build
-  (`codex_hook_inventory.py::_load_hooks`) and merged into the built
-  `plugin.json`'s hook inventory — never by Claude Code's own loader, which
-  only ever reads `hooks/hooks.json`. Use it for a hook that is useful only
-  under the Codex runtime (e.g. `codex_pretooluse_gate.py`, which enforces
-  the worktree-activation protocol above): registering it catch-all in the
-  shared `hooks/hooks.json` would have cost every Claude Code session one
-  process spawn per tool call for a check Claude sessions don't need. A hook
-  useful under both runtimes stays in the shared `hooks/hooks.json` as
-  before — the split exists to make "zero cost under the runtime that
-  doesn't need this hook" actually true, not to become the default for every
-  new hook.
-- **Deliberately deferred to campaign sub-iterate R2b, not built here:** a
-  Stop-gated finalization-enforcement mechanism (both an iterate-only
-  version and an all-phase generalization) was designed and reviewed for R2,
-  then cut by Architecture Review (both external reviewers `revise`,
-  proportionality — it would have been this repo's first-ever turn-blocking
-  hook, duplicating `iterate_stop_finalize.py`'s existing repair pass and
-  `codex_completion_oracle.py`'s existing detection). Named here so a future
-  reader does not assume it was overlooked; the reviewed design, this run's
-  payload-capture evidence, and a recommended starting point live in the
-  hook-inventory audit above.
+- **Coarse runtime pre-check.** Both hooks no-op unless `is_codex_runtime()` (`shared/scripts/lib/codex_runtime.py`) is true: it resolves the plugin root (`SHIPWRIGHT_PLUGIN_ROOT` > `CLAUDE_PLUGIN_ROOT` > `PLUGIN_ROOT`) and requires both bundle markers (`BUILD_MANIFEST.json`, `.codex-plugin/plugin.json`) there, so an inherited `PLUGIN_ROOT` cannot arm anything. It answers "is this a Codex bundle", not "is this the armed session": every Codex session on the machine passes it.
+- **Per-session gate: the activation record** (`shared/scripts/lib/codex_activation_record.py`): keyed on `session_id`/`turn_id`/`cwd`/`generation`/`expiry`, one JSON file per `session_id` under `.shipwright/runtime/codex-activation/` (gitignored) plus a sibling `.consumed` marker.
+  - `mint()` is exclusive-create (`os.O_CREAT | O_EXCL`): the session's FIRST `UserPromptSubmit` decides `armed: true` (the prompt matched the envelope grammar) or `armed: false`; later prompts are no-ops.
+  - `cwd` is normalised through `shared/scripts/lib/git_base.main_repo_root`, so worktree and main-repo spellings cannot split state.
+  - `consume()` is a separate exclusive-create of `.consumed`: a one-time claim by `codex_pretooluse_gate.py`.
+  - **Fail-open:** absent, expired, corrupt, schema-mismatched or cwd-mismatched all mean unarmed; never an exception or a deny.
+- **Envelope grammar** (`shared/scripts/lib/codex_envelope_grammar.py`): a closed, ASCII, single-line format that `shared/scripts/tools/codex_activation_helper.py` puts into the first prompt: `[SHIPWRIGHT-CODEX-ACTIVATE-v1|skill_id=<id>|args_b64=<base64url-json>]`. `parse()` never raises and rejects two or more matches (same as no match). `compose()` and `parse()` share one module.
+- **Unarmed launch is visible.** In an unarmed session the first eligible `PreToolUse` call returns `permissionDecision: "allow"` with a `permissionDecisionReason` saying the mandatory setup step will not be enforced; once per session, then silent. (`SessionStart` runs before the mint, so it cannot do this.)
+- **Allow/deny matrix** (armed and not yet settled):
+  - a `Bash`-class call is tokenised (`shlex`) and basename-matched against `setup_iterate_worktree.py`: one segment, or an `&&`/`;` chain whose every earlier segment is a bare `cd <path>` and whose last matches; any `|` or `||` denies;
+  - any other or unknown local tool class **denies**;
+  - a matching call consumes the settle flag and allows; anything else consumes and denies, with the runnable setup command in the reason;
+  - once settled, every later call allows.
+
+  Scope: local function tools only (Codex's hosted tools bypass `PreToolUse`). Basename-only matching, with no check of the script's location, is an accepted residual risk.
+- **Threat model: cooperative enforcement, not a security boundary.** A process with shell access in the workspace can write the state files itself. The guarantee is that a forgetful session cannot silently skip the worktree setup.
+- **Reach under Codex is wider:** the bundle writes one global `~/.codex/hooks.json`, so a hook fires for every matching call in every Codex session on the machine, including unrelated repos.
+- **Runtime-scoped hook registration:** a plugin may ship `hooks-codex/hooks.json` (same `{"hooks": {...}}` shape), read only by the Codex bundle build (`codex_hook_inventory.py::_load_hooks`), never by Claude Code. Use it only for a hook that is useful under Codex alone (such as `codex_pretooluse_gate.py`); a hook useful under both stays in `hooks/hooks.json`.
+- **Not built:** a Stop-gated finalization-enforcement hook for Codex. `iterate_stop_finalize.py` repairs and `codex_completion_oracle.py` detects; no hook blocks a turn for it.
 
 ---
 
 ## Finalization claim checks (F11 extension point)
 
-`shared/scripts/tools/verifiers/iterate_checks.py` holds the historical F11 check list and is at its
-size cap (ADR-125), so it cannot take new gates. Every gate that makes finalization enforce a documented
-claim registers in `verifiers/_finalization_claims.py` (`CLAIM_CHECKS`, ordered); `run_all_checks`
-splices the registry in once (`run_claim_checks`) after the historical list, and a check that raises
-reads RED instead of vanishing (a `SystemExit` included; only `KeyboardInterrupt` propagates), reported
-under the check module's `CHECK_NAME`. A gate keeps its code in its own `verifiers/<name>.py` and must
-**never import `iterate_checks`** - that module imports the registry at load time, so the reverse import
-is circular. `shared/tests/test_finalization_claims_registry.py` fails in both directions between this
-table and the registry. Adding a gate = write the check, append it to `CLAIM_CHECKS`, add one row here.
+Gates that make finalization enforce a documented claim register in `shared/scripts/tools/verifiers/_finalization_claims.py` (`CLAIM_CHECKS`, ordered); `shared/scripts/tools/verifiers/iterate_checks.py` (historical F11 list, at its size cap) splices them in once in `run_all_checks` via `run_claim_checks`.
+
+- A check that raises reads RED under its module's `CHECK_NAME` (`SystemExit` included; only `KeyboardInterrupt` propagates).
+- Each gate keeps its code in its own `verifiers/<name>.py` and must **never import `iterate_checks`** (circular).
+- Adding a gate: write the check, append it to `CLAIM_CHECKS`, add one table row here. `shared/tests/test_finalization_claims_registry.py` fails in both directions between table and registry.
 
 <!-- claim-checks:start -->
-| Check | Module | What it enforces |
-|---|---|---|
-| `check_exemption_record` | `verifiers/exemption_record_check.py` | the F5c entry's `exemptions` block (`count` == `len(items)`, every item a path-safe `scope` plus a `reason_code` from an exemption family - today only `test_exemption` - in `lib/reason_codes.py`); absent = legacy, SKIPPED |
-| `check_test_tag_binding` | `verifiers/tag_binding_gate.py` | every test the diff adds or edits names the requirement it proves: regenerates base + head manifests through the compliance `test_links` collector (`_layer_coverage_regen`, memoised with the removal gate) and STOPs on an untagged added test, a stripped tag, an edited legacy untagged test (the message names both remedies: tag the test with the requirement it exercises, or mint or extend a requirement in the same run; it stays a hard STOP, no deferral), a new malformed or unresolvable tag, or a per-diff exemption; a move with an unchanged body, a docstring/comment-only edit and a parametrize-case addition pass; per-test `test_exemption` items (`fixture-or-helper`, `mechanical-refactor`) are verified, not trusted; a Python harness test may instead declare `@pytest.mark.covers_none("tooling"|"infra")` (a third class that proves no requirement and never counts toward coverage): honoured only when its file is named EXACTLY in `shared/config/infra_test_paths.json` as it stood at the merge-base (a catalog edited in the same diff licenses nothing; CODEOWNERS-guarded), every same-named test carries the same marker and none carries a `covers` tag, otherwise a hard `bad-infra-class` finding; a test requirement-tagged at base that gains the marker is a stand-in correction accepted only while every requirement and criterion it carried keeps another linked test, and WARNs naming the dropped tag; the summary counts `N infrastructure-classed`; a new tag outside the run's `affected_frs`/`new_frs` WARNs (no `work_completed` event: WARNs the check did not run), as do a `// @covers` comment that reaches no test or describe (`unbound-covers-comment`: reported by the collector, a warning only, never a finding; audit D-orphan words it apart from malformed tags and does not fail on it), an untagged test in a file the diff did not touch (newly collected) and same-named siblings that all carry the same tags. Every complexity; every infra gap STOPs with a remediation, a non-git project included (no SKIP) |
-| `check_cascade_trigger` | `verifiers/cascade_trigger.py` | at `small`, when a risk flag is set (session plan, Step 3.4 record, the F5c entry's own durable `risk_flags` list, or `cross_component` / CI paths recomputed from the diff; a run with none of the three recorded has said nothing, which counts as triggered) or the diff has more than 100 changed lines (`lib/review_diff_threshold.py`: added+removed vs the merge-base, finalization records excluded, exactly 100 does not trigger; a rebase-merged PR already on the trunk is measured over all its `Run-ID:`-stamped commits, a squash-merged one by its tip), the `code` row is `completed` with evidence, or `not_run` with `reason_code` `unavailable` / `delegated-to-orchestrator` / `user-opt-out` (an allowlist; `not_applicable` refused); an unmeasurable diff (incl. a trunk tip no remote trunk ref contains) or unreadable flag source counts as triggered; a missing complexity is in scope, the plan's higher complexity wins; medium+ and explicit trivial SKIPPED |
-| `check_affected_acs_declared` | `verifiers/affected_acs_check.py` | a feature/change/bug iterate whose diff touches a runtime path (`plugins/**`, `shared/**` except directories named `tests/` and `docs/`; SKILL.md, prompts, glossary and other markdown there count as runtime; `lib/affected_acs_gate.py`) carries `affected_acs` (non-empty list: AC ids changed, implemented, or checked-and-unchanged, each with one line why the promise holds) or `catalog_gap: true` with `catalog_gap_fr` on its `work_completed` event; presence only, the content is never judged; no event, another intent, no runtime path, or a blind branch view SKIPPED; a missing declaration, or a declared `catalog_gap` that is neither closed by `catalog_gap_acs` (the AC written or folded) nor by `catalog_gap_reason: "how-only"` (`gap_closed` in the lib), is an advisory WARNING (strict-exempt), never an error (the recorded event cannot be rewritten, so an error would be an unfixable block). `tools/affected_acs_replay.py` replays the rule over the last N recorded iterates |
-| `check_plan_stub_recorded` | `verifiers/plan_stub_check.py` | a feature/change/bug iterate (any project, any paths: the event carries no complexity, so a tiny run writes the one-line stub) leaves a plan stub (`lib/spec_chain.py`: goal = WHAT, reason = WHY, reference; one line when tiny; plus the affected ACs or the gap's FR when it changes an AC or declares `catalog_gap`) and names it on its `work_completed` event as `plan_path`; F5b stamps `plan_path` itself when `.shipwright/planning/iterate/<run_id>/plan.md` exists (write it with `tools/write_plan_stub.py`); structure only (a `Goal:` and a `Reason:` line), the sentences are never judged; no event or another intent SKIPPED; a missing stub is an advisory WARNING (strict-exempt), never an error. `tools/spec_chain_cli.py` answers `lookup --ac` / `--fr` (which runs, plans and PRs shaped an AC), `coverage` and `replay` |
-| `check_pre_build_ac_recorded` | `verifiers/pre_build_ac_check.py` | an iterate of ANY intent whose COMMITTED diff changes observable behaviour recorded the AC it promises. Observable is computed (`lib/ac_surface.py`, fail-closed: only docs and test roots at the repo or plugin root, ledgers, and blank-line or full-line-comment hunks (per-hunk ordered compare, own comment syntax, never inside a Python string) are not; unknown extensions and `.shipwright/profiles/` count; a rename across the boundary counts). `tools/ac_decision.py` requires `--base-ref` (resolved to merge-base), reads the catalog there in every shape the product writes (`lib/ac_catalog.py`; no spec.md at all, or ANY spec with text but no readable FR, is SKIPPED (never asked, refused or held)), refuses wording failures and an `add` of an existing id, and asks the operator ONLY for a changed/removed AC, a new AC with no single owner (the question has one fixed shape and no wording of ours or a model's: a fixed intro paragraph, then `Finding:` (why it is asked), `Part:` (`lib/ac_context.py`: the spec's own grouping of the requirement - the table's `Area` column, else the name of its split, the generic `adopted` skipped - else the top-level directory of the changed paths, with a container such as `plugins/` contributing its child as a bare name (`shipwright-build`, never `plugins/shipwright-build`); docs, tests, tooling and `shared` directories are not parts; no line when unknown), the agent's AC wording unchanged, and `Requirement FR-xx.yy: "<name>"` with the requirement's NAME from the spec (`titles`), plus for a model pick an optional `In plain words:` line of at most 12 words that code checked (`lib/ac_suggest.py _clean`: no quotes, brackets, code or ids; dropped if not plain); a requirement that does not exist yet shows `New requirement:` (a drafted name) and `Purpose:`. A `Does this fit?` line leads into the numbered options and `Don't understand, need help` is ALWAYS last (answer `explain`: `ac_decision.py` exits `11` with `status: explain`, the agent explains in everyday words and asks again as a NEW question; an old explain answer settles nothing). `No` (exit `2`) hands the work back to the chat. For a NEW AC with no owner, `lib/ac_suggest.py` has a small model, pinned to `anthropic/claude-haiku-5.5` (a ZDR-namespace model is refused) through the existing OpenRouter transport, propose ONE requirement id or null (= none fits), the plain line, and a draft name and sentence for a new requirement (prompt `shared/prompts/ac_suggest.md`; the AC text is data, not instructions); code checks the id is in the base catalog and fetches its name; any failure falls back to the best match by shared words (`candidates`), else the question says a requirement is needed that does not exist yet. Model egress (`lib/ac_suggest.py`): only when `OPENROUTER_API_KEY` is set and a new AC has no single owner, ONE call to the pinned model carries the AC sentence and each requirement's id and title (no code, diff, paths or requirement text) plus the fixed prompt `shared/prompts/ac_suggest.md`; `ac_decision.model_suggest: false` in `shipwright_iterate_config.json` or `SHIPWRIGHT_AC_MODEL_SUGGEST=0` (also `SHIPWRIGHT_AC_SUGGEST=0`, `external_review.ac_suggest: false`, `feedback_iterations: 0`, an operator gateway) switch it off, and the deterministic best match by shared words is used with no network. "No requirement fits, create a new one" (`again`) asks one more question showing the drafted requirement (one Yes). The call is skipped when the item fails its checks, the catalog has no requirement titles, or the 30 s budget of a decide call is used up. **Opt-outs, all fail-closed:** `SHIPWRIGHT_AC_SUGGEST=0`, the key `external_review.ac_suggest: false` (or `external_review.feedback_iterations: 0`) in `shipwright_iterate_config.json`, an operator gateway (`SHIPWRIGHT_REVIEW_GATEWAY_BASE_URL`), or a config that cannot be read (fail-closed). The record keeps `suggestion_source` model|fallback, the requirement id the model named, the model id and the prompt sha; the frozen AC text is always the agent's. **Data egress:** the promise text and catalog excerpts go to the external provider, as plan reviews do) or a `new_fr` area; the rest is auto/exempt/restore/unchanged, counted separately and listed in the PR body. **Mode** (`lib/ac_mode.py`; `--ac-mode`, else `SHIPWRIGHT_AC_MODE`, else `ac_decision.mode` in `shipwright_iterate_config.json`, else `auto` when unattended and `ask` otherwise; an unknown value is an error): `ask` as above; `auto` asks nothing - `lib/ac_auto.py` takes the model's pick (else the best match, else a drafted new requirement), the decision is `mode: auto-assigned, unconfirmed: true` with a `note`, `counts.unconfirmed` counts them and the tool prints `unconfirmed_assignments` (also on stderr), changed/removed existing ACs first; `off` makes the tool answer `skipped` and F11 skips this check. Wording is still refused in `auto`. Every record item and decision carries `decided_by` and `confirmed`, written by `decide()` only: `operator`/true (asked and answered), `auto`/false (Shipwright assigned or drafted it under `auto`; the end list repeats them and marks a created requirement), `code`/false (decided alone by rule, no question shown). With `--run-id` the tool writes the mode it used to `ac-mode.json` beside the record (`lib/ac_mode.py`), so the F11 check skips visibly (`Q1 off: mode=off (source=flag|env|config)`) for `off`, flag included; without the marker an observable diff with no record still warns. The FIRST marker of a run is kept (a later `--ac-mode off` cannot silence F11), a marker at the head is trusted over the environment and config, and a marker saying `off` next to an AC record warns `mode off contradicts an existing record`. The warning for an asked decision that is not operator-signed uses the run's RECORDED `unattended` flag, not the finalize-time environment. `decided.json` carries `run_id` and `bind_id`, and `write_plan_stub.py` refuses a file made for another run; `--run-id` must be a plain id (`lib/ac_mode.py is_safe_run_id`), and the answers file is replaced atomically. Live: this validation and the per-unit hold. Warning-only at F11 (strict-exempt, never an error or crash): exemption on an observable diff (before the build it is only a claim), restore/unchanged without a base AC, a `restore` without a test in the diff naming it, an `unchanged` without a test naming it in the diff or already at the merge-base (`lib/ac_base_tests.py`, one `git grep`), or `unchanged` files not matching the diff (all observable files of the whole diff), wording against the committed diff's names, frozen text differing from the catalog, a catalog AC edited or removed that no item names, a record that differs from the base in a removing way or whose commit is not earlier than the first code commit (read from the commit; in a one-commit iterate order cannot be proven), an asked decision not operator-signed in an unattended run (attended inline answers are only counted: `counts.answered_inline`, one PR-body line). `answered_via` and unattended (a non-empty `SHIPWRIGHT_LOOP_UNIT_ID`, or the explicit `--autonomous` flag; never the worktree's folder name) are SELF-REPORTED, every `skipped` result carries a machine `skip_reason` (`mode_off` | `base_unresolvable` | `catalog_unparsed`); an environment fault (no merge-base, shallow clone, unusable `--base-ref`) prints `status: skipped` with a note and exits 0 (F11 still warns later), and `--sub-iterate-id` only decides whether an unattended ask carries an escalation (a standalone `--autonomous` ask exits 10 with the questions and none); `answer` signs with a per-user HMAC key and needs `SHIPWRIGHT_AC_OPERATOR_CHANNEL` when unattended: a guard against accident and casual forgery, not authentication. An ask holds ONLY its unit (`running -> held`, `record` exits 0) when `result.json` has non-empty `ac_questions` whose `question_sha256` recomputes from `bind_id` (with a campaign nonce, `--nonce`), item index, kind, original promise and the canonical options map - not the rendered text, the unit has an `attempt_id` and the loop is sub-iterate; otherwise exit 3. No event or unseen branch SKIPPED; a `work_completed` event whose `source` is not `iterate` is skipped visibly (`Q1 did not run: source=<x>`) - a campaign unit's event is always `iterate` (`finalize_iterate.py` owns that field); a stacked unit uses its own fork point. Not a PR check |
-| `check_post_build_ac_review` | `verifiers/post_build_ac_check.py` | Q2 phase 1, WARNING only (strict-exempt, never a hold, never a crash): an iterate whose COMMITTED `ac-record.jsonl` froze AC items has them reviewed against the built code. `tools/ac_claims.py build` (`lib/ac_claims.py`, code only, no model) writes `ac-claims.json` beside the record - per item `ac` (`item-N` for an exemption), `kind`, `new_text`, `old_text` (catalog text at the merge-base), `decided_by`, `confirmed`, `files`, `grade` (`reject` for `operator`/`code`, `warn` for an unconfirmed `auto` or an unknown source) - as the OPTIONAL third input of `spec-reviewer` (`plugins/shipwright-build/agents/spec-reviewer.md`; without the file the shared reviewer behaves exactly as before, so `/shipwright-build` is unchanged). EVERY review path passes it when the build printed `claims` above 0: standalone Step 8, the campaign runner's Step 3.7 (`campaign-step-3-7-internal-reviews.md`), the orchestrator's 3f-bis (built in the unit worktree against `origin/{default}`), and the Codex driver (`review_via_codex.py --claims-file`, role `spec` only; `codex_spec_review_schema.json` lists `ac_verdicts` as required-nullable, `null` when no claims were passed, which records as before). Its reply adds `ac_verdicts[]` (`{ac, verdict: matches or diverges, diff_location, reason, weakens}`); `record_review_pass.py` copies the cleaned list onto the completed `spec` row (`lib/ac_verdicts.py`; entries bounded and malformed ones dropped; other review types never carry it). The check recomputes the claims from the committed record and reports each `diverges` with its cited line (marked reject-grade or warning only by `grade`), a claim with no verdict, a changed promise that `weakens`, and - visibly, never as a silent pass - **no AC review ran** (no `spec` row, one that did not run, or none with `ac_verdicts`; at small complexity the cascade may not run). A per-AC `diverges` does not change the Stage-1 `verdict`; phase 2 (refusing a completed `spec` row on reject-grade items) is NOT wired. Mode `off` (Q1), no event, a non-iterate source, an unseen branch, or an unreadable catalog SKIPPED; no record or no item passes. The reviewer is an AI: a `diverges` is evidence for a person, not proof. Not a PR check |
-| `check_events_integrity` | `verifiers/events_integrity_check.py` | the branch only ADDS files under `.shipwright/events/drops/`, `.shipwright/events/archive/` and `.shipwright/events/quarantine/` (`lib/events_integrity.py` vs the trunk fork point): a modified or deleted file that exists at the merge-base, a path that is not one legal segment (traversal, hidden or overlong key), a symlink, or a drop stamped with a foreign `run` is an ERROR; a fold (every deleted event in an added archive file) and a quarantine (byte-identical twin of a zero-record file that was non-ok at the base) are recognised; SKIPPED while the change touches no event folder (every legacy repo), outside git, or with no trunk view |
-| `check_intent_confirmation` | `verifiers/intent_confirmation_check.py` | every `confirmed` element of the COMMITTED `.shipwright/planning/intent.md` is backed by its latest record in `.shipwright/intent-confirmations.d/*.jsonl` (`lib/intent_confirmation_rule.evaluate`): the record is hook-written (`writer`, intact chain per file), `verified` (or a digest-only record whose digest is the file's), an accept, with an element hash equal to the committed text; an `edit` is resolved by any later verified accept of the final text (linkage to a specific change-flow record arrives with U2a2); an unticked multi-select candidate must be gone from the file, whatever its status; `assumption` needs no record. An unparseable `intent.md` is an ERROR (cannot verify), never clean. SKIPPED unless the branch changes `intent.md` or a record file (no intent, no cost). A record left out of the commit reds even when the branch touches neither file. Tamper-evident, not tamper-proof: a naive hand-written line is visible, a scripted forgery via the library is not detectable by F11; U2c: an element `confirmed` at the merge-base that this branch reworded and set back to `assumption`, or removed, needs a verified record of THIS branch naming it (`evaluate_change`: a confirmed element reworded, demoted or removed needs the latest record of the branch to accept the new text (a demotion: a reject of it), a removal is backed only by an unticked non-goal candidate with the removed text's hash; deleting the file removes every element; an unparseable merge-base `intent.md` is cannot-verify); a record file the working tree has but git ignores is named as gitignored, and a git read failure is never reported as "not in the commit"; see constitution `never-intent-self-confirm` |
-| `check_frozen_authority` | `verifiers/frozen_authority.py` | every NEW entry an iterate adds to an `approved_deltas.json` (head against the merge-base, so a rewritten old entry counts as new) carries `authority = {kind, ref}` and it resolves: `iterate` only for prose that moves no trace, promise lock or scenario of the same plugin; `brief_decision` against a `FC-nn` row (outside code fences) of a campaign brief file (`.shipwright/planning/campaigns/<name>-BRIEF.md`) on the BASE commit (names the file, this unit; a unit-specific row fits no unit-less run); `iterate_confirmation` against an operator-confirmed `change`/`remove` item answered by the operator or inline in the last freeze of the run's `ac-record.jsonl` (never in an unattended unit, read from the unit id or the record's own flag; the AC mode there is `auto`); `chat` only with a `reason`. A change of the guard itself (freeze test, lock writer, freeze harness, lock files, deltas file, plugin `pyproject.toml`, conftests) accepts only `chat` with a `reason`, and the gate fires on such a changed file or on entries leaving the deltas file even when no `approved_deltas.json` entry is new (a re-pin writes none); exception entries (`chat`, guard, a confirmation typed in the chat) show in the detail of a pass. ERROR at every complexity, fail closed on an unreadable diff or a deltas file that is not a JSON list; a diff that changes neither an `approved_deltas.json` nor a file the BASE commit's `golden.lock.json` froze passes; a changed frozen file needs an entry whose `after` equals its new sha256, whatever the freeze test does (or the head lock pins exactly that hash; a deleted or renamed frozen file is refused) (a conftest or pyproject of a project that froze nothing is no guard). Rules and the four kinds: `docs/frozen-file-approval.md`; the report command is `tools/check_frozen_authority.py`. Limit: the text of `chat`/`approver` is written by the run; CODEOWNERS and PR review stay the backstop. Not a PR check |
-| `check_findings_closed` | `verifiers/findings_closed_check.py` | ADVISORY (WARNING, strict-exempt; the generator's final report, G9, blocks): a campaign `.shipwright/planning/campaigns/*-FINDINGS.md` the branch changed still holds findings (`D<n>` rows or bullets, `F-<nn>`/`W-<nn>`) with no well-formed `Disposition:` line, read from the committed bytes (`lib/findings_disposition.analyse`, the same reader as `checks/check_findings_closed.py`). SKIPPED unless the branch changes such a file. Format: `docs/plugin-conversion-rules.md`, "Findings disposition format" |
+| Check | Module (`verifiers/`) | Enforces | Severity |
+|---|---|---|---|
+| `check_exemption_record` | `exemption_record_check.py` | shape of the F5c `exemptions` block | error |
+| `check_test_tag_binding` | `tag_binding_gate.py` | every added or edited test names its requirement | STOP |
+| `check_cascade_trigger` | `cascade_trigger.py` | the code review ran when a small run triggers it | error |
+| `check_affected_acs_declared` | `affected_acs_check.py` | runtime changes declare their ACs | warning |
+| `check_plan_stub_recorded` | `plan_stub_check.py` | the run left a plan stub | warning |
+| `check_pre_build_ac_recorded` | `pre_build_ac_check.py` | observable changes recorded their AC promise | warning |
+| `check_post_build_ac_review` | `post_build_ac_check.py` | frozen ACs were reviewed against the code | warning |
+| `check_events_integrity` | `events_integrity_check.py` | event folders are add-only | error |
+| `check_intent_confirmation` | `intent_confirmation_check.py` | confirmed intent is backed by a record | error |
+| `check_findings_closed` | `findings_closed_check.py` | campaign findings carry a disposition | warning |
+| `check_frozen_authority` | `frozen_authority.py` | frozen-file changes carry a resolving authority | error |
 <!-- claim-checks:end -->
 
-Closed vocabularies live in `shared/scripts/lib/reason_codes.py` (one frozen set per family:
-`untestable`, `review_not_run`, `test_exemption`, `spec_impact_none`). Review-record entries may carry a `reason_code`
-(`record_review_pass.py record|close-missing --reason-code ...`; a record without one is legacy and
-stays valid). The exemption count is part of the F5c entry and is printed by
-`shared/scripts/tools/exemption_summary.py` into the F12 summary and the PR body.
+"Warning" rows are advisory (strict-exempt): never an error, a hold or a crash.
 
-**Where each claim gate is described** (one place per gate; the decision record is in
-`.shipwright/planning/adr/`): registry and vocabularies `iterate-2026-10-08-u0-foundation-gate-registry-reviews`;
-test-tag binding above, `iterate-2026-10-08-u1-test-tag-gate-reviews`; review record (every complexity,
-`trivial-auto`) in *Review-record gate*, `…-u3-review-record-trivial-reviews`; cascade trigger above,
-`…-u4-cascade-trigger-100-reviews`; F0.5 surface claim in *Browser Verify + End-to-End Verification Gate Semantics*, `…-u5-surface-check-surface-claim`;
-spec-impact reason codes and `change_type` diff check below, `…-u6-requirement-gate-reviews`; unavailable
-external review in *Review-record gate*, `…-u10-autonomous-external-review-reviews`; RTM hook override log,
-not-measured requirements and commit target under `check_rtm_coverage`, `…-u13-rtm-hook-followups-override-and-target`; the 80% commit hook measuring requirement coverage from the committed manifest in *`check_rtm_coverage` in detail* (Which manifest / What is measured / Fallback and WARNs), decision drop `iterate-2026-10-08-u9-rtm-80-hook` (no ADR file);
-the scenario that breaks each gate in isolation, `…-u11-integration-scenario-claims-scenario`. `check_surface_verification`,
-`check_review_record` and `check_test_completeness_ledger` are historical F11 checks (still in `run_all_checks`),
-not registry entries.
+### `check_exemption_record`
 
-`spec_impact_none` is why an iterate's `spec_impact: none` leaves every requirement untouched
-(`behavior-preserving`, `restores-specified-behavior`, `docs-only`, `tests-only`, `tooling-only`,
-`infra-only`, `compliance-only`). `lib.fr_gates.run_fr_gates` enforces it on both event-write paths
-(the `record_event.py` CLI and F5b `finalize_iterate._record_event`) for feature, change **and bug**
-iterates; F5b stamps `intent` from the run's iterate entry when the extras omit it. Refusal codes:
-`spec_impact_none_requires_reason_code` (no closed code; also `spec_impact_none_requires_justification`,
-`spec_impact_reason_code_contradicts_change_type` for e.g. `docs-only` next to `change_type: tooling`,
-`spec_impact_intent_mismatch`), `fr_gate_specs_unparsed` (specs exist but parse to zero requirements,
-so a declared FR id cannot be verified), `change_type_not_covered_by_diff` (a no-FR `change_type`
-does not cover a changed path; `lib/change_type_paths.py`; a requirement catalog
-`.shipwright/planning/<split>/spec.md` is covered by no label) and `change_type_diff_unavailable` (git is
-present but the fork-point diff is not: no trunk ref, a trunk with no shared history, git failing, or a
-`stack_base_ref` that is not an `iterate/*` ancestor of HEAD). A stacked campaign unit's event carries
-`stack_base_ref` (its parent unit branch) so the diff starts there instead of at the trunk. F5b's
-idempotent re-run (same `run_id`) returns the recorded event id only after these gates have judged the
-re-run's own event.
-F11 `check_spec_impact_recorded` WARNs (does not fail) on a justified `none` without a closed code.
+The F5c entry's `exemptions` block: `count` == `len(items)`, every item a path-safe `scope` plus a `reason_code` from an exemption family in `shared/scripts/lib/reason_codes.py` (today only `test_exemption`). Absent block = legacy, SKIPPED.
+
+### `check_test_tag_binding`
+
+Regenerates base and head manifests through the compliance `test_links` collector (`_layer_coverage_regen`, memoised with the removal gate). Runs at every complexity; every infrastructure gap STOPs with a remediation, a non-git project included (no SKIP).
+
+- **STOPs on:** an untagged added test, a stripped tag, an edited legacy untagged test (hard, no deferral: tag it with the requirement it exercises, or mint or extend a requirement in the same run), a new malformed or unresolvable tag, a per-diff exemption.
+- **Passes:** a move with an unchanged body, a docstring or comment-only edit, an added parametrize case.
+- **Exemptions:** per-test `test_exemption` items (`fixture-or-helper`, `mechanical-refactor`) are verified, not trusted.
+- **Harness tests:** a Python test may declare `@pytest.mark.covers_none("tooling"|"infra")` (proves no requirement, never counts toward coverage). Honoured only when its file is named EXACTLY in `shared/config/infra_test_paths.json` as it stood at the merge-base (a same-diff catalog edit licenses nothing; CODEOWNERS-guarded), every same-named test carries the same marker and none carries a `covers` tag; otherwise a hard `bad-infra-class` finding. A test tagged at base that gains the marker is accepted only while every requirement and criterion it carried keeps another linked test, and WARNs with the dropped tag. The summary counts `N infrastructure-classed`.
+- **WARNs on:** a new tag outside the run's `affected_frs`/`new_frs` (with no `work_completed` event, that the check did not run); a `// @covers` comment that reaches no test or describe (`unbound-covers-comment`, never a finding; audit D-orphan words it apart from malformed tags and does not fail on it); an untagged test newly collected in an untouched file; same-named siblings that all carry the same tags.
+
+### `check_cascade_trigger`
+
+Applies at `small` (a missing complexity is in scope; the plan's higher complexity wins; medium+ and explicit trivial are SKIPPED).
+
+- **Triggered by** a risk flag (session plan, Step 3.4 record, the F5c entry's `risk_flags`, or `cross_component` / CI paths recomputed from the diff; a run with none of the three recordings counts as triggered), or by more than 100 changed lines (`shared/scripts/lib/review_diff_threshold.py`: added+removed against the merge-base, finalization records excluded, exactly 100 does not trigger; a rebase-merged PR already on the trunk is measured over all its `Run-ID:` commits, a squash-merged one by its tip). An unmeasurable diff (including a trunk tip no remote trunk ref contains) or an unreadable flag source counts as triggered.
+- **Then the `code` review row** must be `completed` with evidence, or `not_run` with `reason_code` `unavailable` / `delegated-to-orchestrator` / `user-opt-out` (allowlist; `not_applicable` refused).
+
+### `check_affected_acs_declared`
+
+A feature/change/bug iterate whose diff touches a runtime path (`plugins/**`, `shared/**` except directories named `tests/` and `docs/`; SKILL.md, prompts, glossary and other markdown there count; `shared/scripts/lib/affected_acs_gate.py`) carries on its `work_completed` event either `affected_acs` (non-empty list of AC ids changed, implemented or checked unchanged, each with one line why the promise holds) or `catalog_gap: true` with `catalog_gap_fr`. Presence only. A missing declaration, or a `catalog_gap` closed by neither `catalog_gap_acs` (the AC was written or folded) nor `catalog_gap_reason: "how-only"` (`gap_closed`), WARNs (the recorded event cannot be rewritten). SKIPPED: no event, another intent, no runtime path, blind branch view. `shared/scripts/tools/affected_acs_replay.py` replays the rule over the last N iterates.
+
+### `check_plan_stub_recorded`
+
+A feature/change/bug iterate (any project, any paths) leaves a plan stub (`shared/scripts/lib/spec_chain.py`: goal = WHAT, reason = WHY, reference; one line when tiny; plus the affected ACs or the gap's FR when it changes an AC or declares `catalog_gap`) named on its `work_completed` event as `plan_path`. Write it with `shared/scripts/tools/write_plan_stub.py`; F5b stamps `plan_path` when `.shipwright/planning/iterate/<run_id>/plan.md` exists. Structure only (a `Goal:` and a `Reason:` line). SKIPPED: no event or another intent. `shared/scripts/tools/spec_chain_cli.py` answers `lookup --ac` / `--fr` (which runs, plans and PRs shaped an AC), `coverage` and `replay`.
+
+### `check_pre_build_ac_recorded`
+
+An iterate of ANY intent whose COMMITTED diff changes observable behaviour recorded the AC it promises. Procedure: iterate `references/path-a-feature.md` Step 2a. Not a PR check.
+
+**Observable** is computed by `shared/scripts/lib/ac_surface.py`, fail-closed: only docs and test roots at the repo or plugin root, ledgers, and blank-line or full-line-comment hunks (per-hunk ordered compare, the file's own comment syntax, never inside a Python string) are not observable; unknown extensions and `.shipwright/profiles/` are; a rename across the boundary counts.
+
+**The decision tool** `shared/scripts/tools/ac_decision.py`:
+
+- requires `--base-ref` (resolved to merge-base) and reads the catalog there in every shape the product writes (`shared/scripts/lib/ac_catalog.py`). No spec.md, or any spec with text but no readable FR, is SKIPPED (never asked, refused or held);
+- refuses wording failures and an `add` of an existing id;
+- asks the operator ONLY for a changed or removed AC, a new AC with no single owner, or a `new_fr` area; the rest is auto/exempt/restore/unchanged, counted separately and listed in the PR body;
+- `--run-id` must be a plain id (`is_safe_run_id` in `shared/scripts/lib/ac_mode.py`); `decided.json` carries `run_id` and `bind_id`, and `write_plan_stub.py` refuses a file made for another run; the answers file is replaced atomically.
+
+**Question shape** (fixed; no model rewording): intro paragraph, `Finding:` (why asked), `Part:`, the agent's AC wording unchanged, `Requirement FR-xx.yy: "<name>"` (name from the spec), `Does this fit?`, numbered options with `Don't understand, need help` ALWAYS last.
+
+- `Part:` (`shared/scripts/lib/ac_context.py`): the spec's grouping (the table's `Area` column, else the split name, the generic `adopted` skipped), else the top-level directory of the changed paths (a container such as `plugins/` contributes its child's bare name; docs, tests, tooling and `shared` are not parts); no line when unknown.
+- A model pick may add `In plain words:` (at most 12 words, code-checked by `_clean` in `shared/scripts/lib/ac_suggest.py`: no quotes, brackets, code or ids). A requirement that does not exist yet shows `New requirement:` (drafted name) and `Purpose:`.
+- `explain`: exit `11`, `status: explain`; the agent explains in everyday words and asks again as a NEW question (an old explain answer settles nothing). `No` (exit `2`) hands the work back to the chat. "No requirement fits, create a new one" (`again`) asks one more question showing the drafted requirement.
+
+**Model suggestion and data egress** (`shared/scripts/lib/ac_suggest.py`): only when `OPENROUTER_API_KEY` is set and a new AC has no single owner, ONE call to `anthropic/claude-haiku-5.5` (a ZDR-namespace model is refused) through the OpenRouter transport sends the AC sentence and each requirement's id and title (no code, diff, paths or requirement text) with the fixed prompt `shared/prompts/ac_suggest.md` (the AC text is data, not instructions). The model proposes one requirement id or null, the plain line and a new-requirement draft; code checks the id exists in the base catalog. Any failure falls back to the best match by shared words, else the question says a new requirement is needed. The call is skipped when the item fails its checks, the catalog has no titles, or the 30 s budget of a decide call is spent. **Opt-outs, all fail-closed** (best match by shared words, no network): `ac_decision.model_suggest: false` or `external_review.ac_suggest: false` or `external_review.feedback_iterations: 0` in `shipwright_iterate_config.json`, `SHIPWRIGHT_AC_MODEL_SUGGEST=0`, `SHIPWRIGHT_AC_SUGGEST=0`, an operator gateway (`SHIPWRIGHT_REVIEW_GATEWAY_BASE_URL`), or an unreadable config. The record keeps `suggestion_source` (model|fallback), the id the model named, the model id and the prompt sha; the frozen AC text is always the agent's.
+
+**Mode** (`shared/scripts/lib/ac_mode.py`): `--ac-mode`, else `SHIPWRIGHT_AC_MODE`, else `ac_decision.mode` in `shipwright_iterate_config.json`, else `auto` when unattended and `ask` otherwise; an unknown value is an error.
+
+- `ask`: as above.
+- `auto`: asks nothing; `shared/scripts/lib/ac_auto.py` takes the model's pick (else the best match, else a drafted requirement), records `mode: auto-assigned, unconfirmed: true` with a `note`, counts `counts.unconfirmed` and prints `unconfirmed_assignments` (also stderr), changed or removed ACs first. Wording is still refused.
+- `off`: the tool answers `skipped` and F11 skips this check.
+- Every record item carries `decided_by` and `confirmed`, written by `decide()` only: `operator`/true (asked and answered), `auto`/false (assigned or drafted under `auto`; the end list repeats them and marks a created requirement), `code`/false (decided by rule, no question).
+- With `--run-id` the mode used is written to `ac-mode.json` beside the record, so F11 skips visibly (`Q1 off: mode=off (source=flag|env|config)`). The FIRST marker of a run is kept (a later `--ac-mode off` cannot silence F11), a marker at the head is trusted over environment and config, and `off` next to an AC record warns `mode off contradicts an existing record`. Without a marker an observable diff with no record still warns.
+
+**Unattended runs** (a non-empty `SHIPWRIGHT_LOOP_UNIT_ID`, or `--autonomous`; never the worktree folder name). `answered_via` and unattended are SELF-REPORTED. `answer` signs with a per-user HMAC key and needs `SHIPWRIGHT_AC_OPERATOR_CHANNEL` when unattended: a guard against accident and casual forgery, not authentication. An ask holds ONLY its unit (`running -> held`, `record` exits 0) when `result.json` has non-empty `ac_questions` whose `question_sha256` recomputes from `bind_id` (with the campaign `--nonce`), item index, kind, original promise and the canonical options map (not the rendered text), the unit has an `attempt_id` and the loop is a sub-iterate loop; otherwise exit 3. `--sub-iterate-id` only decides whether an unattended ask carries an escalation (a standalone `--autonomous` ask exits 10 with the questions and none).
+
+**Skips:** every `skipped` result carries `skip_reason` (`mode_off` | `base_unresolvable` | `catalog_unparsed`); an environment fault (no merge-base, shallow clone, unusable `--base-ref`) prints `status: skipped` and exits 0 (F11 still warns later). F11 also SKIPs with no event or an unseen branch, and a `work_completed` event whose `source` is not `iterate` (`Q1 did not run: source=<x>`; a campaign unit's event is always `iterate`). A stacked unit uses its own fork point.
+
+**F11 warns on:** an exemption on an observable diff (before the build it is only a claim); restore/unchanged without a base AC; a `restore` with no test in the diff naming it; an `unchanged` with no test naming it in the diff or at the merge-base (`shared/scripts/lib/ac_base_tests.py`), or whose files do not match all observable files of the diff; wording that uses names from the committed diff; frozen text differing from the catalog; a catalog AC edited or removed that no item names; a record that differs from the base in a removing way, or whose commit is not earlier than the first code commit (in a one-commit iterate order cannot be proven); an asked decision not operator-signed in a run RECORDED unattended (attended inline answers are only counted: `counts.answered_inline`, one PR-body line).
+
+### `check_post_build_ac_review`
+
+An iterate whose COMMITTED `ac-record.jsonl` froze AC items has them reviewed against the built code. Not a PR check.
+
+- **Claims:** `shared/scripts/tools/ac_claims.py build` (`shared/scripts/lib/ac_claims.py`, no model) writes `ac-claims.json` beside the record: per item `ac` (`item-N` for an exemption), `kind`, `new_text`, `old_text` (catalog at the merge-base), `decided_by`, `confirmed`, `files`, `grade` (`reject` for `operator`/`code`, `warn` for unconfirmed `auto` or unknown).
+- **Reviewer input:** the claims are the OPTIONAL third input of `plugins/shipwright-build/agents/spec-reviewer.md` (without the file it behaves as before, so `/shipwright-build` is unchanged). Every review path passes it when the build printed `claims` above 0: standalone Step 8, campaign runner Step 3.7 (`campaign-step-3-7-internal-reviews.md`), the orchestrator's 3f-bis (built in the unit worktree against `origin/{default}`), and the Codex driver (`review_via_codex.py --claims-file`, role `spec` only; `codex_spec_review_schema.json` has `ac_verdicts` required-nullable, `null` without claims).
+- **Record:** the reply adds `ac_verdicts[]` (`{ac, verdict: matches|diverges, diff_location, reason, weakens}`); `record_review_pass.py` copies the cleaned, bounded list onto the completed `spec` row (`shared/scripts/lib/ac_verdicts.py`; malformed entries dropped; no other review type carries it).
+- **Check:** recomputes the claims from the committed record and reports each `diverges` with its cited line (reject-grade or warning), a claim with no verdict, a changed promise that `weakens`, and visibly **no AC review ran** (no `spec` row, not run, or no `ac_verdicts`; at small the cascade may not run). A `diverges` does not change the Stage-1 `verdict`; refusing a `spec` row on reject-grade items is NOT wired. A `diverges` is evidence for a person, not proof.
+- **SKIPPED:** mode `off`, no event, non-iterate source, unseen branch, unreadable catalog. No record or no item passes.
+
+### `check_events_integrity`
+
+The branch only ADDS files under `.shipwright/events/drops/`, `.shipwright/events/archive/` and `.shipwright/events/quarantine/` (`shared/scripts/lib/events_integrity.py`, against the trunk fork point). ERROR: a modified or deleted file that exists at the merge-base, a path that is not one legal segment (traversal, hidden or overlong key), a symlink, a drop stamped with a foreign `run`. Recognised: a fold (every deleted event is in an added archive file) and a quarantine (byte-identical twin of a zero-record file that was non-ok at the base). SKIPPED when the change touches no event folder (every legacy repo), outside git, or with no trunk view.
+
+### `check_intent_confirmation`
+
+Every `confirmed` element of the COMMITTED `.shipwright/planning/intent.md` is backed by its latest record in `.shipwright/intent-confirmations.d/*.jsonl` (`evaluate` in `shared/scripts/lib/intent_confirmation_rule.py`): hook-written (`writer`, intact chain per file), `verified` (or digest-only with the file's digest), an accept, with an element hash equal to the committed text. `assumption` needs no record. See constitution `never-intent-self-confirm`.
+
+- An `edit` is resolved by any later verified accept of the final text. An unticked multi-select candidate must be gone from the file, whatever its status.
+- **Changing confirmed text** (`evaluate_change`): an element `confirmed` at the merge-base that the branch reworded or demoted needs the branch's latest record to accept the new text (a demotion: a reject of it); a removal is backed only by an unticked non-goal candidate with the removed text's hash; deleting the file removes every element; an unparseable merge-base `intent.md` is cannot-verify.
+- An unparseable `intent.md` is an ERROR, never clean. A record left out of the commit reds even when the branch touches neither file; a record git ignores is named as gitignored; a git read failure is never reported as "not in the commit".
+- SKIPPED unless the branch changes `intent.md` or a record file. Tamper-evident, not tamper-proof: a hand-written line is visible, a scripted forgery through the library is not detectable.
+
+### `check_findings_closed`
+
+A campaign `.shipwright/planning/campaigns/*-FINDINGS.md` the branch changed still holds findings (`D<n>` rows or bullets, `F-<nn>`/`W-<nn>`) with no well-formed `Disposition:` line, read from the committed bytes (`analyse` in `shared/scripts/lib/findings_disposition.py`, the same reader as `shared/scripts/checks/check_findings_closed.py`). SKIPPED unless the branch changes such a file. The conversion generator's final report blocks on the same. Format: `docs/plugin-conversion-rules.md`, "Findings disposition format".
+
+### `check_frozen_authority`
+
+Rules and the four kinds: `docs/frozen-file-approval.md`; report command `shared/scripts/tools/check_frozen_authority.py`. ERROR at every complexity; fails closed on an unreadable diff or a deltas file that is not a JSON list. Not a PR check.
+
+- Every NEW entry in an `approved_deltas.json` (head against merge-base, so a rewritten old entry is new) carries `authority = {kind, ref}` that resolves:
+  - `iterate`: only for prose that moves no trace, promise lock or scenario of the same plugin;
+  - `brief_decision`: a `FC-nn` row (outside code fences) of a campaign brief `.shipwright/planning/campaigns/<name>-BRIEF.md` on the BASE commit, naming the file and this unit (a unit-specific row fits no unit-less run);
+  - `iterate_confirmation`: an operator-confirmed `change`/`remove` item, answered by the operator or inline, in the last freeze of the run's `ac-record.jsonl` (never in an unattended unit, read from the unit id or the record's flag);
+  - `chat`: only with a `reason`.
+- A change of the guard itself (freeze test, lock writer, freeze harness, lock files, deltas file, plugin `pyproject.toml`, conftests) accepts only `chat` with a `reason`; the gate fires on such a file, or on entries leaving the deltas file, even with no new entry. A conftest or pyproject of a project that froze nothing is no guard.
+- A diff that changes neither an `approved_deltas.json` nor a file the BASE commit's `golden.lock.json` froze passes. A changed frozen file needs an entry whose `after` equals its new sha256 (or the head lock pins exactly that hash), whatever the freeze test does; a deleted or renamed frozen file is refused.
+- Exception entries (`chat`, guard, a confirmation typed in the chat) show in the detail of a pass.
+- Limit: the `chat`/`approver` text is written by the run; CODEOWNERS and PR review are the backstop.
+
+### Closed vocabularies and `spec_impact: none`
+
+`shared/scripts/lib/reason_codes.py` holds one frozen set per family: `untestable`, `review_not_run`, `test_exemption`, `spec_impact_none`. Review-record entries may carry a `reason_code` (`record_review_pass.py record|close-missing --reason-code ...`; a record without one stays valid). The exemption count is part of the F5c entry; `shared/scripts/tools/exemption_summary.py` prints it into the F12 summary and the PR body.
+
+`check_surface_verification`, `check_review_record` and `check_test_completeness_ledger` are historical F11 checks in `run_all_checks`, not registry entries. The review-record gate is described under *Review-record gate*, the F0.5 surface claim under *Browser Verify + End-to-End Verification Gate Semantics*.
+
+`spec_impact_none` says why an iterate leaves every requirement untouched: `behavior-preserving`, `restores-specified-behavior`, `docs-only`, `tests-only`, `tooling-only`, `infra-only`, `compliance-only`. `run_fr_gates` (`shared/scripts/lib/fr_gates.py`) enforces it on both event-write paths (`record_event.py` CLI and F5b `finalize_iterate._record_event`) for feature, change **and bug** iterates; F5b stamps `intent` from the run's iterate entry when the extras omit it. F5b's re-run with the same `run_id` returns the recorded event id only after the gates judged the re-run's own event.
+
+| Refusal code | When |
+|---|---|
+| `spec_impact_none_requires_reason_code` | no closed code |
+| `spec_impact_none_requires_justification` | no justification |
+| `spec_impact_reason_code_contradicts_change_type` | e.g. `docs-only` next to `change_type: tooling` |
+| `spec_impact_intent_mismatch` | the event's `intent` contradicts the run's iterate entry type |
+| `spec_impact_unclassified` | a feature/change/bug iterate records neither `affected_frs`/`new_frs` nor `spec_impact: none` |
+| `fr_gate_specs_unparsed` | specs exist but parse to zero requirements, so a declared FR id cannot be verified |
+| `change_type_not_covered_by_diff` | a no-FR `change_type` does not cover a changed path (`shared/scripts/lib/change_type_paths.py`; no label covers `.shipwright/planning/<split>/spec.md`) |
+| `change_type_diff_unavailable` | git present but no fork-point diff: no trunk ref, no shared history, git failing, or a `stack_base_ref` that is not an `iterate/*` ancestor of HEAD |
+
+A stacked campaign unit's event carries `stack_base_ref` (its parent unit branch) so the diff starts there. F11 `check_spec_impact_recorded` errors on a recorded `none` with no one-line justification and WARNs on a justified one without a closed code.
 
 ## Phase Validators
 
-**File:** `plugins/shipwright-run/scripts/lib/phase_validators.py`
+**File:** `plugins/shipwright-run/scripts/lib/phase_validators.py`. The test, changelog, deploy and compliance validators live in `phase_validators_late.py`, the split-aware design and plan validators in `phase_validators_split.py`, the canon bridge in `phase_validators_canon.py`; `phase_validators.py` re-exports them into `_VALIDATORS`.
 
-The test / changelog / deploy / compliance validators live in `phase_validators_late.py`, the split-aware design / plan validators in `phase_validators_split.py`, and the canon bridge in `phase_validators_canon.py`; `phase_validators.py` re-exports them into `_VALIDATORS`.
+`validate_phase(step, project_root, *, split_id=None, run_id=None)`: `split_id` is the phase task's split; `run_id` goes to the canon bridge (which falls back to `SHIPWRIGHT_RUN_ID` only when it is None). Split membership comes from `phase_task_planning._resolve_splits_with_fallback`, the authority `freeze_splits` also uses (design config first, then project config). Called by `orchestrator.py:update_step()` before a phase is marked complete; issues have severity `ask` or `inform`.
 
-`validate_phase(step, project_root, *, split_id=None, run_id=None)`: `split_id` is the phase task's own split, `run_id` goes to the canon bridge (which falls back to `SHIPWRIGHT_RUN_ID` only when it is None). Split membership comes from `phase_task_planning._resolve_splits_with_fallback` — the same authority `freeze_splits` uses (design config first, then project config). A canon check that did not run is visible as a note (`kind: canon_degraded`), but an inform-level one leaves the result `valid=True`; A4 must treat a degraded result as ask in unattended mode. An absent verifier package (`tools.verifiers` cannot be located), or no run id at all (so `phase_history` was not checked), adds an inform note prefixed `[canon-degraded]` with `kind: canon_degraded`; a locatable verifier package that fails to import, or an explicitly empty `run_id`, is ask-level with the same `kind`. Only `scope=library` counts as a no-UI run for design today; the brief's `ux_shape` / `ui_host` must extend that one rule (mirrored from `design_checks._NO_UI_SCOPES` and pinned equal by a test), not add a second. Until the gate callers pass `run_id` (campaign A4), a v1 `update-step` without `SHIPWRIGHT_RUN_ID` records the inform note on every completion.
-
-Called by `orchestrator.py:update_step()` before marking a phase complete. Returns issues with severity `ask` or `inform`.
-
-| Phase | Severity | Validation Check |
-|-------|----------|-----------------|
+| Phase | Severity | Validation check |
+|---|---|---|
 | project | ASK | Config exists, splits defined, spec.md per split |
-| design | ASK | Screens exist in `.shipwright/designs/screens/*.html`; otherwise legacy `.shipwright/planning/<split>/mockups/*.html` for every split (or the task's split). No screens and no splits asks. A run with no UI (`scope=library` in `shipwright_run_config.json`) skips only this screen check, with an inform note — the canon checks still run. A `skipped` design task in `phase_tasks[]` is no exemption (reachable via `recover-phase-task --force-status skipped`) |
-| plan | ASK | Sections defined in build config (Build-owned, unseeded at plan time) or, when it lists none, the plan's own `.shipwright/planning/<split>/sections/*.md` files (then only their presence is checked here; completeness against the plan manifest is the `plan_checks` canon's job); section .md files exist under the task's split, which must be one of the resolved splits when there are any (falls back to `current_split`; asks when the build config's `current_split` names another split, unless that split's sections are archived under `split_<prefix>_sections`, which are then used) |
-| build | ASK | All current-split sections complete, all have tests_total > 0 |
-| test | ASK | `shipwright_test_results.json` exists; all layers have results or a skip reason (`reason` or `skip_reason`, a non-blank string); unit/smoke must pass (outcomes checked); E2E failures logged as inform-level warnings |
+| design | ASK | Screens in `.shipwright/designs/screens/*.html`, else legacy `.shipwright/planning/<split>/mockups/*.html` for every split (or the task's split); no screens and no splits asks. A run with no UI (`scope=library` in `shipwright_run_config.json`) skips only the screen check, with an inform note; canon checks still run. A `skipped` design task in `phase_tasks[]` is no exemption |
+| plan | ASK | Sections from the build config, or when it lists none the plan's `.shipwright/planning/<split>/sections/*.md` (then only presence is checked; completeness against the manifest is `plan_checks` canon). Section files exist under the task's split, which must be a resolved split when any exist (falls back to `current_split`; asks when the build config's `current_split` names another split, unless that split's sections are archived under `split_<prefix>_sections`, which are then used) |
+| build | ASK | All current-split sections complete, all with `tests_total` > 0 |
+| test | ASK | `shipwright_test_results.json` exists; every layer has results or a non-blank `reason`/`skip_reason`; unit and smoke must pass; E2E failures are inform |
 | changelog | ASK | `CHANGELOG.md` exists |
 | deploy | PASS | Always passes |
 
-> Plan v7 Option Z removed the `compliance` row — compliance is no
-> longer a pipeline phase, so it has no `update-step` gate. The
-> `_validate_compliance` function is retained only for backwards
-> compat with legacy configs recording `"compliance"` as a completed
-> phase (pre-v7, and pre-campaign-`p4-04-retire-write-once-steps` in
-> whichever field a given config carries it).
+Compliance is not a pipeline phase and has no `update-step` gate; `_validate_compliance` stays for legacy configs that record it as completed. `security` has no validator.
 
-**Override mechanism:** `--force` on `update-step` overrides the **verdict**, never the
-**check**. The validator runs either way; what `--force` changes is that ask-level
-findings no longer pause the run.
+**Canon degradation.** A canon check that did not run is visible as a note with `kind: canon_degraded`. An absent verifier package (`tools.verifiers` cannot be located), or no run id at all (`phase_history` unchecked), is an inform note prefixed `[canon-degraded]` (result stays `valid=True`; unattended callers must treat it as ask). A locatable verifier package that fails to import, or an explicitly empty `run_id`, is ask-level. The v1 `update-step` passes no `run_id`, so without `SHIPWRIGHT_RUN_ID` every completion records the inform note. Only `scope=library` counts as a no-UI run (mirrored from `design_checks._NO_UI_SCOPES`, pinned equal by a test); the brief's `ux_shape`/`ui_host` must extend that rule, not add a second.
 
-A forced **completion** requires `--force-reason "<why>"`: the CLI refuses
-`--status complete --force` with a blank or absent reason, and `update_step()`
-raises `ValueError` for the same call on a non-standalone run. Two deliberate
-narrowings: `--force` on a non-completion status (`in_progress` / `failed`)
-overrides nothing and needs no reason; and the library skips the demand for a
-**standalone** run, where the gate never runs and nothing is recorded. The CLI is
-stricter on that one arm on purpose — a person typing `--force` at a terminal is
-making an interactive override whether or not there is anywhere to file it.
+### `--force` and the override record (v1 / standalone path)
 
-Each forced completion of a **non-standalone** step appends one entry to
-`shipwright_run_config.json` → `validation_overrides[]` — `{step, at, reason,
-waived, gate_result, overridden_issues, inform_count}`, written by
-`orchestrator_pkg/validation_record.py` and declared in
-`shared/schemas/run_config.v2.schema.json`. A step that completes with a clean gate
-and no `--force` writes **no** entry, so the presence of a record is itself the
-signal.
+`--force` on `update-step` overrides the **verdict**, never the **check**: the validator always runs; ask-level findings no longer pause.
 
-`gate_result` has four values: `fail` (ask-level findings were overridden —
-`waived: true`), `pass` (a validator ran and found nothing — force was used but
-nothing was actually waived), `not_checked` (**no validator exists for this
-step**, e.g. `security`, which has no `_VALIDATORS` entry; recording that as `pass`
-would mint a claim that a gate had been satisfied where none exists), and `degraded`
-(no ask-level finding, but a `kind: canon_degraded` note says the canon checks did not
-fully run — the verifiers were not importable or no run id was known — so `pass`
-would claim more than was checked).
+**Flow:** `update-step --status complete` → validator → ASK issues return `status: "needs_validation"` → SKILL.md asks the user → `update-step --status complete --force --force-reason "<why>"` → validator runs again, findings and reason go to `validation_overrides[]`, the phase completes.
 
-A **standalone** (bare-phase) invocation is excluded from the record: the gate is
-skipped and no entry is written, because the gate never ran and so nothing was
-overridden. (The CLI still asks for a reason there; see above.)
+- A forced **completion** needs `--force-reason`: the CLI refuses a blank one, and `update_step()` raises `ValueError` on a non-standalone run. `--force` on `in_progress`/`failed` needs none. The library asks nothing of a **standalone** run (the gate never runs, nothing is recorded); the CLI still does.
+- Each forced completion of a non-standalone step appends `{step, at, reason, waived, gate_result, overridden_issues, inform_count}` to `validation_overrides[]` in `shipwright_run_config.json` (writer `orchestrator_pkg/validation_record.py`, schema `shared/schemas/run_config.v2.schema.json`). A clean unforced completion writes none.
+- `gate_result`: `fail` (ask findings overridden, `waived: true`), `pass` (validator ran, found nothing), `not_checked` (no validator for the step), `degraded` (no ask finding, but canon checks did not fully run).
+- Retention is capped (`MAX_VALIDATION_OVERRIDES` = 200); an eviction bumps `validation_overrides_dropped`. `validation_notes` is REPLACED per step, so a retry does not duplicate notes into the dashboard.
+- A validator that raises becomes an ask-level `[gate-error]` issue: unforced it pauses; forced it completes with the crash recorded as overridden.
 
-Retention is capped (`MAX_VALIDATION_OVERRIDES`); an eviction bumps
-`validation_overrides_dropped` so truncation is never silent. `validation_notes`
-is REPLACED per step rather than appended, so a pause → `--force` retry (which
-re-runs the gate) does not duplicate inform notes into the tracked dashboard.
+> **`update-step` is INERT in a driven single-session run** (`orchestrator_pkg/cli.py`, `mode: single_session`): `single-session-apply` owns phase completion, and `update-step` writes nothing and returns `{driven_run: true, state_mutated: false}`. Otherwise a phase skill could write `status: "needs_validation"`, which `resolve_next_dispatch` reads first, and halt a healthy run.
 
-> Before iterate-2026-07-27-phase-gate-override-evidence, `--force` skipped
-> `validate_phase` **entirely**: nothing knew what the gate would have said, nothing
-> recorded that an override happened, and inform-level notes were dropped on that
-> path too. Afterwards the run config said only "this phase completed" — a phase
-> that passed cleanly and one that was waved through left byte-identical state,
-> which FR-01.01 requires to be distinguishable.
->
-> A validator that *raises* is caught and surfaced as an ask-level `[gate-error]`
-> issue rather than propagating: unforced it pauses fail-closed with a readable
-> reason; forced it completes with the crash recorded as what was overridden. (Force
-> used to be the escape hatch for a broken validator precisely because it skipped it.)
+### The driven-run gate (`single-session-apply`)
 
-**Flow:** `update-step --status complete` → validator runs → if ASK issues found → returns `status: "needs_validation"` → SKILL.md asks user → user says "continue" → `update-step --status complete --force --force-reason "<why>"` → validator runs again, its findings + the reason land in `validation_overrides[]`, phase completes.
+The same validators run inside apply through `orchestrator_pkg/phase_gate.py`, between the artifact guard and `freeze_splits`, only for an `ok:true` result on a current (`version` + `sessionUuid`) `in_progress` task, so a stale apply still gets `stale_version`/`stale_session` and a double apply its idempotent answer.
 
-> **`update-step` is INERT in a driven single-session run** (drivability guard,
-> iterate-2026-07-14-phase-invocation-mode, `orchestrator_pkg/cli.py`). The flow above is
-> the **v1 / standalone / legacy / adopted** path. In a driven run (`mode:
-> single_session`) `single-session-apply` owns phase completion — `update-step` makes NO
-> run-state write and returns `{driven_run: true, state_mutated: false}`. This is
-> mechanical enforcement of the existing canon (`run/SKILL.md`: *"the loop's two
-> subcommands are the only way phases advance"*). Without it, a phase skill that resolved
-> `pipeline` (see § Invocation mode) would call `update-step` and could write
-> `status: "needs_validation"` — the same key `resolve_next_dispatch` reads before the
-> phase_tasks frontier — permanently halting a structurally healthy run.
+**Run id the canon check looks for** (`orchestrator_pkg/gate_run_id.py`): `run_phase_gate` gets the task's `splitId` and an id for the `phase_history[<phase>] has run_id` check. Only an entry recorded during THIS task counts (`at` between the claim `startedAt` and now + 5 min; for a split task a `split` that is absent or names it). Among those the config's `runId` if present, else the newest; with none, the sentinel `<runId>:no-phase_history-entry-since-claim`, so the check fails and names it. Phase skills mint their own `SHIPWRIGHT_RUN_ID` when none is set; `phase-runner.md` exports the run's `runId` before a skill's finalization block (project, design and plan keep a pre-set id); all four skills pass `--run-id "$SHIPWRIGHT_RUN_ID"`. The build check `phase_history[build] has sections` takes the newest entry for the id, preferring the current split. An absent `runId` stays None; an explicitly blank one stays blank and is ask-level. `integration-tests/test_phase_gate_real_skill_canon.py` runs the skills' real finalization blocks against the gate.
 
-**Driven-run gate and override (`single-session-apply`, campaign
-brief-driven-run-a-real-gates A4).** The same validators run inside apply through
-`orchestrator_pkg/phase_gate.py`, between the artifact guard and `freeze_splits`, only for
-an `ok:true` result on a current (`version` + `sessionUuid`) `in_progress` task — so a
-stale apply keeps `stale_version` / `stale_session` and a double apply its idempotent
-answer. `run_phase_gate` gets the task's `splitId` and the run id the canon
-`phase_history[<phase>] has run_id` check must find (`orchestrator_pkg/gate_run_id.py`, A5
-review). Only an entry recorded during THIS task counts: `at` between the claim
-(`startedAt`) and now + 5 min, and for a split task a `split` that is absent or names it.
-Among those, the config's `runId` if one carries it, else the newest one's id; with none,
-a sentinel id (`<runId>:no-phase_history-entry-since-claim`) no entry carries, so the check
-fails and names it, even when an earlier split's or claim's entry carries `runId`. Phase skills mint
-their own `SHIPWRIGHT_RUN_ID` when none is set, and `phase-runner.md` exports the run's
-`runId` before a skill's finalization block (project/design/plan keep a pre-set id since A5);
-all four skills pass `--run-id "$SHIPWRIGHT_RUN_ID"`, so the C3 marker and the entry carry
-one id. The build check `phase_history[build] has sections` takes the newest entry for the
-id, preferring the current split's. An absent `runId` stays None (the canon
-bridge falls back to `SHIPWRIGHT_RUN_ID`); an explicitly blank one stays blank and is
-ask-level there. `integration-tests/test_phase_gate_real_skill_canon.py` runs the skills'
-real finalization blocks against the gate. A `canon_degraded` note counts as an ask-level finding here (a v2
-override over it records `fail`, not `degraded`), and a degraded or crashed (`[gate-error]`)
-check is `retryable: false`, as is a Phase-Quality critical-gate finding (`kind:
-critical_gate`, read from the latest Stop-hook audit file, which a re-dispatch need not
-refresh). The promotion reverses `phase_validators_canon._degraded`'s "inform, not ask" on
-this path only. Because a missing verifiers package therefore stops EVERY enforced apply,
-A5 proved `shared/scripts/tools/verifiers` resolves (and the real gate runs clean) in every
-layout the run plugin ships in before turning enforcement on —
-`plugins/shipwright-run/tests/test_phase_gate_cache_layouts.py`: the Claude cache
-`<cache>/shipwright/shipwright-run/<version>` and its `plugins/shipwright-run` mirror (both
-next to `<cache>/shipwright/shared`), the Codex umbrella bundle (`<bundle>/origin/
-shipwright-run` + `<bundle>/shared`), and the dev checkout / git worktree. The `shared/`
-tree must be present (the SessionStart healer `ensure_shared_cache.py` mirrors it on a fresh
-install); where the verifiers are missing the gate fails closed, never open.
+**What counts as a finding.** A `canon_degraded` note counts as ask here (an override over it records `fail`). A degraded or crashed (`[gate-error]`) check is `retryable: false`, as is a Phase-Quality critical-gate finding (`kind: critical_gate`, read from the latest Stop-hook audit file). A missing verifiers package therefore stops EVERY enforced apply: the gate fails closed. `plugins/shipwright-run/tests/test_phase_gate_cache_layouts.py` proves `shared/scripts/tools/verifiers` resolves in every shipped layout (Claude cache `<cache>/shipwright/shipwright-run/<version>` and its `plugins/shipwright-run` mirror, both next to `<cache>/shipwright/shared`; Codex bundle `<bundle>/origin/shipwright-run` + `<bundle>/shared`; dev checkout and worktree). On a fresh install `ensure_shared_cache.py` mirrors `shared/`.
 
-- **Enforcement is ON by default** (`ENFORCE_PHASE_GATE_DEFAULT = True` since A5, a function
-  parameter — no config key or environment variable can turn it off; a test passes
-  `enforce_gate=False`). Off and no override: the gate is not called (the failed-task
-  refusal and the attempt realignment below apply regardless). A raw
-  `orchestrator.py complete-phase-task` with an `ok:true` result on a `single_session` run is
-  refused `use_single_session_apply` (exit 2) — it would skip the gate and the override
-  record; an `ok:false` strict-stop still goes through. Nothing in the repo completes a
-  driven phase that way: the master completes through `single-session-apply`, and the tests
-  that drive a run play an honest phase-runner with real minimal artifacts
-  (`shared/testkit/minimal_valid_project.py`, importable from both test roots; a change to a
-  phase validator or canon check that the builder no longer satisfies must update the
-  builder in the same diff). A run started before A5 and resumed after it is gated from its
-  next apply on: its artifacts are checked like any other, and the documented way past a
-  phase it cannot satisfy is `--override-reason`. Only this gate changed: the separate
-  `SHIPWRIGHT_ENFORCE_CRITICAL_GATES` switch (the W5/W6/W7 critical-gate promotion) stays
-  opt-in. **Rollback is a code change:** there is no runtime off switch, so turning the gate
-  off again means setting `ENFORCE_PHASE_GATE_DEFAULT = False` in a commit (and a release).
-  **Known event loss in driven runs:** a phase skill records its own `phase_completed`
-  before apply; `record_event` dedups `phase_completed` by `(phase, splitId)` within a
-  session (first wins), so the loop's own end event for that pair (the one carrying
-  `phaseTaskId`) is dropped, and the tracked end is the skill's (pinned by
-  `test_phase_gate_real_skill_canon.py`). Canon C1's event lookup is not scoped per run or
-  split either.
-  **Skip escape hatch, with a recorded reason (gate-honesty follow-ups, superseding A5
-  decision 4):** `recover-phase-task --force-status skipped --reason "<why>"` (and
-  `single-session-recover`) moves an `in_progress` task to terminal `skipped` with no gate
-  and no override record. The reason is **always** required, not only after a gate
-  rejection: a stuck phase that never reached its gate needs a trace just as much. It is
-  stored as `skipReason` and sent as a `phase_skipped` event (see Crash Recovery above).
-  `skipped` stays distinct from `done` in `phase_tasks[]`, the design validator refuses to
-  treat a skipped task as an exemption, and no successor is planned, so the pipeline does
-  not advance past a skipped phase (the next `single-session-next` answers `blocked`). It
-  is an operator command; `phase-runner.md` forbids a phase-runner recovering anything.
-- **A gated completion leaves a record on the task (gate-honesty follow-ups, superseding
-  A5's "a pass leaves nothing"):** every apply that ran the gate and completed (a pass,
-  a pass that could not check, `not_checked`, or an `--override-reason`) writes
-  `phase_tasks[].gate = {result, checked, phase, splitId, runId, at, issueCount,
-  informCount, overridden}` in the **same locked write** as the completion
-  (`phase_gate.gate_record` through `complete_phase_task(on_complete=...)`; the override
-  record runs first, so its refusal still reads `override_requires_human` and writes
-  neither). `runId` is the id the canon `phase_history` check was run against
-  (`gate_run_id.canon_run_id`), so a phase skill's minted id is named. The task is the one
-  home: `validation_overrides[]` stays "a person waived something" (an override writes
-  both), a rejection writes neither, an ungated test apply writes none, and any recover
-  drops the record. **Inform notes are still returned, not persisted (A5 decision 5
-  kept):** the `gate` block of the apply payload carries them, the record only counts
-  them (`informCount`); the full canon re-runs at the phase's own checks and at
-  compliance, so storing a second copy adds nothing.
-- **Re-dispatch fences the earlier attempt:** `single-session-next` on a task that is
-  already `in_progress` (gate retry, crash resume) rotates its `version`, so a phase-runner
-  result from an earlier dispatch is refused `stale_version` (exit 2) even when it arrives
-  while the newer attempt's gate is running (the completion re-checks under the lock), and
-  changes nothing. A stale or double apply of a design result no longer re-freezes splits
-  either: apply reads the split authority before the lock and writes `splits_frozen` +
-  `splitMode` inside the completion's own locked write (`completion_hook`, after the owner
-  + version check), so a stale design apply — also one whose re-dispatch landed while its
-  gate ran — freezes nothing.
-- **Rejection:** `{ok:false, reason:"phase_gate_failed", issues, inform, checked, attempt,
-  gate_rejections, max_gate_retries, retries_exhausted, retryable, terminal,
-  override_allowed}`, exit 1 (`override_allowed` is false when the run's autonomy is not
-  `guided` / `autonomous`, so "go ahead anyway" is not offered);
-  run_config and the task are unchanged and the rejection is counted in loop state
-  (`gateRejections`). `terminal` is `null` while a retry is due: neither the dispatch count
-  (`attempt`) nor this rejection's number exceeds `MAX_GATE_RETRIES` = 2, so re-applying
-  without a new `single-session-next` still reaches the cap. Both counters reset on advance
-  / recover, and when `single-session-next` realigns a pointer that drifted to another
-  task. With no loop state describing this task of this run (none, another run's, a
-  pointer at a different task, or a malformed one) `attempt` and `gate_rejections` are
-  `null` and the terminal is taken **at once** (A5 review: an uncounted rejection must not
-  be retryable forever) — a driven run that sends every retry through
-  `single-session-next` is counted and gets its retries. Then `ask_human` (guided, or an unknown autonomy value — still non-mutating) or
-  `failed` (autonomous / unattended): apply calls `mark_phase_failed` with the issues and
-  returns the ordinary strict-stop shape (`ok:true`, `run_status:"failed"`) plus a `gate`
-  block; recoverable with `single-session-recover`.
-- **The cap holds in code, not by the master's cooperation (gate-hardening-leftovers):** an
-  `ask_human` terminal records `gateTerminal = {phaseTaskId, version, issues}` in loop state
-  (also for a terminal no loop state counted: onto this run's loop state, else a fresh one).
-  While it matches the frontier task at its current `version`, `single-session-next` (and the
-  read-only resolver behind the resume card) answers `{action:"ask_human", reason:
-  "phase_gate_terminal", task, version, issues, override_allowed, recover_useful}`, exit 0,
-  and claims,
-  rotates and counts nothing. A person then picks one of: `single-session-apply
-  --override-reason` with that `version` (completes the task; only when `override_allowed`),
-  `single-session-recover` (bumps the version, so the marker goes stale: fresh tries — not
-  offered when `recover_useful` is false, i.e. an archived split, whose re-dispatched build
-  would work on the next split), or `mark-phase-failed`. The marker needs no reset of its own: any version bump or a move of
-  the frontier makes it stale, and an unreadable loop state never blocks the resolver.
-  Scope: only the single-session loop writes and honours it (a v1 `update-step` does
-  neither), and only the loop's own dispatch command is gated — a raw
-  `claim-phase-task` is not refused, the same trust boundary as before, narrowed.
-- **An archived split is judged on its own sections:** for a non-final split the build skill
-  runs `archive_split` before apply (`sections` becomes `[]`, the split's sections move to
-  `split_<prefix>_sections`). The build validator and the canon build checks read the task's
-  split through `sections_for_split` (`phase_validators_split`, mirrored by
-  `shared/scripts/tools/verifiers/build_split.py` and pinned equal by a test): when the build
-  config's `current_split` is another split, they judge that split's archived bucket — only
-  when `archive_split` recorded that exact name in `completed_splits`, so a shared or
-  leftover prefix bucket is not taken for it. An ask
-  on an archived split carries `kind: archived_split` (a finding with its own kind keeps it
-  and gains `archived_split: true`) and is `retryable: false` — a
-  re-dispatch builds the NEXT split and cannot change it. The canon checks get `split_id`
-  only for an archived split; a canon `run_build_checks` too old to take it is then an
-  ask-level `canon_degraded` note, not a crash. Not covered: a v1
-  `update-step --step build` passes no split, and the plan canon checks get none.
-- **Order of a design apply:** gate first, then the split authority is read (outside the lock),
-  then `freeze_splits` runs inside the completion's locked write; a rejected apply leaves the
-  config byte-identical. The gate's split check and the freeze read the authority separately,
-  so an edit to the design / project config between the two is not caught.
-- **Override:** `--override-reason "<why>"` runs the gate (enforced or not) and
-  writes the `validation_overrides[]` record — plus `phase_task_id`, `split_id`,
-  `autonomy`, `entrypoint: "single-session-apply"` — in the **same locked write** as the
-  completion (`complete_phase_task(on_complete=...)`; a raising hook writes nothing and
-  returns `on_complete_failed`). Refused: a blank reason (`override_reason_required`), an
-  `ok:false` result (`override_requires_ok_result`), and any autonomy off the allowlist
-  `guided` / `autonomous` (case and spaces ignored; `unattended`, a typo or an absent value
-  → `override_requires_human`, re-checked on the locked config inside the hook; the raw
-  value is recorded). The refusal is recognised by type (`phase_gate.OverrideRefused`, caught
-  in `completion_hook`), not by class name. The refusal stops a cooperative caller only:
-  `phase-runner.md` forbids a phase-runner calling apply, `complete-phase-task` or the
-  override at all. **Exact limit:** nothing proves a person made a v2 override. Whoever can
-  run `single-session-apply` can pass `--override-reason`; the record names the reason,
-  autonomy and entrypoint, not who typed it. All
-  of this is checked only when the task is still open: a stale apply
-  keeps its CAS answer, and a double apply its idempotent one with
-  `override_skipped: "task_not_open"` (nothing recorded). The gate itself is read before
-  the lock, as on v1.
-- **A raw `claim-phase-task` re-claim does not rotate `version`, on purpose:** only
-  `single-session-next` dispatches, and it rotates through `redispatch_phase_task`; rotating
-  inside the claim too would bump twice there and break the documented idempotent re-claim by
-  the same session. No production caller re-claims raw (only the CLI and tests), and a raw
-  `ok:true` completion is refused anyway. A version-less task reads as version 1 everywhere
-  (`phase_task_core.DEFAULT_TASK_VERSION`).
-- **Failed stays failed:** `complete_phase_task` refuses an `ok:true` completion of a
-  `failed` / `skipped` task (`invalid_status_for_completion`, exit 2) — only recover
-  re-opens one. Previously a re-apply could turn a failed task done.
+**Enforcement is ON by default** (`ENFORCE_PHASE_GATE_DEFAULT = True`, a function parameter; no config key or environment variable turns it off; tests pass `enforce_gate=False`). Rollback is a code change and release.
+
+- A resumed older run is gated from its next apply; the way past a phase it cannot satisfy is `--override-reason`.
+- A raw `orchestrator.py complete-phase-task` with an `ok:true` result on a `single_session` run is refused `use_single_session_apply` (exit 2); an `ok:false` strict-stop still goes through.
+- Off and no override: the gate is not called (the failed-task refusal and attempt realignment still apply).
+- Tests that drive a run use `shared/testkit/minimal_valid_project.py`; a validator or canon change it no longer satisfies must update it in the same diff.
+- The separate `SHIPWRIGHT_ENFORCE_CRITICAL_GATES` switch (W5/W6/W7 promotion) stays opt-in.
+- **Known event loss:** a phase skill records `phase_completed` before apply, and `record_event` dedups it by `(phase, splitId)` per session (first wins), so the loop's end event carrying `phaseTaskId` is dropped. Canon C1's event lookup is not scoped per run or split either.
+
+**Skipping a phase.** `recover-phase-task --force-status skipped --reason "<why>"` (and `single-session-recover`) moves an `in_progress` task to terminal `skipped` with no gate and no override record. The reason is always required, stored as `skipReason` and sent as a `phase_skipped` event (see Crash Recovery). No successor is planned, so the pipeline does not advance past it (`single-session-next` answers `blocked`). Operator command only; `phase-runner.md` forbids a phase-runner recovering anything. `skipped` stays distinct from `done` in `phase_tasks[]`, and the design validator does not treat a skipped task as an exemption.
+
+**Record on the task** (`runId` = `gate_run_id.canon_run_id`, the id the canon check ran against). Every apply that ran the gate and completed (pass, unchecked pass, `not_checked` or override) writes `phase_tasks[].gate = {result, checked, phase, splitId, runId, at, issueCount, informCount, overridden}` in the **same locked write** as the completion (`phase_gate.gate_record` via `complete_phase_task(on_complete=...)`; the override record runs first, so its refusal reads `override_requires_human` and writes neither). A rejection writes neither, an ungated test apply writes none, any recover drops it, `validation_overrides[]` means a person waived something (an override writes both). Inform notes are returned in the apply payload's `gate` block, not persisted.
+
+**Re-dispatch fences the earlier attempt.** `single-session-next` on an `in_progress` task (gate retry, crash resume) rotates its `version`, so an older phase-runner result is refused `stale_version` (exit 2), re-checked under the lock, and changes nothing. A stale or double design apply freezes nothing: apply reads the split authority before the lock and writes `splits_frozen` + `splitMode` inside the completion's locked write (`completion_hook`, after the owner and version check). Order of a design apply: gate, split authority read, freeze inside the lock; a rejected apply leaves the config byte-identical. An edit to the design or project config between the gate's split check and the freeze is not caught.
+
+**Rejection:** `{ok:false, reason:"phase_gate_failed", issues, inform, checked, attempt, gate_rejections, max_gate_retries, retries_exhausted, retryable, terminal, override_allowed}`, exit 1; run config and task unchanged, the rejection counted in loop state (`gateRejections`). `override_allowed` is false unless autonomy is `guided`/`autonomous`.
+
+- `terminal` is `null` while a retry is due: neither `attempt` nor the rejection number exceeds `MAX_GATE_RETRIES` = 2. Both counters reset on advance, recover, and when `single-session-next` realigns a drifted pointer.
+- With no loop state describing this task of this run (none, another run's, another task, malformed) `attempt` and `gate_rejections` are `null` and the terminal is taken **at once**.
+- Then `ask_human` (guided or unknown autonomy; non-mutating) or `failed` (autonomous/unattended: apply calls `mark_phase_failed` and returns the strict-stop shape `ok:true`, `run_status:"failed"` plus a `gate` block; recover with `single-session-recover`).
+
+**The cap holds in code.** An `ask_human` terminal records `gateTerminal = {phaseTaskId, version, issues}` in loop state. While it matches the frontier task's current `version`, `single-session-next` (and the resume card's resolver) answers `{action:"ask_human", reason:"phase_gate_terminal", task, version, issues, override_allowed, recover_useful}`, exit 0, and claims, rotates and counts nothing. A person then picks `single-session-apply --override-reason` with that `version` (only when `override_allowed`), `single-session-recover` (not offered when `recover_useful` is false, i.e. an archived split) or `mark-phase-failed`. The marker is also recorded for a terminal no loop state counted (none, a prior run's, a pointer at another task): onto this run's loop state, else a fresh one. A version bump or moved frontier makes the marker stale; an unreadable loop state never blocks. Only the single-session loop writes and honours it; a raw `claim-phase-task` is not refused.
+
+**Archived split.** For a non-final split the build skill runs `archive_split` before apply (`sections` becomes `[]`, the sections move to `split_<prefix>_sections`). The build validator and canon build checks read the task's split through `sections_for_split` (`phase_validators_split`, mirrored by `shared/scripts/tools/verifiers/build_split.py`, pinned equal): when `current_split` is another split they judge the archived bucket, only if `archive_split` recorded that exact name in `completed_splits`. An ask on an archived split is `kind: archived_split` (a finding with its own kind keeps it and gains `archived_split: true`) and `retryable: false`. Canon checks get `split_id` only for an archived split; a `run_build_checks` too old to take it is an ask-level `canon_degraded`. Not covered: v1 `update-step --step build` passes no split, and the plan canon checks get none.
+
+**Override:** `--override-reason "<why>"` runs the gate (enforced or not) and writes the `validation_overrides[]` record, plus `phase_task_id`, `split_id`, `autonomy`, `entrypoint: "single-session-apply"`, in the same locked write as the completion (a raising hook writes nothing: `on_complete_failed`).
+
+- Refused: blank reason (`override_reason_required`), `ok:false` result (`override_requires_ok_result`), autonomy outside `guided`/`autonomous`, case and spaces ignored (`override_requires_human`, re-checked on the locked config, raw value recorded; the type is `phase_gate.OverrideRefused`).
+- A stale apply keeps its CAS answer, a double apply its idempotent one with `override_skipped: "task_not_open"`. The gate is read before the lock.
+- **Limit:** nothing proves a person made the override; whoever can run `single-session-apply` can pass it. `phase-runner.md` forbids a phase-runner calling apply, `complete-phase-task` or the override.
+
+**Claim and completion rules.** A raw `claim-phase-task` re-claim does not rotate `version` (only `single-session-next` dispatches and rotates, via `redispatch_phase_task`; re-claim by the same session is idempotent). A version-less task reads as version 1 (`phase_task_core.DEFAULT_TASK_VERSION`). `complete_phase_task` refuses an `ok:true` completion of a `failed`/`skipped` task (`invalid_status_for_completion`, exit 2); only recover re-opens one.
 
 ---
 
@@ -3452,8 +3115,8 @@ test-runner subagent
   → Step 3.5: checks e2e/ for .spec.ts files
     → if missing: reads .shipwright/planning/*/claude-plan-e2e.md
     → generates e2e/flows/*.spec.ts + e2e/pages/*.page.ts
-  → verifier checks every planned journey against spec names/body text; a
-    greenfield gap blocks, while an inherited brownfield gap remains a tracked follow-up
+  → verifier checks every planned journey against spec names/body text;
+    a greenfield gap blocks, an inherited brownfield gap stays a tracked follow-up
   → runs Playwright E2E (against dev server)
   → writes shipwright_test_results.json to project root
   → returns JSON result to orchestrator
@@ -3461,7 +3124,7 @@ orchestrator
   → parses result (unit/smoke/e2e with real counts)
   → if E2E plans exist but E2E skipped: AskUserQuestion
   → calls update-step --step test --status complete
-  → validate_test() fires (checks results file exists, all layers have results)
+  → validate_test() fires (results file exists, all layers have results)
   → update_build_dashboard.py with "X/Y unit, A/B E2E"
   → update_compliance.py --phase test (reads test results for evidence)
 ```
@@ -3469,379 +3132,473 @@ orchestrator
 ### opus-plan-reviewer (Plan Phase, Step 5-int)
 
 ```
-Step 5, before any of Branch A/B/C — no dispatch token, no hook:
+Step 5, before Branch A/B/C, no dispatch token, no hook:
   the skill resolves `plan_review` via resolve_model_tier.py, then
   spawns opus-plan-reviewer directly via the Agent tool
-opus-plan-reviewer subagent (Read/Grep/Glob only, model: inherit in its own
-  frontmatter — the Agent tool's model= parameter carries the resolved tier,
-  omitted when "inherit" so the subagent runs on the session's own model)
+opus-plan-reviewer subagent (Read/Grep/Glob only; `model: inherit` in its
+  frontmatter, the Agent tool's model= carries the resolved tier,
+  omitted when "inherit")
   → reads {planning_dir}/plan.md + {spec_file}
-  → returns findings (JSON) to the skill, does not write files itself
+  → returns findings (JSON) to the skill, writes no files
 plan SKILL
   → triages each finding fix/disclose/decline, appends
     `## Internal Plan Review` (with `Ran: yes|no`) to plan.md
   → logs non-trivial findings to decision_log.md
-  → on spawn/parse failure: records `Ran: no`, continues to Branch A/B/C —
-    the Pre-5b Checkpoint (not this pass) decides whether the Self-Review
-    Fallback runs before Step 5b's marker write
-  → writes NO review-record row and NO marker of its own — this phase has no
-    run_id to record against (findings-count/reason on the existing
-    Step 5b `mark-review-state.py` call carry its outcome where relevant)
+  → on spawn/parse failure: records `Ran: no`, continues to Branch A/B/C;
+    the Pre-5b Checkpoint decides whether the Self-Review Fallback runs
+    before Step 5b's marker write
+  → writes NO review-record row and NO marker (this phase has no run_id;
+    findings count and reason go on Step 5b's `mark-review-state.py` call)
 ```
 
 ### opus-plan-reviewer (Iterate Phase, Internal Plan Review sub-step)
 
 ```
-Medium+ complexity, before Branch A/B/C — the iterate's own arm (mirrors
-Step 5-int above, over the iterate spec + mini-plan instead of plan.md):
+Medium+ complexity, before Branch A/B/C, over the iterate spec + mini-plan:
   the skill resolves `plan_review` via resolve_model_tier.py (§F), then
   spawns shipwright-plan:opus-plan-reviewer (cross-plugin Agent spawn)
 opus-plan-reviewer subagent
-  → reads the iterate spec + mini-plan
-  → returns findings (JSON) to the iterate skill
+  → reads the iterate spec + mini-plan, returns findings (JSON)
 iterate SKILL
   → triages each finding fix/disclose/decline, appends
-    `## Internal Plan Review` to the iterate spec (never plan.md — this run
-    has none), notes `Ran:`/`Status:` in the iterate ADR
+    `## Internal Plan Review` to the iterate spec (never plan.md),
+    notes `Ran:`/`Status:` in the iterate ADR
   → on spawn/parse failure (incl. shipwright-plan not installed): records
-    `Ran: no`, continues to Branch A/B/C — the Step 8 cascade still reviews the
-    diff, so this pass is additive, not a fallback trigger
+    `Ran: no`, continues to Branch A/B/C (the Step 8 cascade still reviews
+    the diff, so this pass is additive, not a fallback trigger)
   → when `Ran: yes`: records a `plan_internal` review-record row via
-    record_review_pass.py (this phase DOES have a run_id) — the row an
-    operator-configured `floors.plan_review` judges
+    record_review_pass.py, the row an operator-configured
+    `floors.plan_review` judges
 ```
 
 ### architecture-internal-reviewer (Plan Phase, Step 5-int-arch)
 
 ```
-Step 5, immediately after Step 5-int, before Branch A/B/C — no dispatch
-token, no hook. A SEPARATE fresh-context agent from opus-plan-reviewer, not
-an extension of it — the point is escaping the plan's own reasoning frame:
-  the skill reuses `plan_review` (already resolved at Step 5-int — SAME role,
-  no fifth role minted, no second resolve_model_tier.py call), authors
-  {planning_dir}/architecture_brief.md
-  from the template FIRST (Step 5a downstream re-reads/refreshes this same
-  file, it no longer authors it), then spawns
-  architecture-internal-reviewer directly via the Agent tool
+Step 5, right after Step 5-int, before Branch A/B/C, no token, no hook.
+A SEPARATE fresh-context agent from opus-plan-reviewer:
+  the skill reuses `plan_review` (no fifth role, no second
+  resolve_model_tier.py call), authors {planning_dir}/architecture_brief.md
+  from the template FIRST (Step 5a later re-reads/refreshes the same file),
+  then spawns architecture-internal-reviewer via the Agent tool
 architecture-internal-reviewer subagent (Read/Grep/Glob only, model: inherit)
-  → reads the architecture brief + {spec_file} — NEVER plan.md, so it cannot
-    read the plan's own rejection rationale (the anchoring defense; prose-only,
-    same softness as the external architecture-review brief's own defense)
-  → returns findings (JSON) to the skill, does not write files itself
+  → reads the architecture brief + {spec_file}, NEVER plan.md (anchoring
+    defense; prose-only)
+  → returns findings (JSON), writes no files
 plan SKILL
   → triages each finding fix/disclose/decline, appends
     `## Internal Architecture Review` (with `Ran: yes|no`) to plan.md
   → logs every finding to decision_log.md
-  → declined/disclosed severity:high STOPs per gate_catalog.json's
-    `plan.architecture-internal-review-high-severity-declined` (its own id,
-    not Step 5-int's)
+  → a declined/disclosed severity:high STOPs per gate_catalog.json
+    `plan.architecture-internal-review-high-severity-declined`
   → on spawn/parse failure: records `Ran: no`, continues to Branch A/B/C
-  → under a real Codex CLI driver (decided by harness identity — not by
-    `--driver codex` or `CODEXTENDER_ACTIVE`, both of which are also true
-    under Codextender): does NOT spawn — runs
+  → under a real Codex CLI driver (decided by harness identity, not by
+    `--driver codex` or `CODEXTENDER_ACTIVE`, both also true under
+    Codextender): does NOT spawn; runs
     `review_via_codex.py --role architecture_internal` (own schema, own
-    canonical basename `architecture_internal_reply.json`, inputs brief +
-    spec, high reasoning effort; reusing `plan_review` would collide on the
-    basename Step 5-int's real pass writes) and records `Ran: yes`. Under
-    Codextender the Agent tool works (proxy-mapped to `sol`): it spawns and
-    records `Ran: yes`
-  → writes NO review-record row and NO marker of its own — same as Step
-    5-int, this phase has no run_id to record against; does NOT carry the
-    Pre-5b gate (only Step 5-int or a completed Branch A review count there)
+    basename `architecture_internal_reply.json`, inputs brief + spec, high
+    reasoning effort) and records `Ran: yes`. Under Codextender the Agent
+    tool works (proxy-mapped to `sol`): it spawns and records `Ran: yes`
+  → writes NO review-record row and NO marker; does NOT carry the Pre-5b
+    gate (only Step 5-int or a completed Branch A review count there)
 ```
 
 ### architecture-internal-reviewer (Iterate Phase, Internal Architecture Review sub-step)
 
 ```
-Medium+ complexity, immediately after the Internal Plan Review sub-step,
-before Branch A/B/C — the iterate's own arm (mirrors Step 5-int-arch above,
-over the iterate spec instead of plan.md; never the mini-plan, same
-anchoring defense):
-  the skill reuses `plan_review` (already resolved at §F for the Internal
-  Plan Review sub-step — SAME role, no second resolve_model_tier.py call),
-  authors .shipwright/planning/iterate/{run_id}/architecture_brief.md from the
-  template FIRST (step 2a downstream re-reads/refreshes this same file, it
-  no longer authors it), then spawns
+Medium+ complexity, right after the Internal Plan Review sub-step, before
+Branch A/B/C, over the iterate spec; never the plan or mini-plan:
+  the skill reuses `plan_review` (resolved at §F, no second call), authors
+  .shipwright/planning/iterate/{run_id}/architecture_brief.md from the
+  template FIRST (step 2a later re-reads/refreshes it), then spawns
   shipwright-plan:architecture-internal-reviewer (cross-plugin Agent spawn)
 architecture-internal-reviewer subagent
-  → reads the architecture brief + the iterate spec — NEVER the plan or
-    mini-plan
-  → returns findings (JSON) to the iterate skill
+  → reads the architecture brief + the iterate spec, returns findings (JSON)
 iterate SKILL
   → triages each finding fix/disclose/decline, appends
     `## Internal Architecture Review` to the iterate spec, notes
     `Ran:`/`Status:` in the iterate ADR
   → on spawn/parse failure (incl. shipwright-plan not installed): records
     `Ran: no`, continues to Branch A/B/C
-  → under a real Codex CLI driver only (NOT Codextender, whose Agent tool
-    works): does NOT spawn, dispatches `review_via_codex.py --role
-    architecture_internal` over the brief + the sanitized spec copy and records
-    `Ran: yes` with a `--transport codex` row (on transport error: `Ran: no
-    (capability failure)`, and the Step 7 sweep closes the row)
+  → under a real Codex CLI driver only (not Codextender): does NOT spawn,
+    dispatches `review_via_codex.py --role architecture_internal` over the
+    brief + the sanitized spec copy, records `Ran: yes` with a
+    `--transport codex` row (on transport error: `Ran: no (capability
+    failure)`, and the Step 7 sweep closes the row)
   → when `Ran: yes`: records an `architecture_internal` review-record row via
-    record_review_pass.py (metadata-only, same shape as `plan_internal`) —
-    the row `floors.plan_review` also judges
-  → campaign sub-iterates: `sub-iterate-runner` carries the `Agent` tool and
-    spawns this arm and `opus-plan-reviewer` itself (Step 3.5, `model=opus`),
-    recording `architecture_internal` / `plan_internal` `completed`; only when
-    the spawn cannot happen does it record them `not_run --reason-code
-    no-spawn-site` (never promoted by the orchestrator's `3f-bis`)
-  → the EXTERNAL architecture call IS wired in campaigns (runner Step 3.5
-    Branch A, body in `campaign-step-3-5-plan-review.md`): the runner authors
-    the brief itself, and a `reject` from either reviewer HALTS the unit —
-    `escalated` / `architecture_review_rejected`, both verdicts + the
-    recommended alternative inline in result.json; `autonomous_loop.py record`
-    exits 3 (3f STRICT-STOP) and campaign-mode.md finalize step 5 surfaces it
+    record_review_pass.py (metadata-only, same shape as `plan_internal`),
+    also judged by `floors.plan_review`
+  → campaign sub-iterates: `sub-iterate-runner` has the `Agent` tool and
+    spawns this arm and `opus-plan-reviewer` itself (Step 3.5, model =
+    the campaign's plan-review tier), recording `architecture_internal` /
+    `plan_internal` `completed`; only when the spawn cannot happen does it
+    record `not_run --reason-code no-spawn-site` (never promoted by the
+    orchestrator's `3f-bis`)
+  → the EXTERNAL architecture call is also wired in campaigns (runner
+    Step 3.5 Branch A, `campaign-step-3-5-plan-review.md`): the runner authors
+    the brief, and a `reject` from either reviewer HALTS the unit
+    (`escalated` / `architecture_review_rejected`, both verdicts + the
+    recommended alternative in result.json; `autonomous_loop.py record`
+    exits 3, the 3f STRICT-STOP, and campaign-mode.md finalize step 5
+    surfaces it)
 ```
 
 ### section-writer (Plan Phase)
 
 ```
-section-writer subagent (has a Write tool — SS4)
+section-writer subagent (has a Write tool)
   → generates section spec content
-  → WRITES {planning_dir}/sections/{NN-name}.md itself (direct persistence)
-  → SubagentStop write-section-on-stop.py fires = non-blocking fallback
-       (no-op if the file exists; salvages from transcript only if missing)
-design SKILL (Brief mode, no hook; `scripts/checks/record-non-ui-frs.py`, after Step 6 and before the `fr-coverage` gate)
-  → autonomous run (brief package, or autonomy autonomous/unattended, only while the run's status is not `complete`): every unmapped FR whose `brief.md` section states `UI: none` on a line of its own
-    (the brief format's non-UI marker; a missing mockup reference does not count) is written under `## Non-UI FRs` in design-manifest.md citing ONE decision-log entry the tool appends
-    (`write_decision_log.py`); no screen is invented. Exit 1 lists `ask[]` (no `UI: none` marker, or a section that names an unmapped Mockup):
-    only those stay a question. Interactive run: untouched (`action: ask`).
-plan SKILL Step 9 design check (no hook; `check-plan-gates.py --gate sections` +
-  `check-design-contradictions.py --record-decisions`, lib `plan_design_check.py`)
-  → autonomous run (brief_package in shipwright_run_config.json, or autonomy
-    autonomous/unattended, only while the run's status is not `complete`): section text vs approved screens in .shipwright/designs/screens
-    (quoted UI text near-misses, breakpoint widths, kit colors); fails on an unresolved
-    mismatch or a `Design contradiction:` line not marked `rule cannot decide`; the rule
-    (screen over section text, explicit brief override over screen) is written as
-    `Design decision:` and logged as `Plan Design Decision — {split}/{section}`.
-    Interactive run: notes only. Build treats a recorded `Design decision:` as resolved
-    and stops only on an unresolved `Design contradiction:`.
-    Size target vs behaviour (autonomous run): a section's "under ~N lines" is soft; the spec-reviewer's size-target
-    carve-out passes a split into further modules and rejects cut behaviour or a raised limit (build SKILL +
-    `references/requirement-writeback.md`); ask only when no split is possible.
-design SKILL `standalone` gate (`check-design-gates.py`, lib `autonomous_rules.standalone_findings`)
-  → autonomous run with an applied brief package: an external `<a href>` the package's own `mockups/` carry is
-    kept (`kept_approved_links`) once `verify_package` re-checks the package against the hash run_config records
-    (never from the editable `uploads/` copy; a failed check keeps nothing, `package_unverified`, STOP and ask,
-    also when the gate is green; the package is read in place after the check, the documented U3 swap window),
-    every other external reference still fails; the SKILL logs it once with
-    `record_autonomous_decision.py --kind approved-links`. A brief requirement no mockup shows: `--kind brief-wins`
-    (screens stay as approved, Build adds it, known difference). Interactive run: unchanged, both are questions.
-build SKILL Steps 1/2 + spec-reviewer item 6 (autonomous run, no hook)
-  → an explicit brief value (its words occur in brief.md) wins over plan text and screens (`--kind brief-wins`);
-    two constraints that cannot both hold keep the hard one over a visible extra, measured (`--kind hard-constraint`);
-    installing dev tooling that package.json, pyproject.toml or the stack profile declares runs with an ADR
-    (`--kind dev-tooling --scope <section>`): JavaScript installs only with `--ignore-scripts`, and only while
-    every install-deciding file is unchanged since the section started (`setup_implementation_session.py`'s
-    build baseline). No ranking possible, anything undeclared, or a manifest edited in this section: a question.
-plan SKILL Step 9 boundary gate → only changes since `setup-planning-session.py`'s baseline count (table below).
+  → WRITES {planning_dir}/sections/{NN-name}.md itself
+  → SubagentStop write-section-on-stop.py = non-blocking fallback
+    (no-op if the file exists; salvages from the transcript only if missing)
 plan SKILL completes
   → update-step --step plan --status complete
-  → validate_plan() fires (checks sections exist in config + files on disk)
+  → validate_plan() fires (sections exist in config + files on disk)
+```
+
+### Autonomous-run rules in design, plan and build (no hooks)
+
+"Autonomous run" means: a brief package (`brief_package` in `shipwright_run_config.json`), or autonomy autonomous/unattended, only while the run's status is not `complete`. Interactive runs are unchanged unless stated: these points stay questions there.
+
+```
+design SKILL, Brief mode (`scripts/checks/record-non-ui-frs.py`, after Step 6,
+  before the `fr-coverage` gate)
+  → every unmapped FR whose `brief.md` section states `UI: none` on its own
+    line (a missing mockup reference does not count) is written under
+    `## Non-UI FRs` in design-manifest.md citing ONE decision-log entry the
+    tool appends (`write_decision_log.py`); no screen is invented
+  → exit 1 lists `ask[]` (no `UI: none` marker, or a section naming an
+    unmapped Mockup): only those stay a question (interactive: `action: ask`)
+design SKILL `standalone` gate (`check-design-gates.py`,
+  lib `autonomous_rules.standalone_findings`)
+  → with an applied brief package: an external `<a href>` carried by the
+    package's own `mockups/` is kept (`kept_approved_links`) once
+    `verify_package` re-checks the package against the hash run_config records
+    (never from the editable `uploads/` copy; the package is read in place
+    after the check, a documented swap window); a failed check keeps nothing
+    (`package_unverified`, STOP and ask, even with a green gate); every other
+    external reference fails. Logged once with
+    `record_autonomous_decision.py --kind approved-links`
+  → a brief requirement no mockup shows: `--kind brief-wins` (screens stay as
+    approved, Build adds it, known difference)
+plan SKILL Step 9 design check (`check-plan-gates.py --gate sections` +
+  `check-design-contradictions.py --record-decisions`, lib `plan_design_check.py`)
+  → compares section text with approved screens in .shipwright/designs/screens
+    (quoted UI text near-misses, breakpoint widths, kit colors); fails on an
+    unresolved mismatch or a `Design contradiction:` line not marked
+    `rule cannot decide`; the rule (screen over section text, explicit brief
+    override over screen) is written as `Design decision:` and logged as
+    `Plan Design Decision — {split}/{section}`. Interactive: notes only.
+    Build treats a recorded `Design decision:` as resolved and stops only on
+    an unresolved `Design contradiction:`
+  → size target vs behaviour: a section's "under ~N lines" is soft; the
+    spec-reviewer's size-target carve-out passes a split into further modules
+    and rejects cut behaviour or a raised limit (build SKILL +
+    `references/requirement-writeback.md`); ask only when no split is possible
+plan SKILL Step 9 boundary gate
+  → only changes since `setup-planning-session.py`'s baseline count (table below)
+build SKILL Steps 1/2 + spec-reviewer item 6
+  → an explicit brief value (its words occur in brief.md) wins over plan text
+    and screens (`--kind brief-wins`)
+  → two constraints that cannot both hold keep the hard one over a visible
+    extra, measured (`--kind hard-constraint`)
+  → installing dev tooling declared by package.json, pyproject.toml or the
+    stack profile runs with an ADR (`--kind dev-tooling --scope <section>`):
+    JavaScript installs only with `--ignore-scripts`, and only while every
+    install-deciding file is unchanged since the section started
+    (`setup_implementation_session.py`'s build baseline)
+  → no ranking possible, anything undeclared, or a manifest edited in this
+    section: a question
 ```
 
 ### spec-reviewer / code-reviewer / doubt-reviewer (Build Step 6, Iterate Step 8)
 
 ```
-orchestrator spawns a review subagent with the run_id stated in plain text
-  in the prompt (write-review-payload-on-stop.py can only find it in the
-  subagent's own transcript, not via SHIPWRIGHT_RUN_ID — that env var does
-  not reliably reach a SubagentStop hook)
-review subagent (Read/Grep/Glob only — no Write tool, unlike section-writer)
-  → returns findings (JSON) as its final message — this is the ONLY copy
-    until the orchestrator acts on it
-orchestrator (mandate, not a guarantee): writes the reply to its payload
-  file and calls record_review_pass.py BEFORE any other reasoning or
-  spawning the next reviewer (iterate-2026-08-09-compaction-state-audit) —
-  a compaction landing between subagent-return and this write still loses
-  the finding, which is exactly what the hook below exists to catch
-  → SubagentStop write-review-payload-on-stop.py fires regardless = salvage
-       backstop (no-op if reviews.json already has a terminal record for
-       this review_type; otherwise extracts run_id + reply from the
-       subagent's transcript and records it itself)
+orchestrator spawns a review subagent with the run_id in plain text in the
+  prompt (write-review-payload-on-stop.py finds it only in the subagent's
+  transcript; SHIPWRIGHT_RUN_ID does not reliably reach a SubagentStop hook)
+review subagent (Read/Grep/Glob only, no Write tool)
+  → returns findings (JSON) as its final message, the ONLY copy until the
+    orchestrator acts
+orchestrator (mandate): writes the reply to its payload file and calls
+  record_review_pass.py BEFORE any other reasoning or the next spawn
+  (a compaction in between would lose the finding)
+  → SubagentStop write-review-payload-on-stop.py = salvage backstop (no-op if
+    reviews.json already has a terminal record for this review_type; else it
+    extracts run_id + reply from the transcript and records it)
 ```
 
 ---
 
-## The FR table's optional `Capability` column (intent-pyramid U1a)
+## The FR table's optional `Capability` column
 
-The FR table may carry a stored `Capability` column (a CAP id, assigned by the AI) directly after `Area`: `| ID | Area | Capability | Name | Priority | Description | Basis | Layers |` (`fr_table_shape.FR_TABLE_COLUMNS_WITH_CAPABILITY`). It is optional and not filled yet (U2b fills it, U1b adds the gate rule); producers (adopt `spec_table`, the greenfield template) still emit the seven-column shape. **Every reader takes a spec with and without it**: the header-driven readers (`fr_table_reader`, `ac_catalog`, `fr_scope_check`, `grill_trace_fr_coverage`, adopt `traceability_layers`, compliance `_requirement_parse`) needed no change; the fixed-shape ones were changed (the full per-reader table is the ADR `iterate-2026-11-28-u1a-capability-column-fr-table-reader-inventory`: `fr_layer_cell_writer`, `_baseline_label_hits`, `_baseline_touch_spec`, `_baseline_b_packs`, the path-a/path-b row prompts and one integration test). `fr_layer_cell_writer` accepts either canonical header (exactly one header line in the document, whatever the mix) and takes its column count from the header it found. `_baseline_label_hits._spec_lines` resolves its bookkeeping columns (`IGNORED_COL_RE`: `Basis`, `Layers`, `Capability`, `Status`, ...) from the table header, kept across headings, instead of keeping the first five cells, and `_baseline_touch_spec` leaves a `Capability` cell out of the normative digest (a capability move by the AI is not a change to what the requirement says). Pinned by `shared/tests/test_fr_table_capability_column.py` and the two plugin tests of the same name suffix. Readers in other repos that index cells by position (shipwright-webui `fold-map.ts`, leadwright `tests/lib/spec-ac-parsing.ts`) need a follow-up before U2b fills the column.
+The FR table may carry a `Capability` column (a CAP id, assigned by the AI) directly after `Area`: `| ID | Area | Capability | Name | Priority | Description | Basis | Layers |` (`fr_table_shape.FR_TABLE_COLUMNS_WITH_CAPABILITY`). `/shipwright-project` writes it when the project has an `intent.md` (an Extension without one keeps the seven-column shape); adopt's `spec_table.py` writes it only when intent planning stamped the features.
 
-## intent.md parser, Scenario paths parser and audit group P (intent-pyramid U1b)
+- **Every reader takes a spec with and without it.** Header-driven: `fr_table_reader`, `ac_catalog`, `fr_scope_check`, `grill_trace_fr_coverage`, adopt `traceability_layers`, compliance `_requirement_parse`. Fixed-shape readers handle both: `fr_layer_cell_writer` (accepts either canonical header, exactly one header line per document, column count from that header), `_baseline_label_hits`, `_baseline_touch_spec`, `_baseline_b_packs`, the path-a/path-b row prompts.
+- `_baseline_label_hits._spec_lines` resolves bookkeeping columns (`IGNORED_COL_RE`: `Basis`, `Layers`, `Capability`, `Status`, ...) from the table header, kept across headings. `_baseline_touch_spec` leaves `Capability` out of the normative digest: moving a requirement to another capability changes nothing it promises, so it also leaves no change-history or drift entry (`fr_change_history`); audit P2/P3 see the effect.
+- Readers in other repos that index cells by position (shipwright-webui `fold-map.ts`, leadwright `tests/lib/spec-ac-parsing.ts`) must be checked when columns change.
+- Pinned by `shared/tests/test_fr_table_capability_column.py` and the two plugin tests with that name suffix.
 
-**The parser (`shared/scripts/lib/intent_parser.py`, stdlib only).** `parse_intent(text)` turns `.shipwright/planning/intent.md` into the shape of `shared/schemas/intent.schema.json`; `read_intent(project_root)` returns that dict, or `None` when the file does not exist (a missing file means no intent declared, never an error). Normative format, one rule per line: YAML-like front matter with exactly `intent_version: 1` and `product`; then up to four `##` sections in the order Intent, Non-goals, Capabilities, Key scenarios; each element is ONE line `- <ID>: <text> [<status>]`, a capability `- CAP-nn <name>: <text> [<status>]`; the status (`confirmed` or `assumption`) is LAST. The parser raises `ValueError` (naming the line) on: no or malformed front matter, an unknown or repeated front-matter key, an unsupported version, an unknown, repeated or out-of-order section, any non-blank line that is not an element (a status in front of the text, a stray heading, text outside every section), an id of the wrong kind for its section, a name on anything but a capability, and a repeated id. Zero-padding is part of the id (`CAP-1` and `CAP-01` are two ids). CRLF and a BOM are accepted. What the schema owns stays with the schema (status vocabulary, two-digit padding, no FR id in a text, a capability needing a name), so a file that breaks those still parses and the schema or gate P names the exact rule. There is no limit on counts or length. `shared/tests/test_intent_schema.py` now reads its fixtures through this parser.
+## intent.md parser, Scenario paths parser and audit group P
 
-**The Scenario paths parser (`shared/scripts/lib/scenario_paths.py`).** `parse_scenario_paths(spec_text)` reads the AI-owned `## Scenario paths` table of a `spec.md` (`| SCN | FRs it passes |`, one row per scenario; the FR cell is separated by commas, semicolons or spaces) and `collect` merges the rows across specs. It reports tokens verbatim and judges none; whether an id is real is a cross-file question for group P.
+**`shared/scripts/lib/intent_parser.py`** (stdlib only). `parse_intent(text)` turns `.shipwright/planning/intent.md` into the shape of `shared/schemas/intent.schema.json`; `read_intent(project_root)` returns that dict, or `None` for a missing file (no intent declared, never an error). Format: YAML-like front matter with exactly `intent_version: 1` and `product`; up to four `##` sections in the order Intent, Non-goals, Capabilities, Key scenarios; each element ONE line `- <ID>: <text> [<status>]`, a capability `- CAP-nn <name>: <text> [<status>]`, status (`confirmed` or `assumption`) LAST.
 
-**The Capability cell on the FR reader.** `fr_table_reader.FrTableRow` gained `capability_cell` and `capability_from_named_col` (additive, by header name only; a spec without the column has an empty cell and `False`). Group P is the one consumer.
+- Raises `ValueError` naming the line on: missing or malformed front matter, an unknown or repeated key, an unsupported version, an unknown, repeated or out-of-order section, any other non-blank non-element line, an id of the wrong kind for its section, a name on anything but a capability, a repeated id, and hidden or markup characters (`shared/scripts/lib/intent_markup.py`).
+- Zero-padding is part of the id (`CAP-1` ≠ `CAP-01`). CRLF and a BOM are accepted. No limit on counts or length.
+- The schema owns status vocabulary, two-digit padding, no FR id in a text and a capability needing a name, so such a file still parses and the schema or gate P names the rule.
 
-**Audit group P (`plugins/shipwright-compliance/scripts/audit/group_p.py`), ADVISORY.** Registered in `_registry.py`, in `audit_detector`'s default group set and so in `run_audit.py` and the Stop hook's detection. No P finding is ever `fail`: a hit is `pass` with a detail starting `advisory —`, so group P cannot move `any_fail`, the exit code or the dashboard verdict. Checks: P0 `intent.md` parses and follows `intent.schema.json` (the rules the parser hands off: status words, id padding, no ids inside a text; a file that does not parse at all skips P1-P6); P1 each live FR names exactly one existing CAP in its Capability cell; P2 each CAP has at least one FR; P3 each CAP that has FRs has at least one scenario, derived SCN -> path -> FR -> CAP and never stored; P4 each path step names a live FR (a retired or unknown one is a hit); P5 each path row names a scenario that exists in `intent.md`; P6 information only (counts per section, live FR count, elements not yet confirmed, scenarios without a path, the longest sentence in words and its id) with NO size rule. A seeded violation trips exactly one rule: an FR naming zero, several or an unknown CAP (or different CAPs in two specs) counts toward no CAP, a CAP without any FR is P2 alone, and a path row already reported by P4 or P5 still links its CAP, so P3 does not echo it. **While no spec carries a Capability column** (producers write it from U2b on) P1 prints one line and P2/P3 skip as not applicable, instead of one hit per FR. **Without `intent.md` every P check is `skip` with "not applicable"** (a legacy repo is untouched). `ALL_GROUPS` in `compliance_lifecycle.py` is deliberately not widened: backlog convergence expects A-I and a never-failing group has nothing to converge. The exclusion is written in code, `ADVISORY_ONLY_GROUPS = {P}`, and `test_audit_group_registry_stop_gate_integration.py` pins registry == `ALL_GROUPS` plus `ADVISORY_ONLY_GROUPS` (no overlap). `shared/config/gate_catalog.json` is not touched: it catalogs the phase skills' question gates (AskUserQuestion and end-turn stops), not audit groups. Pinned by `plugins/shipwright-compliance/tests/test_audit_group_p.py`, `shared/tests/test_intent_parser.py` and `shared/tests/test_intent_schema.py`.
+**`shared/scripts/lib/scenario_paths.py`.** `parse_scenario_paths(spec_text)` reads the AI-owned `## Scenario paths` table of a `spec.md` (`| SCN | FRs it passes |`; FRs separated by commas, semicolons or spaces); `collect` merges rows across specs. Tokens are reported verbatim; group P judges them. `fr_table_reader.FrTableRow` has `capability_cell` and `capability_from_named_col` (by header name; empty and `False` without the column), consumed by group P.
 
-**Decision: a capability move leaves no change-history or drift entry (U1b, ADR `iterate-2026-11-28-u1b-parser-gate-p-intent-parser-and-gate-p`).** Moving an FR to another capability is AI-owned bookkeeping and says nothing new about what the requirement promises, so it stays out of the baseline digest, the label hits and `fr_change_history`. What a move does change, the coverage of the two capabilities involved, is observed live by P2 and P3 on every audit run. Whether FILLED values deserve a digest stays an open question for U2b.
+**Audit group P** (`plugins/shipwright-compliance/scripts/audit/group_p.py`), **ADVISORY**. Registered in `_registry.py` and `audit_detector`'s default groups, so it runs in `run_audit.py` and the Stop hook's detection. No P finding is ever `fail`: a hit is `pass` with a detail starting `advisory —`.
 
-## Intent question builder, read page and capability map (intent-pyramid U2a2)
+| Check | Rule |
+|---|---|
+| P0 | `intent.md` parses and follows `intent.schema.json`; a file that does not parse skips P1-P6 |
+| P1 | each live FR names exactly one existing CAP |
+| P2 | each CAP has at least one FR |
+| P3 | each CAP with FRs has at least one scenario (derived SCN → path → FR → CAP, never stored) |
+| P4 | each path step names a live FR |
+| P5 | each path row names a scenario that exists in `intent.md` |
+| P6 | information only: counts, live FRs, unconfirmed elements, scenarios without a path, longest sentence; no size rule |
 
-Code, never the agent, builds what the person is asked and what they read first. No hook, no phase and no validator changes; all of it is pure functions over `intent.md` plus two small command-line tools.
+- One violation trips one rule: an FR with zero, several or an unknown CAP (or different CAPs in two specs) counts toward no CAP; a path row reported by P4/P5 still links its CAP, so P3 does not echo it.
+- While no spec has a Capability column, P1 prints one line and P2/P3 skip. Without `intent.md` every P check is `skip` "not applicable".
+- `ALL_GROUPS` in `compliance_lifecycle.py` excludes P (backlog convergence expects A-I): `ADVISORY_ONLY_GROUPS = {P}`; `test_audit_group_registry_stop_gate_integration.py` pins registry == `ALL_GROUPS` plus `ADVISORY_ONLY_GROUPS`, without overlap. `shared/config/gate_catalog.json` catalogs question gates, not audit groups.
+- Tests: `plugins/shipwright-compliance/tests/test_audit_group_p.py`, `shared/tests/test_intent_parser.py`, `shared/tests/test_intent_schema.py`.
 
-- **`shared/scripts/tools/intent_confirm_question.py`** prints exactly one AskUserQuestion input (`{"questions": [...]}`, at most four questions) for the group (`all`, `intent`, `non_goals`, `capabilities`, `scenarios`) or for changed elements (`--diff ID --old-file F | --old-ref REF [--info-json F]`; the info file maps an element id to `moves` = a list of FR ids, `included` / `excluded` = at most 8 different element ids, anything else is refused at build time, and a question with such notes, or with an earlier OLD text, is put in a call of its own; the info file accepts no other keys); stderr says `plan <hex6>; call N of M` and `--call N --plan <hex6>` prints the next dialog (`--plan` is required from call 2 on, and refused when intent.md changed since call 1); `--no-pick-list` asks the non-goals as Accept / Reject; a preview over the limit exits 1 unless `--allow-oversize`, and then the header ends in `!` (`Intent: CAP!`, kept by the recorder as the record's group), the question and the preview top say `OVERSIZE`. Logic in `lib/intent_question.py`. **Visible text (U2b):** `--lang de` / `en` (default: `de` when the sidecar exists, else `en`) build questions whose QUESTION TEXT carries the `Stand` line and the verbatim element lines (no previews: a panel may not render them), split at 1980 characters (`lib/intent_question_visible.py`; measured 5 December 2026: the terminal question panel shows the first 2000 characters, then an ellipsis); `de` adds a German reading line above each verbatim line from `.shipwright/planning/intent.de.json` (`--de-json`), which is information, never bound (the record does not store the German text that was shown; the committed sidecar is the reference, not proof of what a dialog displayed); `--lang preview` is the older preview shape. The recorder counts the question text as shown (a question that carries the `Stand` line and `- ` lines stands on its own text: a preview cannot complete it), so only the question text counts as shown, and only an element line at column 0 (an element or `Stand` line seen only in a preview, an indented line and the older `--lang preview` shape never verify; a multi-select offering a candidate the question text does not show is unverified), a question text with a character markup can use to hide or reword text (`\ < > &`, a backtick or a square bracket other than the final `[status]`) or an invisible character (control, format, bidi, zero-width, variation selector, filler, combining overlay; allowlist rule in `lib/intent_markup.py`, also a P0 in `parse_intent`), a lone carriage return or more than 1980 characters is never verified and the tool refuses to emit it, and a forged or edited verbatim line, a wrong digest or a missing text still leaves the record unverified; the German labels (`Annehmen`/`Ablehnen`, `Neue Fassung übernehmen`/`Alte Fassung behalten`, ...) are in the fixed registry `lib/intent_labels.py`. The output satisfies the U2a1 recorder (`lib/intent_confirmation.py`) by construction: element lines verbatim, one `Stand vN <hex6>` line, labels from the fixed registry (`Accept`/`Reject`, `Take the new version`/`Keep the old one`), a reject always offered, NO recommended option, option order fixed by code. Only non-goals are a pick-list (F11 reds an unticked candidate that stays in the file; question-level preview, 2 to 4 candidates per question, chunks balanced so none has one option, every candidate readable in full in its description, else Accept / Reject; the visible-text shape has no such fallback, because the full text of every candidate is in the question itself); a group that does not fit `PREVIEW_MAX_CHARS` (3000, a conservative constant that was NOT measured live: change it in one place once Stop 2 shows the real limit) is split over several questions, never cut. A "Don't understand" label is deliberately not in the registry: a free-text Other answer is an edit, which the recorder already refuses to treat as a confirmation.
-- **`shared/scripts/tools/intent_render.py [--detail]`** prints the read page (every element with id, text, status marker, the same `Stand` line, the FR mapping greyed as information) or the capability map (one block per CAP, one line per FR title from the spec tables' `Capability` column, the scenarios whose path crosses it, test counts from `test-traceability.json`; no AC text; FRs without or with an unknown CAP under "Not assigned"). Output is a pure function of the files (LF bytes, no clock), so two runs are byte-identical. Logic in `lib/intent_page.py`.
-- **`Stand vN <hex6>`** (`lib/intent_stand.py`): `<hex6>` is the binding (first six hex of `doc_digest`, the only part the recorder checks); `vN` is a reading aid, the rank of the file state among the digests in `.shipwright/intent-confirmations.d/`.
-- **`format_intent(doc)`** (`lib/intent_parser.py`) is the canonical writer: `parse(format(d)) == d` and `format(parse(t)) == t` for canonical `t`; it re-parses its own output and refuses a document that would read differently. Every later writer of `intent.md` goes through it.
+## Intent questions, read page, capability map and intent in the project and design phases
 
-- **`shared/scripts/tools/intent_change_report.py level|block --base-ref REF [--event-json F] [--page-link URL]`** (intent-pyramid U2c; `lib/intent_change_level.py`, `lib/intent_what_changed.py`): `level` prints JSON, the change LEVEL by code from the diff to the working tree (`none` / `fr_ac` / `cap_scn` / `intent`, highest wins; a status flip with the same text is no change; a project with no `intent.md` on either side says `not applicable (no intent declared)`), the changed elements, `needs_question` (feed each to `intent_confirm_question.py --diff ID --old-ref REF`) and `removed` (nothing to ask: F11 still wants a record). `block` prints the F12 "what changed for you" lines (1 to 3) from the spec-impact record and the FR table titles, never AC text: `none` is one line, FRs get a capability header and one sentence each, a CAP/SCN/intent change ends in the page link and "Needs your confirmation". Procedure: `references/change-level.md` of shipwright-iterate; F12 prints the block. Test cost: two in-process files, no subprocess.
+Code, never the agent, builds what the person is asked and reads first. No hook, phase or validator is involved: pure functions over `intent.md` plus command-line tools.
 
-- **Project phase: intent first (intent-pyramid U4).** `/shipwright-project` Step 1b writes `.shipwright/planning/intent.md` BEFORE Steps 2, 3 and 6 (elicitation order intent, non-goals, capabilities, scenarios, FRs, ACs; `shared/requirement-elicitation.md` section 0). The writer is `shared/scripts/tools/intent_write.py` (`lib/intent_draft.py`): `draft --from-json F` assigns the ids in input order, forces every status to `assumption` and writes through `format_intent` (refused while the file holds a `confirmed` element); `confirm` is the only agent-run place a status becomes `confirmed`, and only for an element whose CURRENT text the hook recorded as a verified accept (it applies `intent_confirmation_rule.evaluate` per element; an element changed after its record stays `assumption`) - it also drops a non-goal the person unticked and never writes a record. Step 4 shows `intent_render.py --summary` (writes the page to `.shipwright/runtime/intent-page.md`, prints one line per capability plus the page path as the link; the same path `intent_change_report.py` uses, constant in `lib/intent_summary.py`), then dialog 1 (`intent_confirm_question.py all`, passed through unchanged) and dialog 2 (2 to 4 plain contrast questions the agent asks, never recorded), then `intent_write.py confirm`, then the split structure is approved by path and one line per split. Not interactive (Codex, a driven run on `project.manifest-confirm` `auto-default`): nothing is asked and every element stays `assumption`. The FR table template carries the `Capability` column and a `## Scenario paths` table. Step 8 runs `check_intent_first` (`verifiers/intent_first_check.py`, registered in `project_checks.run_project_checks`, WARNING until gate P turns blocking: Full Application only; `intent.md` present and parseable, every live FR names an existing capability, every capability has an FR and a scenario path - rules P1-P3 of audit group P in short form) and prints the summary in the final banner. **Design:** a flow file carries `<!-- Scenario: SCN-nn -->` (`screen_registry.parse_flow_scenarios`; the flows inventory entry gains `scenarios`); `check-design-gates.py --gate flows` adds a `warnings` list (`design_gate_extras.flow_scenario_warnings`: a flow naming no scenario, or one `intent.md` does not have; nothing without an `intent.md`) and never fails on it.
+### `shared/scripts/tools/intent_confirm_question.py`
+
+Prints exactly one AskUserQuestion input (`{"questions": [...]}`, at most four questions) for a group (`all`, `intent`, `non_goals`, `capabilities`, `scenarios`) or for changed elements (`--diff ID --old-file F | --old-ref REF [--info-json F]`). Logic: `shared/scripts/lib/intent_question.py`.
+
+- The info file maps an element id to `moves` (FR ids), `included`/`excluded` (at most 8 different element ids) and nothing else; a question with notes or an earlier OLD text gets a call of its own.
+- Stderr says `plan <hex6>; call N of M`; `--call N --plan <hex6>` prints the next dialog (`--plan` required from call 2, refused when `intent.md` changed since call 1).
+- `--no-pick-list` asks non-goals as Accept/Reject. A preview over the limit exits 1 unless `--allow-oversize`, and then the header ends in `!` (e.g. `Intent: CAP!`), and question and preview say `OVERSIZE`.
+- **Output satisfies the recorder** (`shared/scripts/lib/intent_confirmation.py`): element lines verbatim, one `Stand vN <hex6>` line, labels from the fixed registry `shared/scripts/lib/intent_labels.py` (`Accept`/`Reject`, `Take the new version`/`Keep the old one`, German `Annehmen`/`Ablehnen`, `Neue Fassung übernehmen`/`Alte Fassung behalten`, ...), a reject always offered, NO recommended option, order fixed by code. No "Don't understand" label: free-text Other is an edit, which the recorder never treats as confirmation.
+- Only non-goals are a pick-list (F11 reds an unticked candidate left in the file; 2 to 4 candidates per question, balanced, each readable in full in its description, else Accept/Reject). A group over `PREVIEW_MAX_CHARS` (3000, not measured live) is split, never cut.
+- **Visible text.** `--lang de|en` (default `de` when `.shipwright/planning/intent.de.json` exists, else `en`) puts the `Stand` line and the verbatim element lines in the QUESTION TEXT (no previews, since a panel may not render them), split at 1980 characters (`shared/scripts/lib/intent_question_visible.py`; the terminal panel shows the first 2000). `de` adds a German reading line above each verbatim line (`--de-json`): information only, never bound or stored. `--lang preview` is the older preview shape; it never verifies, and its non-goal pick-list falls back to Accept / Reject when a candidate cannot be read in full. The visible-text shape has no such fallback, because the full text is in the question.
+- **What the recorder counts as shown:** only the question text, only element lines at column 0. Unverified (and refused by the tool): an element or `Stand` line seen only in a preview or indented; a multi-select candidate the text does not show; a character markup can use to hide or reword text (`\ < > &`, backtick, square bracket other than the final `[status]`); an invisible character (control, format, bidi, zero-width, variation selector, filler, combining overlay; allowlist in `shared/scripts/lib/intent_markup.py`, also a P0); a lone carriage return; more than 1980 characters. A forged line, wrong digest or missing text leaves the record unverified.
+
+### Read page, `Stand` line and writers
+
+- **`shared/scripts/tools/intent_render.py [--detail]`** prints the read page (every element with id, text, status marker, the `Stand` line, the FR mapping greyed) or the capability map (a block per CAP, one line per FR title from the `Capability` column, the scenarios crossing it, test counts from `test-traceability.json`; no AC text; unassigned FRs under "Not assigned"). Pure function of the files (LF, no clock). Logic: `shared/scripts/lib/intent_page.py`.
+- **`Stand vN <hex6>`** (`shared/scripts/lib/intent_stand.py`): `<hex6>` (first six hex of `doc_digest`) is the binding the recorder checks; `vN` (rank among the digests in `.shipwright/intent-confirmations.d/`) is a reading aid.
+- **`format_intent(doc)`** (`intent_parser.py`) is the canonical writer (`parse(format(d)) == d`; it re-parses its output and refuses a changed reading). Every writer of `intent.md` goes through it.
+- **`shared/scripts/tools/intent_change_report.py level|block --base-ref REF [--event-json F] [--page-link URL]`** (`shared/scripts/lib/intent_change_level.py`, `intent_what_changed.py`): `level` prints JSON: the change level from the diff to the working tree (`none` < `fr_ac` < `cap_scn` < `intent`, highest wins; a status flip with equal text is no change; no `intent.md` on either side says `not applicable (no intent declared)`), changed elements, `needs_question` (feed to `intent_confirm_question.py --diff ID --old-ref REF`) and `removed` (nothing to ask; F11 still wants a record). `block` prints the F12 "what changed for you" lines (1 to 3) from the spec-impact record and FR titles, never AC text: `none` is one line; FRs get a capability header and one sentence each; a CAP/SCN/intent change ends with the page link and "Needs your confirmation". Procedure: shipwright-iterate `references/change-level.md`.
+
+### Intent first in `/shipwright-project`; scenarios in design
+
+- Step 1b writes `.shipwright/planning/intent.md` BEFORE Steps 2, 3 and 6 (elicitation order intent, non-goals, capabilities, scenarios, FRs, ACs; `shared/requirement-elicitation.md` section 0). Writer: `shared/scripts/tools/intent_write.py` (`shared/scripts/lib/intent_draft.py`).
+  - `draft --from-json F` assigns ids in input order, forces every status to `assumption` and writes via `format_intent` (refused while the file holds a `confirmed` element).
+  - `confirm` is the only agent-run place a status becomes `confirmed`, only for an element whose CURRENT text the hook recorded as a verified accept (`intent_confirmation_rule.evaluate`); it drops an unticked non-goal and never writes a record.
+- Step 4: `intent_render.py --summary` (page in `.shipwright/runtime/intent-page.md`, path constant in `shared/scripts/lib/intent_summary.py`, shared with `intent_change_report.py`; one line per capability), dialog 1 (`intent_confirm_question.py all`, passed through unchanged), dialog 2 (2 to 4 plain contrast questions, never recorded), `intent_write.py confirm`, then split approval. Not interactive (Codex, or a driven run on `project.manifest-confirm` `auto-default`): nothing is asked, everything stays `assumption`.
+- The FR table template carries `Capability` and a `## Scenario paths` table. Step 8 runs `check_intent_first` (`verifiers/intent_first_check.py` in `project_checks.run_project_checks`, WARNING, Full Application only: `intent.md` present and parseable, every live FR names an existing capability, every capability has an FR and a scenario path) and prints the summary in the final banner.
+- **Design:** a flow file carries `<!-- Scenario: SCN-nn -->` (`screen_registry.parse_flow_scenarios`; the flows inventory entry gains `scenarios`). `check-design-gates.py --gate flows` adds `warnings` (`design_gate_extras.flow_scenario_warnings`: no scenario, or an unknown one; nothing without `intent.md`) and never fails on them.
 
 ---
 
-## `test-evidence.md` after the RTM merge (intent-pyramid U6a2)
+## `test-evidence.md`: contents and readers
 
-The file **stays** at `.shipwright/compliance/test-evidence.md` with its provenance header (`Generated:`, `Source-State:`, `Consistency-audit:`, and the `Test-Evidence-Phase:` stamp `update_compliance` adds). Only its body changed: the per-event `## Test Progression` table (it repeated the RTM's Verification Timeline, hundreds of rows) is gone; the report is `## Summary`, `## Per-Requirement Drill-down` (`_test_evidence_drilldown.py`: one row per requirement with the RTM's own status from `build_rows`, tests passing, the skip-aware Result of FR-01.10 AC12, the unit / integration / e2e layer state from the traceability manifest, the event count linking to the requirement's row in the RTM (its folded history sits in the Verification Timeline below that table), and a Last verified link), `## Full Suite Runs` (test_run events, or the synthesis from **real full suites only**: `_latest_suite.full_suite_events`, runs reaching half of the largest run seen) and the code-review evidence. **What "real full suite" means:** an event whose `tests.scope` is `diff` is never one (it does not raise the bar either, and its pass count is shown as `(diff run)`). Events marked `full` or carrying no marker are judged by the shared heuristic (`_latest_suite.FULL_SUITE_FRACTION`): a run counts when it reaches half of the largest run recorded; an unmarked partial run above that line is still listed (pinned as a known limit in `test_test_evidence_full_suites.py::test_a_large_partial_run_is_a_documented_limit`), and a lone recorded run is its own baseline. When only diff runs are recorded, the dashboard row and the report say so instead of showing `0/0`. A requirement whose latest tested event recorded failures (explicit `skipped`, `total - passed - skipped > 0`) reads `Failing: N tests in the latest run` in both documents, which share one legend of the status words. **Staleness inputs:** `audit_staleness.py` compares the file body against a fresh render, and the drill-down status comes from `build_rows`, so the body now also depends on open triage cards, `test-traceability.json`, the specs and `intent.md` (capabilities and scenarios); a change to any of them makes the committed copy stale until the next compliance refresh, exactly as for the RTM. Without recorded work events the report keeps its legacy body and renders no drill-down (the RTM's legacy view reads the sections, which the drill-down rows cannot).
+`.shipwright/compliance/test-evidence.md` has a provenance header (`Generated:`, `Source-State:`, `Consistency-audit:`, `Test-Evidence-Phase:` added by `update_compliance`) and a body of `## Summary`, `## Per-Requirement Drill-down` (`_test_evidence_drilldown.py`: one row per requirement with the RTM status from `build_rows`, tests passing, the skip-aware Result, unit/integration/e2e layer state from the traceability manifest, an event count linking to the RTM row, a Last verified link), `## Full Suite Runs` and the code-review evidence.
 
-**Reader inventory (all stay green; pinned by `shared/tests/test_test_evidence_readers_inventory.py` and `plugins/shipwright-compliance/tests/test_test_evidence_readers.py`).** None of them reads the body; they use the path or the header.
+- **Full suite:** `test_run` events, or a synthesis from real full suites only (`_latest_suite.full_suite_events`). An event with `tests.scope: diff` is never one (nor raises the bar; shown as `(diff run)`). `full` or unmarked events count when they reach half of the largest run recorded (`FULL_SUITE_FRACTION`); a large unmarked partial run is still listed (known limit), and a lone run is its own baseline. With only diff runs recorded, dashboard and report say so instead of `0/0`.
+- A requirement whose latest tested event had failures (explicit `skipped`, `total - passed - skipped > 0`) reads `Failing: N tests in the latest run` in both documents.
+- **Staleness:** `audit_staleness.py` compares the body with a fresh render, so open triage cards, `test-traceability.json`, specs and `intent.md` also make the committed copy stale until the next refresh.
+- Without recorded work events the report keeps its legacy body without a drill-down.
 
-| Reader | What it uses |
-|---|---|
-| `phase_validators_late.py` (compliance phase validator) | the file exists |
-| `test_evidence_phase_source.py`, `verifiers/test_evidence_phase.py` (I2) | the `Test-Evidence-Phase:` header line |
-| `verifiers/iterate_compliance.py` (W3) | the `Source-State: run=` header line |
-| `audit_staleness.py` | strips the headers, compares the rest with a fresh render |
-| `_control_block.py`, `compliance_report.py` | link text naming the file |
-| `pr_review_skip_safety.py` (security) | names the file only in a comment listing generated report names (split over two lines, `test-` / `evidence.md`), not a body reader; the PR-review skip works on the `.shipwright/compliance/` path prefix (`pr_review_generated.py`), so the body never matters |
-| adopt `dry_run_reporter.py`, `adr_seeding.py` | proposed write path / prose |
-| `churn_merge.COMPLIANCE_MDS`, `derived_snapshots.DERIVED_MDS` | the name in the snapshot and regenerate-on-merge lists (unchanged: the file is still a derived snapshot); `artifact_migrations.py` moves the compliance directory as a whole and never names the file |
-| Command Center WebUI (`shipslog-docs-reader.ts`, e2e A16 / A16b) | lists the file by name in the Ship's Log; a missing file is skipped without an error row. It never parses the body (A16 and A16b write their own stub body, `# test-evidence.md`, into the fixture project and never see generated content) (`mission-context/test-evidence.ts` reads the per-run `iterates/<run>.test-results.json` under its agent docs, a different file) |
-
-**Before the file may be dropped (a later step, not this one):** the WebUI e2e A16 and A16b seed `test-evidence.md` in their fixtures and assert the Ship's Log lists five compliance documents, so a WebUI iterate must (1) change both specs to expect the document list without it, (2) remove the row in `COMPLIANCE_DOCS` (the reader already skips a missing file silently), and then Shipwright drops `phase_validators_late`'s requirement, the I2/W3 checks, the three snapshot lists and the adopt seeding in one iterate. Until then the file is a readable, regenerated stub-plus-drilldown and nothing on either side breaks.
-
-## The intent report: page one of `dashboard.md` and `intent-report.json` (intent-pyramid U6b)
-
-`dashboard.md` now opens with **page one**: every line before the marker `<!-- intent-report:page-one-end -->`, at most 40 lines (`intent_report.PAGE_ONE_MAX_LINES`), kept by a line budget the renderer is handed rather than by luck (`_intent_report_render.page_one`; pinned at 1, 3, 9, 25 and 100 capabilities and on this repository by `test_intent_report.py` and `test_intent_report_on_shipwright.py`). Under the title and the provenance lines (`Generated:`, `Source-State:`, `Consistency-audit:`, `Profile:`, `Scope:`, which stay where verifiers read them) it carries, in this order: the **grade line**, one verdict sentence, the **capability table** (`Capability | Scenarios proven | FRs covered | Open gaps`) and `Needs attention` (at most five capabilities, worst first). When the budget is too short the attention list shrinks first, then the table shows as many capabilities as fit, those with the most open gaps first (then the ones without), with a row pointing to the full table, which is folded behind the marker.
-
-Behind the marker, in `<details>` folds: the control block with its seven dimensions, the CI-security section (accepted risks and inline suppressions), the quality indicators with the bloat rows (and the velocity, in events mode), and the external-review table. The consistency-audit section and the artifact table stay visible. The notes on how the report is computed are the footer.
-
-**Everything on page one is computed by code** (`lib/intent_report.py`, no markdown in it; `lib/_intent_report_render.py` for the lines):
-
-| What | Rule |
-|---|---|
-| FR *covered* / *tested* | the RTM's own status for it is `Tested` (`_rtm_capability_view.build_rows`), never a second opinion |
-| scenario *proven* | its `## Scenario paths` row names at least one live FR and every one of them is `Tested` |
-| scenario of a capability | its path passes an FR of that capability (the audit P3 derivation; never stored) |
-| *open gaps* of a capability | its untested FRs + its unproven scenarios + one when no scenario passes through it |
-| requirement outside every declared capability | no `Capability` or one `intent.md` does not declare: counted apart (`unassigned`), never in a capability row, and counted in the verdict sentence when untested |
-| key scenario without a path | no `## Scenario paths` row links it to a live requirement: never proven, on no capability's row, counted in `summary.scenarios_without_path` and in the verdict sentence |
-| grade line | `Grade <letter> (<floored score>/100)`, then what is not fine under it: a cross-check that never ran, is unreadable, was partial only, failed, or is older than `CROSS_CHECK_STALE_DAYS` (30) days, and dimensions with a gap. Joined by `, but` when the letter is A or B (a contradiction, `grade.contradicts`), by `;` otherwise (consistent). Age never changes the grade, only the sentence. With nothing wrong the line reads `Grade <letter> (<score>/100); the cross-check passed <n> days ago.` (`today` at age 0, no age when it cannot be computed); a project that cannot be graded reads `Not gradeable` instead of the letter |
-
-**`.shipwright/compliance/intent-report.json`** is the same numbers as a published shape (`shared/schemas/intent_report.schema.json`, `report_version` 1). **Write order:** `generate_file` renders both outputs first and checks the report against the published shape (`intent_report.unpublishable`); a report that breaks its own shape raises and replaces neither file. Then it replaces `dashboard.md` and after it `intent-report.json`, each through `durable_atomic_write` (`shared/scripts/lib/atomic_write.py`: temp file, fsync, rename), so a reader sees the old file or the new one, never half of one. Both carry the same `generated` stamp (the dashboard's `Generated:` line, the report's `generated`), so a reader that opens both can tell a pair from a mismatch; there is no cross-file transaction, an OS error while writing the report (a Windows file lock, say) is printed as a warning and the dashboard stays current, while a report that fails its own shape raises before either file is replaced (an unreadable schema file or a missing `jsonschema` cannot check anything and does not block the dashboard). Two compliance runs interleaving in one worktree can leave a dashboard next to the other run's report: compare `generated` with the dashboard's `Generated:` line when that matters. It is written beside the dashboard only when the project has a parseable `.shipwright/planning/intent.md` (otherwise a stale copy is removed and the dashboard shows the grade line without a capability table). The contract is **additive**: a reader ignores unknown keys, and a change of meaning bumps `report_version`. The published shape is the file `shared/schemas/intent_report.schema.json`, shipped in the same tree as `shared/contracts/compliance.py` (`intent_report_schema_path()` returns it) and nothing else defines the shape: the producer and `read_intent_report` both validate against that one file (`test_the_reader_validates_against_the_schema_file_that_ships_with_it`). Readers go through `shared/contracts/compliance.py`: `read_intent_report(project_root)` returns `None` without a report (and reads through `durable_read_text`, which retries a Windows sharing violation) and raises `ValueError` for a damaged one (`validate_intent_report`, `intent_report_schema_path`, `INTENT_REPORT_RELPATH`, `INTENT_REPORT_VERSION`); `integration-tests/test_intent_report_contract.py` pins the surface and a producer to reader round trip. A later WebUI iterate reads this file and nothing in it changes for that.
-
-**Snapshot lists.** `derived_snapshots.INTENT_REPORT` was added by hand to `DERIVED_SNAPSHOTS` and left out of `RESTORABLE_SNAPSHOTS` (the unit's decision; `test_the_intent_report_is_decided_in_both_lists`): no iterate commits it, a mid-run reset must not swap the run's report for an older one, and it is carried across an integrate merge best-effort. It is gitignored (the canon rule in `shared/templates/shipwright-gitignore.template` and the framework block), so it is not a churn artifact, and `compliance_refresh.EXCLUDED` names why a release refresh does not commit it (the seven-file set is the operator's pin).
-## The drift reviewer: two readings that must agree, run on every change (intent-pyramid U3b)
-
-The AI half (D4) of the drift check. **It runs in the iterate flow at F1 (Drift Check), on every change, for the requirements the change touches** (`plugins/shipwright-iterate/skills/iterate/references/F1.md`, second command; a skill step, no hook and no phase validator, so nothing here fires by itself and nothing blocks: exit 1 is a warning for the F12 summary). The release sweep stays code only. `uv run shared/scripts/tools/ac_drift_review.py --project-root <p> [--changed-since BASE_REF [--event-json F] [--max-frs N]] [--fr FR-xx ...] [--emit-triage] [--evidence F] [--json] [--dry-run]` reviews, with real model calls, the requirements the change touches, plus the `--fr` ones; with neither flag, the requirements D1 routes (`lib/ac_drift.py`).
-
-| What | Rule |
-|---|---|
-| Reads | the project's specs and `intent.md` (capabilities, the Capability column, non-goals) through `lib/ac_drift_review_inputs.py`; `--catalog-file` and `--intent-json` read a fixture instead |
-| Which requirements | `--changed-since BASE_REF` (`lib/ac_drift_touched.py`): the union of three sources, spec first: criteria added, reworded or removed, or name or description changed, or a new requirement (old catalog at `BASE_REF` against the working tree); the iterate record (`affected_frs`, `new_frs` of the F5b extras, `--event-json`); an FR id in an added or removed line of the diff outside `.shipwright/` (new, still untracked files count as added). Only requirements with criteria; at most 12 (`--max-frs`), the rest named on stderr. After a change the reviewer is not applicable (exit 0, a note) in a project without a usable `intent.md` (capabilities and the Capability column): that setting was never measured. An `intent.md`-only change triggers no review. A requirement the change does not touch is not reached: an old drift in it waits for the next change that touches it (or a manual `--fr` run) |
-| A reading, and the agreement rule | a reading is the two calls below. A card needs two independent readings that both say `drift` and name the same theme (`lib/ac_drift_agree.py`; the same capability or non-goal id, or at least half of the shorter theme's content stems shared). The second reading runs only after a first `drift`, so a clean requirement costs two calls and a flagged one four. A theme one reading names alone is dropped (`verdict` `disputed`, evidence kept, no card); a reading that cannot be completed makes the requirement `not_checked`. The summary limits (8 sentences, 2000 characters) are the same numbers in the agent file and in code, held equal by a test |
-| The two calls | call 1 `back_translate`: ONLY the criteria of one requirement (no id, name, description or capability), answer `{"summary"}`; call 2 `compare`: the summary next to the requirement, its capability, the other capabilities and the non-goals, answer `{verdict, kind, cap, non_goal, theme, reason}` |
-| Isolation | each call is its own `claude -p --model sonnet` process (`lib/ac_drift_review_model.py`) in an empty directory: `--tools ""`, empty MCP file, `--setting-sources ""`, no session record, user CLAUDE.md and memory off; data on stdin, instructions (the body of `plugins/shipwright-compliance/agents/ac-drift-reviewer.md`) in `-p`. The agent file carries `model: inherit` like every shipped agent (the repo pins no model in frontmatter; an Agent-tool spawn passes `model=sonnet`, the CLI route passes `--model sonnet`) and lists `tools: Read` because an empty tool list is undocumented for plugin agents; the CLI route has none |
-| Code checks every answer | `lib/ac_drift_review.py`: closed shapes, lengths, ids that exist, the rules between fields (cap only for `other_cap`, non-goal only for `non_goal_violated`, a capability other than the requirement's own). Criterion text is fenced as data and tag lookalikes are stripped |
-| Fallback (chosen up front) | one retry per call; then the requirement is `not_checked` with the reason, no card, exit code 1 (also exit 1 when a card could not be written). Cosmetic by design: a wrong answer can only create or miss one information card, nothing is split or edited from it |
-| Which criteria are flagged | code (D1), never the model; a requirement D1 did not route has none |
-| Writes | with `--emit-triage` one card per requirement with an agreed finding: `source=drift`, `severity=low`, `kind=maintenance`, `dedup_key=drift:<FR>:ac-theme`, no recency window (an operator decision on it is durable), outbox on idle main like the other drift producers, never into a tree that is not a Shipwright project. `--evidence` writes the inputs, answers and per-call cost as JSON |
-| Intent status | an element not `confirmed` reaches call 2 labelled `(not confirmed by the operator)` and the agent is told it is only a hint |
-| Relation to I11 | the D3 merge (one finding per FR, D1 plus I10 evidence) stays in I11; this card stands alone on purpose and is not merged with it |
-| Cost | two calls (about USD 0.03) per clean requirement, four (about USD 0.06) per flagged one, at most 12 requirements per change (about USD 0.75, about 1.4 with every call retried); an overall deadline (`--deadline-seconds`; 480 with `--changed-since`, none for manual runs; every call gets at most the time left) and a circuit breaker after the first transport failure stop further calls and name the requirements left (exit 1); never run by a hook |
-
-The Codex bundle is not extended for it (the bundle is being removed).
-
-
-## Scenario marker and the per-change scenario selection (intent-pyramid U8a)
-
-**The marker.** `pytest.mark.scenario("SCN-xx")` binds a test to one key scenario of `.shipwright/planning/intent.md`: module-wide (`pytestmark`), on a class or on a function. It is registered next to `covers` in every pytest config that registers `covers` (the repo root and each plugin; `test_scenario_bindings_real.py` guards that both lists stay equal) and is read from source by `shared/scripts/tools/scenario_index.py` (AST, nothing imported). Only the literal form counts; a mark whose argument is not a literal `SCN-nn`, a mark through an alias (`mark.scenario`, `pt.mark.scenario`) and a file that does not parse but names `mark.scenario` are reported, never skipped. Not read and not reported: a mark inside `pytest.param(marks=...)` or under an `if`/`try` block. The F11 test-tag gate treats the mark like `covers`/`covers_none` (`_tag_binding_py._is_tag`): classifying a test is not a body edit, so binding a file does not make every test in it an "edited test" owing an FR tag. Bound today: SCN-03 (release golden S-scenarios, deploy release/health/rollback), SCN-04 (adopt evidence stamp chain), SCN-05 (profile resolution, brief to run config, architecture rules CLI), SCN-06 (security finding to triage, the operator's decision surviving a sweep), SCN-07 (parallel merge cascade, culprit attribution), SCN-08 (grade CLI), SCN-10 (audit run, group I). Every other scenario is listed in `shared/config/scenario_selection.json` under `unbound` with its reason (SCN-14, the unattended overnight run, deliberately so).
-
-**The selection** (`shared/scripts/tools/select_scenarios.py`, pure decision in `scenario_select.py`, reach in `scenario_reach.py`). Reads the working tree's merge-base diff against `--base-ref` (default `origin/main`, via `suite_gating_paths.changed_paths`) and prints, with `--json`, one object (`schema` 1): `reached` (every scenario the change can reach, ranked, with the nearest hop of up to five changed files), `selected` (at most `max_scenarios` = 2 within `budget_minutes` = 5, each with `runs[]`: one pytest invocation per test root, because one root runs per pytest process), `dropped` (every reached scenario left out, with the reason: the cap or the budget), `unbound`, `blind` (changed files the reach cannot see: every name ignored, or a python module whose stem is ignored, because imports name only the stem) and `unreached` (changed files that reach no bound test). Paths under the config's `ignore_paths` (`.shipwright/`, `CHANGELOG-unreleased.d/`: iterate bookkeeping) are counted in `bookkeeping_files_ignored`, not matched; without that, every merged iterate reached 4 to 7 scenarios through its own bookkeeping files. A test's helper closure stops at its own test root. A changed file *reaches* a scenario test when the test (or a helper it imports from its own folder tree, or a conftest above it) names the file; names are followed hop by hop through the code that names a file (`max_hops` 3; generic names are listed in `ignore_names` and not followed), the same reading of "names" as F0's unit selection (`suite_selection_refs.tokens_of`). Ranking: FR overlap with `--frs` first, then the reach score (`sum 1/(1+hop)` over the changed files), then the cheaper run, then the id: a total order, so one change always picks the same scenarios. Minutes come from the config's measured `minutes`. **Exit codes:** `0` a selection was made (possibly empty) or `--check` is clean; `2` bad usage or an unreadable config or `intent.md`; `3` the changed files cannot be worked out (no merge base, git failure): the selection is EMPTY and says why, a guess would pick scenarios by chance; `5` `--check` found a problem.
-
-**The check** (`select_scenarios.py --check [--json]`) fails (exit 5) on: a malformed mark, a bound scenario that is not in `intent.md`, a scenario of `intent.md` that is neither bound nor listed in `unbound` with a reason, a scenario that is both, an `unbound` or `minutes` entry for a scenario that does not fit, and a bound scenario without measured `minutes`. `test_scenario_bindings_real.py` runs it on this repository, so a new scenario in `intent.md` fails the suite until it is bound or has a reason.
-
-**The measurement** (`shared/scripts/tools/measure_scenario_selection.py`). `time` runs every bound scenario (green or it refuses, exit 4) and prints wall minutes per scenario: the numbers for the config. Golden release tests need a POSIX shell, so the figures in the config were taken in WSL (`scripts/f0.py`). `history --count 20` replays the selection on the last 20 squash merges of `--base-ref`, each one's diff against its first parent, using TODAY's bindings and code graph (a file deleted since reaches nothing); it prints, per merge, the scenarios reached, taken and dropped, the minutes and whether the target holds, then a summary line (`reached_more_than_cap` and `none_reached` are the honest numbers: the cap makes "at most 2" true by construction). The result of the unit's own run is in the iterate's ADR and the unit report.
-
-**The release suite (U8c).** `run_release_suite.py` runs every bound scenario in full before a release (gate in `release.py prepare`, see "The release suite gate"). U8c added the two harnesses it needed: SCN-02 (`shared/testkit/pipeline_scenario.py`, test `integration-tests/test_scenario_simple_pipeline.py`, committed golden trace `integration-tests/golden/scn02_simple_pipeline.trace.json`, renew with `uv run shared/testkit/pipeline_scenario.py <path>`): a one-screen, two-requirement product goes through the real orchestrator CLI and phase gates with canned phase output and a real loopback fetch of the built app; and SCN-09 (`shared/testkit/install_scratch.py`, test `shared/tests/test_scenario_install.py`): the real `install.sh` and `verify-setup.sh` on a throw-away machine (empty HOME, a clone with a space in its path, a PATH of wrappers and stand-ins for `claude`, `uv` and `curl`; on Windows Git Bash's `usr/bin/bash.exe`, whose PATH is bare). SCN-10 was already bound in U8a (audit cross-check, group I), so U8c adds no test for it. Unbound on purpose, with the reason in the config: SCN-14 (unattended overnight run), SCN-11 (Codex, being removed), SCN-17 (the update script needs a remote). **Not wired into F0:** nothing calls the per-change selection in F0; wiring is decided after the measurement. The scenario tests are ordinary tests in their own roots and already run in F0's unit selection and in CI.
-
-**SCN-01 is a bound scenario** (U8b). `integration-tests/test_scn01_iterate_golden_trace.py` runs the real iterate tools (`classify_complexity`, `setup_iterate_worktree`, `ac_decision` + `write_plan_stub`, `record_review_pass`, `finalize_bundle`, `verify_iterate_finalization --strict`) on a scratch project with the stubbed `gh` (`shared/testkit/release_scratch.py`, `gh_stub.py`): no network, no real GitHub. The request, the diff and the review replies are canned; the trace it leaves is normalised and compared with `integration-tests/golden/scn01_iterate.trace.json` (regenerate only on purpose: `uv run integration-tests/_scn01_trace.py --regen`). The stub has no checks to wait for, so "all checks green" is a canned step before the pinned squash merge; the scratch project uses the legacy root-file layout and the tools run with the test interpreter, offline (`UV_OFFLINE`, dead proxy).
-
-## `change-history.md`, `sbom.md` and `audit-report.md` after the report cleanup (intent-pyramid U6d)
-
-**`change-history.md` is a pointer.** It stays at `.shipwright/compliance/change-history.md` with its provenance header, `Total commits: N`, a line pointing to the dashboard block and to `CHANGELOG.md`, and the three `## AI Attribution` rows (`Total commits`, `AI-assisted commits`, `Human-authored commits`). What it used to list (a commit pie, every commit by type) is gone. The question it answered is the dashboard block **Change activity** (a fold in `dashboard.md`, `_change_activity.py`): recorded work events per capability, last 30 days and all time, and the AI share. Capabilities are the ones the intent report declares (`report["capabilities"]`; an FR with no or an undeclared capability is *Unassigned*, the intent report's own rule); an event counts under every declared capability its requirements belong to, and under *Unassigned* only when none does; the 30-day window is measured against the pinned `data.timestamp`, never the clock (`n/a` without one); the AI share counts commits whose author or `Co-authored-by` trailer names Claude (`CommitEntry.is_ai_assisted`, R1), and an empty commit list while events exist reads "commit history unavailable", never 0 percent. Released changes are `CHANGELOG.md`, every commit is `git log`; a git history that could not be read while work events exist reads "Commit history unavailable", never "No commits found".
-
-**`sbom.md` is a summary plus the folded table, and the inventory is CycloneDX.** Below its provenance header the body opens with at most 10 lines (`sbom_render.summary_body`, the cap is `BODY_MAX_LINES`, asserted by `test_body_is_at_most_ten_lines_even_with_many_unresolved`): the package count with runtime and dev split, the license counts, then `## Action items` (copyleft first, then declared-none, then not resolved; at most three, then `+N more`; "every license is resolved" only when none is unresolved or copyleft) and a pointer line. The full table (package, version, scope, license) stays in a `<details>` fold, because the release evidence is the committed `sbom.md` and a tagged release must still list every package. `sbom.cdx.json` is written beside it by the same producer (`sbom_cyclonedx.py`, CycloneDX 1.5 JSON; no copy of the official schema ships here, so tests pin the required structure, and the document says so). It is **derived and local**: gitignored like `intent-report.json`, in `DERIVED_SNAPSHOTS`, out of `RESTORABLE_SNAPSHOTS`, best-effort carried, excluded from the seven-file release refresh (`compliance_refresh.EXCLUDED`); publishing it with a release means widening that set, a decision for the operator and a follow-up. Nothing in this repository consumes the file yet.
-
-**Deduplication is one step in the collector** (`collectors/_dep_merge.merge_dependencies`, called at the end of `_collect_dependency_rows`; the markdown, the CycloneDX file and the dashboard counts all read its list). A package is identified by ecosystem, canonical name and version (PEP 503 for pypi; npm names are only case-folded: `lodash.merge` and `lodash-merge` stay two). Scope merges to `runtime` when any use is a runtime use; license evidence merges resolved over `unknown` over `not-installed` (two different resolved licenses keep the alphabetically first, a stated limit). npm versions are the installed version (lockfile entry, else `node_modules/<name>/package.json`) and fall back to the declared range; a python row without a lock entry carries the pyproject floor. Every such row (`DependencyInfo.declared`) is marked `shipwright:version-kind = declared-range` in the CycloneDX file, and two workspaces with the same range but different installed versions stay two rows. Package counts and the Control Grade's dependency-hygiene line can therefore drop once on upgrade because duplicates are gone.
-
-**`audit-report.md` leads with questions.** The header (`# Shipwright Detective Audit`, blank, `Generated:`, `Project:`) keeps its shape, because `audit_freshness.mark_audit_report_stale` inserts its banner after it; `Project:` now shows the directory name, never the machine path. Then one bold result sentence, the table **What this audit asks** (one plain question per group with how it came out), **Failures** as found, why it matters and fix (the why is a code-owned sentence per group, `_audit_report_render.GROUPS`, pinned by a test against the registry; the import-gate error is the first failure), **Advisories** (a pass whose detail starts with `advisory`, shown with its fix), the passes folded, and everything that did not run (skipped checks and skipped groups) as ONE folded line without any fix command. A failed check is never folded.
-
-**Reader inventory (pinned by `shared/tests/test_report_cleanup_readers_inventory.py` and `plugins/shipwright-compliance/tests/test_report_cleanup_readers.py`).** Both files stay, so every reader keeps working; the table says what each actually uses.
+**Readers** (none reads the body; pinned by `shared/tests/test_test_evidence_readers_inventory.py` and `plugins/shipwright-compliance/tests/test_test_evidence_readers.py`):
 
 | Reader | What it uses |
 |---|---|
-| `phase_validators_late.py` (compliance phase validator) | both files exist |
-| `verifiers/infrastructure_checks.py` (I3, I4) | I3 the mtime of `change-history.md`, I4 the freshness of `sbom.md`; never the body |
-| `audit_staleness.py`, `group_e.py` (E3 change-history, E4 SBOM) | the body, compared with a fresh render after the headers are stripped |
-| `compliance_report.py` | link text and the artifact table rows; the copyleft warning points to `sbom.md`, whose action items name copyleft packages |
-| `shared/tests/_real_producer_fixtures.py` | the body markers `\| Total commits \| 2 \|` and the package name `requests`; both survive (the stub keeps the AI attribution table, the fold lists every package) |
-| `compliance_refresh_produce.py` (release refresh) | one whole line in `change-history.md` and `dashboard.md` that says git history could not be read (`shared/scripts/history_marker.py`): the refresh is refused (`history_unavailable`), `--allow-shrink` included. |
-| `compliance_refresh.py` (release refresh, `--refresh-pr`) | the body SIZE: `content_floor_violation` refuses a regenerated file under half of the committed one. **The first release after this lands refuses `change-history.md` (a per-commit table shrinks to a pointer); run the release refresh once with `--allow-shrink`.** `sbom.md` keeps its table and does not trip it in this repository (a project with many unlicensed or duplicate rows may need the same one-time `--allow-shrink`; the refresh names the waived paths) |
-| `derived_snapshots`, `churn_merge`, `artifact_migrations`, `update_compliance` | the name in the snapshot and regenerate-on-merge lists and the move of the compliance directory |
-| adopt `dry_run_reporter.py`, security `pr_review_skip_safety.py` | proposed write path and a comment listing generated report names; never the body |
-| Command Center WebUI (`shipslog-docs-reader.ts`, e2e A16 / A16b) | lists both files by name in the Ship's Log, skips a missing one silently, and its fixtures seed both with their own stub body |
+| `phase_validators_late.py` | the file exists |
+| `test_evidence_phase_source.py`, `verifiers/test_evidence_phase.py` (I2) | the `Test-Evidence-Phase:` line |
+| `verifiers/iterate_compliance.py` (W3) | the `Source-State: run=` line |
+| `audit_staleness.py` | strips headers, compares the rest with a fresh render |
+| `_control_block.py`, `compliance_report.py` | link text |
+| `pr_review_skip_safety.py` | names it in a comment; the PR-review skip works on the `.shipwright/compliance/` prefix (`pr_review_generated.py`) |
+| adopt `dry_run_reporter.py`, `adr_seeding.py` | proposed write path, prose |
+| `churn_merge.COMPLIANCE_MDS`, `derived_snapshots.DERIVED_MDS` | snapshot and regenerate-on-merge lists (`artifact_migrations.py` moves the directory as a whole) |
+| WebUI `shipslog-docs-reader.ts` (e2e A16/A16b) | lists the file by name, skips a missing one silently, never parses it (`mission-context/test-evidence.ts` reads the per-run `iterates/<run>.test-results.json`) |
 
-**Before the files may be dropped (a later step, not this one):** the WebUI e2e A16 and A16b seed both files, so a WebUI iterate must first expect the document list without them and remove their rows in `COMPLIANCE_DOCS`; then Shipwright drops the phase-validator requirement, the I3/I4 checks, the snapshot lists, the E3 render and the adopt seeding in one iterate. The brief's "dropped as a document" is therefore deferred, as it was for `test-evidence.md` (U6a2).
+**Dropping the file** needs a WebUI iterate first (both e2e specs seed it; remove its `COMPLIANCE_DOCS` row); then one Shipwright iterate drops the validator requirement, I2/W3, the three snapshot lists and the adopt seeding.
+
+## The intent report: page one of `dashboard.md` and `intent-report.json`
+
+`dashboard.md` opens with **page one**: everything before `<!-- intent-report:page-one-end -->`, at most 40 lines (`intent_report.PAGE_ONE_MAX_LINES`, a line budget handed to `_intent_report_render.page_one`; pinned by `test_intent_report.py` and `test_intent_report_on_shipwright.py`). After title and provenance lines (`Generated:`, `Source-State:`, `Consistency-audit:`, `Profile:`, `Scope:`, where verifiers read them): the **grade line**, one verdict sentence, the **capability table** (`Capability | Scenarios proven | FRs covered | Open gaps`) and `Needs attention` (at most five capabilities, worst first). Under a short budget the attention list shrinks first, then the table (most open gaps first) with a row pointing to the full table behind the marker. Behind the marker, in `<details>` folds: control block with seven dimensions, CI-security section (accepted risks, inline suppressions), quality indicators with bloat rows (and velocity in events mode), external-review table. The consistency-audit section and artifact table stay visible; computation notes are the footer.
+
+Page one is computed by code (`lib/intent_report.py`, `lib/_intent_report_render.py`):
+
+| What | Rule |
+|---|---|
+| FR covered/tested | the RTM's own status is `Tested` (`_rtm_capability_view.build_rows`) |
+| scenario proven | its `## Scenario paths` row names at least one live FR and all are `Tested` |
+| scenario of a capability | its path passes an FR of that capability (the P3 derivation) |
+| open gaps | untested FRs + unproven scenarios + one when no scenario passes through |
+| FR outside every declared capability | counted apart (`unassigned`), in no row, in the verdict sentence when untested |
+| scenario without a path | never proven, on no row, counted in `summary.scenarios_without_path` and the verdict sentence |
+| grade line | `Grade <letter> (<floored score>/100)`, then what is wrong: a cross-check never run, unreadable, partial, failed or older than `CROSS_CHECK_STALE_DAYS` (30), and dimensions with a gap; joined by `, but` for A/B (`grade.contradicts`), else `;`. Age changes the sentence, never the grade. With nothing wrong: `...; the cross-check passed <n> days ago.` (`today` at 0, no age when unknown). Ungradeable: `Not gradeable` |
+
+**`.shipwright/compliance/intent-report.json`**: the same numbers, published as `shared/schemas/intent_report.schema.json` (`report_version` 1; nothing else defines the shape). Additive contract: readers ignore unknown keys; a change of meaning bumps the version.
+
+- Written only when `.shipwright/planning/intent.md` parses (else a stale copy is removed and the dashboard shows the grade line without a table).
+- **Write order** (`generate_file`): render both, check the report (`intent_report.unpublishable`; a report breaking its shape raises and replaces neither; an unreadable schema or missing `jsonschema` does not block), then replace `dashboard.md`, then the report, each atomically (`shared/scripts/lib/atomic_write.py`, `durable_atomic_write`). No cross-file transaction: an OS error writing the report warns and leaves the dashboard current; interleaved runs in one worktree can pair files of two runs (compare `generated` with `Generated:`).
+- Readers go through `shared/contracts/compliance.py`: `read_intent_report(project_root)` returns `None` without a report, retries a Windows sharing violation (`durable_read_text`) and raises `ValueError` for a damaged one; also `validate_intent_report`, `intent_report_schema_path()`, `INTENT_REPORT_RELPATH`, `INTENT_REPORT_VERSION`. Pinned by `integration-tests/test_intent_report_contract.py`.
+- **Snapshot lists:** `derived_snapshots.INTENT_REPORT` is in `DERIVED_SNAPSHOTS`, not in `RESTORABLE_SNAPSHOTS` (no iterate commits it, a mid-run reset must not restore an older one; carried across an integrate merge best-effort). Gitignored (`shared/templates/shipwright-gitignore.template` and the framework block), so no churn artifact; `compliance_refresh.EXCLUDED` keeps the release refresh from committing it.
+
+## The drift reviewer: two readings that must agree
+
+The AI half of the drift check. It runs at iterate F1 (Drift Check) on every change, for the requirements the change touches (`plugins/shipwright-iterate/skills/iterate/references/F1.md`; a skill step, no hook, nothing blocks: exit 1 is a warning for the F12 summary). The release sweep stays code only.
+
+`uv run shared/scripts/tools/ac_drift_review.py --project-root <p> [--changed-since BASE_REF [--event-json F] [--max-frs N]] [--fr FR-xx ...] [--emit-triage] [--evidence F] [--json] [--dry-run]` reviews with real model calls the requirements the change touches plus any `--fr`; with neither flag, the ones the code check D1 routes (`shared/scripts/lib/ac_drift.py`).
+
+| What | Rule |
+|---|---|
+| Reads | specs and `intent.md` (capabilities, Capability column, non-goals) via `lib/ac_drift_review_inputs.py`; `--catalog-file`, `--intent-json` read fixtures |
+| Which requirements | `--changed-since` (`lib/ac_drift_touched.py`) unions, spec first: criteria added, reworded or removed, name/description changed or new requirement; `affected_frs`/`new_frs` of the F5b extras (`--event-json`); FR ids in added or removed diff lines outside `.shipwright/` (untracked files count). Only FRs with criteria; at most 12 (`--max-frs`), the rest named on stderr. Without a usable `intent.md` (capabilities and Capability column) not applicable (exit 0). An `intent.md`-only change triggers nothing; an untouched requirement waits for the next change or a manual `--fr` |
+| Agreement | a card needs two independent readings that both say `drift` and name the same theme (`lib/ac_drift_agree.py`: same capability or non-goal id, or half of the shorter theme's content stems). The second reading runs only after a first `drift`. A lone theme is `disputed` (evidence kept, no card); an incomplete reading is `not_checked`. Summary limits (8 sentences, 2000 characters) are equal in agent file and code (tested) |
+| The two calls | `back_translate`: ONLY one requirement's criteria (no id, name, description, capability) → `{"summary"}`; `compare`: summary next to the requirement, its capability, other capabilities and non-goals → `{verdict, kind, cap, non_goal, theme, reason}` |
+| Isolation | each call is its own `claude -p --model sonnet` process (`lib/ac_drift_review_model.py`) in an empty directory: `--tools ""`, empty MCP file, `--setting-sources ""`, no session record, user CLAUDE.md and memory off; data on stdin, instructions (body of `plugins/shipwright-compliance/agents/ac-drift-reviewer.md`) in `-p`. The agent file has `model: inherit` (an Agent-tool spawn passes `model=sonnet`) and `tools: Read` (an empty list is undocumented for plugin agents; the CLI route has none) |
+| Code checks answers | `lib/ac_drift_review.py`: closed shapes, lengths, existing ids, field rules (cap only for `other_cap`, non-goal only for `non_goal_violated`, a capability other than its own). Criterion text is fenced as data, tag lookalikes stripped |
+| Fallback | one retry per call, then `not_checked` with the reason, no card, exit 1 (also when a card cannot be written). A wrong answer can only create or miss an information card |
+| Flagged criteria | chosen by code (D1), never the model |
+| Writes | `--emit-triage`: one card per agreed finding (`source=drift`, `severity=low`, `kind=maintenance`, `dedup_key=drift:<FR>:ac-theme`, no recency window, outbox on idle main, never into a non-Shipwright tree). `--evidence` writes inputs, answers, cost |
+| Intent status | an unconfirmed element reaches `compare` labelled `(not confirmed by the operator)` as a hint only |
+| Relation to I11 | I11 keeps its own merged finding per FR; this card stands alone |
+| Cost | two calls (about USD 0.03) per clean FR, four (about USD 0.06) per flagged one, at most 12 per change (about USD 0.75, about 1.4 with all retries); overall deadline `--deadline-seconds` (480 with `--changed-since`, none manually) and a breaker after the first transport failure, naming what is left (exit 1). Never run by a hook |
+
+The Codex bundle does not include it.
+
+## Scenario markers and the per-change scenario selection
+
+**Marker.** `pytest.mark.scenario("SCN-xx")` binds a test to one key scenario of `intent.md` (module `pytestmark`, class or function). It is registered next to `covers` in every pytest config that registers `covers` (root and each plugin; `test_scenario_bindings_real.py` keeps the lists equal) and read from source by `shared/scripts/tools/scenario_index.py` (AST, no imports). Only the literal form counts; a non-literal argument, an aliased mark (`mark.scenario`, `pt.mark.scenario`) and an unparseable file naming `mark.scenario` are reported. A mark inside `pytest.param(marks=...)` or under `if`/`try` is neither read nor reported. The F11 test-tag gate treats it like `covers`/`covers_none` (`_tag_binding_py._is_tag`): binding a test is not a body edit.
+
+Bound: SCN-01 (iterate golden trace), SCN-02 (simple pipeline), SCN-03 (release golden S-scenarios, deploy release/health/rollback), SCN-04 (adopt evidence stamp chain), SCN-05 (profile resolution, brief to run config, architecture rules CLI), SCN-06 (security finding to triage, decision surviving a sweep), SCN-07 (parallel merge cascade, culprit attribution), SCN-08 (grade CLI), SCN-09 (install), SCN-10 (audit run, group I). Every other scenario is listed in `shared/config/scenario_selection.json` under `unbound` with its reason (SCN-14 unattended overnight run, SCN-11 Codex being removed, SCN-17 the update script needs a remote).
+
+**Selection** (`shared/scripts/tools/select_scenarios.py`; decision `scenario_select.py`, reach `scenario_reach.py`). Takes the merge-base diff against `--base-ref` (default `origin/main`, `suite_gating_paths.changed_paths`) and with `--json` prints one object (`schema` 1): `reached` (ranked, nearest hop of up to five changed files), `selected` (at most `max_scenarios` = 2 within `budget_minutes` = 5, each with `runs[]`, one pytest invocation per test root), `dropped` (with reason: cap or budget), `unbound`, `blind` (changed files the reach cannot see: every name ignored, or a python module with an ignored stem), `unreached`.
+
+- Paths under `ignore_paths` (`.shipwright/`, `CHANGELOG-unreleased.d/`) are counted in `bookkeeping_files_ignored`, not matched.
+- A file reaches a scenario test when the test, a helper it imports from its own folder tree, or a conftest above it names it; names are followed up to `max_hops` 3 (generic names in `ignore_names` are not), the same "names" reading as F0's unit selection (`suite_selection_refs.tokens_of`). A helper closure stops at its test root.
+- Ranking (total order): FR overlap with `--frs`, reach score (`sum 1/(1+hop)`), cheaper run, id. Minutes come from the config's measured `minutes`.
+- **Exit codes:** `0` selection made (possibly empty) or `--check` clean; `2` bad usage or unreadable config or `intent.md`; `3` changed files cannot be worked out (selection EMPTY with the reason); `5` `--check` found a problem.
+
+**Check** (`select_scenarios.py --check [--json]`) fails on: a malformed mark, a bound scenario not in `intent.md`, a scenario neither bound nor `unbound` with a reason, or both, a misfitting `unbound`/`minutes` entry, a bound scenario without `minutes`. `test_scenario_bindings_real.py` runs it on this repo.
+
+**Measurement** (`shared/scripts/tools/measure_scenario_selection.py`): `time` runs every bound scenario (must be green, else exit 4) and prints minutes (golden release tests need a POSIX shell; the config figures come from WSL via `scripts/f0.py`); `history --count 20` replays the selection on the last squash merges with today's bindings, printing reached, taken, dropped, minutes, target, and `reached_more_than_cap`/`none_reached`.
+
+**Release suite:** `run_release_suite.py` runs every bound scenario in full before a release (gate in `release.py prepare`, see "Release suite gate"). Nothing wires the per-change selection into F0; the scenario tests are ordinary tests already covered by F0's unit selection and CI.
+
+Harnesses:
+
+- **SCN-01:** `integration-tests/test_scn01_iterate_golden_trace.py` runs the real iterate tools (`classify_complexity`, `setup_iterate_worktree`, `ac_decision` + `write_plan_stub`, `record_review_pass`, `finalize_bundle`, `verify_iterate_finalization --strict`) on a scratch project with stubbed `gh` (`shared/testkit/release_scratch.py`, `gh_stub.py`), offline (`UV_OFFLINE`, dead proxy), canned request, diff, replies and "checks green"; legacy root-file layout. Golden trace `integration-tests/golden/scn01_iterate.trace.json`, regenerate only on purpose: `uv run integration-tests/_scn01_trace.py --regen`.
+- **SCN-02:** `shared/testkit/pipeline_scenario.py`, test `integration-tests/test_scenario_simple_pipeline.py`, golden trace `integration-tests/golden/scn02_simple_pipeline.trace.json` (renew: `uv run shared/testkit/pipeline_scenario.py <path>`): the real orchestrator CLI and phase gates with canned phase output and a real loopback fetch of the built app.
+- **SCN-09:** `shared/testkit/install_scratch.py`, test `shared/tests/test_scenario_install.py`: the real `install.sh` and `verify-setup.sh` on a throw-away machine (empty HOME, a clone path with a space, stand-ins for `claude`, `uv`, `curl`; Git Bash `usr/bin/bash.exe` on Windows).
+
+## `change-history.md`, `sbom.md` and `audit-report.md`
+
+**`change-history.md` is a pointer:** provenance header, `Total commits: N`, a pointer to the dashboard block and `CHANGELOG.md`, and the `## AI Attribution` rows (`Total commits`, `AI-assisted commits`, `Human-authored commits`). The detail is the dashboard fold **Change activity** (`_change_activity.py`): work events per capability, last 30 days and all time, and the AI share. Capabilities are the intent report's (`report["capabilities"]`; no or undeclared capability is *Unassigned*); an event counts under every declared capability of its requirements, under *Unassigned* only when none; the window is measured against the pinned `data.timestamp` (`n/a` without one); AI share counts commits whose author or `Co-authored-by` names Claude (`CommitEntry.is_ai_assisted`). An unreadable git history while work events exist reads "Commit history unavailable", never 0 percent or "No commits found".
+
+**`sbom.md`** opens, under its header, with at most 10 lines (`sbom_render.summary_body`, cap `BODY_MAX_LINES`): package count with runtime/dev split, license counts, `## Action items` (copyleft, then declared-none, then unresolved; at most three, then `+N more`; "every license is resolved" only when none is unresolved or copyleft), a pointer line. The full table stays in a `<details>` fold, because a tagged release must list every package. The same producer writes **`sbom.cdx.json`** (`sbom_cyclonedx.py`, CycloneDX 1.5; tests pin the required structure, the official schema is not shipped): derived and local, gitignored, in `DERIVED_SNAPSHOTS`, not `RESTORABLE_SNAPSHOTS`, best-effort carried, excluded from the release refresh (`compliance_refresh.EXCLUDED`; publishing it is an operator decision). Nothing consumes it.
+
+**Dependency dedup** is one collector step (`collectors/_dep_merge.merge_dependencies`, end of `_collect_dependency_rows`; markdown, CycloneDX and dashboard counts read it). Identity: ecosystem, canonical name, version (PEP 503 for pypi; npm only case-folded). Scope is `runtime` if any use is; license evidence prefers resolved over `unknown` over `not-installed` (two resolved licenses keep the alphabetically first). npm version = installed (lockfile, else `node_modules/<name>/package.json`), else the declared range; an unlocked python row carries the pyproject floor. Such rows (`DependencyInfo.declared`) are marked `shipwright:version-kind = declared-range`, and equal ranges with different installed versions stay two rows.
+
+**`audit-report.md`:** header (`# Shipwright Detective Audit`, blank, `Generated:`, `Project:` = directory name, never a machine path; `audit_freshness.mark_audit_report_stale` inserts its banner after it), one bold result sentence, **What this audit asks** (a plain question per group with outcome), **Failures** (found, why it matters from `_audit_report_render.GROUPS`, fix; the import-gate error first), **Advisories** (passes whose detail starts with `advisory`, with fix), passes folded, everything not run as ONE folded line with no fix command. A failed check is never folded.
+
+**Readers** (pinned by `shared/tests/test_report_cleanup_readers_inventory.py` and `plugins/shipwright-compliance/tests/test_report_cleanup_readers.py`):
+
+| Reader | What it uses |
+|---|---|
+| `phase_validators_late.py` | both files exist |
+| `verifiers/infrastructure_checks.py` (I3, I4) | mtime of `change-history.md`, freshness of `sbom.md` |
+| `audit_staleness.py`, `group_e.py` (E3, E4) | body against a fresh render, headers stripped |
+| `compliance_report.py` | link text, artifact rows; the copyleft warning points to `sbom.md` |
+| `shared/tests/_real_producer_fixtures.py` | body markers `\| Total commits \| 2 \|` and `requests` |
+| `compliance_refresh_produce.py` | the "git history could not be read" line in `change-history.md` and `dashboard.md` (`shared/scripts/history_marker.py`): refresh refused (`history_unavailable`), `--allow-shrink` included |
+| `compliance_refresh.py` (release, `--refresh-pr`) | body size: `content_floor_violation` refuses a regenerated file under half the committed one; a legitimate shrink (e.g. a report format change) needs one `--allow-shrink`, which names the waived paths |
+| `derived_snapshots`, `churn_merge`, `artifact_migrations`, `update_compliance` | names in snapshot/regenerate lists, directory move |
+| adopt `dry_run_reporter.py`, security `pr_review_skip_safety.py` | write path, a comment; never the body |
+| WebUI `shipslog-docs-reader.ts` (e2e A16/A16b) | lists both by name, skips missing silently; fixtures seed their own bodies |
+
+**Dropping these files** needs the WebUI iterate first (as for `test-evidence.md`); then one Shipwright iterate drops the validator requirement, I3/I4, the snapshot lists, the E3 render and the adopt seeding.
+
 ## Config File Data Flow
 
-Since release 0.38.0 the `shipwright_*` settings, baselines and registers named below live in `.shipwright/config/` (the dev-server record in `.shipwright/runtime/`); only the event log `shipwright_events.jsonl` and the run-config pointer stub stay at the project root. A project that still keeps them at the root stops with `root_after_flip` until it is migrated (`docs/migrations/root-files-into-config.md`).
+The `shipwright_*` settings, baselines and registers named below live in `.shipwright/config/` (the dev-server record in `.shipwright/runtime/`); only the event log `shipwright_events.jsonl` and the run-config pointer stub stay at the project root. A project that still keeps them at the root stops with `root_after_flip` until migrated (`docs/migrations/root-files-into-config.md`).
 
 | Config File | Written By | Read By |
-|-------------|-----------|---------|
-| `shipwright_run_config.json` | orchestrator.py (`phase_tasks[]` only through `phase_task_lifecycle`: incl. `skipReason`, the gated-completion `gate` record, the re-dispatch `version` rotation) | All phases (resume), dashboard, validators |
+|---|---|---|
+| `shipwright_run_config.json` | orchestrator.py (`phase_tasks[]` only through `phase_task_lifecycle`, incl. `skipReason`, the gate record, the `version` rotation) | All phases (resume), dashboard, validators |
 | `shipwright_project_config.json` | /shipwright-project | Orchestrator (splits), compliance (requirements), validators |
 | `shipwright_build_config.json` | /shipwright-build, update_section_state.py | Orchestrator (progress), dashboard, compliance, validators |
-| `shipwright_test_results.json` (`.shipwright/config/`) | test-runner subagent (full record); `record_coverage_total.py` (`coverage` block only); `stamp_test_results.py` (`source_state` block only — invoked as the last step of test Step 5 and iterate F5) | Compliance (test evidence), validators |
-| `.shipwright/agent_docs/iterates/<run_id>.test-results.json` | iterate F5c (`append_iterate_entry.py`): validates `iterate_latest.run_id`, then atomically installs the exact bytes of `.shipwright/config/shipwright_test_results.json` once | F11 immutable-evidence gate; future per-run evidence consumers. Tracked and never summary-retention-pruned; `.shipwright/config/shipwright_test_results.json` remains excluded from iterate commits. |
-| `shipwright_compliance_config.json` | update_compliance.py, run_audit.py (`last_audit` / `last_full_audit`) | Compliance (phases_covered; the audit record → the `Consistency-audit:` provenance line in every evidence document) |
-| `.shipwright/compliance/release-audit.json` (tracked, own file; `.shipwright/runtime/release_audit.json` is the gitignored local record) | `refresh_compliance_docs.py --verify-commit --release-audit` (local record, via `tools/release_audit_flow.py`); `refresh_compliance_docs.py --stage` (release) and `--pr` (documents-only refresh, via `compliance_delivery.deliver_pr(extra=...)`) carry it into the committed slot (agent-docs A1a); `refresh_compliance_docs.py --stage --release` via `tools/release_audit_candidate.py` writes it BEFORE the release commit, with the finding ids in `open_ids` (A1b) | The `Consistency-audit:` line and the dashboard's Consistency Audit section (the audit of the release first, on-demand runs second); `lib/release_audit_record.py` |
+| `shipwright_test_results.json` | test-runner (full record); `record_coverage_total.py` (`coverage` block); `stamp_test_results.py` (`source_state` block; last step of test Step 5 and iterate F5) | Compliance (test evidence), validators |
+| `.shipwright/agent_docs/iterates/<run_id>.test-results.json` | iterate F5c `append_iterate_entry.py`: validates `iterate_latest.run_id`, then atomically installs the exact bytes of `shipwright_test_results.json` once. Tracked, never summary-retention-pruned; `shipwright_test_results.json` stays out of iterate commits | F11 immutable-evidence gate |
+| `shipwright_compliance_config.json` | update_compliance.py, run_audit.py (`last_audit`/`last_full_audit`) | Compliance (phases_covered; audit record → the `Consistency-audit:` line of every evidence document) |
+| `.shipwright/compliance/release-audit.json` (tracked) and `.shipwright/runtime/release_audit.json` (gitignored local record) | see below | `Consistency-audit:` line and the dashboard's Consistency Audit section (release audit first, on-demand runs second); `lib/release_audit_record.py` |
 | `shipwright_plan_config.json` | /shipwright-plan | Build (section references) |
-| `shipwright_model_config.json` (optional; schema `shared/schemas/model_config.schema.json`) | Operator, hand-authored in `.shipwright/config/` of the MAIN repo | `/shipwright-iterate` and `/shipwright-build` at their Planned Run Summary / Session Report step, via `resolve_model_tier.py` (`lib.model_tier_config`) — resolves the per-role (`review`/`finalization`/`execution`/`plan_review`) Claude model tier for that run's Agent-tool spawns. `/shipwright-plan` Step 5-int/Step 5-int-arch and `/shipwright-iterate`'s own Internal Plan Review / Internal Architecture Review sub-steps (medium+, before Branch A/B/C) all resolve `plan_review` before spawning `shipwright-plan:opus-plan-reviewer` or `shipwright-plan:architecture-internal-reviewer` — a cross-plugin `Agent` spawn either way, so a consumer with only `shipwright-iterate` installed degrades to `Ran: no (shipwright-plan not installed)` there. Absent file = today's behavior (`inherit` for every role, bit-identical). An optional `floors` block is read at F11 by `review_record_model_tier`'s advisory (never blocking) `model_tier_note()`, keyed per role (`review` judges `spec`/`code`/`doubt`; `plan_review` judges `plan_internal` AND `architecture_internal` — never the external `plan` row). Two further optional keys, `codex_review`/`codex_plan_review` (a Codex model slug, e.g. `gpt-6.2-sol`) — a separate, non-Claude axis for the Codex-CLI internal-review transport (`lib.codex_review_transport.run_codex_review`), resolved by `lib.codex_review_model_resolution.resolve_codex_review_model` in this precedence: `tools/review_via_codex.py`'s `--codex-model` (per-run) beats that role's `SHIPWRIGHT_CODEX_REVIEW_MODEL` (spec/code/doubt) or `SHIPWRIGHT_CODEX_PLAN_REVIEW_MODEL` (plan_review) session env var beats this config key beats the hardcoded `CODEX_REVIEW_MODEL` (`gpt-6.2-sol`) default. Validated only by an unconditional syntactic allowlist, never a live Codex catalog call — iterate-2026-09-18-codex-review-tier-config, session env var added iterate-2026-09-19-codex-reviewer-session-override. |
-| `CODEXTENDER_ACTIVE` (env var, not a config file — listed here alongside `shipwright_model_config.json` because it feeds the same review-driver-selection decision) | Whatever process actually launches the `claude` binary under Codextender mode — a manual operator `export`/`set`, or (once built) the WebUI's Codextender launcher module | Every `--driver claude\|codex` selection site across `/shipwright-plan`, `/shipwright-build` and `/shipwright-iterate` (both the hardcoded-`claude` sites and the sites that resolve a `{driver}` template placeholder, per `iteration-planning.md`'s Resolution rule): `codex` roster (`{glm, opus}`) when set, even though the driving harness is still `claude` — because the diff was actually authored by a Codex-backed model (Codextender routes the session's own `ANTHROPIC_*` env vars at a local Codex-backed proxy), so reviewing it with the `claude`-roster's OpenAI-family leg would not be independent. Any non-empty value counts as active (the shipped launcher only ever emits `1`) — to disable, unset the variable, not set it to `0`. **A separate axis from `shared/scripts/lib/codex_runtime.py`'s `is_codex_runtime()`** (added R1b/#786) — that function answers a different question (is the resolved plugin root a genuine on-disk Codex-bundle shape?) and correctly returns `False` under Codextender, since the plugin root is an ordinary Claude plugin cache and Claude Code genuinely is the driving harness. Do not fold the two together. |
-| `shipwright_iterate_config.json` | /shipwright-project or /shipwright-adopt; operator overrides | /shipwright-iterate (`events_context.mode`, external plan/code-review gates). `events_context.mode` defaults to `compact`; `shadow` keeps the compact prompt bundle while measuring full cost; `full` is explicit rollback/forensics only. `external_review.gpt_leg.provider` (`"api"` default \| `"codex"`) picks which transport answers the "openai" reviewer identity — OpenRouter/direct (metered) or the Codex CLI (flat-cost under a ChatGPT/Codex subscription), read via `external_review_config.gpt_leg_provider()`; falls back to `"api"` when codex is unavailable for the operator. `external_review.gpt_leg.routes` (optional ordered list of `codex` / `openrouter` / `direct`, read via `external_review_routes.gpt_leg_routes()`) instead makes the leg fall through to the next route on a runtime failure too, recording every skipped or failed route under the leg's `attempts`; absent, `provider` decides as before. Scope: the `external_review.py` command and the key/availability checks; the `llm_review.run_review` library path (adopt's onboarding review) still follows `provider`. `external_review.require_all_legs` (`false` default) makes a pass with fewer answering reviewers than `reviews_expected` exit 1 with `success: false`; `mark-review-state.py --partial --missing-legs <legs>` records such a pass as `completed` plus a `partial` marker. Same deep-merge as every other field here — shared/config/external_review.json's shipped default, overridable per project. `agent_doc_ceiling.blocking` (`false` when absent) turns the size ceiling of the always-loaded docs from a report into a failing check, read by `lib/agent_doc_ceiling.resolve_blocking()` (iterate context loader step 1a). |
-| `panel_authorization.json` (in a conversion campaign's T0 folder) and `SHIPWRIGHT_PANEL_CODEX_HOME` (optional env var) | Operator, on the main branch / in the operator's shell | The conversion panel unit `Tq` (`conversion_panel.py external`): routes are fixed (GPT: `codex`, the locked-down Codex CLI; GLM: `openrouter`). The env var names a logged-in Codex home without a global `AGENTS.md`; unset, `CODEX_HOME` or `~/.codex` is used and refused when it holds one (`docs/plugin-conversion-rules.md`). |
-| `shipwright_changelog_config.json` (optional; project-authored) | Operator, hand-authored in `.shipwright/config/` | `/shipwright-changelog` Step 5.4 (`sync_release_manifests.py`) — the `published_manifests` list of project-published package manifests (e.g. `bootstrapper/package.json`) to keep in lock-step with the release version, and `changelog_checks.check_manifest_version_matches_tag` (Step 7 standing check). Absent file or empty `published_manifests` = no-op, exactly today's behavior. Full contract: `plugins/shipwright-changelog/skills/changelog/references/manifest-sync.md`. |
-| `shipwright_project_session.json` | /shipwright-project | /shipwright-project (session resume state) |
-| `shipwright_plan_session.json` | /shipwright-plan | /shipwright-plan (session resume state) |
-| `external_review_state.json` | /shipwright-plan Step 5b, /shipwright-iterate (medium+) — via `mark-review-state.py`, carrying per-reviewer `verdicts` + derived `contradiction`. Current writers emit `marker_schema: 4` with `glm`/`openai` (`--driver claude`), `marker_schema: 5` with `glm`/`opus` (`--driver codex`), or `marker_schema: 6` with `model-1`/`model-2` (the operator gateway route, `SHIPWRIGHT_REVIEW_GATEWAY_*`), all derived from the same `CURRENT_REVIEWER_ROSTERS` via `schema_for_roster()`; readers also accept historical schema-3 `deepseek`/`openai` markers, historical schema-2 `gemini`/`openai` markers (and older markers without a schema) and fail closed on mixed/triple reviewer sets. The external-review CLI likewise emits `review_schema: 2`; its historical schema 1 was implicit and used `gemini`/`openai`. | /shipwright-plan Step 6 gate (`check-plan-gates.py --gate review`), `setup-planning-session.py` resume gate, compliance `W5`, evidence collector — all three via `evaluate_review_state` |
+| `shipwright_model_config.json` | Operator, hand-authored | see "Model tier config" |
+| `shipwright_iterate_config.json` | /shipwright-project or /shipwright-adopt; operator overrides | /shipwright-iterate, see "Iterate config keys" |
+| `panel_authorization.json` (a conversion campaign's T0 folder), `SHIPWRIGHT_PANEL_CODEX_HOME` | Operator, on main / in the shell | Conversion panel unit `Tq` (`conversion_panel.py external`): routes fixed (GPT: locked-down Codex CLI; GLM: `openrouter`). The env var names a logged-in Codex home without a global `AGENTS.md`; unset, `CODEX_HOME` or `~/.codex` is used and refused when it has one (`docs/plugin-conversion-rules.md`) |
+| `shipwright_changelog_config.json` (optional) | Operator | `/shipwright-changelog` Step 5.4 (`sync_release_manifests.py`: `published_manifests`, e.g. `bootstrapper/package.json`, kept at the release version) and `changelog_checks.check_manifest_version_matches_tag` (Step 7). Absent or empty = no-op. `plugins/shipwright-changelog/skills/changelog/references/manifest-sync.md` |
+| `shipwright_project_session.json` | /shipwright-project | session resume |
+| `shipwright_plan_session.json` | /shipwright-plan | session resume |
+| `external_review_state.json` | see "External review marker" | `check-plan-gates.py --gate review` (plan Step 6), `setup-planning-session.py` resume gate, compliance `W5`, evidence collector, all via `evaluate_review_state` |
 | `shipwright_security_config.json` | /shipwright-security | /shipwright-security, compliance (scan results) |
-| `findings.json` / `.shipwright/securityreports/latest.json` (+ `history/scan-*.json`) | /shipwright-security (`scan.py`, `run_scan_and_report.py`) | `generate_security_report.py`, `security.yml` critical-gate (jq), `shared/scripts/security_findings.py` (artifact ingest). **Iterate-2026-07-27 (`security-coverage-manifest`):** all three gained an additive `coverage` array — one row per weakness class with `status ∈ {covered, degraded, not_requested, not_available}`, derived by `scan_coverage.build_coverage()` from `(capabilities, scan_types, scan_errors)`. It is the counterpart to `scan_errors`: a tool that CRASHES already sets `degraded: true` and fails the run, but a tool that was never installed was invisible, so a one-scanner machine produced a report that read clean for every class. An empty/absent array means "coverage not reported" and renders as unknown, never as a clean pass. `schema_version` stays `1` (additive per the sidecar's own contract). A manifest read back from a caller-supplied file is sanitized at the boundary (`coverage_sanitize`), since its labels reach an operator-facing report. Turning incomplete coverage into a CI verdict is deliberately NOT wired here — that belongs to the workflow step. |
-| `.shipwright/triage.jsonl` — `security-scan:{repo}` action unit | /shipwright-security (`security_triage_emit.emit_scan_card`, via `run_scan_and_report.py` + `generate_security_report.py`) | Triage Inbox / Command Center. **Iterate-2026-07-27 (`security-scope-and-parity`):** ONE collapsed card per repo carrying the per-severity counts, the unchecked classes, and a launch payload instructing the executing agent to state those counts and ASK the scope before fixing. Emitted ALONGSIDE the per-finding mirrors (`{tool}:{rule}:{file}:{line}`), which are unchanged. Manifest-derived labels and caller-supplied values are rendered as data, never prose — the payload is read back as instructions. |
-| generated gitleaks TOML (temp) | the `gitleaks` CLI | **Iterate-2026-07-27 (`security-scope-and-parity`):** `gitleaks_config.render_config` now EXTENDS a project `.gitleaks.toml` (`[extend] path`) instead of replacing it, so the local secret scan and the host workflow honour the same accepted findings. `extend.useDefault` and `extend.path` are mutually exclusive (gitleaks aborts on both), so extending hands the project file responsibility for the built-in ruleset — a config bringing no rules forces the `secrets` coverage row to `degraded`. |
+| `findings.json`, `.shipwright/securityreports/latest.json` (+ `history/scan-*.json`) | /shipwright-security (`scan.py`, `run_scan_and_report.py`) | `generate_security_report.py`, `security.yml` critical gate (jq), `shared/scripts/security_findings.py`; see "Security scan outputs" |
+| `.shipwright/triage.jsonl` (`security-scan:{repo}` unit) | /shipwright-security (`security_triage_emit.emit_scan_card`, via `run_scan_and_report.py` + `generate_security_report.py`) | Triage Inbox / Command Center |
+| generated gitleaks TOML (temp) | `gitleaks_config.render_config` | `gitleaks` CLI |
 
-### Where the root file names live: `shared/scripts/lib/shipwright_paths.py` (campaign root-files-into-config, R0b)
+**Release-audit record writers.** `refresh_compliance_docs.py --verify-commit --release-audit` writes the local record (`tools/release_audit_flow.py`). `--stage` (release) and `--pr` (documents-only refresh, `compliance_delivery.deliver_pr(extra=...)`) carry it into the committed slot. `--stage --release` (`tools/release_audit_candidate.py`) writes it BEFORE the release commit, with finding ids in `open_ids`.
 
-No module names a root `shipwright_*` file itself any more: it asks the resolver, which holds one registry row per file (key, name, KIND `config|baseline|register|derived|marker|state|pointer`, lock, whether it moves). R0b changed nothing observable; since R3-4 (release 0.38.0) `FLIPPED = True`: `path()` and `planned_rel()` target `.shipwright/config/`, a root file without a migrated copy raises `root_after_flip` (nothing is written until the project is migrated), the root keeps only the `SHIPWRIGHT-POINTER/1` stub of the run config and the event log. Under pytest the resolver stays in the legacy layout unless `SHIPWRIGHT_TEST_FLIPPED=1` (the flip tests, the migration tool and the hook matrix cover the new layout). Migration: `docs/migrations/root-files-into-config.md`. Locks are unchanged: every lock is the same lock file. The point is that the later steps (dual-read, writer flip, cleanup) become edits to that one module instead of a hunt over ~350 files. API: `rel(key)` / `path(key, root)`; `main_path(...)` for the one file read at the MAIN repo root (`shipwright_model_config.json`); `rel_at(key, commit)` for readers that run `git show <rev>:<path>`, `cat-file`, `ls-tree` or compare `git status --porcelain` output; `lock_for(key, root)` (only `run_config` and `ac_registry` have a data-file lock; `sync_config` is serialised by the events lock) and `lock_beside(path)`; generated lists (`CONFIG_MARKERS`, `CONFIG_FILES`, `DERIVED_SNAPSHOTS` / `RESTORABLE_SNAPSHOTS`).
+**Model tier config** (`shipwright_model_config.json`, optional, in `.shipwright/config/` of the MAIN repo; schema `shared/schemas/model_config.schema.json`; absent = `inherit` for every role):
 
-**Startup effect (hooks).** Every hook or tool that migrated a literal now imports the resolver while it starts. Plugin code reaches it the way it already reaches `file_lock`: it appends `shared/scripts/lib` to `sys.path` for that one import (the plugin's own `lib` package must not be shadowed, ADR-045) and restores `sys.path` straight after. Consequence: a plugin cache newer than its `shared/` cache fails at import, so cache sync (`scripts/update-marketplace.sh`, then `scripts/check_plugin_cache_sync.py --strict`) stays a hard step after a merge.
+- `/shipwright-iterate` and `/shipwright-build` resolve the per-role Claude tier (`review`/`finalization`/`execution`/`plan_review`) at Planned Run Summary / Session Report via `resolve_model_tier.py` (`lib.model_tier_config`). Plan Step 5-int and 5-int-arch and iterate's internal review sub-steps resolve `plan_review` before the cross-plugin spawns (without shipwright-plan: `Ran: no (shipwright-plan not installed)`).
+- An optional `floors` block is read at F11 by `review_record_model_tier`'s advisory `model_tier_note()` (never blocking): `review` judges `spec`/`code`/`doubt`; `plan_review` judges `plan_internal` and `architecture_internal`, never the external `plan` row.
+- `codex_review`/`codex_plan_review` (a Codex model slug) set the Codex-CLI review transport's model (`lib.codex_review_transport.run_codex_review`). Precedence (`lib.codex_review_model_resolution.resolve_codex_review_model`): `review_via_codex.py --codex-model` > `SHIPWRIGHT_CODEX_REVIEW_MODEL` (spec/code/doubt) or `SHIPWRIGHT_CODEX_PLAN_REVIEW_MODEL` (plan_review) > config key > `CODEX_REVIEW_MODEL` (`gpt-6.2-sol`). Only a syntactic allowlist validates the slug.
 
-**Guard.** `shared/tests/test_shipwright_paths_guard.py` fails on a new literal, an f-string/concatenation that builds a `shipwright_<name>`, a `.lock` suffix built by hand, a class-8 reader (git object / porcelain) that uses `rel()` instead of `rel_at()`, and an unlisted rule over the whole `.shipwright/` tree (BRIEF 11.9 6c). The allowlists carry a reason per entry. Bash, YAML, deploy-profile JSON, SKILL/agent/reference markdown and templates cannot call a Python resolver: they are held to a per-file count that may only fall (`shared/tests/fixtures/shipwright_paths_carriers.json`; regenerate with `uv run python shared/tests/_shipwright_paths_scan.py --write`) and flip with the plugin version in R3.
+**`CODEXTENDER_ACTIVE`** (env var set by whatever launches `claude` in Codextender mode): every `--driver claude|codex` selection in plan, build and iterate takes the `codex` roster (`{glm, opus}`) when it is set, because the diff was authored by a Codex-backed model, so the `claude` roster's OpenAI leg would not be independent. This covers hardcoded `claude` sites and `{driver}` placeholders (Resolution rule in iterate `references/iteration-planning.md`). Any non-empty value counts (disable by unsetting). It is separate from `is_codex_runtime()` (`shared/scripts/lib/codex_runtime.py`), which asks whether the plugin root is a Codex bundle and is `False` under Codextender; do not merge them.
 
-**Where a file is found (R1c).** `path(key, root)` looks in the file's new place first (`.shipwright/config/`, `.shipwright/runtime/` for the dev-server state) and then at the root; two copies stop the caller with `LayoutError`. Since R1c-2 every Python reader and writer of a moving file goes through it, hooks included (`session_start_using_shipwright`, `master_stop_check`, `suggest_iterate`, `required_checks_state`, `generate_handoff_on_stop`, `iterate_worktree_gate`). A hook's stale-cache fallback still names the root file. Until R3 migrates, nothing exists in the new places, so every hook reads exactly what it read before. `test_shipwright_paths_constant_joins.py` forbids joining a root to a name frozen at import.
+**Iterate config keys** (`shipwright_iterate_config.json`; project values deep-merge over `shared/config/external_review.json`):
 
-**What a module does when `LayoutError` reaches it (R1e-2).** Two copies of a moving file (or an unfinished move) are never guessed at; the answer depends on the module's role, and a fail-open module still says why: `LayoutError.say(who)` writes one `[shipwright:<who>] <fix text>` line to stderr. **Gates fail closed** with the fix text and their infra exit, never a bare traceback (Python's exit 1 aliases "blocked"): `check_ac_ratchet_f0`, `check_ac_coverage_ratchet`, `fr_split` (exit 2), `validate_adoption` (a finding, exit 1), the Brief intake and `brief_resume_guard` (a `layout_error` refusal; a run config nobody can read may record a package), `iterate_test_results.read_current_evidence` (`EvidenceError`), A4 of the compliance audit (a FAIL, never a skip; `load_audit_config` hands the fault to A4 instead of aborting the audit). A baseline never widens what it excuses (`known_failures`: present and malformed). **Hooks and readers fail open and say so**: `suggest_iterate`, `session_start_using_shipwright`, `master_stop_check`, `required_checks_state` (env value or default), `check_file_size` (default limit), `iterate_worktree_gate` (does not arm), the RTM gate (default threshold plus a warning), `warning_followups` and `iterate_tests_block` (no result from a guess), `generate_handoff_on_stop` (writes a partial handoff that names the fault, so the next session is told what to fix). **Event appends are refused, not guessed** while the sync config is faulty (`require_writable_layout` raises with the fix text; a guessed `legacy` could split a drops repo's log), and evidence producers refuse too (`refused_layout_error`); readers get `legacy`, `events_sentinel` declares nothing and writes nothing, each says so once per process. **Probes over a foreign root** treat the state as "a Shipwright project is there" (`nested_project_detector`, `setup_adopt`) and `finalize_security_compliance` reads it as pipeline mode. `shared/tests/test_layout_error_handling.py` and one `test_layout_error_handling.py` per plugin root pin each answer; `shared/testkit/layout_states.py` builds the state. **Closing the gaps (R1e-2c):** `shared/tests/test_layout_error_inventory.py` lists every production caller of the resolver: each one names `LayoutError` (or asks `layout_fault`) or is in `PROPAGATES` with the reason a propagating exception is right (an F11 verifier, a library whose caller decides, a CLI tool that is not a gate); a new caller in neither place fails the test. The session-start hook checks every moved file and tells the model each fault, not only the run config. A partial audit run (`--only` without A) refuses while the audit config is in two places instead of running on defaults. The adopt event seeder refuses, the orchestrator says a refused best-effort event, the teardown absorb and the follow-up seal say two sync configs instead of reading them as a legacy log. `shared/scripts/hooks/` is a sensitive path for the PR review, like the plugin hooks.
+- `events_context.mode`: `compact` (default), `shadow` (compact prompt, measures full cost), `full` (explicit rollback/forensics).
+- `external_review.gpt_leg.provider` (`api` default | `codex`): transport of the "openai" reviewer (OpenRouter/direct metered, or Codex CLI); `external_review_config.gpt_leg_provider()`; falls back to `api` when codex is unavailable.
+- `external_review.gpt_leg.routes` (optional ordered `codex`/`openrouter`/`direct`; `external_review_routes.gpt_leg_routes()`): falls through on runtime failure too, recording each skipped or failed route in `attempts`. Applies to the `external_review.py` command and key/availability checks; `llm_review.run_review` (adopt's onboarding review) still follows `provider`.
+- `external_review.require_all_legs` (default `false`): fewer answers than `reviews_expected` exit 1, `success: false`; `mark-review-state.py --partial --missing-legs <legs>` records it as `completed` plus `partial`.
+- `agent_doc_ceiling.blocking` (default `false`): see the size ceiling below.
+
+**External review marker** (`external_review_state.json`; written by plan Step 5b and iterate medium+ via `mark-review-state.py`, with per-reviewer `verdicts` and derived `contradiction`): `marker_schema` 4 = `glm`/`openai` (`--driver claude`), 5 = `glm`/`opus` (`--driver codex`), 6 = `model-1`/`model-2` (operator gateway, `SHIPWRIGHT_REVIEW_GATEWAY_*`), all from `CURRENT_REVIEWER_ROSTERS` via `schema_for_roster()`. Readers also accept schema 3 (`deepseek`/`openai`), schema 2 (`gemini`/`openai`) and unversioned markers, and fail closed on mixed or triple sets. The review CLI emits `review_schema: 2` (1 was implicit, `gemini`/`openai`).
+
+**Security scan outputs.**
+
+- All three findings files carry a `coverage` array, one row per weakness class, `status` ∈ `covered`, `degraded`, `not_requested`, `not_available` (`scan_coverage.build_coverage()` from capabilities, scan types, scan errors). A crashed tool already sets `degraded: true` and fails; `coverage` makes a never-installed tool visible. Empty or absent means "not reported" (unknown, never clean). `schema_version` stays 1. A manifest read from a caller file is sanitized (`coverage_sanitize`). Incomplete coverage is not a CI verdict.
+- The `security-scan:{repo}` card is ONE collapsed card per repo (counts per severity, unchecked classes, a launch payload telling the agent to state the counts and ASK the scope before fixing), alongside the unchanged per-finding mirrors (`{tool}:{rule}:{file}:{line}`). Labels and caller values are rendered as data, since the payload is read back as instructions.
+- `gitleaks_config.render_config` EXTENDS a project `.gitleaks.toml` (`[extend] path`), so local and CI scans honour the same accepted findings. `extend.useDefault` and `extend.path` are mutually exclusive, so the project file then owns the built-in ruleset; a config with no rules makes the `secrets` coverage row `degraded`.
+
+### Where the root file names live: `shared/scripts/lib/shipwright_paths.py`
+
+No module names a root `shipwright_*` file itself: it asks the resolver, which holds one registry row per file (key, name, kind `config|baseline|register|derived|marker|state|pointer`, lock, whether it moves).
+
+- API: `rel(key)` / `path(key, root)`; `main_path(...)` for the file read at the MAIN repo root (`shipwright_model_config.json`); `rel_at(key, commit)` for readers using `git show`, `cat-file`, `ls-tree` or `git status --porcelain`; `lock_for(key, root)` (only `run_config` and `ac_registry` have a data-file lock; the events lock serialises `sync_config`) and `lock_beside(path)`; lists `CONFIG_MARKERS`, `CONFIG_FILES`, `DERIVED_SNAPSHOTS`, `RESTORABLE_SNAPSHOTS`. The layout move changed no lock: every lock is the same lock file, kept at the root whichever place the data lives in.
+- `FLIPPED = True`: `path()` and `planned_rel()` target `.shipwright/config/`; `path()` looks in the new place first (`.shipwright/runtime/` for dev-server state), then at the root; a root file without a migrated copy raises `root_after_flip` (nothing is written until migrated); two copies raise `LayoutError`. The root keeps only the run config's `SHIPWRIGHT-POINTER/1` stub and the event log. Under pytest the resolver stays legacy unless `SHIPWRIGHT_TEST_FLIPPED=1`.
+- Every reader and writer of a moving file goes through it, hooks included (`session_start_using_shipwright`, `master_stop_check`, `suggest_iterate`, `required_checks_state`, `generate_handoff_on_stop`, `iterate_worktree_gate`); a hook's stale-cache fallback still names the root file. `test_shipwright_paths_constant_joins.py` forbids joining a root to a name frozen at import.
+- **Startup effect.** Plugin code appends `shared/scripts/lib` to `sys.path` for that one import and restores it (its own `lib` must not be shadowed), so a plugin cache newer than its `shared/` cache fails at import: cache sync (`scripts/update-marketplace.sh`, `scripts/check_plugin_cache_sync.py --strict`) is a hard step after a merge.
+- **Guard:** `shared/tests/test_shipwright_paths_guard.py` fails on a new literal, a built `shipwright_<name>` or `.lock` suffix, a git-object reader using `rel()` instead of `rel_at()`, and an unlisted rule over the whole `.shipwright/` tree (allowlists carry reasons). Bash, YAML, deploy-profile JSON, SKILL/agent/reference markdown and templates are held to a per-file count that may only fall (`shared/tests/fixtures/shipwright_paths_carriers.json`; regenerate: `uv run python shared/tests/_shipwright_paths_scan.py --write`).
+
+#### What a module does on `LayoutError`
+
+Two copies (or an unfinished move) are never guessed at. `LayoutError.say(who)` writes one `[shipwright:<who>] <fix text>` line to stderr.
+
+- **Gates fail closed** with the fix text and their infra exit, never a bare traceback (exit 1 would alias "blocked"): `check_ac_ratchet_f0`, `check_ac_coverage_ratchet`, `fr_split` (exit 2), `validate_adoption` (a finding, exit 1), Brief intake and `brief_resume_guard` (`layout_error` refusal; a run config nobody can read may record a package), `iterate_test_results.read_current_evidence` (`EvidenceError`), compliance audit A4 (FAIL, never skip; `load_audit_config` hands it to A4). A baseline never widens what it excuses (`known_failures`: present and malformed). A partial audit (`--only` without A) refuses while the audit config is in two places.
+- **Hooks and readers fail open and say so:** `suggest_iterate`, `session_start_using_shipwright` (checks every moved file), `master_stop_check`, `required_checks_state` (env value or default), `check_file_size` (default limit), `iterate_worktree_gate` (does not arm), the RTM gate (default threshold plus warning), `warning_followups` and `iterate_tests_block` (no result from a guess), `generate_handoff_on_stop` (partial handoff naming the fault).
+- **Writes refused:** event appends while the sync config is faulty (`require_writable_layout`; a guessed `legacy` could split a drops repo's log), evidence producers (`refused_layout_error`), the adopt event seeder. Readers get `legacy`, `events_sentinel` writes nothing, each says so once per process; the orchestrator says a refused best-effort event, teardown absorb and follow-up seal report two sync configs.
+- **Probes over a foreign root** read the state as "a Shipwright project is there" (`nested_project_detector`, `setup_adopt`); `finalize_security_compliance` reads it as pipeline mode.
+- Pinned by `shared/tests/test_layout_error_handling.py` and one per plugin root (`shared/testkit/layout_states.py` builds the state); `shared/tests/test_layout_error_inventory.py` lists every production caller: each names `LayoutError` (or asks `layout_fault`) or is in `PROPAGATES` with a reason; a new caller in neither fails. `shared/scripts/hooks/` is a sensitive path for PR review, like the plugin hooks.
 
 ---
 
 ## Context Loading by Phase
 
-Each plugin reads project context at startup to ensure consistency. This table shows what each phase loads before its main work begins.
+Each plugin reads project context at startup.
 
 ### Artifact Read Matrix
 
@@ -3850,10 +3607,10 @@ Each plugin reads project context at startup to ensure consistency. This table s
 | constitution.md | read | read | read | read | read | read | read | read |
 | CLAUDE.md | ext | C2 | C2 | C2 | — | — | B2 | — |
 | conventions.md | ext | — | C2 | C2 | — | — | B2 | — |
-| conventions.md architecture-rules block (the marked block `render_architecture_rules.py` writes) | — | — | — | `code-reviewer` subagent (section review) | — | — | `code-reviewer` subagent (review cascade, campaign sub-iterates and 3f-bis) | — |
+| conventions.md architecture-rules block (written by `render_architecture_rules.py`) | — | — | — | `code-reviewer` (section review) | — | — | `code-reviewer` (cascade, campaign sub-iterates, 3f-bis) | — |
 | decision_log.md | ext | — | C2 | C2 | — | — | B2 | read |
-| decision-drops/*.json (pending only, bounded 20 most recent) | — | — | — | — | — | — | B2 | — |
-| decision-drops/bullets/*.md (pending only: 20 newest + `N more pending`, warning > 40; `route_bullets.py --summary`) | — | — | — | — | — | — | B2 | — |
+| decision-drops/*.json (pending, 20 newest) | — | — | — | — | — | — | B2 | — |
+| decision-drops/bullets/*.md (pending: 20 newest + `N more pending`, warning > 40; `route_bullets.py --summary`) | — | — | — | — | — | — | B2 | — |
 | architecture.md | ext | C2 | C2 | C2 | B2 | — | B2 | — |
 | sync_config.json | ext | — | — | — | — | — | B2 | — |
 | spec.md (all splits) | ext | Step 1 | own | own section | — | — | B2 | read |
@@ -3863,1389 +3620,711 @@ Each plugin reads project context at startup to ensure consistency. This table s
 | events.jsonl | — | — | — | — | — | — | post-Scout bounded query (`full` explicit only) | read |
 | area_catalog.json | project seed | — | plan seed | build refresh | — | — | post-Scout match + refresh | — |
 | run_config.json | — | — | — | — | — | — | B2 | read |
-| stack profile `traceability.test_roots` (project + bundled profiles only, never `~/.shipwright/profiles`) | — | — | — | — | — | — | — | read (`test_links` collector, only when `shipwright_compliance_config.json` sets no `traceability.test_roots`) |
+| stack profile `traceability.test_roots` (project + bundled profiles, never `~/.shipwright/profiles`) | — | — | — | — | — | — | — | read (`test_links` collector, only when `shipwright_compliance_config.json` sets none) |
 | project_config.json | — | Step 1 | — | — | B | B2 | — | read |
 | build_config.json | — | — | — | D (read+write) | — | — | — | read |
 | known_failures.json | — | — | — | — | 2.5/5 | — | — | read |
 | claude-plan-e2e.md | — | — | creates | — | 2.5 | — | — | read |
 
-**Key:** `read` = loaded at startup, `ext` = Extension scope only, `C2`/`B2`/`B3`/`2.5`/`5` = specific step name,
-`own` = only its own spec/section, `gate` = must-pass check before proceeding, `creates` = generated by that phase (consumed by later phases), `read+write` = step reads existing state, mutates it, writes back, `—` = not loaded.
+**Key:** `read` = loaded at startup, `ext` = Extension scope only, `C2`/`B2`/`B3`/`2.5`/`5` = step name, `own` = only its own spec/section, `gate` = must pass before proceeding, `creates` = generated by that phase, `read+write` = reads, mutates, writes back, `—` = not loaded.
 
-**Iterate event-context order (P1.15):** B2 loads the non-event project
-artifacts, intent/classification runs, and Repo Scout establishes changed paths
-and likely FRs. Only then does `event_context.py query` select the bounded
-untrusted-data bundle. Missing/stale catalog falls through to Scout path
-ownership and bounded recent/global events; index failure falls through to a
-bounded direct-log read. None of those degradations silently expands to full or
-silently produces no readable history. Deterministic consumers in compliance,
-verifiers, dashboards and finalization continue to read `events.jsonl`
-directly. `full` mode is an explicit operator fallback and is counted.
+**Iterate event context.** B2 loads the non-event artifacts, then classification and Repo Scout establish changed paths and likely FRs; only then does `event_context.py query` select the bounded, untrusted-data bundle. A missing or stale catalog falls back to Scout path ownership and bounded recent/global events; an index failure to a bounded direct-log read. No degradation silently expands to full or yields no history. Compliance, verifiers, dashboards and finalization read `events.jsonl` directly. `full` is an explicit, counted operator fallback.
 
-**Always-loaded doc size ceiling (agent-docs C2).** Iterate's context loader (`references/context-loading.md`
-step 1a) runs `shared/scripts/tools/check_agent_doc_ceiling.py` before it reads `conventions.md`, `architecture.md`,
-`decision_log_index.md`, the constitution and root `CLAUDE.md`. The constitution is the installation's own (`{shared_root}/constitution.md`: a customer project has no
-`shared/` folder); the other four are the project's. It reads only file sizes (`stat`), measures each
-against ONE ceiling (80,000 bytes, about 20k tokens) and prints a row per doc; an oversized doc carries
-`read about K of N bytes of <path> - not fully read`, so the agent declares the shortfall instead of assuming a whole read.
-The ceiling, the doc list and the shipped default live in `shared/config/conventions.json` (section
-`agent_doc_ceiling`, which ships to every project): the default is **report only**, exit 0. A project turns on
-blocking (exit 1 when a doc is over the ceiling or cannot be measured) with `agent_doc_ceiling.blocking: true` in its own `shipwright_iterate_config.json`,
-or the operator forces a mode with `--blocking` / `--report-only`; exit 2 = the section or the project's iterate
-config is unreadable, or the project root is not a directory. This repository sets blocking (agent-docs B4) and
-`shared/tests/test_agent_docs_this_repo.py` runs the check, so a doc over the ceiling also fails CI here. No hook, no
-writer, no new artifact: a reader of sizes only.
+**Always-loaded doc size ceiling.** The iterate context loader (`references/context-loading.md` step 1a) runs `shared/scripts/tools/check_agent_doc_ceiling.py` before reading `conventions.md`, `architecture.md`, `decision_log_index.md`, the constitution and root `CLAUDE.md` (the constitution is the installation's `{shared_root}/constitution.md`; the other four are the project's). It reads only sizes, measures each against ONE ceiling (80,000 bytes) and prints a row per doc; an oversized one says `read about K of N bytes of <path> - not fully read`, so the agent declares the shortfall. Ceiling, doc list and default live in `shared/config/conventions.json` (`agent_doc_ceiling`, ships to every project): **report only**, exit 0. `agent_doc_ceiling.blocking: true` in the project's `shipwright_iterate_config.json`, or `--blocking`/`--report-only`, sets the mode (blocking: exit 1 when a doc is over or unmeasurable); exit 2 = unreadable section or config, or the project root is not a directory. This repo sets blocking, and `shared/tests/test_agent_docs_this_repo.py` runs the check in CI. No hook, no writer, no artifact.
 
-**Codextender driver-selection env read.** Distinct from the artifact loads
-above: at each external-review `--driver claude|codex` decision point in
-plan/build/iterate (see Config File Data Flow's `CODEXTENDER_ACTIVE` row),
-the executing agent checks that one environment variable in addition to
-resolving which harness is driving the session. It is read at the point of
-each `external_review.py` invocation, not cached at phase startup like the
-artifacts in the matrix above.
+**Codextender read.** `CODEXTENDER_ACTIVE` is read at each `external_review.py` invocation (not cached at phase start), in addition to resolving the driving harness.
 
 ### Artifact Write Matrix
 
-| Artifact | Created By | Updated By |
-|----------|-----------|-----------|
+Longer rules for several rows follow the tables.
+
+#### Project context and planning
+
+| Artifact | Created by | Updated by |
+|---|---|---|
 | `CLAUDE.md` | project | — |
-| `AGENTS.md` | project, adopt | — (adopt re-runs: preserve/append, same policy as `CLAUDE.md`). Codex CLI reads this as its own native convention, not a `CLAUDE.md`-absent fallback. Single-source: both producers render the exact same shared body as `CLAUDE.md` (`host_name="Codex"` swap for the one host-specific sentence) and append `shared/templates/codex-agents-md-appendix.md` verbatim — the only Codex-specific content, so there is one file to keep in sync, not two generators. `scripts/lib/agents_md_renderer.py` (adopt); `project-scaffolding.md` step 2 (project, agent-instruction-driven). iterate-2026-09-23-m5-agents-md-generation-drift. |
-| `CONTEXT.md` (target project root, domain glossary) | `/shipwright-project` interview (`shared/scripts/tools/write_context_term.py`, one `Language` entry per sharpened term, `file_lock` + `durable_atomic_write`) | the same producer on every re-sharpen (idempotent upsert; `Relationships` / `Flagged ambiguities` preserved but never written — no producer for either yet, hand-edit only, never interleaved with a running interview's writes). Format SSoT: `shared/context-format.md`. **Read via `shared/scripts/tools/context_md_format.py`'s `read_terms()`** — the sanctioned way to read sharpened terms back (never import the write-side internals or re-derive the parser); matching is exact-case, exact-prose, no folding. **Read by** `shared/scripts/tools/verify_grill_trace_completeness.py` (P4.2's grill-trace completeness gate, see the `grill-traces/<requirement_key>.json` row below) — the consumer this API was built ahead of. |
-| `{planning_dir}/grill-traces/<requirement_key>.json` (P4.2, `shared/grill-trace-format.md`) | `/shipwright-project` interview (`shared/scripts/tools/write_grill_trace.py`, one file per elicited requirement, written at confirm-before-acting — `requirement-elicitation.md` §9 — via `--payload-file`, `file_lock` + `durable_atomic_write`, same shell-injection discipline as `write_context_term.py`) | the same producer on every re-sharpen of that requirement (idempotent upsert, keyed by `requirement_key`; never touches another requirement's file). Read by `shared/scripts/tools/verify_grill_trace_completeness.py` — the **completeness gate**, registered as `check_grill_trace_completeness` in `shared/scripts/tools/verifiers/project_checks.py::run_project_checks()` (the SAME code-level dispatcher C1-C5 use) so `plugins/shipwright-run/scripts/lib/phase_validators.py::_validate_project` re-runs it on every `update-step --step project` call and genuinely BLOCKS phase completion on the four closed-vocabulary STOP conditions the design names — not merely the Step 8 prose (`plugins/shipwright-project/skills/project/references/step-8-completion.md` item 7) instructing the agent to run the CLI and decide for itself; that prose now documents the code-enforced gate rather than being its only enforcement (blank dimension, greenfield `assumed`, undefined term, outcome without a fit criterion) plus four separately-named structural/consistency guards (`grill_trace_coverage` — zero traces and no transcript once requirements exist, or a transcript with zero traces; `interview_transcript_present` and `human_signoff`, `shared/scripts/tools/grill_trace_entry_channel.py` — traces without a transcript or brief-mode pointer, or a pointer/`brief:` trace with no recorded `brief_dir`, or a self-attested `confirmed_by`; `fr_trace_coverage` (ERROR), `shared/scripts/tools/grill_trace_fr_coverage.py` — a live FR row with no matching trace, catching a partially-recorded interview; `glossary_source_available` and `glossary_delta_declared`, `shared/scripts/tools/grill_trace_glossary.py`). The undefined-term check reads `shared/glossary.md` (line-anchored bold-bullet parse) union `CONTEXT.md` via `shared/scripts/tools/context_md_format.py`'s `read_terms()` — the same sanctioned reader `CONTEXT.md`'s own row above names as the intended future consumer. Only `/shipwright-project`'s surface is wired as of P4.2; `adopt`/`iterate` are reserved surfaces in the schema, deliberately not wired here (`trg-1aa5a8ab` owns the onboarding-side trigger). Never judges prose quality — structural completeness only (`shared/grill-trace-format.md` §3). |
-| `.gitignore` (canonical `.shipwright/` artifact block) | adopt (Step E.6 CLI `shared/scripts/lib/gitignore_canon.py`), project (`write-project-config.py`, `--status complete`, in-code) | adopt/project re-runs (idempotent back-fill via `shared/scripts/lib/gitignore_canon.merge_canonical_block`). SSoT = `shared/templates/shipwright-gitignore.template`; line-level merge adds only missing rules inside a managed BEGIN/END block (never duplicates). Drift between the template and the framework's own `.gitignore` block is guarded by `shared/tests/test_gitignore_template_congruent.py`; a future ADR adding a gitignored `.shipwright/` dir must edit the template (auto-propagates to all projects). Manual self-heal of an existing project: `uv run shared/scripts/lib/gitignore_canon.py --project-root <path>`. (Adopt runs it as a standalone CLI step — not inside the grandfathered `generate_adoption_artifacts.py` — to respect the bloat baseline. iterate-2026-05-30-gitignore-canon-propagation) **Iterate self-heal (campaign 2026-06-08-triage-outbox-delivery / D3):** `setup_iterate_worktree.py` step 4.6 calls `shared/scripts/lib/gitignore_selfheal.self_heal_gitignore(worktree)` — a guarded `chore` commit on the iterate branch that back-fills the canon block into a managed repo whose plugin cache predates a template revision (sibling of the step-4.5 `.gitattributes` self-heal; merge logic single-sourced in `gitignore_canon.plan_merge`). This re-materializes the block that keeps the per-tree `.shipwright/triage.outbox.jsonl` buffer ignored, shipping the fix in the PR. No-op in the monorepo (block already present). **Config folder (root-files campaign, R1d-2):** the block reopens `.shipwright/config/`, ignores everything in it again and re-includes `shipwright_*.json`, `shipwright_*.yaml` and `audit_config.json` by name pattern (locks, `*.tmp`, backups and unknown files stay ignored), so a project's own basename rule placed before the block cannot hide a moved or new config file. Once a repo has the migrated layout, a WILDCARD rule placed AFTER the block is found by `lib/config_gitignore.py`, which asks `git check-ignore --no-index -v` in a throw-away repo (merged rules plus nested ignore files and `info/exclude`, no operator global config) for the post-move path of every moving file and appends exact-name re-includes only when that works. A rule naming the file itself is the project's choice, and an ignored parent cannot be fixed by appending: both are only reported, and `setup_iterate_worktree` warns with the hidden paths. |
-| `.shipwright/reminders.jsonl` (reminders-core E1a; git-ignored, local, resolved at the MAIN repo root so a worktree write lands in one store) | `shared/scripts/tools/reminder_cli.py` `add` (via `lib/reminder_store.py`, `FileLock` + tolerant `jsonl_records` reader; secret-shaped text refused by `lib/reminder_secrets.py`) | `reminder_cli.py` `done` / `snooze` only (append-only `status` events, last valid event per id wins). **`reminder_cli.py` is the ONLY writer. The WebUI must call the CLI and never write this file itself:** its TypeScript lockfile does not coordinate with the Python `FileLock`. Created only when the operator asks; no hook or campaign creates one. Triage snooze and reminders are separate on purpose (triage = automated findings, tracked, also written by the WebUI's own lock; reminders = operator-requested, local): a later `due` read merges both, so never put reminder fields into triage items. Loss on `git clean -fdx` / re-clone is accepted. **`reminder_cli.py due` (E1b) only READS:** it folds this store and reads triage through `triage.read_all_items` (never the file directly), returning one versioned list (`contractVersion` 1) of due reminders plus parked triage entries whose `revisitDue` is true; triage text is redacted at output because the WebUI mails it (cross-repo contract, pinned by `shared/tests/test_reminder_due_contract.py`). |
-| `conventions.md` | project, adopt | write_decision_log.py (convention impact), reflection protocol (build, test, deploy, iterate), `render_architecture_rules.py` (the marked architecture-rules block: project step 7, adopt's generator, manual run) |
-| `decision_log.md` | project (init) | plan, build, deploy (via write_decision_log.py); iterate writes a per-run drop under `.shipwright/agent_docs/decision-drops/` (write_decision_drop.py) → folded into `decision_log.md` at `/shipwright-changelog` via `aggregate_decisions.py`. **Iterate A.3 (2026-05-21)**: per-field length is hard-rejected at write time (500 char budget); overflow goes into `.shipwright/planning/adr/<run_id_sanitized>-<slug>.md` and is linked via `--spec-ref`. Drop schema: [shared/schemas/decision_drop.schema.json](../shared/schemas/decision_drop.schema.json). This repository only (maintainer tool, not shipped): `scripts/repair_decision_log.py --plan <json> [--apply]` turns duplicate entries into stubs, marks pairs already in the log, closes a code block that hid entries and cuts superseded entries and records of finished work to retention stubs (heading, status, date, section, run id, details link, commit hash). A record of finished work is not a decision (`lib/adr_retention.RETENTION_RULE`, printed by both writers' `--help` and stated in iterate F3); no release step cuts new entries to stubs. A drop recorded as `--kind finished-work` is folded with its full text and `Status: deprecated`, so it has no line in the in-force index; a drop without a `kind` key (written before the question) folds as a decision. |
-| `.shipwright/planning/adr/<run_id_sanitized>-<slug>.md` | operator (during iterate F3) | manual edits; never overwritten by tooling. Named by `run_id` (via `lib.iterate_entry.sanitize_run_id_for_filename`), never a hand-guessed number — `run_id` is already globally unique, so nothing to coordinate across parallel iterates (iterate-2026-08-08-index-readers-adr-lock; an earlier `<NNN>-<slug>.md` convention let unaided branch-time guesses collide — 15 pre-existing files across 6 numbers, left unrenamed, reported in that run's collision report). The file's first `# ` heading is its `INDEX.md` label (an `ADR-NNN` prefix is stripped if present; the filename is the fallback) — retitle the ADR, never the index. New files should NOT put a numeric `ADR-NNN` token in the heading — the real number is assigned only later, at release. **`/shipwright-adopt` also writes into this folder**, under the older `<NNN>-<slug>.md` convention (`scripts/lib/adr_seeding.py::_seed_adr_spec_folder`, trg-50efc4c8) — safe here because Step E is a one-time onboarding step, not a parallel-iterate write path, so the collision this row's `run_id` convention exists to avoid does not apply; `_next_adr_start_number` reads both decision_log.md and the folder itself before picking a number, so a Step E re-run cannot collide with its own prior seed either. |
-| `.shipwright/compliance/layer_promotion_ledger.json` (P3.5) | `shared/scripts/tools/promote_required_layers.py` (per promoted FR, ledger BEFORE the spec.md cell it justifies — never the reverse), `record_layer_promotion_decision.py` (operator-only `demoted`/override entries) | The promoter itself (`latest_decision` gates every re-decision) and the F11 verifier `check_binding_completeness` (P3.3). **First real writer as of 2026-09-11** — the tool existed since P3.5 (#693) but nothing called it (see the B1a step-5.5 paragraph above). **Never lands in the triggering iterate's own PR:** B1a stages + commits this file and the affected `spec.md` together, then delivers that ONE commit as its own `chore(compliance):` PR against `origin/<default>` (`layer_promotion_delivery.deliver_as_own_pr`) and rolls the local commit back out of the iterate's own branch — see the B1a step-5.5 paragraph for why (the F11 hazard a promotion inside any iterate's own diff would create). |
-| `.shipwright/planning/adr/INDEX.md` | `shared/scripts/lib/adr_index.py` | Derived view of the ADR spec folder, regenerated by **three** producers: `write_decision_drop.py` (iterate F3, so the index row ships in the same commit as the ADR it points at — F6 must `git add` it explicitly), `aggregate_decisions.py` (every non-dry-run release pass, drops or not), and `/shipwright-adopt` Step E (`adr_seeding._refresh_adr_index`, via a subprocess call to `rebuild_adr_index.py` rather than an in-process import — see the shipwright-adopt section above for the ADR-045 rationale). Before iterate-2026-07-31-adr-index-producer the only refresh was a side-effect of *folding drops*, so an ADR an iterate wrote straight into the folder never reached the index. Refresh by hand with `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project-root .` — never with `aggregate_decisions.py`, which also folds and deletes pending drops. Staleness is caught by the drift guard in `shared/tests/test_adr_index_producers.py`. Deliberately NOT a `DERIVED_SNAPSHOTS` member: that list is for views that are *wrong* when derived on a branch, and a folder listing is correct on a branch. |
-| `.shipwright/agent_docs/decision_log_index.md` | `shared/scripts/lib/decision_log_index.py` | Derived view of `decision_log.md`, regenerated by **two** producers for the same reason `.shipwright/planning/adr/INDEX.md` is: `write_decision_log.py` (the direct-append path plan/build/deploy use) and `aggregate_decisions.py` (every non-dry-run release pass, drops or not) — either can be the last write to `decision_log.md` before a commit. It lists the decisions **in force** only, one `- ADR-NNN date title` row each (title at most 85 UTF-8 bytes, no link; design entries `- DR-NNN (design) …`). An entry is out of force when something replaces it (its `Superseded-by`, a later entry's `Supersedes` field or `(supersedes ADR-NNN)` title marker) or its `Status` is superseded, deprecated or rejected; those are listed in `decision_log_index_superseded.md` (next row). Refresh by hand with `uv run {shared_root}/scripts/tools/rebuild_decision_log_index.py --project-root .`. Staleness is caught by the drift guard in `shared/tests/test_decision_log_index_producers.py`. Deliberately NOT a `DERIVED_SNAPSHOTS` member, same reasoning as the ADR index. |
-| `.shipwright/agent_docs/decision_log_index_superseded.md` | `shared/scripts/lib/decision_log_index.py` | The decisions no longer in force, written by the same refresh as the in-force index; created only once there is something to list. Staged by the release commit (`release_commit.py`), re-derived after a merge (`integrate_regenerate.py`), churn-allowlisted. Entries are marked by `--supersedes` on `write_decision_log.py` / `write_decision_drop.py` (applied at release by `aggregate_decisions.py`; a drop whose target is missing or already replaced stays on disk and is reported). Check F3 fails on a `Supersedes` or `Superseded-by` naming no existing ADR. |
-| `.shipwright/agent_docs/decision-drops/*.json` (**git-tracked** since iterate-2026-08-08-track-decision-drops) | `write_decision_drop.py` (iterate F3, resolves against `project_root` directly — writes into the calling iterate's OWN worktree, no main-repo redirect). Required, no default (`lib/adr_answers`): `--supersedes ADR-NNN[,…]` or `none` (stored as `supersedes` or `supersedes_none`) and `--kind decision` or `finished-work`; without both nothing is written | `/shipwright-changelog` Step 6 (`aggregate_decisions.py` folds each into `decision_log.md` and deletes it on disk, keeping and reporting one whose stored `supersedes`/`kind` cannot be applied; the release commit's `git add -A` on this dir stages that deletion). Ships in the writing iterate's own PR via F6's explicit `git add` on the directory — durable at merge time, not deferred to the next release. Each drop is a uniquely-named new file per run, so it needs no `CHURN_ALLOWLIST` entry (mirrors `CHANGELOG-unreleased.d/`'s already-proven conflict-free pattern). |
-| `.shipwright/agent_docs/decision-drops/bullets/<target>--<key>--<wt8>--<nonce8>.md` (the **doc inbox**, **git-tracked**; `<target>` = `architecture` / `conventions` / `learnings`, one `- ` bullet line each, LF) | `shared/scripts/tools/write_doc_bullet.py` (iterate F2 / F3a; build, test and deploy reflection); `lib/doc_inbox.add_note` for `write_decision_log.py --architecture-impact` and for the release's fallback note (anchor `ADR-NNN`). No layout flag: the subfolder AND the `.md` suffix keep every `*.json`-glob consumer from seeing a note as an ADR | **Routed, never folded** (agent-docs B1): `lib/doc_inbox.route`, called by `aggregate_decisions.py` at release, removes a note only when its record was answered. **Effective text** (doc + waiting notes) for `check_agent_doc_budget`, `check_agent_doc_shape`, `architecture_doc.read_target_texts` (F11 `check_architecture_documented`, Group F5, which also accept a routed note while the run's ADR drop is open); `check_decision_drop_committed` also asserts the run's note files are committed; `check_conventions_reviewed` counts a fresh waiting conventions note as the update; `prompt_injection_scan` scans each file with no allowlist marker and promotes high findings to critical; context load B2. F6 stages `bullets/*--{run_id}--*.md`. Unique new file per run, so two branches never conflict. **WebUI:** lists waiting notes from version 0.31.0. |
-| `.shipwright/agent_docs/decision-drops/routing/<note name>.json` (**git-tracked**, one per waiting note) | `lib/doc_inbox.route` at release (proposal, `answer` empty); `tools/judge_doc_notes.py` (agent-docs B1b: `release.py aggregate` runs it on a real run when notes wait, before routing; writes `panel` verdicts and, on unanimity without a constitution flag, `answer` `rule` / `delete` with `answered_by: reviewers`); `tools/route_bullets.py --answer` (the operator's answer; refused inside an unattended campaign unit) | The release applies answered records only: `rule` / `check` / `constitution` add one line under `## Rules` (or the named section) of `conventions.md` / `architecture.md`, `check` and `constitution` also file one `.shipwright/triage.jsonl` card (source `doc-inbox`), `delete` removes the note. An applied record stays only while an ADR drop of that run is open. Nothing here can stop a release: a damaged record or unwritable doc keeps the note and warns. **Reviewers** (`lib/note_panel`, `lib/note_panel_voices`): Claude CLI without tools; GPT over the configured route (`codex` with every tool feature and web search off, an answer whose event stream or log shows a tool call is discarded, no fallback; else the chat legs); GLM over OpenRouter; no outside route (or `feedback_iterations: 0`, `doc_note_panel.external: false`): two Claude calls; one outside route: a second Claude call joins; a review gateway cannot be called, so nothing is decided. Off: `doc_note_panel.enabled: false` or `SHIPWRIGHT_NOTE_PANEL=off`. They read the waiting notes and the rules sections of the documents their batch touches; batches of five, one 330 s budget (the release allows 400 s), the rest waits. A constitution flag on any note holds back every other verdict of its batch; the second Claude call reads its batch in reverse order; when a voice is known to be unable to answer, nobody is asked. Code keeps back links, invisible (`Cf`) characters, wording about reviewers, safeguards, the constitution or the other notes, and a fixed list of destructive and remote-execution commands (`lib/note_panel_screen`). Split, flag or unsendable note: left for the operator (`--list --needs-me`), not asked again for the same text. Missing or off-schema answer: undecided, asked again next release. `release.py` reports what was decided (without it, the count of waiting notes) and `close-phase` ignores `bullets/` and `routing/` when it checks that decision drops were consumed. |
-| `.shipwright/agent_docs/decision-drops/routing/decided.jsonl` (**git-tracked**, append-only) | `lib/doc_inbox_ledger.record_applied`, called by `lib/doc_inbox.route` before a note is removed (a note whose line cannot be written stays) | The release commit carries it with the `decision-drops/` folder: one line per applied note (file name, answer, `answered_by`, votes, text SHA-256, never the text). Nothing reads it back; the routing sweep leaves it. The release notice names the note files. A removed note: `git log -1 --diff-filter=D --format=%h -- <path>`, then `git show <hash>^:<path>`. |
-| `.shipwright/agent_docs/decision-drops/INDEX.md` | `shared/scripts/lib/decision_drops_index.py` | Local-only convenience index of pending (not yet folded) decision-drops, refreshed by `write_decision_drop.py` (a new drop was added) and `aggregate_decisions.py` (drops were folded and deleted). **Deliberately gitignored, unlike the ADR/decision-log indexes and unlike the directory it lists (tracked, see the row above)** — this render alone stays local-only, so it carries no `CHURN_ALLOWLIST` entry (git can never see a conflict on an ignored path) and has no CI drift guard against a committed copy. Each worktree now has its own decision-drops directory (no shared main-repo resolution to contend on); the file lock guards a refresh racing this run's own concurrent write within the SAME checkout, not cross-worktree contention. Refresh by hand with `uv run {shared_root}/scripts/tools/rebuild_decision_drops_index.py --project-root .`. |
-| project-declared published package manifests (e.g. `bootstrapper/package.json`) | `/shipwright-changelog` Step 5.4 (`sync_release_manifests.py`, only for paths declared in `shipwright_changelog_config.json`) | Verified against the COMMITTED blob (`--verify-commit`, Step 6, chained before `git tag`) — never the worktree, so an omitted pathspec still fails the release rather than tagging over a stale manifest. Full contract: `plugins/shipwright-changelog/skills/changelog/references/manifest-sync.md`. No manifests declared = no writes, no reads beyond the config file itself. |
-| `.shipwright/runtime/manifest_sync_result.json` (gitignored, disposable) | `/shipwright-changelog` Step 5.4 | Step 6's `--verify-commit --result-file` call — the frozen manifest list Step 5.4 actually wrote/staged, read instead of re-deriving scope from the (by-then mutable) config file. |
-| `release_run.json` in the checkout's git directory (`git rev-parse --git-path shipwright/release_run.json`; never in the working tree; `.shipwright/runtime/` only outside a git repository) | `/shipwright-changelog` `release.py prepare` (new, or kept for the SAME version while its tag does not exist yet) and the real `aggregate` call | Every later `release.py` call: the release date (`aggregate --release-date` default, second pass A6) and the run id (finding F14: `SHIPWRIGHT_RUN_ID` does not survive separate shell calls). Version, date, run id, `created_at`, the project root it belongs to (a state of another root in the same git directory reads as absent), and what `prepare` decided (mode, autonomy, commit count), `sync` kept (the evidence and manifest pathspecs `commit-and-tag` commits), `commit-and-tag` (the release commit) and `record-event` (branch kind, PR URL, the PR's base; U9: `prepare_branch` (the branch `prepare` ran on; never `branch`, which the release guard reads as record-event's), `release_ended` (`closed` / `cancelled`) set by `close-phase` / `cancel`, `took_over` by `prepare --take-over-release`; `prepare` also stores the remote's default branch `trunk` with its `trunk_source`, and the bytes of every pending changelog drop, `drops_before`, which `cancel` writes back and then removes) and `close-phase` reads; a damaged file reads as absent. |
-| `.shipwright/runtime/release_state.json` (untracked, in the project) | `/shipwright-changelog` `release.py commit-and-tag` (unit P4, second pass B1), after the tag exists and the tag/CHANGELOG check (F7) passed | The closing `verify` of `close-phase` (tag local and on origin name this commit), and the release-in-progress guard of unit P4b. Version, tag, release commit, the checks that passed, time. Optional since unit U2 (FINDINGS D110; written by `release.py push-tag` after a proven squash or rebase merge, unit U3): `published_commit` (the PR's merge commit after a squash or rebase merge), `merged_via` (`merge`, `squash`, `rebase`) and `proof` (`pr_head`, `tree`, `base_before`), read by both through `scripts/hooks/release_merge_proof.py`. |
-| `session_handoff.md`, `shipwright_run_config.json` `phase_history[changelog]` (F10, operator 2026-11-23; `build_dashboard.md` left this row with agent-docs C1) | `release.py close-phase`, **in a dispatched (pipeline) run only**: C3 (`generate_session_handoff.py --canon-marker --phase changelog`) and the `phase_history` entry the master's phase gate reads (`orchestrator_pkg/gate_run_id.py`). C2 is met by the dashboard the release wrote before its commit; `update_build_dashboard.py --phase changelog` leaves a release dashboard alone. A hand-invoked release writes neither and ends with every derived snapshot restored to `HEAD` (`derived_snapshots.restore_derived_to_head`), so the tree is clean. `single-session-apply` completes the phase task and runs that gate but never writes `phase_history` itself, so the entry stays with `close-phase`. | The master's gate (`_validate_changelog` canon C1-C3, `phase_history[changelog]` with the run id). `orchestrator.py update-step` is never called by the release: the tag/CHANGELOG check it provided (`check_git_tag_exists`, `check_changelog_version_matches_tag`) runs in `commit-and-tag` through `checks/verify_release_tag.py` (F7). |
-| `CHANGELOG-unreleased.d/Changed/upgrade-notes-<page>_NNN.md` (a changelog drop) | `/shipwright-changelog` `release.py prepare` (upgrade-notes check, A3, through `write_changelog_drop.py`), once per `docs/migrations` page whose "Do you have to do anything?" answer is not a plain no, never after the version's section is in `CHANGELOG.md` | The release aggregation (`aggregate_changelog.py`) renders it like any drop; the model reviews it. |
-| `release_pr_body.md` in the checkout's git directory (next to `release_run.json`; never in the working tree) | `/shipwright-changelog` `release.py pr-body` (Step 7, changelog P8b Q10) | `gh pr create --body-file` in the same step: `## Changelog` and this version's section of `CHANGELOG.md`, with real line breaks. Overwritten by the next release; never committed. |
-| `CHANGELOG-unreleased.d/<Category>/release-fallback_NNN.md` (a changelog drop) | `/shipwright-changelog` `release.py aggregate` (real run only, changelog P8b F9), once per cherry-picked bullet, through `write_changelog_drop.py`, before the aggregation | The same aggregation renders it into the release and consumes it. |
-| `.shipwright/runtime/release_notes_v{version}.md` (gitignored, disposable) | `/shipwright-changelog` Step 7 (`publish_release_notes.py`, after the tag is pushed) — extracts the just-tagged `CHANGELOG.md` section from the tagged git blob (`extract_changelog_section.py`), condenses it via a single tool-less LLM completion (`condense_release_notes.py`, no function/tool definitions passed, so injected CHANGELOG content can influence only the returned text, never take an action), then runs the result through the deterministic `validate_release_notes.py` gate (fixed heading vocabulary, size cap, no raw HTML/bare URLs/off-repo links) before writing the sanitized body here | `create_github_release.py` (`gh release create --verify-tag --notes-file`) publishes a GitHub Release from this file's exact bytes. Best-effort, never blocking: every stage reports a distinct status (`ok`/`exists`/`skipped: <reason>`/`failed: <reason>`) into the Step 7 summary line, and a failure at any stage never fails the changelog phase. `publish_release_notes.py` and `condense_release_notes.py` carry a PEP 723 `# /// script` header (openai), so a plain `uv run <script>` works from any folder without `--with`; so does `verify_iterate_finalization.py` (jsonschema, pyyaml). The compliance `update_compliance.py` launched by `finalize_iterate.py` keeps `uv run --project` (its lock and `.venv`). Forward-only (pre-existing tags are not backfilled). Rationale: `plugins/shipwright-changelog/skills/changelog/references/release-workflow.md`. |
-| `architecture.md` | project | release routing of answered doc-inbox notes. |
-| `.shipwright/agent_docs/area_catalog.json` | shared `area_catalog.py` producer, triggered by project (greenfield) or adopt (brownfield) | the same producer, triggered by plan (planned paths), build (realised paths), and iterate (unmapped provisional paths). One schema/writer; `.shipwright/adopt/derived-catalogue.json` remains a separate requirements-honesty artifact. |
-| `build_dashboard.md` | update_build_dashboard.py | build, test, deploy, iterate, **Stop hook** (all plugins). In an iterate-driven project the committed copy comes from the release (`tools/release_dashboard.py`); pipeline phases still commit theirs |
-| `session_handoff.md` | generate_handoff_on_stop.py | all plugins (Stop hook), **finalize_iterate.py** (iterate). Section renderers live in `shared/scripts/lib/`: `handoff_iterate.render_iterate_progress` (in-flight ITERATE state — reads `.shipwright/planning/iterate/{run_id}/reviews.json` via `lib.review_record_core`, iterate-2026-08-09-compaction-state-audit, and reports `not started`/`not due yet`/`interrupted`/`complete`/`unreadable`; this is a secondary, best-effort convenience — B1's own resume check reads `reviews.json` directly, not via this file) and `handoff_pipeline.render_pipeline_phases` (**`## Pipeline Phases`** — FR-01.01: which phases are finished, which one was interrupted, which failed, and the loop's dispatch pointer). The finished tally denominates against `run_config.pipeline` (falling back to the task count, and taking whichever is larger so splits are not undercounted) — NOT against `len(phase_tasks)`, which is materialised one task at a time and made a run one phase into seven read as "1 of 2". The pointer is only called *dispatched* when the attempt counter is >= 1 or the pointed task is `in_progress`; `advance_pointer` parks the pointer on an undispatched successor with attempt 0 after every completed phase, so pointer-set alone is the normal between-phases state and is rendered as **Next up**. The pipeline block is rendered from state the run already holds — `run_config.phase_tasks[]` (authoritative, mutated only via `phase_task_lifecycle`) plus `.shipwright/run_loop_state.json` — and is **absent entirely** for any config without `phase_tasks[]`, so legacy / standalone / adopted handoffs are unchanged. It sits ABOVE the event-derived `## Recovery` tally (which counts distinct `phase_completed` events) and the legacy checkpoint block, because it is the authoritative view of the two. `shared/` must not import from a plugin, so the loop-state path literal is duplicated; `integration-tests/test_handoff_reads_real_loop_state.py` reads the owner's constant in a subprocess and fails if the two drift. |
-| `events.jsonl` | record_event.py | build, iterate, test, deploy, changelog, orchestrator (append-only). Campaign sub-iterates (autonomous runner Step 4 + manual `--campaign`/`--sub-iterate-id`) stamp `campaign` + `sub_iterate_id` into the `work_completed` event via F5b `--event-extras-json` (S1, 2026-06-10) |
-| `.shipwright/runtime/events-context-index.json` | `shared/scripts/tools/event_context.py` | the same tool; disposable, gitignored, fully rebuildable from the raw event log + area catalog + git history (`shared/scripts/lib/commit_trailers.py` backfills `commit`/`changed_files` from each commit's `Run-ID:` trailer when the event itself declares neither — see `## Architecture Review` on `iterate-2026-08-07-events-context-backfill-keys`). Cache validity checks the event-log fingerprint AND a re-resolved git base-ref sha against `coverage.commit_map.resolved_sha` — a new commit landing with no event appended (F5b writes `work_completed` before F6 commits) invalidates the cache on its own. `coverage.fields.<key>` splits its `unavailable` population into `not_applicable` (the entry has no run_id/commit linkage at all — an observation-type event, e.g. `grade_snapshot`, structurally cannot carry the key) and `missing` (the entry IS a linked change record but the key is still empty — actionable). `supersedes_event_id` is deliberately excluded from that split and stays `not_applicable`-only: not superseding a prior event is the normal state for nearly every entry, so there is no data-derivable "should have had this" signal for it (iterate-2026-08-08-coverage-envelope-split). `coverage.missing_work_completed` lists the (capped, `truncated`-flagged) `work_completed` event ids with at least one genuinely-missing field, for direct follow-up. Never an audit source. |
-| `.shipwright/compliance/context-cost/events-context-{metrics.jsonl,report.md}` | `event_context.py query` (temporary P1.15 observation) | query replaces the current run's one metrics line and regenerates the latest/rolling operator report. Neither artifact is loaded into agent context; removal waits for a separate operator-decided cleanup after 5–10 normal compact iterates. |
-| `test_results.json` | test, iterate | test, iterate |
-| `.shipwright/compliance/*` | compliance plugin | update_compliance.py (all phases trigger), **Stop hook** (all plugins, best-effort), **finalize_iterate.py** (iterate). **AR-10 (2026-06-28, ci-security-dashboard)**: when a phase regenerates the dashboard, `update_compliance.py` first runs the fail-soft network producer `plugins/shipwright-compliance/scripts/tools/refresh_ci_security.py`, which pulls the latest `security.yml` run's `findings.json` (via the shared `github_api` artifact helpers) and rewrites the tracked, public-safe `.shipwright/compliance/ci-security.json` (scan date, findings-by-severity, critical-gate verdict, prompt-injection count). The dashboard reads only that committed summary (deterministic, offline), and `_control_block.build_grade_inputs` lights the Control-Grade Security dimension from it (`open_high_critical` → `security_open_high_critical`; n/a — never a false CRITICAL — when un-ingested). gh-unavailable / no-fresh-run / fetch-failed → the existing summary is left untouched (never blocks a regen, never fabricates a green scan). |
-| `shipwright_accepted_risks.yaml` (repo root, **git-tracked, human-authored**) | operator | Manual edits; never overwritten by tooling. The scanner-agnostic accepted-risk **record**: `target` + scanner-native `rule` + `expires` re-review date + `rationale_ref` (must NAME a recorded decision) + `statement`. It records an acceptance; the wiring that *applies* one stays where it is (`.trivyignore{.yaml,.yml,}` for Trivy, the `SHIPWRIGHT_SEMGREP_*` env vars in `security.yml`). **Read by** `plugins/shipwright-compliance/scripts/lib/accepted_risk_view.py` — the dashboard renders one correlated row per acceptance with its expiry and authority, and renders a suppression that has **no** register entry as drift rather than as an accepted risk. **Enforced in CI by** `shared/tests/test_accepted_risks_register.py` over `shared/scripts/tools/accepted_risks_cli.py`: `check` fails both directions (an unrecorded suppression *and* a stale record), `expire` fails once an acceptance is past due — an expiry nobody enforces is a comment. Since `iterate-2026-07-31-accepted-risk-gate-holes` an **absent** register no longer bypasses `check`: it reconciles as an empty record, so a fresh repo still passes (it suppresses nothing) while deleting the file in a repo that *has* suppressions reports every one as `UNRECORDED`. `check` also mirrors Trivy's own per-entry expiry (`expired_at:` in the YAML form, an `exp:YYYY-MM-DD` field in the flat form; lapsed **from** that date, per `pkg/result/ignore.go`), so a lapsed ignore entry counts as absent and a register entry renewed alone reports `STALE`. The dashboard is the deliberate exception — it keeps listing a lapsed entry, flagged `EXPIRED — re-review`, because that is the row an operator must act on. `github-dismissal` targets are reported UNCHECKED by the offline `check` rather than silently skipped, because their counterpart is live GitHub alert state, not a file; they are resolved by `accepted_risks_cli.py converge` (`shared/scripts/tools/accepted_risks_converge.py` over the pure `alert_convergence` / `alert_match` leaf modules), which matches on `(tool, rule, path)`, stamps `[shipwright-accepted-risk: <id>]` provenance on every dismissal it writes, reopens ONLY its own marked alerts when an acceptance expires or is removed, and never touches a human dismissal. `converge` is **operator-invoked and read-only unless `--apply`**, and is deliberately NOT wired into any workflow — no scheduled job may hold the authority to mass-dismiss security alerts. Hand-written and never regenerated, so it is **not** a churn artifact and needs no `CHURN_ALLOWLIST` entry. Introduced by `iterate-2026-07-18-accepted-risk-register`. |
-| `shipwright_inline_suppressions.json` (repo root, **git-tracked, human-authored**) | operator | Manual edits; never overwritten by tooling. The anti-ratchet **baseline** for inline `# nosemgrep` suppressions — the one silencing channel `shipwright_accepted_risks.yaml` deliberately has no `target` for. Per rule: `max_sites` + `rationale_ref` (must NAME a recorded decision, validated by the register's own `DECISION_REF_RE`, **imported** not copied) + a rule-specific `statement`. **Why a ratchet and not a register target** (decided in `iterate-2026-08-05-inline-suppression-ratchet`, previously an open question on `trg-095cd2bf`): an offline reconciler would have to mirror Semgrep's own suppression semantics and would drift, and in the register's *both-directions* gate a discovery error produces a false `STALE` — which advises deleting an entry that is doing its job. A **count** has the opposite bias: over-counting is absorbed by the baseline and never advises a deletion. `expires`, the field the register exists for, also does not fit a permanent false positive at a fixed source site. **Read by** `shared/scripts/inline_suppressions.py` (rule + baseline) over the discovery leaf `shared/scripts/inline_suppression_scan.py`, and rendered by `plugins/shipwright-compliance/scripts/lib/inline_suppression_view.py` as a dashboard block that states plainly it is *visibility, not per-site review*. **Enforced in CI by** `shared/tests/test_inline_suppressions_repo_guard.py`, which calls `inline_suppressions.reconcile` directly — NOT through the CLI. (The register's equivalent sentence names its CLI because `reconcile()` is *defined in* `accepted_risks_cli.py`; here the rule lives in the library and `shared/scripts/tools/inline_suppressions_cli.py` is an operator front-end with its own exit-code tests in `shared/tests/test_inline_suppressions_cli.py`. Same rule, one code path, two entry points.) A rule ABOVE its `max_sites` blocks, a rule with NO entry blocks, any unreadable file blocks (a partial count in a security gate is a bypass, not a warning), and a **dead** entry blocks — one whose rule is suppressed NOWHERE, so nothing in the tree corresponds to it any more (the register's own `STALE`, under another name). A count that merely SHRINKS is advisory — blocking on a reduction would penalise the outcome the gate exists to encourage. An **absent** baseline does not bypass the gate: it reconciles as empty, so a fresh repo passes (it suppresses nothing) while deleting the file in a repo that *has* suppressions reports every rule as `UNRECORDED`. The file set comes from `git ls-files` (minus formats where a suppression cannot be in effect: prose, plus JSON/JSONL, which have no comment syntax — Shipwright's own tracked record artifacts quote code, so counting them would let filing a triage card about a suppression turn the repo red), NOT an extension allowlist, so a suppression in an unanticipated file type cannot slip past; a non-git tree falls back to a filesystem walk and says so rather than presenting the narrower scope as clean. Two disclosed limits: a rule id inside a **string literal** is counted (safe direction — a spurious block naming the exact `path:line`, never a hidden suppression), and the **bare `nosemgrep`** form is not counted (on this repo all nine bare-token occurrences are prose in docstrings, so counting it would be 100% false-positive). Hand-written and never regenerated, so it is **not** a churn artifact and needs no `CHURN_ALLOWLIST` entry. |
-| `.shipwright/planning/requirement-impact/<run_id>__<phase>__<scope>.json` (**git-tracked**; covered by the canon `!/.shipwright/planning/` re-include, so no gitignore change was needed) | `shared/scripts/tools/record_requirement_impact.py` | **design** (one per feedback round, review-loop.md Option B step 7) and **build** (one per section, SKILL.md Step 10b / section-builder Step 15a). Closes the requirement write-back loop (trg-e9e5188e, FR-01.04 + FR-01.05): the declaration the change workflow already runs — *declare a requirement impact, and refuse to finish unless a requirements file was touched or a one-line reason was given for touching none* — given to the two phases that lacked it. Design previously wrote back **pointers only** (which screen stands for which requirement), never substance, so a round that added an option or reordered a path left the FR describing the older intent. Build had two criteria that made the mockup-vs-section contradiction unsatisfiable either way, so whichever the builder followed won **silently**. **One file per declaration, not a shared append-log** — distinct filenames cannot interleave or conflict, so this artifact needs NO `merge=union` entry and NO `CHURN_ALLOWLIST` entry, identity `(run_id, phase, scope)` lives in the filename so a stale round from an earlier run can never satisfy a later run's gate, and a damaged file is isolated and nameable (`requirement_impact_store.read_declarations` returns records **plus structured problems**, incl. unresolved conflict markers). **Evidence is never the caller's to supply.** A build section uses its OWN commit (`--base-ref HEAD^ --head-ref HEAD`, git-derived via `requirement_impact_git.changed_paths`); passing the branch base instead puts every earlier section in range, and a degenerate range (`base == head`) is refused outright because an empty diff would pass any declaration. A design round has no commit, so it captures a **baseline** (`record_requirement_impact.py --snapshot-baseline`, stored under `requirement-impact/_baselines/`) before it revises anything and is judged against that. This is load-bearing: nothing in the pipeline commits before the build phase, so a plain worktree diff lists every untracked `spec.md` the project phase wrote and **any** `--impact modify` passed on a spec nobody had edited. The baselines double as the round registry the Option-A gate reads — deliberately not the gitignored `design-feedback-round*.md` scratch, whose absence resolved to PASS. The three git outcomes stay apart — `git` (authoritative), `skipped` (no binary/repo → warn + proceed, and `touch_check.source` records that the check did not run), `error` (bad ref → reject). **Read by** `shared/scripts/tools/check_design_round_declarations.py` (design's Option-A *Requirement Write-Back Gate*: every round that snapshotted a baseline under this run must have a declaration — a prose instruction cannot refuse anything, so this exits non-zero) and `shared/scripts/tools/check_section_file_attribution.py`, which verifies every file a section changed — **including deletions** — is either in its `## Files to Create/Modify` block or a recorded `--extra`, and fails a section that recorded no declaration at all. Artifacts the phase itself must write are excluded as a named category (`section_file_list.FRAMEWORK_BOOKKEEPING`), because `git add -A` sweeps the previous section's bookkeeping into the next commit. |
-| `.shipwright/adopt/derived-catalogue.json` | adopt Step E (`scripts/lib/derived_catalogue.py`, written by `spec_document.write_spec` alongside the spec) | adopt re-runs (idempotent overwrite). Records which requirements were DERIVED from reading code and how many nobody has confirmed, so traceability / coverage / drift consumers can tell an unconfirmed catalogue from a confirmed one without parsing prose. Read by the Step H handover (`unconfirmed` → the commit body's required `unconfirmed_fr_count` + the banner). Reading it back FAILS CLOSED: `confirmed` must be a real boolean AND must equal `basis in CONFIRMED_BASES`, so a hand-edited document cannot claim a confirmation nobody gave. `trg-1aa5a8ab` |
-| `.shipwright/planning/intent.md` (adopt, intent-pyramid U5) | adopt Step E (`scripts/lib/intent_artifacts.py`: `plan_intent` before the spec, `finish_intent` after; the shared `intent_parser.format_intent` writes it) | adopt writes it ONLY when absent and only from the enrichment's optional `intent` block, every element `assumption` (derived from code = what exists, not what is wanted); never `confirmed`, never `.shipwright/intent-confirmations.d/`. An existing file (it may hold confirmed elements) is never rewritten: a re-adopt reuses its ids for the Capability column and Scenario paths, matched by capability name and scenario text. `.shipwright/adopt/intent-questions.json` holds one "is it meant to be like this?" question per element not yet confirmed (registry labels), and `derived-catalogue.json` gains an `intent` count block (`elements` / `confirmed` / `assumption` / `caveat`) that its fail-closed reader ignores. Gate P reads the result (status never changes a rule). |
-| `shipwright_known_failures.json` | adopt Step E.18 (`scripts/tools/record_inherited_baseline.py`) | adopt re-runs (idempotent overwrite); hand-edited thereafter. **Read by** the shared SSoT `shared/scripts/known_failures.load_accepted_baseline` — the one reader the audit and the test phase share (#453) — which had no producer until `trg-1aa5a8ab`. `known_failures[]` + `baseline_failure_count` are already-failing tests; the additive `inherited_coverage_gaps` block (untested requirements, disabled tests) NEVER feeds that count, because the count excuses a red run. `baseline_observed: false` is the honest default: onboarding does not run an arbitrary repo's suite, and that is a different fact from the reader's `present`. |
-| `.shipwright/agent_docs/compliance_overrides.log` (**git-tracked**) | the operator or agent, appending the line a soft-blocked `check_rtm_coverage` / `check_security_scan` hook names; the hook appends `CONSUMED` (+ an untracked `O_EXCL` marker under `.shipwright/locks/`) | the same two hooks (`check_rtm_coverage`, `check_security_scan` via `plugins/shipwright-compliance/scripts/lib/compliance_override.py`; one-shot, 30 min window). Not `.shipwright/compliance/compliance_overrides.log` (Sec2's input) |
+| `AGENTS.md` | project, adopt | — (adopt re-runs preserve/append, as for `CLAUDE.md`). Codex CLI reads it natively. Both producers render the same body as `CLAUDE.md` (`host_name="Codex"`) plus `shared/templates/codex-agents-md-appendix.md`: `scripts/lib/agents_md_renderer.py` (adopt), `project-scaffolding.md` step 2 (project) |
+| `CONTEXT.md` (project root, domain glossary) | project interview (`shared/scripts/tools/write_context_term.py`, one `Language` entry per sharpened term, `file_lock` + `durable_atomic_write`) | same producer, idempotent upsert; `Relationships` / `Flagged ambiguities` are preserved, never written (no producer; hand-edit only, never during an interview). Format: `shared/context-format.md`. Read via `read_terms()` of `shared/scripts/tools/context_md_format.py` (never re-derive the parser; exact case and prose); read by `verify_grill_trace_completeness.py` |
+| `{planning_dir}/grill-traces/<requirement_key>.json` | project interview (`shared/scripts/tools/write_grill_trace.py`, one file per requirement at confirm-before-acting, `requirement-elicitation.md` §9, `--payload-file`) | same producer, upsert per `requirement_key`, never touching another requirement's file. See "Grill-trace completeness gate" |
+| `.gitignore` (canonical `.shipwright/` block) | adopt Step E.6 (`shared/scripts/lib/gitignore_canon.py`), project (`write-project-config.py --status complete`) | re-runs back-fill; iterate setup self-heals. See "Gitignore canon" |
+| `conventions.md` | project, adopt | `write_decision_log.py` (convention impact), reflection protocol (build, test, deploy, iterate), `render_architecture_rules.py` (marked block: project step 7, adopt generator, manual) |
+| `architecture.md` | project | release routing of answered doc-inbox notes |
+| `.shipwright/agent_docs/area_catalog.json` | shared `area_catalog.py`, triggered by project or adopt | same producer via plan (planned paths), build (realised), iterate (unmapped provisional). `.shipwright/adopt/derived-catalogue.json` is a separate artifact |
 | `sync_config.json` | project | iterate (FR mappings) |
 | `{migrations.dir}` (profile) | build, iterate (create + apply DEV, serialized) | deploy (PROD apply only) |
-| `.shipwright/triage.jsonl` (**git-tracked SSoT** since campaign `2026-06-05-track-triage-jsonl`; producers append **per-tree**, finalize **F6** stages it so deltas ship in the iterate PR, churn resolver `resolve_churn_conflicts._reconcile_triage` unions concurrent worktree appends — only the `.lock` / `.bak` siblings stay ignored) | `shared/scripts/triage.py` (auto-creates header on first append) | **Iterate 1a producers:** `audit_phase_quality_on_stop.py` (Stop hook), `plugins/shipwright-compliance/scripts/audit/audit_detector.py::mirror_findings_to_triage`. **Iterate 2 producers:** `plugins/shipwright-security/scripts/tools/generate_security_report.py::_emit_findings_to_triage`, `plugins/shipwright-test/scripts/lib/performance_check.py::_emit_failures_to_triage`, `shared/scripts/hooks/check_drift.py::_emit_drift_to_triage` (SessionStart hook), `shared/scripts/artifact_sync.py::_emit_drift_to_triage` (F1 drift check). **Iterate B0 (2026-05-21)**: wire format codified at [shared/schemas/triage_item.schema.json](../shared/schemas/triage_item.schema.json); new optional cross-link fields `frId` / `suiteId` / `eventId` let the compliance RTM emit `FAIL → [trg-XXX](triage_inbox.md#trg-XXX)` deep-links (the aggregator stamps an HTML anchor over each card so the link resolves in plain-markdown viewers). See guide.md § 4.11.2. **Iterate B.2 (2026-05-21)**: new producer `plugins/shipwright-compliance/scripts/lib/sbom_generator.py::emit_undeclared_triage` — emits one `source="sbom"`, `severity="low"`, `kind="compliance"` item per workspace whose manifest has packages with unresolved licenses (dedupKey `sbom:undeclared:<manifest-rel-path>`). Body lists top-20 offenders, `launchPayload` carries the `cd <workspace> && npm install / uv sync && regenerate-SBOM` block, and a re-run with a clean workspace auto-dismisses the item with `reason="sbomResolved"`. Invoked by `update_compliance.py` whenever the phase regenerates `sbom.md`. **Iterate B.3 (2026-05-21)**: new producer `plugins/shipwright-compliance/scripts/lib/test_evidence.py::emit_test_failure_triage` — emits one `source="test-evidence"` item per failing layer in the latest test_run event (dedupKey `test-fail:<layer>`; severity `high` for e2e/integration/pgtap, `low` for unit; `eventId` set to the originating test_run id; `launchPayload` opens `/shipwright-iterate --type bug` scoped to the layer). Auto-dismiss when the layer goes green (`reason="testEvidenceResolved"`). Plus `record_event.py` now accepts `--integration-passed/total` and `--pgtap-passed/total`, extending the `test_run` event's `layers` dict so the Test Evidence Full Suite Runs table renders a 4-layer breakdown. **Iterate B.4 (2026-05-21)**: first consumer of `frId` cross-link — `plugins/shipwright-compliance/scripts/lib/rtm_generator.py::_open_triage_by_fr` reads open triage items by FR, and the requirements-coverage Status cell renders `FAIL → [trg-XXX](../agent_docs/triage_inbox.md#trg-XXX)` deep-links per matching FR (overrides COVERED/COVERED-baseline; **superseded by U6a1:** the lookup now lives in `_rtm_status.py` and an open finding is the one status `Open finding → [trg-…]` of the capability table). Coverage Summary gains three operator-actionable subsections (FRs without tests / FRs with stale verification > 14 days / FRs with open triage items). **Iterate C.1 (2026-05-21)**: new hard-enforce gate in `record_event.py::_fr_or_change_type_gate_error` — every `work_completed` event with `source=iterate` must carry either `--affected-frs/--new-frs` OR `--change-type` ∈ `{docs,tooling,compliance,infra}` together with `--none-reason '<one-line>'`. Hard-rejects otherwise (exit 1, nothing written). Applies to ALL iterates incl. BUG (so does the spec-impact gate since campaign `2026-10-07-finalization-claims-hardening` U6; it used to exempt BUG); runs BEFORE spec-impact so the broader requirement surfaces first. **Iterate C.2 (2026-05-21)**: four new detective-only documentation-hygiene checks added to `plugins/shipwright-compliance/scripts/audit/group_f.py` — F4 (ADR-bloat: >60 lines without `spec_ref`), F5 (architecture-drift: `architecture.md` marker vs new `architecture_impact ∈ {component, data-flow}` decision-drops), F6 (CLAUDE.md > 200 lines), F7 (CLAUDE.md inline `Iterate X.Y (ADR-NN)` annotations > 5). Fail findings mirror into `.shipwright/triage.jsonl` as `source="compliance"` items via the existing `audit_detector.mirror_findings_to_triage` path. **Iterate C.3 (2026-05-21)**: new standalone script `scripts/check_plugin_cache_sync.py` detects drift between the local plugin-cache (`~/.claude/plugins/cache/shipwright/<plugin>/<version>/`) and repo HEAD via per-file SHA-256 comparison. Fail-soft WARN by default (exit 0); `--strict` flips to exit 1 for CI use; `--json` emits structured output for programmatic consumers. No-ops cleanly when `~/.claude/` is absent (typical CI). Detective-only — does not emit triage items (a future iterate will wire SessionStart hook integration). **Iterate 2026-05-30 (compliance-audit-on-stop) — superseded 2026-08-09 (P2.59, branch-feedback authority):** `audit_compliance_on_stop.py` used to run the full audit and call `audit_detector.mirror_findings_to_triage` directly every Stop, gated by a full-coverage safety check. It no longer does — the Stop hook now only resolves the active worktree, runs full A-I detection (plus the advisory group P), and prints local failures; it never calls the mirror or touches this file. `audit_compliance_lifecycle.py` is the sole writer now, and only after a delivered merge (A-D/F-I, E `not_applicable`) or a verified release (full A-I). **Iterate-2026-07-14 (`sweep-drift-dismiss-loss`) — NEW WRITER:** the D2 outbox sweep (`setup_iterate_worktree.py` step 5 → `shared/scripts/lib/sweep_drift.py`) now WRITES this file in the MAIN tree. Any append that lands here uncommitted (a producer bypassing `should_route_to_outbox`) reaches no branch and no origin; the sweep ADOPTS such append-only drift into the gitignored outbox and restores the tracked log to HEAD, so it ships in the iterate PR. **The restore does not let git overwrite the live file** (audit 2026-07-28 finding 23, fixed iterate-2026-08-06-triage-store-write-path): `lib.sweep_drift_restore` `os.replace`s it aside into a gitignored `.shipwright/triage.jsonl.salvage-<pid>-<n>` sibling first, then runs `git checkout -- `; a well-formed append that landed in the residual window is adopted into the outbox rather than destroyed, and anything it cannot classify as an append-only suffix is left in the salvage file and named in the sweep's reason. A failed rename ABORTS the restore (the drift stays buffered) rather than falling back to the overwrite it exists to prevent. Guarded: it plans before it mutates (a blocked sweep leaves both files untouched) and REFUSES to touch anything it does not understand — `main_tracked_diverged` (not an append-only prefix of HEAD), `main_tracked_index_diverged` (staged delta), `main_tracked_unparseable`, `main_tracked_glued_line` (a producer event glued to other content on one line, distinct from genuine corruption — both name `triage_repair.py`), `main_tracked_changed_during_adopt` — each surfacing as `sweep-outbox skipped: <reason>`. Why it exists: such drift made a `status` for it look like an ORPHAN, and the #303 quarantine then DELETED the operator's dismiss while reporting success, so the item resurrected on the board forever (shipwright-webui, 2026-07-14). **Iterate-2026-07-27 (`f0-race-triage`) — NEW PRODUCER:** `shared/scripts/tools/suite_race_triage.py::emit_race_followups`, invoked by the F0 suite runner's CLI path. Emits one `source="f0-suite"`, `severity="high"`, `kind="bug"` item per test unit that was red while the units ran side by side and GREEN on its authoritative alone re-run (`dedupKey="f0-race:<unit-id>"`, `match_commit=False`, `window_seconds=None`, `suiteId=<unit-id>`; `launchPayload` carries `/shipwright-iterate --type bug` plus the actual re-run commands). It exists because that gate deliberately does NOT stop — the alone-run verdict is authoritative and stopping would false-block — so before this the observation lived only in a console warning and died with the session. **It has no auto-dismiss pass, deliberately:** unlike `test-evidence` (a layer's red/green is deterministic per run) a race is intermittent, so the common case is a clean parallel run, and auto-resolving would close the card one run later — recreating the disappearance it exists to prevent. Only an operator closes it; a dismissed card does not suppress a later re-observation. The card is composed by `suite_report.py` from an allowlist of scalars and never carries captured test output (this log is tracked → public). If an observed race cannot be recorded, the runner exits `3` rather than reporting a green gate. **Iterate-2026-07-27 (`test-phase-record-honesty`) — TWO NEW TEST-PHASE PRODUCERS.** `plugins/shipwright-test/scripts/lib/warning_followups.py::emit_warning_followups` (`source="test-warning"`) closes the gap that only the performance budget did not have: of the four non-blocking layers, browser tests / cross-page consistency / screen-vs-mockup fidelity left nothing behind once the session ended. It reads the finished `shipwright_test_results.json` at Step 5.0 and emits one item per failing spec file (`test-warning:e2e:{file}`), inconsistent category (`test-warning:consistency:{category}`), diverging screen (`test-warning:fidelity:{screen}`), and retry-pass (`test-warning:flaky:{file}::{title}`, severity `low` — still a pass, never blocking); a layer that reports a failure it cannot itemize gets one aggregate `test-warning:{layer}:layer` item that says so rather than claiming a match. `plugins/shipwright-test/scripts/lib/journey_coverage.py` (`source="journey-coverage"`) emits one item per planned user journey with no browser test, on BROWNFIELD projects only (`launchPayload` routes to `/shipwright-adopt`); greenfield gaps block the phase instead of becoming backlog. **Both use `match_commit=False` + `window_seconds=None`** — unlike the per-commit performance producer, a persistently broken suite is ONE issue until somebody fixes it, so commit matching would file a fresh item every commit. Failures declared in `shipwright_known_failures.json` are excluded by identity: they are reported as known-and-accepted, not filed as new work, and a skipped test is never counted as a failure. Both are best-effort — a failed append never changes an exit code, because a warning layer must not become blocking through its own bookkeeping. **Dismissal writer (not a producer):** `shared/scripts/tools/accepted_risks_converge.py` marks OPEN `source="security"` per-finding items dismissed with `statusBy="acceptedRiskConverger"` / `statusReason="acceptedRiskResolved"` when a `github-dismissal` register acceptance covers them — both tokens are registered in `triage_gc.MACHINE_DISMISSERS` / `MACHINE_REASONS` in the same diff, or the new reason escapes the dismissed-pile GC. It appends nothing, and deliberately never touches the repo-wide `gh-security:{owner}/{repo}` action-unit — dismissing an aggregate because one alert was accepted would silence every security finding in the repo. Operator-invoked only (`converge --apply`); no scheduled job holds this authority. **Iterate-2026-08-06 (`P2.43`) — NEW WRITER:** `shared/scripts/tools/ensure_current.py::_absorb_dirty_triage_log`, called immediately before F11's pre-merge integrate (see the F11 contract bullet above). A background producer refreshing this file for an iterate run's whole duration can leave it uncommitted at the exact moment the merge starts; this commits it (path-scoped, never `-A`) rather than letting `git merge` refuse outright. |
-| `.shipwright/runtime/codex-activation/<session_id>.json` (**per-tree, GITIGNORED** — covered by the existing `/.shipwright/*` wildcard) | `codex_activation_mint.py` (`UserPromptSubmit` hook, R2/M3) — exclusive-create only, one write per session ever | `codex_pretooluse_gate.py` (`PreToolUse` hook) — exclusive-creates a sibling `.consumed` marker on the session's first eligible gated call, never overwrites the record itself. See "Codex Activation Protocol (R2/M3)" above for the full mint/consume/fail-open contract. |
-| `.shipwright/triage.outbox.jsonl` (**per-tree, GITIGNORED** background-triage buffer — campaign `2026-06-08-triage-outbox-delivery`; covered by the canon `/.shipwright/*` whitelist wildcard, pinned explicit by the `/.shipwright/triage.outbox.jsonl` ignore line, NO `!`-re-include) | `shared/scripts/triage.py` (auto-creates header-less buffer on first idle-main append; outbox path SSoT `triage._outbox_path`) | **The same background producers that append to `.shipwright/triage.jsonl` route HERE instead whenever HEAD is on the default branch with an `origin` remote (idle main):** `audit_phase_quality_on_stop.py` (phase-quality Stop hook), `check_drift.py` (SessionStart drift), `import_github_findings.py` / `github_triage.import_findings` (SessionStart GitHub-findings importer — all `gh-*` action-units; iterate-2026-07-03-github-triage-outbox-routing), and direct `triage_add` on idle main. **P2.59 (2026-08-09):** `audit_compliance_lifecycle.py --scope merge` and `--scope release` also route here — both target the main tree's backlog (`resolve_main_repo_root`), which stays checked out on the default branch through delivery and release tagging alike, so the same idle-main `should_route_to_outbox` rule as every other producer applies to both. The operator-invoked `shared/scripts/tools/check_required_checks.py` (required-check drift — see "Merge gates in this repo's own CI") also routes here unconditionally (`to_outbox=True`): it needs admin-scoped `gh` auth, so it is run by hand from whatever tree the operator is in, and a `source="required-checks"` item that landed in the tracked log on idle main would strand as main-tree drift. (`plugin_sync_reminder_on_stop.py` no longer appends a triage item at all — iterate-2026-06-13-triage-not-current-work — so it routes nothing here.) Idle main therefore accrues NO tracked-log drift. **The phase-invoked emitters `generate_security_report.py` / `performance_check.py` / `warning_followups.py` / `journey_coverage.py` / `artifact_sync.py` / `suite_race_triage.py` (security / perf / test-warning / journey-coverage / F1 / F0) do NOT route here** — they call `append_triage_item_idempotent(..., to_outbox=False)` and append to the tracked `triage.jsonl`. By design: each fires during an active `/shipwright-security`, `/shipwright-test`, or iterate-finalize phase (F0 and F1 run inside the iterate worktree), so their appends ship in that phase's PR branch rather than as idle-main drift; any stray main-resident append is folded by `reconcile_main_triage` before fast-forward. **Swept into the iterate PR branch** by `setup_iterate_worktree.py` (D2 → `shared/scripts/lib/sweep_outbox.sweep_outbox_to_branch`, whole-section triage lock, commit on `iterate/<slug>`), then **GC'd** once the line is origin-delivered (matched by CANONICAL FORM, with raw text for any line that has none — an id-only match for appends was audit finding 14, since it dropped a refreshed record while only the old version was in origin; the sole exception is a line `churn_merge.dedup_triage_lines` already superseded, which can never reach a branch at all). **Union-read** for immediacy: `triage.read_all_items` resolves tracked ∪ outbox so consumers see background findings before the sweep. `triage_gc` and `_reconcile_triage` operate on the tracked log ONLY. |
+| `.shipwright/reminders.jsonl` (gitignored, MAIN repo root) | `shared/scripts/tools/reminder_cli.py add` | `done`/`snooze` only. See "Reminders" |
+
+#### Decisions and the doc inbox
+
+| Artifact | Created by | Updated by |
+|---|---|---|
+| `decision_log.md` | project (init) | plan, build, deploy via `write_decision_log.py`; iterate via a per-run drop folded at `/shipwright-changelog` by `aggregate_decisions.py`. See "Decision log rules" |
+| `.shipwright/planning/adr/<run_id_sanitized>-<slug>.md` | operator (iterate F3) | manual; never overwritten. See "ADR spec files" |
+| `.shipwright/planning/adr/INDEX.md` | `shared/scripts/lib/adr_index.py` | regenerated by `write_decision_drop.py` (F3; F6 must `git add` it), `aggregate_decisions.py` (every real release pass) and adopt Step E (`adr_seeding._refresh_adr_index`, a subprocess call to `rebuild_adr_index.py`, not an import). By hand: `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project-root .` (never `aggregate_decisions.py`, which folds and deletes drops). Drift guard `shared/tests/test_adr_index_producers.py`. Not in `DERIVED_SNAPSHOTS` |
+| `.shipwright/agent_docs/decision_log_index.md` | `shared/scripts/lib/decision_log_index.py` | `write_decision_log.py` and `aggregate_decisions.py`. Lists decisions **in force** only: `- ADR-NNN date title` (title ≤ 85 UTF-8 bytes, no link; design `- DR-NNN (design) …`). Out of force: replaced (`Superseded-by`, a later `Supersedes` field or `(supersedes ADR-NNN)` title marker) or `Status` superseded/deprecated/rejected. By hand: `rebuild_decision_log_index.py`. Drift guard `shared/tests/test_decision_log_index_producers.py`. Not in `DERIVED_SNAPSHOTS` |
+| `.shipwright/agent_docs/decision_log_index_superseded.md` | same library | the decisions not in force; created only once needed; staged by `release_commit.py`, re-derived after a merge (`integrate_regenerate.py`), churn-allowlisted. Entries marked by `--supersedes` on `write_decision_log.py` / `write_decision_drop.py` (applied at release; a drop whose target is missing or already replaced stays and is reported). Check F3 fails on a `Supersedes`/`Superseded-by` naming no ADR |
+| `.shipwright/agent_docs/decision-drops/*.json` (**tracked**) | `write_decision_drop.py` (iterate F3, in the iterate's own worktree). Required, no default (`lib/adr_answers`): `--supersedes ADR-NNN[,…]` or `none` (stored `supersedes` / `supersedes_none`) and `--kind decision` or `finished-work`; without both nothing is written | `/shipwright-changelog` Step 6 folds and deletes each, keeping and reporting one whose `supersedes`/`kind` cannot be applied; the release commit stages the deletion. F6 stages the directory. Unique file per run, so no `CHURN_ALLOWLIST` entry |
+| `.shipwright/agent_docs/decision-drops/bullets/<target>--<key>--<wt8>--<nonce8>.md` (doc inbox, **tracked**) | `write_doc_bullet.py`, `lib/doc_inbox.add_note` | routed at release, never folded. See "Doc inbox" |
+| `.shipwright/agent_docs/decision-drops/routing/<note name>.json` (**tracked**) | `lib/doc_inbox.route`, `judge_doc_notes.py`, `route_bullets.py --answer` | See "Doc-note routing" |
+| `.shipwright/agent_docs/decision-drops/routing/decided.jsonl` (**tracked**, append-only) | `lib/doc_inbox_ledger.record_applied`, before a note is removed (if the line cannot be written the note stays) | one line per applied note (file name, answer, `answered_by`, votes, text SHA-256, never the text); the release commit carries it with `decision-drops/`; the routing sweep leaves it and nothing reads it back. A removed note: `git log -1 --diff-filter=D --format=%h -- <path>`, then `git show <hash>^:<path>` |
+| `.shipwright/agent_docs/decision-drops/INDEX.md` (**gitignored**) | `shared/scripts/lib/decision_drops_index.py` | refreshed by `write_decision_drop.py` and `aggregate_decisions.py`; by hand `rebuild_decision_drops_index.py`. No churn entry, no drift guard; the file lock guards one checkout only |
+
+#### Release artifacts
+
+| Artifact | Written by | Read by / notes |
+|---|---|---|
+| published package manifests (e.g. `bootstrapper/package.json`) | changelog Step 5.4 `sync_release_manifests.py`, only paths in `shipwright_changelog_config.json` | verified against the COMMITTED blob (`--verify-commit`, Step 6, before `git tag`). `references/manifest-sync.md` |
+| `.shipwright/runtime/manifest_sync_result.json` (gitignored) | Step 5.4 | Step 6 `--verify-commit --result-file`: the frozen list of what 5.4 wrote |
+| `release_run.json` in the checkout's git directory (`git rev-parse --git-path shipwright/release_run.json`; `.shipwright/runtime/` only outside git) | `release.py prepare` (new, or kept for the SAME version while its tag does not exist) and the real `aggregate` | see "`release_run.json`" |
+| `.shipwright/runtime/release_state.json` (untracked) | `release.py commit-and-tag`, after the tag exists and the tag/CHANGELOG check passed | `close-phase`'s `verify` (local and origin tag name this commit) and the release-in-progress guard. Version, tag, release commit, passed checks, time; optional `published_commit`, `merged_via` (`merge`/`squash`/`rebase`), `proof` (`pr_head`, `tree`, `base_before`), written by `release.py push-tag` after a proven squash or rebase merge, read via `scripts/hooks/release_merge_proof.py` |
+| `session_handoff.md`, `shipwright_run_config.json` `phase_history[changelog]` | `release.py close-phase`, **dispatched (pipeline) runs only** | see "Changelog close-phase" |
+| `CHANGELOG-unreleased.d/Changed/upgrade-notes-<page>_NNN.md` | `release.py prepare` via `write_changelog_drop.py`, once per `docs/migrations` page whose "Do you have to do anything?" answer is not a plain no, never after the version's section exists | `aggregate_changelog.py`; the model reviews it |
+| `CHANGELOG-unreleased.d/<Category>/release-fallback_NNN.md` | `release.py aggregate` (real run only), once per cherry-picked bullet, via `write_changelog_drop.py` | rendered and consumed by the same aggregation |
+| `release_pr_body.md` in the git directory (never in the tree) | `release.py pr-body` (Step 7) | `gh pr create --body-file`: `## Changelog` plus this version's section; overwritten next release |
+| `.shipwright/runtime/release_notes_v{version}.md` (gitignored) | changelog Step 7 `publish_release_notes.py` after the tag push | see "GitHub Release notes" |
+
+#### Dashboards, events and evidence
+
+| Artifact | Created by | Updated by |
+|---|---|---|
+| `build_dashboard.md` | `update_build_dashboard.py` | build, test, deploy, iterate, **Stop hook** (all plugins). In an iterate-driven project the committed copy comes from the release (`tools/release_dashboard.py`); pipeline phases still commit theirs |
+| `session_handoff.md` | `generate_handoff_on_stop.py` | all plugins (Stop hook), `finalize_iterate.py`. See "Session handoff sections" |
+| `events.jsonl` (`shipwright_events.jsonl`) | `record_event.py` | build, iterate, test, deploy, changelog, orchestrator (append-only). Campaign sub-iterates (runner Step 4, manual `--campaign`/`--sub-iterate-id`) stamp `campaign` + `sub_iterate_id` into `work_completed` via F5b `--event-extras-json` |
+| `.shipwright/runtime/events-context-index.json` | `shared/scripts/tools/event_context.py` | see "Events context index" |
+| `.shipwright/compliance/context-cost/events-context-{metrics.jsonl,report.md}` | `event_context.py query` | replaces the run's one metrics line and regenerates the rolling report; never loaded into agent context |
+| `test_results.json` | test, iterate | test, iterate |
+| `.shipwright/compliance/*` | compliance plugin | `update_compliance.py` (all phases), **Stop hook** (best-effort), `finalize_iterate.py`. See "`ci-security.json`" |
+| `.shipwright/compliance/layer_promotion_ledger.json` | `promote_required_layers.py` (ledger entry BEFORE the spec cell it justifies), `record_layer_promotion_decision.py` (operator-only `demoted`/override) | read by the promoter (`latest_decision` gates re-decisions) and F11 `check_binding_completeness`. Never in the triggering iterate's own PR: B1a commits it with the `spec.md` change as its own `chore(compliance):` PR (`layer_promotion_delivery.deliver_as_own_pr`) and rolls the commit out of the iterate branch |
+
+#### Registers, baselines and adopt outputs
+
+| Artifact | Created by | Updated by |
+|---|---|---|
+| `shipwright_accepted_risks.yaml` (**tracked, human-authored**) | operator | never by tooling. See "Accepted-risk register" |
+| `shipwright_inline_suppressions.json` (**tracked, human-authored**) | operator | never by tooling. See "Inline-suppression baseline" |
+| `.shipwright/planning/requirement-impact/<run_id>__<phase>__<scope>.json` (**tracked**) | `shared/scripts/tools/record_requirement_impact.py` | design and build. See "Requirement-impact declarations" |
+| `.shipwright/adopt/derived-catalogue.json` | adopt Step E (`scripts/lib/derived_catalogue.py`, via `spec_document.write_spec`) | idempotent overwrite. Records which requirements were DERIVED from code and how many nobody confirmed (read by Step H: commit body's required `unconfirmed_fr_count` + banner). Reading FAILS CLOSED: `confirmed` must be a boolean equal to `basis in CONFIRMED_BASES` |
+| `.shipwright/planning/intent.md` (adopt) | adopt Step E (`scripts/lib/intent_artifacts.py`: `plan_intent` before the spec, `finish_intent` after; `intent_parser.format_intent` writes) | only when absent and only from the enrichment's `intent` block, every element `assumption`; never `confirmed`, never `.shipwright/intent-confirmations.d/`. An existing file is never rewritten (a re-adopt reuses its ids, matched by capability name and scenario text). `.shipwright/adopt/intent-questions.json` holds one "is it meant to be like this?" question per unconfirmed element; `derived-catalogue.json` gains an `intent` count block (`elements`/`confirmed`/`assumption`/`caveat`) its reader ignores. Gate P reads the result; an element's status never changes a rule |
+| `shipwright_known_failures.json` | adopt Step E.18 (`scripts/tools/record_inherited_baseline.py`) | idempotent overwrite, hand-edited later. Read by `shared/scripts/known_failures.load_accepted_baseline` (audit and test phase). `known_failures[]` + `baseline_failure_count` are failing tests; the additive `inherited_coverage_gaps` block never feeds the count (the count excuses a red run). `baseline_observed: false` is the default: onboarding does not run the suite |
+| `.shipwright/agent_docs/compliance_overrides.log` (**tracked**) | operator or agent, appending the line a soft-blocked hook names; the hook appends `CONSUMED` (+ untracked `O_EXCL` marker under `.shipwright/locks/`) | `check_rtm_coverage`, `check_security_scan` (`plugins/shipwright-compliance/scripts/lib/compliance_override.py`; one-shot, 30 min). Not `.shipwright/compliance/compliance_overrides.log` (Sec2's input) |
+| `.shipwright/triage.jsonl` (**tracked source of truth**) | `shared/scripts/triage.py` | see "`triage.jsonl`" |
+| `.shipwright/triage.outbox.jsonl` (**gitignored**) | `shared/scripts/triage.py` | see "`triage.outbox.jsonl`" |
+| `.shipwright/runtime/codex-activation/<session_id>.json` (gitignored) | `codex_activation_mint.py` (exclusive-create, once per session) | `codex_pretooluse_gate.py` creates a sibling `.consumed` marker, never rewrites. See "Codex Activation Protocol" |
+
+#### Grill-trace completeness gate
+
+`shared/scripts/tools/verify_grill_trace_completeness.py`, format `shared/grill-trace-format.md`. Registered as `check_grill_trace_completeness` in `shared/scripts/tools/verifiers/project_checks.py::run_project_checks()`, so `_validate_project` re-runs it on every `update-step --step project` and it BLOCKS (Step 8, `references/step-8-completion.md` item 7, documents it).
+
+- STOP conditions: blank dimension, greenfield `assumed`, undefined term, outcome without a fit criterion.
+- Structural guards: `grill_trace_coverage` (requirements exist but zero traces and no transcript, or a transcript with zero traces); `interview_transcript_present` and `human_signoff` (`grill_trace_entry_channel.py`: traces without transcript or brief-mode pointer, a pointer/`brief:` trace with no recorded `brief_dir`, or a self-attested `confirmed_by`); `fr_trace_coverage` (ERROR, `grill_trace_fr_coverage.py`: a live FR row without a trace); `glossary_source_available` and `glossary_delta_declared` (`grill_trace_glossary.py`).
+- Undefined terms are checked against `shared/glossary.md` (bold bullets) plus `CONTEXT.md` (`read_terms()`).
+- Only `/shipwright-project` is wired (`adopt`/`iterate` are reserved surfaces). Structural completeness only, never prose quality.
+
+#### Gitignore canon
+
+- Source of truth `shared/templates/shipwright-gitignore.template`; the line-level merge adds only missing rules inside a managed BEGIN/END block (`merge_canonical_block`). `shared/tests/test_gitignore_template_congruent.py` guards drift against this repo's own block; a new gitignored `.shipwright/` directory is added to the template (it propagates). Self-heal by hand: `uv run shared/scripts/lib/gitignore_canon.py --project-root <path>`. Adopt runs it as its own CLI step.
+- `setup_iterate_worktree.py` step 4.6 (`shared/scripts/lib/gitignore_selfheal.self_heal_gitignore`, logic in `gitignore_canon.plan_merge`) commits the back-fill on the iterate branch (a `chore` commit), which keeps `.shipwright/triage.outbox.jsonl` ignored.
+- The block re-opens `.shipwright/config/`, ignores its content and re-includes `shipwright_*.json`, `shipwright_*.yaml` and `audit_config.json`, so a basename rule before the block cannot hide a config file. In a migrated repo `shared/scripts/lib/config_gitignore.py` finds a wildcard rule AFTER the block (`git check-ignore --no-index -v` in a throw-away repo, no operator global config) and appends exact-name re-includes when that works; a rule naming the file, or an ignored parent, is only reported (`setup_iterate_worktree` warns with the hidden paths).
+
+#### Reminders
+
+`lib/reminder_store.py` (`FileLock`, tolerant `jsonl_records`); secret-shaped text is refused (`lib/reminder_secrets.py`); append-only `status` events, the last valid event per id wins. **`reminder_cli.py` is the ONLY writer**: the WebUI must call it (its TypeScript lockfile does not coordinate with the Python lock). Created only on the operator's request; no hook or campaign creates one. Never put reminder fields into triage items. Loss on `git clean -fdx` or re-clone is accepted. `reminder_cli.py due` only reads: it folds this store and reads triage through `triage.read_all_items`, returning one versioned list (`contractVersion` 1) of due reminders and parked triage entries with `revisitDue`; triage text is redacted because the WebUI mails it (`shared/tests/test_reminder_due_contract.py`).
+
+#### Decision log rules
+
+- Drop schema `shared/schemas/decision_drop.schema.json`. Each field is hard-rejected over 500 characters; overflow goes into the ADR spec file, linked with `--spec-ref`.
+- A record of finished work is not a decision (`lib/adr_retention.RETENTION_RULE`, in both writers' `--help` and iterate F3). A drop with `--kind finished-work` is folded with full text and `Status: deprecated` (no in-force line); a drop without `kind` folds as a decision. No release step cuts new entries to stubs.
+- Maintainer tool of this repo only (not shipped): `scripts/repair_decision_log.py --plan <json> [--apply]` stubs duplicates, marks pairs, closes a code block that hid entries, and cuts superseded and finished-work entries to retention stubs (heading, status, date, section, run id, details link, commit hash).
+
+#### ADR spec files
+
+- Named by `run_id` (`lib.iterate_entry.sanitize_run_id_for_filename`), never a guessed number. The first `# ` heading is the `INDEX.md` label (an `ADR-NNN` prefix is stripped; filename fallback): retitle the ADR, never the index. New files must not put an `ADR-NNN` in the heading (the number is assigned at release).
+- Adopt seeds into the same folder with the older `<NNN>-<slug>.md` form (`scripts/lib/adr_seeding.py::_seed_adr_spec_folder`); it is a one-time step, and `_next_adr_start_number` reads both the log and the folder.
+
+#### Doc inbox
+
+One `- ` bullet line per file, LF; `<target>` is `architecture`, `conventions` or `learnings`. Written by `shared/scripts/tools/write_doc_bullet.py` (iterate F2/F3a; build, test, deploy reflection) and `lib/doc_inbox.add_note` (`write_decision_log.py --architecture-impact`, and the release's fallback note anchored `ADR-NNN`). The subfolder and `.md` suffix keep `*.json` consumers from reading a note as an ADR.
+
+- **Routed, never folded:** `lib/doc_inbox.route` (called by `aggregate_decisions.py`) removes a note only when its record was answered.
+- Readers use the effective text (document + waiting notes): `check_agent_doc_budget`, `check_agent_doc_shape`, `architecture_doc.read_target_texts` (F11 `check_architecture_documented`, Group F5, which also accept a routed note while the run's ADR drop is open), context load B2. `check_decision_drop_committed` also requires the run's note files committed; `check_conventions_reviewed` counts a fresh waiting conventions note; `prompt_injection_scan` scans each file with no allowlist marker and promotes high findings to critical.
+- F6 stages `bullets/*--{run_id}--*.md`. The WebUI lists waiting notes from 0.31.0.
+
+#### Doc-note routing
+
+One record per waiting note. Writers: `lib/doc_inbox.route` at release (proposal, `answer` empty); `tools/judge_doc_notes.py` (run by `release.py aggregate` on a real run before routing; writes `panel` verdicts and, on unanimity without a constitution flag, `answer` `rule`/`delete` with `answered_by: reviewers`); `tools/route_bullets.py --answer` (the operator; refused inside an unattended campaign unit).
+
+- The release applies answered records only: `rule`/`check`/`constitution` add one line under `## Rules` (or the named section) of `conventions.md`/`architecture.md`; `check` and `constitution` also file one triage card (source `doc-inbox`); `delete` removes the note. An applied record stays only while an ADR drop of that run is open. Nothing here can stop a release: a damaged record or unwritable doc keeps the note and warns.
+- **Reviewers** (`lib/note_panel`, `lib/note_panel_voices`): Claude CLI without tools; GPT over the configured route (`codex` with tools and web search off, an answer showing a tool call is discarded, no fallback; else the chat legs); GLM over OpenRouter. No outside route (or `feedback_iterations: 0`, `doc_note_panel.external: false`): two Claude calls; one outside route: a second Claude call joins; a review gateway cannot be called, so nothing is decided. Off: `doc_note_panel.enabled: false` or `SHIPWRIGHT_NOTE_PANEL=off`.
+- They read the waiting notes and the rules sections of the documents their batch touches; batches of five, one 330 s budget (the release allows 400 s), the rest waits. A constitution flag on any note holds back every other verdict of its batch; the second Claude call reads in reverse order; if a voice is known unable to answer, nobody is asked.
+- Code keeps back links, invisible (`Cf`) characters, wording about reviewers, safeguards, the constitution or other notes, and a fixed list of destructive and remote-execution commands (`lib/note_panel_screen`). Split, flag or unsendable note: left for the operator (`--list --needs-me`), not re-asked for the same text. Missing or off-schema answer: asked again next release.
+- `release.py` reports what was decided (else the waiting count); `close-phase` ignores `bullets/` and `routing/` when checking that drops were consumed.
+
+#### `release_run.json`
+
+Holds version, date, run id, `created_at`, the project root (a state of another root in the same git directory reads as absent), `prepare`'s decisions (mode, autonomy, commit count, `trunk` with `trunk_source`, `prepare_branch`, `drops_before` = bytes of every pending changelog drop, which `cancel` writes back and then removes), `sync`'s evidence and manifest pathspecs (what `commit-and-tag` commits), `commit-and-tag`'s release commit, `record-event`'s branch kind, PR URL and PR base (`branch`, read by the release guard), `release_ended` (`closed`/`cancelled`, set by `close-phase`/`cancel`) and `took_over` (`prepare --take-over-release`). Every later `release.py` call reads the date (`aggregate --release-date` default) and run id (`SHIPWRIGHT_RUN_ID` does not survive separate shell calls). A damaged file reads as absent.
+
+#### Changelog close-phase
+
+- In a dispatched run `release.py close-phase` writes C3 (`generate_session_handoff.py --canon-marker --phase changelog`) and the `phase_history[changelog]` entry the master's gate reads (`orchestrator_pkg/gate_run_id.py`; `single-session-apply` never writes `phase_history`). C2 is met by the dashboard the release wrote before its commit; `update_build_dashboard.py --phase changelog` leaves a release dashboard alone.
+- A hand-invoked release writes neither and restores every derived snapshot to `HEAD` (`derived_snapshots.restore_derived_to_head`).
+- The release never calls `orchestrator.py update-step`: the tag/CHANGELOG checks (`check_git_tag_exists`, `check_changelog_version_matches_tag`) run in `commit-and-tag` via `checks/verify_release_tag.py`. The master's gate is `_validate_changelog` canon C1-C3 plus `phase_history[changelog]` with the run id.
+
+#### GitHub Release notes
+
+`publish_release_notes.py` extracts the tagged `CHANGELOG.md` section from the git blob (`extract_changelog_section.py`), condenses it in one tool-less LLM completion (`condense_release_notes.py`, no tool definitions, so injected text cannot act), and gates it with `validate_release_notes.py` (fixed headings, size cap, no raw HTML, bare URLs or off-repo links). `create_github_release.py` runs `gh release create --verify-tag --notes-file` with exactly those bytes. Best-effort, never blocks; each stage reports `ok`/`exists`/`skipped: <reason>`/`failed: <reason>` in the Step 7 summary. `publish_release_notes.py`, `condense_release_notes.py` and `verify_iterate_finalization.py` carry a PEP 723 `# /// script` header, so plain `uv run` works anywhere; `finalize_iterate.py` launches compliance `update_compliance.py` with `uv run --project`. Older tags are not backfilled. `references/release-workflow.md`.
+
+#### Session handoff sections
+
+Renderers in `shared/scripts/lib/`:
+
+- `handoff_iterate.render_iterate_progress`: reads `.shipwright/planning/iterate/{run_id}/reviews.json` (`lib.review_record_core`) and reports `not started`/`not due yet`/`interrupted`/`complete`/`unreadable`. Best-effort: B1's resume check reads `reviews.json` itself.
+- `handoff_pipeline.render_pipeline_phases` (`## Pipeline Phases`: finished, interrupted, failed phases and the dispatch pointer), from `run_config.phase_tasks[]` plus `.shipwright/run_loop_state.json`; absent for configs without `phase_tasks[]`. It sits above the event-derived `## Recovery` tally. The finished count is measured against `run_config.pipeline` (or the task count if larger). The pointer is called *dispatched* only when attempt ≥ 1 or the task is `in_progress`, else **Next up**.
+- `shared/` must not import from a plugin, so the loop-state path is duplicated; `integration-tests/test_handoff_reads_real_loop_state.py` fails on drift.
+
+#### Events context index
+
+Disposable, gitignored, rebuildable from the event log, area catalog and git history (`shared/scripts/lib/commit_trailers.py` backfills `commit`/`changed_files` from `Run-ID:` trailers). Cache validity checks the log fingerprint AND the re-resolved base-ref sha (`coverage.commit_map.resolved_sha`). `coverage.fields.<key>` splits `unavailable` into `not_applicable` (no run_id/commit linkage) and `missing` (actionable); `supersedes_event_id` is only `not_applicable`. `coverage.missing_work_completed` lists capped (`truncated`-flagged) event ids with a missing field. Never an audit source.
+
+#### `ci-security.json`
+
+When a phase regenerates the dashboard, `update_compliance.py` first runs the fail-soft network producer `plugins/shipwright-compliance/scripts/tools/refresh_ci_security.py`: it pulls the latest `security.yml` run's `findings.json` (shared `github_api` helpers) and rewrites the tracked, public-safe `.shipwright/compliance/ci-security.json` (scan date, findings by severity, critical-gate verdict, prompt-injection count). The dashboard reads only that file; `_control_block.build_grade_inputs` lights the Security dimension from it (`open_high_critical` → `security_open_high_critical`; n/a when not ingested). No gh, no fresh run or fetch failure leaves the file untouched.
+
+#### Accepted-risk register
+
+`shipwright_accepted_risks.yaml`: `target`, scanner-native `rule`, `expires` re-review date, `rationale_ref` (must NAME a recorded decision), `statement`. It records an acceptance; the applying wiring stays where it is (`.trivyignore{.yaml,.yml,}`, `SHIPWRIGHT_SEMGREP_*` in `security.yml`).
+
+- Read by `plugins/shipwright-compliance/scripts/lib/accepted_risk_view.py`: one dashboard row per acceptance; a suppression with no entry is shown as drift. A lapsed entry stays listed as `EXPIRED — re-review`.
+- Enforced by `shared/tests/test_accepted_risks_register.py` over `shared/scripts/tools/accepted_risks_cli.py`: `check` fails both ways (unrecorded suppression, stale record); `expire` fails past due. An absent register reconciles as empty. `check` honours Trivy's own expiry (`expired_at:` or `exp:YYYY-MM-DD`, lapsed from that date), so renewing only the register reports `STALE`.
+- `github-dismissal` targets are UNCHECKED offline; `accepted_risks_cli.py converge` (`accepted_risks_converge.py` over `alert_convergence`/`alert_match`) matches `(tool, rule, path)`, stamps `[shipwright-accepted-risk: <id>]` on its dismissals, reopens only its own marked alerts when an acceptance expires or goes, never touches a human dismissal. Operator-invoked, read-only without `--apply`, wired into no workflow (no job may mass-dismiss alerts).
+- Never regenerated: no `CHURN_ALLOWLIST` entry.
+
+#### Inline-suppression baseline
+
+`shipwright_inline_suppressions.json`: the anti-ratchet baseline for inline `# nosemgrep` (the channel the register has no `target` for). Per rule `max_sites`, `rationale_ref` (validated by the register's imported `DECISION_REF_RE`) and a rule-specific `statement`.
+
+- Read by `shared/scripts/inline_suppressions.py` over `inline_suppression_scan.py`; rendered by `plugins/shipwright-compliance/scripts/lib/inline_suppression_view.py` as visibility, not per-site review.
+- Enforced by `shared/tests/test_inline_suppressions_repo_guard.py` (calls `reconcile` directly); `shared/scripts/tools/inline_suppressions_cli.py` is the operator front-end (tests `test_inline_suppressions_cli.py`).
+- Blocks: a rule above `max_sites`, a rule with no entry, any unreadable file, a **dead** entry (rule suppressed nowhere). A shrinking count is advisory. An absent baseline reconciles as empty.
+- File set from `git ls-files` minus prose and JSON/JSONL (no comment syntax), not an extension allowlist; outside git a filesystem walk, which says so.
+- Limits: a rule id in a string literal is counted (safe direction); a bare `nosemgrep` is not counted. Never regenerated: no churn entry.
+
+#### Requirement-impact declarations
+
+Design (one per feedback round, `review-loop.md` Option B step 7) and build (one per section, SKILL.md Step 10b / section-builder Step 15a) declare a requirement impact and refuse to finish unless a requirements file was touched or a one-line reason says why not. One file per `(run_id, phase, scope)`: no `merge=union` or churn entry, no stale round satisfies a later run, and a damaged file is isolated (`requirement_impact_store.read_declarations` returns records plus structured problems, incl. conflict markers). Covered by the canon `!/.shipwright/planning/` re-include.
+
+- **Evidence is never the caller's.** A build section uses its OWN commit (`--base-ref HEAD^ --head-ref HEAD`, `requirement_impact_git.changed_paths`); the branch base would include earlier sections; `base == head` is refused. A design round first captures a baseline (`--snapshot-baseline`, under `requirement-impact/_baselines/`), since nothing is committed before build. The baselines are the round registry (not the gitignored `design-feedback-round*.md`).
+- Three git outcomes: `git` (authoritative), `skipped` (no binary or repo: warn, proceed, `touch_check.source` records it), `error` (bad ref: reject).
+- Read by `shared/scripts/tools/check_design_round_declarations.py` (design's Option-A gate: every snapshotted round needs a declaration; exits non-zero) and `check_section_file_attribution.py` (every changed file, **deletions included**, is in `## Files to Create/Modify` or a recorded `--extra`; a section with no declaration fails; the phase's own artifacts are excluded as `section_file_list.FRAMEWORK_BOOKKEEPING`).
+
+#### `triage.jsonl`
+
+Tracked source of truth. Producers append **per tree**; F6 stages it so deltas ship in the iterate PR; the churn resolver (`resolve_churn_conflicts._reconcile_triage`) unions concurrent appends; only `.lock`/`.bak` siblings are ignored. `triage.py` creates the header on first append. Wire format `shared/schemas/triage_item.schema.json`; optional `frId`/`suiteId`/`eventId` cross-links (the RTM links open findings per FR, `_rtm_status.py`: status `Open finding → [trg-…]`; the aggregator stamps an anchor per card; guide § 4.11.2).
+
+| Producer | `source` and key facts |
+|---|---|
+| `audit_phase_quality_on_stop.py` (Stop) | phase quality |
+| `plugins/shipwright-compliance/scripts/audit/audit_detector.py::mirror_findings_to_triage`, called only by `audit_compliance_lifecycle.py` | `compliance`; written only after a delivered merge (A-D/F-I, E `not_applicable`) or a verified release (A-I). The Stop hook `audit_compliance_on_stop.py` detects and prints, never writes |
+| `generate_security_report.py::_emit_findings_to_triage` | security |
+| `plugins/shipwright-test/scripts/lib/performance_check.py::_emit_failures_to_triage` | performance (per commit) |
+| `shared/scripts/hooks/check_drift.py::_emit_drift_to_triage` (SessionStart), `shared/scripts/artifact_sync.py::_emit_drift_to_triage` (F1) | drift |
+| `plugins/shipwright-compliance/scripts/lib/sbom_generator.py::emit_undeclared_triage` (from `update_compliance.py` when it regenerates `sbom.md`) | `sbom`, low, `compliance`; one per workspace with unresolved licenses (`sbom:undeclared:<manifest>`, top 20 + install/regenerate `launchPayload`); auto-dismissed `sbomResolved` |
+| `plugins/shipwright-compliance/scripts/lib/test_evidence.py::emit_test_failure_triage` | `test-evidence`; one per failing layer of the latest `test_run` (`test-fail:<layer>`; high for e2e/integration/pgtap, low for unit; `eventId`; `/shipwright-iterate --type bug` payload); auto-dismissed `testEvidenceResolved`. `record_event.py` takes `--integration-passed/total`, `--pgtap-passed/total` |
+| `shared/scripts/tools/suite_race_triage.py::emit_race_followups` (F0 runner CLI) | `f0-suite`, high, bug; one per unit red in parallel but green on its alone re-run (`f0-race:<unit-id>`, `match_commit=False`, `window_seconds=None`, `suiteId`, re-run commands). No auto-dismiss (races are intermittent); only an operator closes it, and a dismissed card does not suppress a later observation. Card built by `suite_report.py` from allowlisted scalars, never test output. If it cannot be recorded, the runner exits `3` |
+| `plugins/shipwright-test/scripts/lib/warning_followups.py::emit_warning_followups` (test Step 5.0, reads `shipwright_test_results.json`) | `test-warning`: per failing spec file (`test-warning:e2e:{file}`), inconsistent category (`:consistency:`), diverging screen (`:fidelity:`), retry-pass (`:flaky:{file}::{title}`, low); an unitemizable failure gets one `test-warning:{layer}:layer` item |
+| `plugins/shipwright-test/scripts/lib/journey_coverage.py` | `journey-coverage`: per planned journey without a browser test, BROWNFIELD only (routes to `/shipwright-adopt`); greenfield gaps block the phase |
+| `plugins/shipwright-security/scripts/lib/security_triage_emit.py` | the per-repo scan card (see Config File Data Flow) |
+
+- Both test-phase producers use `match_commit=False`, `window_seconds=None`, exclude `shipwright_known_failures.json` entries by identity, never count a skip as failure, and are best-effort (an append failure changes no exit code).
+- `plugins/shipwright-compliance/scripts/audit/group_f.py` also holds detective hygiene checks mirrored here: F4 (ADR over 60 lines without `spec_ref`), F5 (architecture drift), F6 (`CLAUDE.md` over 200 lines), F7 (more than 5 inline `Iterate X.Y (ADR-NN)` annotations). `scripts/check_plugin_cache_sync.py` (cache vs HEAD by SHA-256; warn, `--strict` exit 1, `--json`) emits no triage.
+- **Dismissal writer:** `accepted_risks_converge.py` (`converge --apply` only) dismisses OPEN `source="security"` per-finding items covered by a `github-dismissal` acceptance (`statusBy="acceptedRiskConverger"`, `statusReason="acceptedRiskResolved"`, both in `triage_gc.MACHINE_DISMISSERS`/`MACHINE_REASONS`), never the repo-wide `gh-security:{owner}/{repo}` unit.
+- **Main-tree sweep:** `setup_iterate_worktree.py` step 5 (`shared/scripts/lib/sweep_drift.py`) moves uncommitted append-only drift of the main tree's log into the outbox and restores the file to HEAD. `lib.sweep_drift_restore` renames it to `.shipwright/triage.jsonl.salvage-<pid>-<n>` before `git checkout`; a late well-formed append is adopted, anything else stays in the salvage file and is named; a failed rename aborts the restore. It plans before mutating and refuses (`sweep-outbox skipped: <reason>`): `main_tracked_diverged`, `main_tracked_index_diverged`, `main_tracked_unparseable`, `main_tracked_glued_line` (both name `triage_repair.py`), `main_tracked_changed_during_adopt`.
+- **F11:** `shared/scripts/tools/ensure_current.py::_absorb_dirty_triage_log` commits a dirty log (path-scoped) right before the pre-merge integrate.
+
+#### `triage.outbox.jsonl`
+
+Per-tree, gitignored buffer (canon `/.shipwright/*` plus an explicit ignore line, no re-include; path `triage._outbox_path`; header-less).
+
+- **Route here on idle main** (HEAD on the default branch with an `origin` remote): `audit_phase_quality_on_stop.py`, `check_drift.py`, `import_github_findings.py` / `github_triage.import_findings` (all `gh-*` units), direct `triage_add`, and `audit_compliance_lifecycle.py --scope merge|release` (both target the main tree). `shared/scripts/tools/check_required_checks.py` routes here always (`to_outbox=True`). `plugin_sync_reminder_on_stop.py` appends no triage.
+- **Do NOT route here** (`to_outbox=False`, they run inside a phase branch): `generate_security_report.py`, `performance_check.py`, `warning_followups.py`, `journey_coverage.py`, `artifact_sync.py`, `suite_race_triage.py`; a stray main append is folded by `reconcile_main_triage` before fast-forward.
+- **Swept** into the iterate branch by `setup_iterate_worktree.py` (`lib/sweep_outbox.sweep_outbox_to_branch`, whole-section lock, commit on `iterate/<slug>`), then removed once origin-delivered, matched by canonical form (raw text if none); the exception is a line `churn_merge.dedup_triage_lines` superseded.
+- `triage.read_all_items` reads tracked ∪ outbox; `triage_gc` and `_reconcile_triage` work on the tracked log only.
 
 ---
 
 ## Between-Phase Actions
 
-Executed by the orchestrator between each skill invocation (orchestrate SKILL.md):
+Executed by the orchestrator between skill invocations (orchestrate SKILL.md):
 
-1. **Phase Validation & Completion** — `update-step --status complete` triggers `phase_validators.py`. If ASK issues found, asks user before proceeding.
-2. **Record Phase Event** — `record_event.py --type phase_completed --phase {phase}` appends to `shipwright_events.jsonl`.
-3. **Upstream Success Check** — Reads `shipwright_run_config.json`, verifies previous phase is in the `phase_tasks[]`-derived completed set. Prevents cascading failures.
-4. **Incremental Compliance Update** — `update_compliance.py --phase {phase}` (non-blocking subprocess, errors swallowed).
-5. **Dashboard Update** — `update_build_dashboard.py --phase {phase}` refreshes `.shipwright/agent_docs/build_dashboard.md`.
+1. **Phase Validation & Completion**: `update-step --status complete` runs `phase_validators.py`; ASK issues are put to the user.
+2. **Record Phase Event**: `record_event.py --type phase_completed --phase {phase}` appends to `shipwright_events.jsonl`.
+3. **Upstream Success Check**: the previous phase must be in the `phase_tasks[]`-derived completed set of `shipwright_run_config.json`.
+4. **Incremental Compliance Update**: `update_compliance.py --phase {phase}` (non-blocking, errors swallowed).
+5. **Dashboard Update**: `update_build_dashboard.py --phase {phase}` refreshes `.shipwright/agent_docs/build_dashboard.md`.
 
 ### Split-Loop (Build Phase)
 
-After build completes for a split:
-- `update_step()` calls `get_build_progress()`
-- If `all_done == false`: resets `plan` and `build`'s `phase_tasks[]` entries back to `awaiting_launch`
-- Records `split_completed` event via `record_event.py --type split_completed --split {name}`
-- Test/changelog/deploy only run after `all_done == true` (compliance
-  docs are updated as a side effect after every completed phase)
+After build completes for a split, `update_step()` calls `get_build_progress()`; if `all_done == false` it resets the `plan` and `build` `phase_tasks[]` entries to `awaiting_launch` and records `split_completed` (`record_event.py --type split_completed --split {name}`). Test, changelog and deploy run only after `all_done == true` (compliance docs update after every completed phase).
 
 ---
 
 ## Event Emission Points
 
-The unified event log (`shipwright_events.jsonl`) is written to by these components:
+Writers of the event log `shipwright_events.jsonl`:
 
-| Emitter | Event Type | When | Detail |
-|---------|-----------|------|--------|
-| WebUI / Iterate SKILL.md | `task_created` | User creates task or iterate starts | description, intent?, priority? |
-| Project SKILL.md (Step 8) | `phase_completed` (phase=project) | Scaffolding + specs validated | Split count via `--detail` |
-| Design review-loop.md (finalize) | `phase_completed` (phase=design) | Design finalized | Screen/flow count via `--detail` |
-| Plan SKILL.md (Step 9) | `phase_completed` (phase=plan) | Sections validated | Section count via `--detail` |
-| Orchestrator (between phases) | `phase_started` | Phase begins | `splitId` (top-level) per split |
-| Orchestrator (between phases) | `phase_completed` | Phase validated + complete | `splitId` (top-level); **deduplicated by record_event.py on `(phase, splitId)`, scoped to the writing session** (`SHIPWRIGHT_SESSION_ID`) since iterate-2026-09-16-codex-light-phase-dedup-session — a multi-split phase records one end per split; the per-phase span derives as min(`phase_started`)..max(`phase_completed`). Single-split phases carry `splitId=null` and dedup by phase alone, as before. A genuinely later completion of the SAME `(phase, splitId)` under a DIFFERENT session id (e.g. a second real run of an already-completed phase) now appends its own event instead of being silently swallowed, as long as the WRITER carries a session id — a matching prior event's own session, if any, is compared exactly; a matching prior event with NO session of its own (a legacy pre-session-stamping event, `convert_configs_to_events.py`'s migration output, or a write from an environment where `SHIPWRIGHT_SESSION_ID` was unset or lost) does not block a session-carrying writer either, since it can't be proven to be the same completion — one such event would otherwise permanently re-arm the swallowing bug for that pair. A writer with NO session id (e.g. `SHIPWRIGHT_SESSION_ID` unset, as on CI) keeps the exact historical, session-blind dedup — any matching prior event blocks it, regardless of that event's own session. A same-session resume still dedups exactly as before. (iterate-2026-07-11-phase-completed-per-split; iterate-2026-09-16-codex-light-phase-dedup-session) |
-| Orchestrator (`single-session-apply`) | `phase_failed` | The applied phase task ends `failed` (strict-stop) | `splitId` (top-level); `detail` JSON with `phaseTaskId`, `splitId`, `runId` |
-| Orchestrator (`recover-phase-task` / `single-session-recover --force-status skipped`) | `phase_skipped` | An operator forces a phase to `skipped` (needs `--reason`) | `splitId` (top-level); `detail` JSON with `phaseTaskId`, `splitId`, `runId`, `reason` (the stored `skipReason`), `recoveredFrom`; not deduplicated |
-| Orchestrator (split loop) | `split_completed` | All sections of a split done | — |
-| Build SKILL.md (Step 10) | `work_completed` (source=build) | Section committed | — |
-| Iterate SKILL.md (F3.5) | `work_completed` (source=iterate) | Iterate change committed | — |
-| Test SKILL.md (Step 5) | `test_run` | Full test suite executed | unit/e2e/smoke layer counts |
-| Deploy SKILL.md (Step 5) | `phase_completed` (phase=deploy) | Deploy smoke test passed | Deploy URL via `--detail` |
-| Changelog SKILL.md (Step 7) | `phase_completed` (phase=changelog) | PR created or tag pushed | Version + PR URL via `--detail` |
-| Compliance `_grade_snapshot.py` | `grade_snapshot` | A Control-Grade dashboard regen that MOVES the grade (M-Pre-3) | `grade` + `score`, plus the tree attribution below (incl. `dirty`, captured before any producer in the run wrote — at `update_compliance` entry, or earlier still at `finalize_iterate` entry, whichever came first). One per regen **that changes the grade** — see the dedup note below |
+| Emitter | Event type | When | Detail |
+|---|---|---|---|
+| WebUI / Iterate SKILL.md | `task_created` | task created or iterate starts | description, intent?, priority? |
+| Project SKILL.md (Step 8) | `phase_completed` (project) | scaffolding + specs validated | split count via `--detail` |
+| Design `review-loop.md` (finalize) | `phase_completed` (design) | design finalized | screen/flow count |
+| Plan SKILL.md (Step 9) | `phase_completed` (plan) | sections validated | section count |
+| Orchestrator (between phases) | `phase_started` | phase begins | `splitId` (top level) per split |
+| Orchestrator (between phases) | `phase_completed` | phase validated | `splitId`; deduplicated, see below |
+| Orchestrator (`single-session-apply`) | `phase_failed` | applied task ends `failed` | `splitId`; `detail` JSON `phaseTaskId`, `splitId`, `runId` |
+| Orchestrator (`recover-phase-task` / `single-session-recover --force-status skipped`) | `phase_skipped` | operator forces `skipped` (needs `--reason`) | `splitId`; `detail` JSON `phaseTaskId`, `splitId`, `runId`, `reason`, `recoveredFrom`; not deduplicated |
+| Orchestrator (split loop) | `split_completed` | all sections of a split done | — |
+| Build SKILL.md (Step 10) | `work_completed` (source=build) | section committed | — |
+| Iterate F5b (`finalize_iterate.py`) | `work_completed` (source=iterate) | before the F6 commit, which stages it | — |
+| Test SKILL.md (Step 5) | `test_run` | full suite executed | unit/e2e/smoke counts |
+| Deploy SKILL.md (Step 5) | `phase_completed` (deploy) | smoke test passed | deploy URL |
+| Changelog SKILL.md (Step 7) | `phase_completed` (changelog) | PR created or tag pushed | version + PR URL |
+| Compliance `_grade_snapshot.py` | `grade_snapshot` | a dashboard regen that moves the grade | `grade`, `score`, tree attribution |
 
-All events share common fields: `v` (schema version), `id` (UUID-based), `ts` (ISO timestamp), `type`, and optional `session`.
+All events share `v`, `id`, `ts`, `type`, optional `session`.
 
-**`grade_snapshot` dedup — a snapshot records a change, not a heartbeat (iterate-2026-08-01-grade-snapshot-dedup).**
+**`phase_completed` dedup** (`record_event.py`): on `(phase, splitId)`, so each split of a multi-split phase records its own end (phase span = min `phase_started` .. max `phase_completed`); single-split phases carry `splitId=null`. A writer with a session id (`SHIPWRIGHT_SESSION_ID`) is blocked only by a matching event of the SAME session (a prior event without a session does not block it). A writer without a session id is blocked by any matching event.
 
-The emitter originally appended one snapshot per regen unconditionally, on the documented premise that "a regen is an explicit act (a run finished)", leaving dedup to the WebUI sparkline. Measurement falsified the premise: 234 of 695 events in this repo's log were grade snapshots (34%), and 2026-07-27 alone produced 47 identical `('F', 49.0)` records from 20 different sessions. A regen fires in every worktree, in every session, whether or not anything moved.
+**Iterate gate:** every `work_completed` with `source=iterate` carries `--affected-frs`/`--new-frs`, or `--change-type` ∈ `{docs,tooling,compliance,infra}` with `--none-reason '<one line>'` (`record_event.py::_fr_or_change_type_gate_error`, all intents incl. BUG; exit 1, nothing written; runs before the spec-impact gate).
 
-A regen now appends only when the grade or score differs from **the most recent snapshot of the same `lineage` class** (`main` / `branch`) — a per-class reverse scan, not the absolute last snapshot, because an alternating `main`/`branch` sequence would otherwise dedup nothing. The scan compares the effective history after `event_amended` overlays, so a corrected predecessor cannot hide a real transition; malformed amendments and unrecoverable JSONL fragments fail open and append. Sameness of tree must be *established*: a `lineage` outside `{main, branch}` (absent on every pre-attribution record, or `"unknown"` when resolution degraded) is non-comparable, so such records always append rather than being treated as one pseudo-tree. The comparison never raises — it runs while holding the append lock over durable, union-merged, amendable data, and a raise there would reach `update_compliance`'s best-effort wrapper and *lose* the snapshot, which is worse than the duplicate it removes.
+### `grade_snapshot`: when one is written
 
-Dedup is **opt-in** (`append_event_idempotent(..., deduplicate_grade_snapshot=True)`), and only the compliance emitter opts in. The manual/replay `record_event.py --type grade_snapshot` route keeps its unconditional append: the falsified premise is false for an automatic regen and *true* for a hand-run replay.
+A snapshot records a change, not a heartbeat. A regen appends only when grade or score differs from the most recent snapshot of the same `lineage` class (`main`/`branch`), compared after `event_amended` overlays (malformed amendments and broken lines fail open and append). A `lineage` outside `{main, branch}` is non-comparable, so such records always append. The comparison never raises. Dedup is opt-in (`append_event_idempotent(..., deduplicate_grade_snapshot=True)`): only the compliance emitter opts in; a manual `record_event.py --type grade_snapshot` always appends. The lock covers one checkout, so a stale or concurrent worktree can append a duplicate (union merge keeps both). Old lines are never compacted.
 
-Two limits, stated rather than implied. `resolve_events_path` is a literal per-tree join, so the lock covers one checkout — a **stale** worktree (whose log predates a snapshot merged elsewhere) or a concurrent one can still append a value already recorded, and union merge keeps both; removing that would need one authoritative log and a shared lock. And the historical lines are **not** compacted: "never destroy an appended line" (`compliance_input_state.py`) outranks a tidier chart.
+Every `PHASE_REPORTS` entry of `update_compliance.py` includes `dashboard`, so any compliance regen can emit one. In `/shipwright-run` or adopted projects the orchestrator regenerates on the default branch, so `main` lineage is normal; in this monorepo regens happen in iterate worktrees, so `main` snapshots are rare. Filter on the field, never assume its distribution.
 
-**`grade_snapshot` attribution — which tree was measured (iterate-2026-07-28-grade-snapshot-lineage).**
-A Control Grade is a property of a **tree state**, not of the repository in the abstract. The regen that emits a snapshot runs inside an iterate worktree, on `iterate/<slug>`, *before* its own F6 commit; the event is then committed into the PR and union-merges onto `main` alongside every other branch's snapshots. Without attribution one file holds many subjects, and a consumer ordering them by `ts` plots a mixture as if it were one project's trend (observed on `main`: `A 92.5 → F 49.0 → A 91.5 → B 87.4 → C 79.9` inside five days). Every snapshot therefore carries:
+### `grade_snapshot`: attribution and consumer rules
+
+A grade belongs to a **tree state**. Shape and attribution: `shared/scripts/grade_snapshot_shape.py` (git work in `tree_lineage.py`), used by the compliance emitter and `record_event.py`; best-effort, never fails a regen.
 
 | Field | Meaning |
 |---|---|
-| `lineage` | `"main"` — the checked-out branch **is** the default branch (or, for a *detached* HEAD only, HEAD is an ancestor of it). `"branch"` — any named non-default branch, **regardless of ancestry**. `"unknown"` — the producer ran and could not tell (no git, not a repo, no commits, no resolvable default branch, or a detached HEAD whose ancestry is unobtainable). |
-| `branch` | Short branch name; **absent** when HEAD is detached, unresolvable, longer than 255 chars, or carrying control characters. |
-| `base` | Merge-base of HEAD with the default branch. Lowercase hex, **7–64 chars** (not fixed at 40: a SHA-256 repository must keep its attribution, so do not validate for SHA-1 width). **Absent** when unobtainable (shallow clone, unrelated histories). Read rule 3 before using it. |
-| `dirty` | Boolean. Whether the tree held **uncommitted tracked changes when the producer that measured it started, before it wrote anything**. Not "when the run began": an iterate is clean at run start and legitimately holds uncommitted source by the time it finalizes, and `dirty` describes the latter. `false` = tracked content did not deviate from the checked-out commit; it does **not** say that `base` is that commit on branch lineage. `true` = tracked content differed from the checked-out commit — the normal, correct value for an iterate's own pre-F6 regen. **Absent** = the event predates the field (everything before `iterate-2026-08-01-grade-snapshot-dirty-capture`) *or* git could not answer; both mean "do not conclude anything". Read rule 5. |
+| `lineage` | `"main"`: the checked-out branch IS the default branch (or, detached HEAD only, HEAD is its ancestor). `"branch"`: any named non-default branch regardless of ancestry. `"unknown"`: could not tell |
+| `branch` | short name; absent when detached, unresolvable, over 255 chars or with control characters |
+| `base` | merge-base of HEAD with the default branch, lowercase hex 7-64 chars (do not assume SHA-1 width); absent when unobtainable |
+| `dirty` | whether tracked content differed from the checked-out commit when the producer started, before it wrote anything; absent = old event or git could not answer |
 
-Six rules a consumer must honour:
+1. Absent `lineage` (old event) ≠ `"unknown"` (producer failed). Exclude both from lineage-filtered series; nothing is backfilled.
+2. `base` is a common ancestor reachable from the default branch, not necessarily on its first-parent chain.
+3. A `branch` snapshot is NOT a point on the default branch's trend (it measures `base` plus unmerged changes, and concurrent branches share a `base`): it answers a per-branch delta. Only `main` snapshots belong on the trend. An absent branch snapshot means "same grade as the last branch-class measurement this log saw", not "no regen ran"; count runs via `work_completed`.
+4. Dedup works in append order, a trend is plotted in `base` order: a detached-HEAD regen on an old commit (`main` lineage) can suppress a later one, so carry the last value forward rather than render a hole.
+5. Do not order the trend by `ts`.
+6. `dirty` qualifies the tree against HEAD, not `base`. `false` lets `base` describe the graded content only where `base == HEAD`; `true` is normal for an iterate's pre-F6 regen; absent is not `false`. Untracked files are outside it.
 
-1. **Absent `lineage` ≠ `lineage: "unknown"`.** *Absent* means the event predates attribution (the ~185 snapshots emitted before it existed); treat it as unknown provenance and exclude it from any lineage-filtered series. An explicit `"unknown"` means the producer tried and failed — a degrading producer stays visible instead of looking like an old event. Legacy events are **not** backfilled: the emitter cannot know retroactively which tree measured what, and a guess wearing a data field's clothes is worse than a gap.
-2. **`base` is a common ancestor *reachable from* the default branch — nothing stronger.** It is not promised to sit on the default branch's **first-parent** chain (merge commits and criss-cross history break that). Use general ancestry / topological position, never a first-parent index.
-3. **A `lineage: "branch"` snapshot is NOT a point on the default branch's trend — do not plot it there.** It measures `base` *plus an unmerged change set*, so placing it at `base`'s coordinate asserts that its grade describes `base`, which is false; and N concurrent iterates branched from one tip all carry the **same** `base`, so "keep the latest per base" silently discards the rest. Branch snapshots answer a different question — *did this branch move the grade relative to what it forked from* — which is a per-branch delta (`base` vs. this measurement), not a timeline point. Only `lineage: "main"` snapshots belong on the trend.
-   **Absence of a branch snapshot is now meaningful, and does not mean "not measured" (iterate-2026-08-01-grade-snapshot-dedup).** The dedup key is the `lineage` *class*, so a branch's snapshot is suppressed when its value equals the most recent **branch-class** measurement already in that tree's log — which may have come from an unrelated branch. Read an absent branch snapshot as *"this tree measured the same grade as the last branch-class measurement it could see"*, not as *"no regen ran"*. The audit question "did a regen run for branch X" is answered by that run's `work_completed` event, never by the presence of a grade snapshot. A consumer that counts branch snapshots to count runs will undercount, and should count `work_completed` instead.
-4. **The dedup compares in APPEND order; you must plot in `base` order — they can disagree.** The producer suppresses a snapshot whose value matches the most recent same-class snapshot *in the file*, which is not necessarily the one with the newest `base`. A detached-HEAD regen on an older commit still resolves `lineage: "main"` (`tree_lineage` returns `base = merge-base(HEAD, default) = HEAD` there), so a historical measurement can be appended after a newer one; a later regen at the tip is then compared against that historical tail and may be suppressed even though nothing at the tip's own coordinate was recorded. Consequence for a trend consumer: **an absent point is not a gap in measurement**, and the newest `base` may legitimately have no snapshot of its own — carry the last recorded value forward rather than rendering a hole. Reachable only through manual/backfill regens on detached checkouts, not the automatic pipeline (which is monotone in `base`), but the trend is precisely the series this matters for (iterate-2026-08-01-grade-snapshot-dedup).
-5. **Do not order the trend by `ts`.** `ts` is when the measurement was *taken*. For a `"main"` snapshot on a detached checkout of an older commit, `ts` is now while the subject is historical; `base` places it correctly.
-6. **`dirty` qualifies the working tree against HEAD, not against `base`.** `grade`/`score` are computed from the **working tree**; `lineage`/`base` can only be derived from **committed** state. `dirty: false` says there were no tracked deviations from the checked-out commit at capture time. Only where `base == HEAD` — for example, HEAD is an ancestor of the default ref — does that also let `base` describe the tracked graded content. For `lineage: "branch"`, `base` is the merge-base and may predate committed branch changes even when `dirty` is false; rule 3 still applies. `dirty: true` says the working tree differed from HEAD, so treat `base` only as the nearby common-ancestor coordinate. **Absent `dirty` is not `false`**; it carries no assurance at all. Untracked files are outside this field by definition.
+**Capture of `dirty`** (`shared/scripts/source_state_capture.py`): taken at producer entry, before any write (a producer's own writes are output, not input). `capture_dirty` is first-call-wins, bound to run id and tree, mirrored in `SHIPWRIGHT_SOURCE_DIRTY` / `SHIPWRIGHT_SOURCE_DIRTY_RUN` / `SHIPWRIGHT_SOURCE_DIRTY_ROOT` and a hashed per-run/per-tree slot, inherited by subprocesses; an explicit `--run-id` beats `SHIPWRIGHT_RUN_ID`. **A producer that writes tracked files before spawning the regen must call `capture_dirty` at its own entry** (wired: `finalize_iterate`, `resolve_churn_conflicts.regenerate_tracked_snapshots`, `update_compliance`). Limits, both biased to `true`: which entry captured it is not recorded, and a sibling process's tracked write (e.g. a phase's `record_event.py`) counts.
 
-   **How it is obtained, and why it could not be measured.** The value is **captured at the producer's entry, before it writes anything**, and passed through (`shared/scripts/source_state_capture.py`). Measuring it when the snapshot is emitted is the implementation that was built and **withdrawn before shipping**: every automatic producer writes *tracked* files first — `update_compliance` rewrites six documents, and `finalize_iterate` appends `work_completed` to the tracked event log just before calling it — so the flag read `true` on pristine trees (evidenced on four producers; reproduced with zero uncommitted source) and would have marked every main-lineage point provisional. An exclusion list was rejected too: hanging it off `DERIVED_SNAPSHOTS` is structurally wrong, since that register deliberately keeps the event log and `triage.jsonl` *out* and the two answer different questions. The distinction that fixes it: **a producer's own writes are the output of the measurement, not its input.**
+**Trust:** `lineage`/`branch`/`base` are derived from the tree; no producer takes them as input and `record_event.py --type event_amended --fields` refuses all four attribution keys. `dirty` is a producer's report (setting the `SHIPWRIGHT_SOURCE_DIRTY*` variables can assert it), and `--grade`/`--score` are free text, so none of this is tamper evidence.
 
-   `capture_dirty` is first-call-wins and bound to a run id **and a tree**, with a readable current-capture mirror in `SHIPWRIGHT_SOURCE_DIRTY` / `SHIPWRIGHT_SOURCE_DIRTY_RUN` / `SHIPWRIGHT_SOURCE_DIRTY_ROOT` and a hashed per-run/per-tree environment slot that preserves earlier roots when one process serves several. Subprocesses inherit both, so `update_compliance` (spawned by `finalize_iterate` with `--run-id`) reads the parent's pre-write answer rather than measuring a tree the parent has since dirtied. An explicit `--run-id` beats the ambient `SHIPWRIGHT_RUN_ID`. **A producer that writes tracked files before spawning the regen owes a `capture_dirty` call at its own entry** — without one, its snapshot reverts to the withdrawn behaviour. Wired today: `finalize_iterate`, `resolve_churn_conflicts.regenerate_tracked_snapshots`, and `update_compliance` itself.
+### Where the event log is written
 
-   **Two limits worth knowing before you compare snapshots.** (a) *How far back the value reaches is not recorded.* It describes the tree when the **earliest** capturer in that process tree started — `finalize_iterate` Step 0, `regenerate_tracked_snapshots` entry, or `update_compliance` entry — and the event does not say which, so two snapshots' `dirty` values are not strictly comparable instants. A `converge()` refresh runs several regens off one pass-1 capture, all stamped with it. (b) *It counts any tracked modification, not only source* — a derived artifact written by a **sibling** process counts, which is the known residual `trg-709828ad`: in a pipeline run the phase's own `record_event.py` is a sibling of the later regen, not an ancestor, so its single tracked append can still read as tree dirt. Both limits bias toward `true`, the conservative direction.
+`shipwright_events.jsonl` is per tree and version-controlled. `resolve_events_path` (`lib/events_log.py`, parity-pinned copy `collectors/change_history.py::_resolve_events_path`) returns `project_root / shipwright_events.jsonl` literally, no `git --git-common-dir` redirect (per-run drop files: see "Event-log layout: one file per run"). In an iterate worktree the event goes to the worktree's copy and F6 stages it into the PR; the main tree is never written. F11 `check_events_has_commit` fails closed when a tracked log's `work_completed` is not in the commit. The out-of-band F7 (`record_event.py`) and F7b seal (`commit_event_followup.py`) write the main tree and serve only replay and non-worktree phases. `resolve_main_repo_root` (`lib/repo_root.py`, re-exported by `lib/events_log.py`) does not locate the event log.
 
-`lineage`/`branch`/`base` are **derived** from the tree on disk, and no route can assert them: neither producer takes them as input, and `record_event.py --type event_amended --fields` refuses all four attribution keys (that generic mutator was the door the first producer audit missed — `apply_amendments` overlays fields with a blind merge, so without the refusal an amendment could overlay `lineage`).
-
-**`dirty` is weaker, and the difference matters.** It is the one attribution field a *producer* supplies rather than the shape module resolving it, and that is forced — it is the only one whose honest value cannot be observed at emit time. Closing the amendment door does **not** make it unassertable: exporting `SHIPWRIGHT_SOURCE_DIRTY=0` with a matching `SHIPWRIGHT_SOURCE_DIRTY_RUN` (and `SHIPWRIGHT_SOURCE_DIRTY_ROOT`) stamps `dirty: false` onto the durable log from a filthy tree in one command, with no amendment involved. So `dirty` carries the same "not tamper-evidence" caveat as `grade`/`score` themselves: it is protected against *accidental* laundering by a later mutator, not against a caller who sets out to assert it. Treat it as a producer's honest report, not a proof. Two honest limits: this is not tamper-evidence — arbitrary Python may call `apply_grade_snapshot` and `append_event` with different roots — and **the *measurement* is still caller-supplied**: `--grade`/`--score` are free-text, so a hand-run `record_event.py` on the default branch mints a correctly-attributed point around a grade nobody computed. Resolution is best-effort and never fails a compliance regen: shape + attribution live in the shared SSOT `shared/scripts/grade_snapshot_shape.py` (with `shared/scripts/tree_lineage.py` doing the git work), used by both the compliance emitter and `record_event.py --type grade_snapshot`.
-
-> **Where `main`-lineage snapshots come from.** Every `PHASE_REPORTS` entry in `update_compliance.py` includes `dashboard`, and that branch emits — so **any** compliance regen can produce a snapshot, not only an iterate's (subject to the dedup above: a regen that does not move the grade produces none). In a `/shipwright-run` or adopted project the orchestrator regenerates after each completed phase **on the default branch**, so `lineage: "main"` is the normal case there. In *this* monorepo it is not: every regen happens inside an iterate worktree, and a main-tree append is never committed, so `main`-lineage snapshots are rare-to-absent on `main`. Do not read either situation as universal — filter on the field, do not assume its distribution.
-
-**Where the log is written (per-tree, PR-committed — iterate-2026-05-29-events-jsonl-worktree-commit).**
-`shipwright_events.jsonl` is a per-tree, version-controlled artifact. `lib/events_log.py::resolve_events_path` (and the parity-pinned compliance copy `collectors/change_history.py::_resolve_events_path`) return `project_root / shipwright_events.jsonl` **literally** — no `git --git-common-dir` redirect. Under a `/shipwright-iterate` worktree run the event is therefore written to the **worktree's own** copy, and **F6 stages it** so it ships in the iterate PR and merges to `main` (the main tree is never written; AC2). The F11 verifier `check_events_has_commit` fails closed if a *tracked* log's `work_completed` event is not in the commit (AC4). `resolve_main_repo_root` (git-common-dir) no longer locates the event log; as of `iterate-2026-06-12-repo-root-resolver-relocate` its implementation lives in its thematic home `lib/repo_root.py` (beside `main_repo_root_or`) and `lib/events_log.py` re-exports it via a lazy back-compat shim. It serves the decision-drop resolvers (`write_decision_drop.py`, `aggregate_decisions.py` — gitignored staging that `/shipwright-changelog` consumes on `main`), the F11 verifier, the plugin-sync Stop hook, and the compliance Group-F detective. The legacy out-of-band F7 (`record_event.py`) + F7b seal (`commit_event_followup.py`) still target the main tree and are used only for replay / non-worktree phases.
-
-*Operational notes for the per-tree model:* (1) Because the log is an append-only file committed per-branch, two concurrent iterate PRs can conflict at EOF on `shipwright_events.jsonl`; resolve the conflict like any other (keep both event lines). The event readers are corrupt-line-tolerant, so a mishandled merge drops events rather than crashing parsers — recover/validate with `uv run shared/scripts/tools/validate_event_log.py --project-root .`. (2) An **abandoned** iterate's events live only in its (discarded) worktree and never reach `main` — acceptable because `work_completed` denotes completed work.
+Concurrent iterate PRs can conflict at EOF: keep both lines. Readers skip corrupt lines, so a bad merge loses events silently; validate with `uv run shared/scripts/tools/validate_event_log.py --project-root .`. An abandoned iterate's events never reach `main`.
 
 ---
 
 ## Architecture Impact Tracking
 
-When writing decision log entries, the `--architecture-impact` flag on `write_decision_log.py` automatically appends update notes:
+`--architecture-impact` on `write_decision_log.py` records an update note:
 
-| Impact Type | Target File | Section Added |
-|-------------|-------------|---------------|
+| Impact type | Target document | Section |
+|---|---|---|
 | `component` | `.shipwright/agent_docs/architecture.md` | `## Architecture Updates` |
 | `data-flow` | `.shipwright/agent_docs/architecture.md` | `## Architecture Updates` |
 | `convention` | `.shipwright/agent_docs/conventions.md` | `## Convention Updates` |
-| `none` | — | No update |
+| `none` | — | no update |
 
-Routing is the single SSoT `lib.architecture_doc.IMPACT_TARGETS`, consumed by the
-producers (`write_decision_log.py`, the release fallback), the iterate skill (`references/F2.md`), AND
-the verifier — the F11 gate `check_architecture_documented` + the compliance
-Group-F **F5** detective check each arch-impact drop's `run_id` against the doc
-its impact routes to (so a `convention` run_id is verified in
-`conventions.md ## Convention Updates`, not architecture.md). A transitional
-fallback still accepts a `convention` run_id in `## Architecture Updates` for the
-pre-routing-fix backlog (iterate-2026-06-12-agent-doc-entry-rules).
-
-The F11 gate scopes to the iterate's own `run_id` (`records_for_run`); the two
-*whole-set* checkers — the Group-F **F5** detective and
-`shared/tests/test_architecture_md_reflects_arch_impact.py` — instead scope to
-drops **owned by this tree's lineage**, i.e. whose `run_id` appears in this
-tree's committed `shipwright_events.jsonl` (`events_log.finalized_run_ids`, a new
-read for F5). Since iterate-2026-08-08-track-decision-drops tracked the
-directory, each worktree has its own decision-drops (no more shared-disk
-cross-contamination between sibling worktrees), but a campaign's sub-iterates
-share ONE worktree and branch-hop inside it, so a prior sub-iterate's
-uncommitted drop can still be sitting on disk when a later branch is checked
-out — scoping stops that leftover drop from false-flagging drift on a branch
-whose own target-doc entry never named it. Fail-open when no event log
-exists, so a clean CI checkout (drops dir absent anyway) keeps whole-set
-behavior (iterate-2026-06-12-arch-drift-test-scope).
-
-Format: `- **<run_id|ADR-NNN>** (YYYY-MM-DD): <Impact> — <sentence>. → decision_log (Run-ID/ADR)`
-— a one-line "what + pointer", written as a doc-inbox note. An iterate note is anchored by the
-iterate's **run_id** (the F2 form); `ADR-NNN` is the anchor only for the direct
-build/plan/… `write_decision_log.py` path. These docs are always-loaded Layer-1
-context, so a new note is capped at 600 chars, by `write_doc_bullet.py` when it is written and
-by the F11 verifier `check_agent_doc_budget` for a note written any other way (mirrors the
-`decision_log.md` per-field budget); the detail lives in the ADR /
-`.shipwright/planning/adr/` spec folder, not the note.
-
-**Bullet SHAPE is gated too (iterate-2026-07-17-arch-doc-refresh-harden).** The
-release aggregator (`aggregate_decisions.py`) used to blind-append a *second*
-`ADR-NNN` bullet for a change whose F2 run_id bullet already existed, so the same
-change appeared twice (run_id + ADR-NNN), which a human then compacted by hand. It
-now writes no document at all: when the run has no note yet, it leaves one in the doc
-inbox (`architecture_doc.run_id_documented_for_impact` counts waiting and routed notes), and so does
-the direct `write_decision_log.py` path. The forward-only F11 verifier
-`check_agent_doc_shape` (via `tools/check_agent_doc_shape.py::find_violations`,
-SSoT `lib/agent_doc_shape.py`) enforces that every NEW waiting architecture / convention note is
-`- **<run_id|ADR-NNN>** (date): <Impact> — <sentence>. → <pointer>`. Since agent-docs B1 it also
-refuses any dated bullet ADDED to `## Architecture Updates`, `## Convention Updates` or `## Learnings`
-of the document itself (vs the merge-base; the full-corpus mode from 2026-12-14): those lists are
-closed. Since agent-docs B4 neither check judges what those lists already hold: a project that still has
-them is never failed for an old entry, and nothing in the lists is removed or rewritten. Both read the
-waiting notes and, for the closed lists, only the dated lines a change adds; an undated line added by hand
-is not judged. This repository removed its own lists;
-`shared/tests/test_agent_docs_this_repo.py` keeps them away.
-
-**CLAUDE.md is budget-gated too (iterate-2026-07-10-claude-md-invariant-index).**
-CLAUDE.md is the most-loaded context file of all, but it has no stable entry
-grammar to parse, so the F11 verifier `check_agent_doc_budget` (via
-`tools/check_agent_doc_budget.py::find_violations`, SSoT
-`lib/agent_doc_budget.py`) enforces a **net-growth cap** instead: an iterate
-that grows CLAUDE.md by more than `CLAUDE_MD_MAX_NEW_LINES` (30) lines vs the
-git base fails the gate. Forward-only and accretion-scoped — checked only when
-CLAUDE.md exists both at base and in the worktree (creation/deletion never
-blocks); legacy bloat never blocks an iterate that doesn't touch it. Deliberate
-exception: `SHIPWRIGHT_CLAUDE_MD_GROWTH_OK=1` skips only the growth rule and is
-surfaced as a note on the check's SUCCESS message. Both CLAUDE.md producers
-(`shared/templates/claude-md-template.md` greenfield,
-`claude_md_renderer.py` brownfield) carry the matching writing rule: one line
-per invariant + ADR pointer; rationale lives in the ADR.
+- Routing SSoT `lib.architecture_doc.IMPACT_TARGETS`, used by the producers (`write_decision_log.py`, the release fallback), iterate `references/F2.md`, F11 `check_architecture_documented` and compliance **F5**, which check each impact drop's `run_id` against the routed doc (a `convention` run id is also accepted in `## Architecture Updates`).
+- F11 checks the iterate's own `run_id` (`records_for_run`). F5 and `shared/tests/test_architecture_md_reflects_arch_impact.py` check all drops whose `run_id` is in this tree's committed event log (`events_log.finalized_run_ids`), so a leftover uncommitted drop of an earlier sub-iterate in a shared worktree does not false-flag; with no event log they check all.
+- **Note format:** `- **<run_id|ADR-NNN>** (YYYY-MM-DD): <Impact> — <sentence>. → decision_log (Run-ID/ADR)`, written as a doc-inbox note. Iterate notes use the **run_id**, `ADR-NNN` only on the direct `write_decision_log.py` path. A new note is capped at 600 characters (`write_doc_bullet.py` at write time, F11 `check_agent_doc_budget` otherwise); detail belongs in the ADR.
+- The release aggregator writes no document: when a run has no note yet (`architecture_doc.run_id_documented_for_impact` counts waiting and routed ones) it leaves one in the inbox, as does `write_decision_log.py`.
+- **Shape gate** F11 `check_agent_doc_shape` (`tools/check_agent_doc_shape.py::find_violations`, `lib/agent_doc_shape.py`), forward-only: every NEW waiting architecture/convention note has that shape, and no dated bullet may be ADDED to `## Architecture Updates`, `## Convention Updates` or `## Learnings` (against the merge-base; full-corpus mode from 2026-12-14, `agent_doc_shape.CLOSED_FROM`): those lists are closed. Existing entries are never judged, removed or rewritten; an undated hand-added line is not judged. This repo removed its lists (`shared/tests/test_agent_docs_this_repo.py` keeps them away).
+- **CLAUDE.md growth cap:** F11 `check_agent_doc_budget` (`tools/check_agent_doc_budget.py::find_violations`, `lib/agent_doc_budget.py`) fails an iterate that grows `CLAUDE.md` by more than `CLAUDE_MD_MAX_NEW_LINES` (30) lines against the base; only when it exists at base and worktree. `SHIPWRIGHT_CLAUDE_MD_GROWTH_OK=1` skips just this rule and is noted on success. Both producers (`shared/templates/claude-md-template.md`, `claude_md_renderer.py`) carry the rule: one line per invariant plus an ADR pointer.
 
 ### Reflection Protocol
 
-In addition to ADR-driven architecture impact, the **reflection protocol** (`references/reflection.md` in each plugin) writes doc-inbox notes at the end of build (Step 10a), test, deploy, and iterate (F3a) phases. Two mechanisms:
+`references/reflection.md` in each plugin writes doc-inbox notes at the end of build (Step 10a), test, deploy and iterate (F3a).
 
-| Learning Type | Mechanism | Target |
-|---------------|-----------|--------|
-| Decisions (pattern chosen, convention corrected) | `write_decision_log.py --architecture-impact convention` (iterate: decision drop + F2 note) | doc inbox, `conventions` note (with ADR ref) |
-| Observations (gotchas, framework quirks) | `write_doc_bullet.py --target learnings` | doc inbox, `learnings` note (no ADR) |
-| Cross-project insights | Claude Code Memory (main conversation only) | `.claude/` memory system |
+| Learning type | Mechanism | Target |
+|---|---|---|
+| Decisions (pattern chosen, convention corrected) | `write_decision_log.py --architecture-impact convention` (iterate: decision drop + F2 note) | `conventions` note (with ADR ref) |
+| Observations (gotchas, framework quirks) | `write_doc_bullet.py --target learnings` | `learnings` note (no ADR) |
+| Cross-project insights | Claude Code Memory (main conversation only) | `.claude/` memory |
 
 ---
 
 ## GitHub Repo Hygiene
 
-During `/shipwright-project` Step 7 (Scaffolding), if the project has a GitHub remote:
-
-| Setting | Value | Why |
-|---------|-------|-----|
-| `delete_branch_on_merge` | `true` | Prevents stale feature branches after PR merges (CLI or UI) |
-
-This complements `gh pr merge --merge --delete-branch` in `/shipwright-changelog` Step 7, which only fires on CLI merges.
+`/shipwright-project` Step 7 sets `delete_branch_on_merge=true` when the project has a GitHub remote, so branches merged in the UI are deleted too (`/shipwright-changelog` Step 7 merges with `gh pr merge {pr_url} --{method} --match-head-commit {head} --delete-branch`).
 
 ---
 
 ## Merge gates in this repo's own CI
 
-`ci.yml`'s `Python (lint + test)` job is a Required Check, so every step in it
-blocks the merge.
+`ci.yml`'s `Python (lint + test)` job (`python-checks`) is a Required Check, so every blocking step in it blocks the merge.
 
-**Job topology (iterate-2026-11-29-ci-parallel-groups, before that
-iterate-2026-11-06-ci-parallel-jobs).** Every test runs in a matrix job, `test-groups`
-(`Test group (<group>[ K-of-N])`), whose legs start together right after `test-plan`
-(`Plan test groups`) prints the matrix. Each leg stays internally serial (no xdist, one pytest
-root per process) and hands its `.ci-junit/` and `.cov-data/` to `python-checks` as the
-artifact `ci-tests-<group>-<shard>` (both dirs are hidden, hence `include-hidden-files`).
-`Tests (shared)` and `Tests (plugins + integration + replay)` (job ids `tests-shared` /
-`tests-main`) keep their old names as fail-closed aggregators over the plan and the matrix;
-they run no test. None of these is a Required Check (all are declared in
-`required_checks_advisory`). `python-checks` holds no tests on purpose: a job with
-`needs` starts only after they finish, so a test left in it would run after the parallel
-legs instead of beside them. It lints, collects and gates, `needs: [test-plan, test-groups]`
-and runs **`if: always()`**: a job whose `needs` failed is *skipped*,
-and GitHub counts a skipped required check as passing, so the step
-`Test jobs finished green (fail-closed on needs)` turns every `needs` result other than
-`success` (failure, cancelled, skipped) into a failure. `always()` rather than
-`!cancelled()` is deliberate: a manually cancelled or superseded run still ends with a red
-`Python (lint + test)` instead of a skipped one, at the price of a short red gather job on
-runs nobody will read. Besides lint, it runs ten guards — seven
-tabulated here in full (five of those seven mirrored locally, the other two not),
-plus three more (also deliberately unmirrored) described just below the table:
+### Job topology
 
-| Step | Script | What it proves |
-|---|---|---|
-| `Run CI-gate guard` | `shared/scripts/tools/check_ci_gate_coverage.py` | no test dir is unreferenced by CI, no quality gate has gone loose (`\|\| true` / `continue-on-error`) outside the documented `LOOSE_GATE_ALLOWLIST`, and `security.yml`'s critical gate still fails closed |
-| `Contract surface (gate)` | `scripts/verify_contract_surface.py` | the bytes `grade.py --format json` and `analyze_codebase.py` actually emit still match the cross-repo contract this repo publishes |
-| `Sweep delivery surface (gate)` | `scripts/verify_sweep_delivery_surface.py` | an operator's triage dismiss survives the outbox sweep to origin instead of being quarantined away |
-| `Converted-skill prompt mechanics (gate)` | `shared/scripts/tools/check_prompt_mechanics.py` | a skill registered in `shared/config/converted_skills.json` has not taken mechanics back into its `SKILL.md`: no chained or multi-command fenced shell block (beyond the registry's capped `escapes`) and no shell command the registry does not list (second-pass C5) |
-| `Conventional commit line on main (gate)` | `scripts/commit_checks.py landed` | the one line the squash merge puts on `main` (repository setting `COMMIT_OR_PR_TITLE`) is a Conventional Commit: the PR title when the PR has more than one commit (merge commits counted), else that commit's first line. Title, author and number come from the event payload as env values, no API read. `Revert "`, `Release vX.Y.Z` and `dependabot[bot]` pass; `fixup!`/`squash!`/`amend!` and merge subjects do not. Repair: `gh pr edit <n> --title`, then close and reopen (a re-run replays the old payload); for a one-commit PR set the title and push a second commit. Locally the title is read with `gh pr view`; with no open PR or no `gh` the title is not checked and the gate passes with a note. A title edited after the run is not re-checked |
-| `Coverage data set (gate)` | `shared/scripts/tools/check_ci_coverage_data_set.py` | every `.cov-data/.coverage.*` file the matrix legs produce (one per root, `.shard-K-of-N` per shard of a sharded root; a plugin without `scripts/` is not measured) arrived in the gather job, derived from the same `suite.ci_groups` map the matrix runs from, and every plugin label still resolves onto its plugin's `scripts/` in `combine_coverage` — without this step a lost file would leave that root's changed lines unmeasured while `Diff coverage (gate)` is skipped or passes |
-| `Verify test-root JUnit coverage (gate)` | `shared/scripts/tools/ci_junit_plan.py verify` | every one of the 18 test roots the earlier `Plan test-root JUnit outputs` step discovered actually produced its planned `--junit-xml` — a silently-dropped root would otherwise read as false structural drift (or a masked platform-selection difference) in the manifest-drift step that follows it |
+- Every test runs in the matrix job `test-groups` (`Test group (<group>[ K-of-N])`), whose legs start after `test-plan` (`Plan test groups`). Each leg is serial (no xdist, one pytest root per process) and uploads `.ci-junit/` and `.cov-data/` (hidden, hence `include-hidden-files`) as `ci-tests-<group>-<shard>`.
+- `Tests (shared)` and `Tests (plugins + integration + replay)` (`tests-shared`/`tests-main`) are fail-closed aggregators over plan and matrix; they run no test. None of these is a Required Check (all are in `required_checks_advisory`).
+- `python-checks` holds no tests (a `needs` job starts only after the legs). It lints, collects and gates, `needs: [test-plan, test-groups]`, with **`if: always()`**: a skipped required check counts as passing, so the step `Test jobs finished green (fail-closed on needs)` fails on every `needs` result other than `success`. A cancelled run therefore ends red, not skipped.
 
-The first five are mirrored locally by `scripts/verify_local.py`, so a push
-does not have to learn about them from a red CI run:
+### The guards in `python-checks`
+
+| Step | Script | What it proves | Local mirror |
+|---|---|---|---|
+| `Run CI-gate guard` | `shared/scripts/tools/check_ci_gate_coverage.py` | no test dir is unreferenced by CI, no gate went loose (`\|\| true`, `continue-on-error`) outside `LOOSE_GATE_ALLOWLIST`, `security.yml`'s critical gate fails closed | `verify_local.py` |
+| `Contract surface (gate)` | `scripts/verify_contract_surface.py` | the bytes of `grade.py --format json` and `analyze_codebase.py` match the published cross-repo contract | `verify_local.py` |
+| `Sweep delivery surface (gate)` | `scripts/verify_sweep_delivery_surface.py` | an operator's triage dismiss survives the outbox sweep to origin | `verify_local.py` |
+| `Converted-skill prompt mechanics (gate)` | `shared/scripts/tools/check_prompt_mechanics.py` | a skill in `shared/config/converted_skills.json` has no chained or multi-command fenced shell block (beyond capped `escapes`) and no unlisted shell command | `verify_local.py` |
+| `Conventional commit line on main (gate)` | `scripts/commit_checks.py landed` | see below | `verify_local.py` |
+| `Coverage data set (gate)` | `shared/scripts/tools/check_ci_coverage_data_set.py` | every `.cov-data/.coverage.*` file of the legs arrived (one per root, `.shard-K-of-N` for shards; a plugin without `scripts/` is not measured), derived from `suite.ci_groups`, and every plugin label resolves to its `scripts/` in `combine_coverage` | CI only (artifacts exist only there) |
+| `Diff coverage (gate)` | `.github/actions/diff-coverage-gate` | coverage of the changed lines (when `coverage.xml` exists) | CI only |
+| `Repair-PR safety (gate)` | `shared/scripts/tools/check_repair_safety.py` | a PR whose head branch contains `fix-main-` does not repair itself by weakening tests; the checker comes from the PR's BASE revision | CI only |
+| `CI test lanes only shrink (gate)` | `shared/scripts/tools/ci_test_groups.py` | see "CI test groups" | CI only |
+| `Verify test-root JUnit coverage (gate)` | `shared/scripts/tools/ci_junit_plan.py verify` | each of the 18 test roots planned by `Plan test-root JUnit outputs` produced its `--junit-xml` | CI only |
+| `Keystone AC gate (gate)` | `shared/scripts/tools/check_keystone_ac_gate.py` | see below | CI only |
+| `AC coverage ratchet (gate)` | `shared/scripts/tools/check_ac_coverage_ratchet.py` | see below | F0 (`check_ac_ratchet_f0.py`) |
+| `Orphan AC binding (gate)` | `shared/scripts/tools/check_orphan_ac_binding.py` | see below | CI only |
+
+Not gates: `Check traceability manifest against a fresh regeneration` and `Check-body suspects (advisory, non-blocking)` (below).
+
+**Conventional commit line on main.** The line the squash merge puts on `main` (repository setting `COMMIT_OR_PR_TITLE`) must be a Conventional Commit: the PR title when the PR has more than one commit (merge commits counted), else that commit's first line. Title, author and number come from the event payload (no API read). `Revert "`, `Release vX.Y.Z` and `dependabot[bot]` pass; `fixup!`/`squash!`/`amend!` and merge subjects do not. Repair: `gh pr edit <n> --title`, then close and reopen (a re-run replays the old payload); for a one-commit PR set the title and push a second commit. Locally the title comes from `gh pr view`; without an open PR or `gh` it is not checked. A title edited after the run is not re-checked.
+
+### Local mirror: `scripts/verify_local.py`
 
 ```bash
-uv run scripts/verify_local.py     # runs the five above, before you push
+uv run scripts/verify_local.py     # runs the five mirrored guards, before you push
 ```
 
-It drives each gate as a **subprocess**, with the command `ci.yml` uses verbatim
-— never by importing the checker. `check_ci_gate_coverage.py` mutates `sys.path`
-and does an eager `from lib.ci_gate_allowlist import …` at module scope, so
-importing it would bind `lib` for the whole interpreter and resolve differently
-under the plugin-vs-shared root split (ADR-045): green locally, red in CI. A
-lazy import only defers *which* `lib` binds; it does not make it safe.
+- It runs each gate as a **subprocess** with ci.yml's exact command, never by import (an eager `lib` import would bind the wrong `lib` for the interpreter: green locally, red in CI).
+- The unmirrored gates and their reasons are registered in `CI_ONLY_GATES`. `shared/tests/test_verify_local_ci_drift.py` fails on a bespoke guard in neither registry and on a local command that stops matching CI, across all workflows and jobs.
+- A local pass never replaces CI: CI checks the pushed commit on a clean pinned checkout, this checks the working tree (it says so, and warns when dirty).
+- **F0 invokes it** after the leak guard, before the suite, only when the file carries the marker `SHIPWRIGHT_MIRRORED_MERGE_GATES` (a consumer project's own `scripts/verify_local.py` is not run). **F11 invokes it again** after every `ensure_current` integration, before the push (eight phases write tracked files after F0, and a concurrent PR's gate step can arrive in that merge); a failure is a late STOP. A push outside an iterate is covered only by running it yourself. There is no pre-push hook.
 
-Five of `ci.yml`'s ten guards are deliberately **not** mirrored, each recorded
-with its reason in `CI_ONLY_GATES`: `Coverage data set (gate)` checks the artifacts
-the parallel test jobs handed over, which only exist in CI, `Repair-PR safety (gate)` materialises its
-checker from the PR's *base* revision precisely so a branch cannot vouch for
-itself, `Diff coverage (gate)` belongs in the F0 suite runner that already
-produces coverage (tracked as `trg-392dc923`), `Verify test-root JUnit
-coverage (gate)` checks the files ci.yml's own `.ci-junit/plan.json` scheme
-produced this run — there is no local equivalent of the layout to mirror,
-only CI's own per-root file placement — and `Keystone AC gate (gate)` reads a
-manifest an *earlier ci.yml step* regenerated from this run's own JUnit, so a
-local invocation would grade the PR against execution claims nobody re-verified
-(below).
-`shared/tests/test_verify_local_ci_drift.py` pins both drift directions across
-every workflow and job — a bespoke guard that lands in neither registry fails
-there, and a local command that stops matching CI's fails per-gate.
+### Rules for adding a blocking step
 
-**A fifth, deliberately non-blocking, step follows it: `Check traceability
-manifest against a fresh regeneration`** (`shared/scripts/tools/
-ci_manifest_drift_check.py`, SPEC D8's second half). It regenerates
-`.shipwright/compliance/test-traceability.json` from this run's real, staged
-JUnit reports and compares it against the committed one
-(`compare_traceability_manifest.py`'s two-tier diff — structural fields gate,
-execution-derived fields never do). Its own exit code is 0 (no drift) / 1
-(structural drift) / 2 (a step itself failed — `git show`, staging, or
-regeneration crashed); the ci.yml step only fails on exit 2, reporting exit 1
-via `::warning::` instead. It is deliberately named without `(gate)` and
-carries no `LOOSE_GATE_ALLOWLIST` entry: its `run:` body matches no
-`GATE_COMMAND` and its name carries no `GATE_NAME_KEYWORD`, so
-`check_ci_gate_coverage.py` does not classify it as a gate step at all — an
-allowlist entry for it would itself fail `stale_allowlist_entries()`, since
-the guard would find nothing loose to match it against. Advisory until proven
-reliable over several consecutive green PRs.
+- Confirm the check passes locally before it blocks.
+- **Suffix a blocking step's name with `(gate)`**: `check_ci_gate_coverage.py` recognises gates by command or name, so an unsuffixed bespoke script could later be loosened unnoticed. `shared/tests/test_checks_that_gate.py` pins both directions and fails on an unwired `scripts/verify_*_surface.py`.
 
-**A sixth step closes the job — `Keystone AC gate (gate)`**
-(`shared/scripts/tools/check_keystone_ac_gate.py`, campaign REQ3.04c P3.6). It
-enforces one sentence: *a behaviour-changing PR must not merge without naming
-its changed acceptance criteria and re-running the tests bound to them, green,
-in this run.* It derives the changed ACs from `spec.md` itself — per-`[ACnn]`
-digests via `lib.ac_identity.read_all`, diffed between the merge base and the
-head commit — then requires **every** link bound to each changed AC to be
-`status: enabled` and `executed: pass` in the manifest. That is a **∀, not the
-∃** `_test_links_requirements._cov_status` applies, so one green sibling test
-does not satisfy it. Exit `0` clean (advisory findings and report-only
-`unbound` ACs included) / `1` a hard finding / `2` a genuine infrastructure
-fault; a JSON verdict goes to stdout on every path.
+### Traceability manifest drift (non-blocking)
 
-Three properties are load-bearing and each is pinned by
-`shared/tests/test_ci_yml_keystone_step_shape.py`. **Ordering:** it must follow
-the regeneration step above, whose in-place rewrite of
-`test-traceability.json` is what makes the execution claims this gate reads
-non-forgeable — a hand-edited committed manifest is inert. **Trigger:**
-`pull_request` only, because it is a merge condition and a push run has neither
-a PR to block nor a base to diff. **Name:** ending in `(gate)` enrols it in
-`check_ci_gate_coverage.GATE_NAME_KEYWORDS`, so a future `continue-on-error`
-on it is caught as a loose gate. It adds **no** new Required Check — it sits
-inside `python-checks`, which is already one.
+`shared/scripts/tools/ci_manifest_drift_check.py` regenerates `.shipwright/compliance/test-traceability.json` from this run's JUnit and compares it with the committed one (`compare_traceability_manifest.py`: structural fields count, execution-derived ones never). Exit 0 no drift, 1 structural drift (reported as `::warning::`), 2 a step failed (the only failing case). It deliberately has no `(gate)` suffix and no allowlist entry. A drift-free push run uploads the manifest as execution evidence.
 
-It deliberately does **not** call `resolve_execution_evidence`. That resolver
-answers "can I trust evidence I did not produce, for a commit that is not
-mine?" — a post-merge question, and `ci_provenance._qualifying_runs` accepts
-only `push` runs on the default branch, so on a `pull_request` event it would
-resolve `unavailable` on 100 % of PRs and the gate would be permanently inert.
-This gate asks the *other* question — "did test T run green in this run?" —
-and reads the producer directly. The gate is therefore exactly as strong as
-`ci.yml`, which is disclosed rather than hidden. Its reach is likewise narrow
-and stated: it protects the ACs that are *bound*, prevents a bound AC from
-being quietly unbound, and grows automatically as binding does.
+### Keystone AC gate
 
-**Two more steps close the job — P3.7's feeder checks, ASYMMETRIC BY
-DESIGN (SPEC §8 E2).** Both read the same regenerated traceability manifest
-the Keystone gate does, so both share its ordering requirement (after the
-regeneration step). Their **trigger** is no longer identical, and that split
-is itself deliberate: `Orphan AC binding` stays `pull_request`-only, same as
-the Keystone gate, because it is a genuine merge condition — its base-vs-head
-arm has no base to diff on a push. `AC coverage ratchet` is the one feeder
-that needs no merge base at all (it only ever reads HEAD's own manifest +
-baseline), so it ALSO runs on `push` to `main` (trg-e69bf1ba /
-iterate-2026-09-11-ac-ratchet-push-observe) — see that step's own comment in
-`ci.yml`, and the paragraph below, for exactly what this does and does not
-close.
+A behaviour-changing PR must name its changed acceptance criteria and re-run their bound tests green in this run. Changed ACs come from `spec.md` (per-`[ACnn]` digests, `lib.ac_identity.read_all`, merge base vs head); **every** link bound to each changed AC must be `status: enabled` and `executed: pass` in the manifest (one green sibling is not enough). Exit 0 clean (advisory and report-only `unbound` included), 1 hard finding, 2 infrastructure fault; JSON verdict on stdout. `pull_request` only. It must run AFTER the regeneration step (which rewrites `test-traceability.json`, so a hand-edited manifest is inert); `shared/tests/test_ci_yml_keystone_step_shape.py` pins order, trigger and the `(gate)` name. It does not use `resolve_execution_evidence` (that answers for push runs on the default branch). It protects only bound ACs, stops a bound AC being quietly unbound, and grows as binding does.
 
-`AC coverage ratchet (gate)` (`shared/scripts/tools/check_ac_coverage_ratchet.py`)
-answers *"AC without a test"* — **anti-ratcheted**, because a real legacy
-backlog exists (259 of 268 minted ACs have no binding today, per the
-Keystone gate's own §2.1 measurement). It compares the currently-unbound AC
-population against `shipwright_ac_coverage_baseline.json` (regenerate via
-`--write`) and blocks only on a NEW unbound AC outside that grandfathered
-set — never on the existing backlog. **Before iterate-2026-09-11-ac-ratchet-
-push-observe**, this comparison ran only inside the introducing PR, so a
-same-PR `--write` that self-grandfathered a newly-unbound AC, or an AC that
-regressed (bound, then unbound again) in a *later* PR against a baseline that
-still listed it from the original snapshot, was invisible to any automated
-route once merged — the same gap already disclosed in
-`.shipwright/planning/iterate/2026-09-10-p3-7-feeder-checks.md` §7 and tracked
-at `trg-91532c29`/`trg-e69bf1ba`.
+### AC coverage ratchet and orphan AC binding
 
-**What the push trigger actually closes, precisely — three rounds of review
-(two external, one internal doubt review) corrected an overclaim each
-time.** Simply re-running the
-identical `unbound - baselined` comparison against the identical committed
-baseline on every push detects **nothing new** (openai, HIGH, round 1): by
-the time a commit reaches `main`, the baseline already contains whatever a
-same-PR `--write` put there, so `new_unbound` reads exactly as empty on push
-as it did inside the introducing PR. The actual fix is a second, push-only
-flag, `--check-baseline-growth --parent-sha <sha>`
-(`shared/scripts/tools/verifiers/_ac_baseline_growth.py`): it diffs the
-baseline **file's own committed bytes** against `--parent-sha` and blocks if
-it grew. `ci.yml` passes the push event's own `before` SHA there — **not a
-bare `HEAD~1`** (openai, HIGH, round 2): a push can carry more than one
-commit (a non-squash merge, a rebase-merge, a direct multi-commit push — all
-real paths a solo-maintainer `--admin` override can take), and if growth
-happened in an earlier commit of that push while the pushed tip left the
-baseline untouched, `HEAD~1` (the tip's own immediate parent) already
-contains the grown entry and would silently miss it; `before` is main's tip
-immediately before the WHOLE push landed, so it covers every commit the push
-introduced regardless of count. `HEAD~1` is resolved only as a fallback for
-local/manual invocation outside CI, where there is no push range to speak
-of. A same-PR self-grandfathering `--write` is, by construction, a commit
-that changes the baseline file's bytes somewhere within the pushed range, so
-this surfaces that escape directly — the entry shows up as
-`baseline_grew_since_parent` and reddens `main` the very next push. That
-surfacing is detective, not durably preventive (Stage-3 doubt review,
-medium): the push run is not a required PR check, and it self-clears on the
-following push once the grown entry is already inside every later `before`,
-with no persisted record if a maintainer misses that one red run. **What
-it still does not close, disclosed rather than dropped:**
-an AC already listed in the baseline that regresses (bound, then unbound
-again) in a commit that never touches the baseline file changes none of its
-bytes, so the growth diff cannot see it either — real closure needs a
-periodic full `--write` refresh or a persisted resolution ledger with
-cross-run memory, real design work named but not built in that same §7, and
-not built here either. The job stays read-only throughout (`permissions:
-contents: read`); nothing here writes the baseline back, it only reads two
-commits' worth of it.
+Both read the regenerated manifest (after the regeneration step).
 
-`Orphan AC binding (gate)` (`shared/scripts/tools/check_orphan_ac_binding.py`)
-answers the opposite case — *"a test whose AC vanished"* — **hard from day
-one, no baseline**: nothing has ever validated that a `@covers` tag's AC id
-still exists, so there is no backlog to grandfather. It runs two arms: (1) a
-current-state scan for a manifest binding recorded under an AC id the spec
-no longer mints (catches outright deletion and id rotation directly); (2) a
-base-vs-head comparison catching a binding dropped on an AC whose criterion
-TEXT this PR never touched — detecting the "two-PR unbind sequence" (drop a
-`@covers` tag's `/ACnn` suffix in one PR, edit the now-unbound criterion in
-a later one) at its origin, the first PR, whenever the base manifest's own
-record of the binding is trustworthy, not unconditionally, since arm 2's only
-evidence is that stale-by-construction base artifact. Both arms are
-documented in the script's own module docstring, including why arm 1 alone
-does not close the two-PR sequence.
+**`AC coverage ratchet`** ("AC without a test"): compares unbound ACs with `shipwright_ac_coverage_baseline.json` (regenerate with `--write`) and blocks only a NEW unbound AC. It needs no merge base, so it also runs on `push` to `main`, where `--check-baseline-growth --parent-sha <sha>` (`verifiers/_ac_baseline_growth.py`) additionally blocks when the baseline file grew (`baseline_grew_since_parent`); ci.yml passes the push event's `before` SHA (all commits of the push), `HEAD~1` only as a local fallback. This catches a PR that grandfathers its own new gap, but detectively: the push run is not a required check and the next push no longer sees it. Not caught: an already-baselined AC that regresses without the baseline file changing. The job is read-only.
 
-Neither feeder check is mirrored by `scripts/verify_local.py`, for the same
-structural reason as the Keystone gate (`CI_ONLY_GATES` in that script). The
-**AC coverage ratchet is mirrored by F0 instead**, after the suite
-(`shared/scripts/tools/check_ac_ratchet_f0.py`, `iterate-2026-10-02-f0-ac-ratchet-mirror`):
-the manifest is regenerated into a **scratch copy** of the working tree
-(`.scratch/`) from the working tree's `@covers` tags, staged with F0's retained
-JUnit so it has CI's shape, and the real `check_ac_coverage_ratchet.py` is
-pointed at it. The committed manifest never vouches for itself and the
-manifest/evidence are never written in the real tree. The
-orphan-binding and keystone arms stay CI-only (they need a PR merge base), as
-does `Repair-PR safety (gate)` (its checker comes from the base revision).
+**F0 mirror** (`shared/scripts/tools/check_ac_ratchet_f0.py`, after the suite): regenerates the manifest into a scratch copy (`.scratch/`) from the working tree's `@covers` tags with F0's retained JUnit and runs the real ratchet on it; the real tree is never written.
 
-**A third step closes the job — advisory-only, never a hard gate.**
-`Check-body suspects (advisory, non-blocking)`
-(`shared/scripts/tools/check_test_body_suspects.py`) is the third, lower-priority
-item P3.7's own sub-iterate spec named and explicitly deferred, delivered
-bundled with P3.8 (provenance: `trg-33a474e2`, filed by P3.7's own runner and
-amended by an operator to bundle in `trg-c2329759`, p3.8's own tracker card,
-which was then dismissed into it — see the iterate design doc's Section 12
-for the full provenance trail). Same class of check P3.6's own
-design doc names in §7 and P3.8's own sub-iterate spec restates: "mechanics
-raise a flag, a human decides." It flags an acceptance criterion whose own
-text is UNCHANGED between base and head, that has a test bound to it whose
-BODY was edited in this diff — a signal a human should judge (a refactor vs. a
-quiet weakening), never a verdict this check renders itself. Reuses the same
-base/head criterion-digest reader the Orphan AC binding gate's arm 2 already
-built (`_ac_binding_regression.head_and_base_minted`), plus an AST walk to
-locate and digest the bound test's own function source at each commit.
+**`Orphan AC binding`** ("a test whose AC vanished"): hard, no baseline, `pull_request` only. Arm 1: a manifest binding under an AC id the spec no longer mints. Arm 2 (base vs head): a binding dropped on an AC whose text this PR did not touch, which catches the first PR of a two-PR unbind, as far as the base manifest is trustworthy.
 
-Deliberately not named `...(gate)` and carries no `check_ci_gate_coverage
-.GATE_NAME_KEYWORDS` word other than what any prose step might incidentally
-share — its own CLI returns exit `0` **unconditionally**: a clean run, an
-advisory finding, and an infrastructure fault are all reported through the
-JSON payload's `status` field (`clean` / `advisory` / `not_evaluated`), never
-through the process exit code. That guarantee lives in the script itself, not
-in a `continue-on-error` the YAML could later lose. Same ordering + trigger
-reasoning as the two feeder checks above.
+### Check-body suspects (advisory)
 
-Two limits to keep in view. **A local pass is never a substitute for the host's
-re-check** (FR-01.17): CI runs a clean checkout on a pinned interpreter, which
-is a different question, and it vets the commit you *push* where this vets your
-*working tree* (it prints which, and warns when the tree is dirty). And it is
-scoped to the run it can see: **F0 invokes it** (iterate-2026-08-05-wire-local-guard-scripts,
-closing `trg-486cb11c`) right after the leak-guard and before the suite. The
-step greps the file for the marker `SHIPWRIGHT_MIRRORED_MERGE_GATES` rather than
-merely testing that a path exists, because `scripts/verify_local.py` is not a
-distinctive name and a consumer project carrying one must not have it executed
-under STOP semantics.
+`shared/scripts/tools/check_test_body_suspects.py` flags an AC whose text is unchanged while a bound test's body changed (a refactor or a quiet weakening: a human decides). It reuses `_ac_binding_regression.head_and_base_minted` plus an AST digest per test. Its CLI always exits 0; the result is in the JSON `status` (`clean`/`advisory`/`not_evaluated`), not in a `continue-on-error`. Trigger: `if: github.event_name == 'pull_request'`. No `(gate)` name; same ordering as the checks above.
 
-**Two residues, both real.** A push made outside an iterate passes nowhere near
-F0, so typing it yourself remains the only cover there. And F0 is not the moment
-the tree becomes the commit: eight phases write tracked artifacts after it
-(F0.5/F3/F3a/F4/F5/F5a/F5b/F5c) and F11's `ensure_current` merges
-`origin/<default>` before the push — which matters here specifically, because
-`check_ci_gate_coverage.py` reads `.github/workflows` and the gate allowlist, and
-a concurrent PR landing a gate step arrives in exactly that merge. F0 is the
-cheap early catch, not a proof; F11 now performs the second invocation after every
-`ensure_current` integration and before the associated push. That is an accepted
-**late STOP** after F6 committed, which blocks delivery rather than leaving CI to
-discover the changed tree. A blocking pre-push hook was the
-rejected alternative — it would refuse legitimate and repair pushes while the
-constitution forbids `--no-verify`.
+### `security.yml` critical gate
 
-The two surface verifiers existed, were correct, and were referenced by no
-workflow until iterate-2026-07-27-checks-that-gate-nothing — they ran nowhere
-and gated nothing. Two rules follow from wiring them:
-
-- **Confirm a check passes locally before you make it block.** Wiring a red gate
-  blocks every PR, starting with the one that wires it.
-- **Suffix a blocking step's name with `(gate)`.** `check_ci_gate_coverage.py`
-  polices only the steps it recognises as gates, and it recognises them by
-  command or by name. A step running a bespoke script matches no known command,
-  so without the suffix the guard is blind to it and a later `continue-on-error`
-  would loosen the merge gate unnoticed. Both directions are pinned by
-  `shared/tests/test_checks_that_gate.py`, whose reverse-drift test fails on the
-  next `scripts/verify_*_surface.py` born unwired.
-
-`security.yml`'s `shipwright-critical-gate` step blocks on **critical findings
-only** — the deliberate posture, unchanged. What changed is the report: it used
-to print a bare `Critical findings: 0` and exit 0 while high findings sat
-unmentioned, which reads as a clean bill of health. It now prints
-`critical-gate PASS|FAIL — N critical (blocking), N high, N medium, N low`,
-writes a severity table to the job summary, and emits a `::warning::` when it
-passes with open highs. Nothing is computed that the scan did not already
-produce. `test_checks_that_gate.py` pins the honest report AND that the blocking
-rule did not move — turning highs into merge blockers is a posture change and
-belongs in an ADR, not in a reporting fix.
+`shipwright-critical-gate` blocks on **critical findings only**. It prints `critical-gate PASS|FAIL — N critical (blocking), N high, N medium, N low`, writes a severity table to the job summary and emits `::warning::` when it passes with open highs. `test_checks_that_gate.py` pins the report and the blocking rule; blocking on highs would be a posture change needing an ADR.
 
 ### Required-check drift (`check_required_checks.py`)
 
-Which checks must be green before merging is configured **outside** the
-repository, in a GitHub ruleset or branch-protection rule. Nothing in the repo
-can see that, so the two drift silently and in both directions:
-
-- **unenforced** — a workflow declares a check, it runs on every PR, it reports
-  a result, and nobody ever added it to the configured set. It gates nothing
-  while reading as protection.
-- **phantom** — the configured set names a check no workflow produces (renamed
-  job, deleted workflow), so the context stays `pending` and every PR blocks
-  forever on a result that cannot arrive.
+Which checks must be green is configured outside the repo (ruleset or branch protection), so it drifts: **unenforced** (a workflow check runs on every PR but is not required) and **phantom** (a required name no workflow produces, so every PR stays pending).
 
 ```bash
 uv run shared/scripts/tools/check_required_checks.py --project-root .
 ```
 
-**Deliberately advisory checks.** A check that runs on PRs but is intentionally
-not required is declared in the consumer repo's `shipwright_run_config.json` as
-`"required_checks_advisory": ["<check name>", ...]`
-(`lib.required_checks_drift.load_advisory_checks`; a missing or malformed value
-declares nothing). It silences `unenforced` only — never `phantom`, because a
-stale in-repo list must not hide a check that blocks every PR. The producer does
-not close a card it already filed: dismiss it after declaring.
-
-**A producer, not a CI gate:** the Actions token cannot read a repo's protection
-configuration, so it runs out-of-band with the operator's own `gh` auth. On
-divergence it files ONE triage action-unit (`source="required-checks"`, routed to
-the outbox), deduped on `repo@branch` plus the exact divergence so the same drift
-does not re-file every run. The comparison itself is pure
-(`shared/scripts/lib/required_checks_drift.py`); tests in
-`shared/tests/test_required_checks_drift.py` (comparison) and
-`shared/tests/test_check_required_checks_cli.py` (host I/O + exit codes).
-
-**Readability is tracked separately from content**, because the two look alike
-and mean opposite things:
-
-- A repo that requires **nothing** is read successfully and compared against an
-  empty set, so every check expected on every PR is reported `unenforced`.
-  That is the loudest finding this tool can produce, and the first draft raised an error on it —
-  blind exactly where it mattered most.
-- Only a branch on which **neither** mechanism (ruleset or classic branch
-  protection) could be consulted exits **2**. "I could not look" must never read
-  as "in sync", and it must never read as "protects nothing" either.
-- A `404` counts as an answer ("no such policy") **only after** the repo itself
-  has been proven readable — `resolve_default_branch` does that first. A typo'd
-  slug 404s on every endpoint too, and reading that as "protects nothing" would
-  report every check as unenforced.
-- `gh` missing or hanging exits 2 with a diagnostic, not a traceback (neither
-  raises `CalledProcessError`, so neither was caught in the first draft).
-
-Rulesets are read through `repos/{repo}/rules/branches/{branch}` — the projection
-GitHub has already evaluated for that ref — rather than by walking `/rulesets`.
-That scopes the answer to one branch (a ruleset restricted to `release/*` cannot
-leak its contexts onto `main` and be reported as a phantom) and needs no admin
-scope. `--branch` overrides the default branch.
-
-Two derivation landmines it is built around:
-
-- Check names are enumerated from **every** workflow in `.github/workflows/`
-  (`all_workflow_check_names`), NOT from `automerge_readiness.KNOWN_WORKFLOWS`.
-  That constant is deliberately the three workflows `/shipwright-adopt` scaffolds
-  into a target repo — the right scope for the `AUTOMERGE_SETUP.md` table and the
-  wrong one for policing a repo's own configuration. Derived from it, the
-  producer missed this repo's `bloat-check.yml` and `pr-review-run.yml` and
-  reported both correctly-configured contexts as phantoms. A drift producer that
-  cries wolf gets muted.
-- `workflow_check_sets` derives two sets in one pass. **possible** = every job
-  of a non-dormant workflow, including job-`if:`-gated ones: a skipped **job**
-  still reports a successful check ([GitHub docs](https://docs.github.com/en/actions/using-jobs/using-conditions-to-control-job-execution)),
-  so it disproves `phantom`. **candidates** (the only names that can be
-  `unenforced`) = checks provably run on every PR into the target branch: no
-  job `if:` or one of `github.event_name ==/!= '<literal>'` / `true`, and a
-  `pull_request` trigger with no `paths`, no partial `types`, and only literal
-  `branches` (must list the target) or `branches-ignore` (must not).
-  Everything else (globs, other expressions) is possible-only. Dormant
-  workflows are in neither set. The classifier is deliberately small: it can
-  miss a phantom but never invents one.
-- **Not provable:** posted statuses (`POSTED_STATUS_CONTEXTS`) stay candidates
-  as before, without inspecting the stage-2 script — whether it really posts
-  the status is not analysed, nor is stage 1's branch filter (so `--branch <non-main>`
-  can report a posted status as unenforced). Filters that do fire on every PR
-  but cannot be proved (globs such as `**`, `types` missing a default) stay
-  silent. Name parity is not policy effectiveness: a
-  required `if: false` job reports Success without running, and a path-filtered
-  workflow may leave a required context pending. Audit those separately.
-- `ADVISORY_CONTEXTS` is deliberately **empty**. Pre-silencing a check on day one
-  is precisely how a gate becomes decorative.
+- **A producer, not a CI gate** (the Actions token cannot read protection): runs with the operator's `gh` auth. On divergence it files ONE triage card (`source="required-checks"`, outbox), deduped on `repo@branch` plus the exact divergence. Comparison: `shared/scripts/lib/required_checks_drift.py`; tests `test_required_checks_drift.py`, `test_check_required_checks_cli.py`.
+- **Deliberately advisory checks** are listed in `shipwright_run_config.json` as `"required_checks_advisory": [...]` (`load_advisory_checks`; missing or malformed declares nothing). It silences `unenforced` only, never `phantom`; an existing card must be dismissed by hand. `ADVISORY_CONTEXTS` is empty.
+- **Readability vs content:** a repo that requires nothing is compared with an empty set (everything unenforced). Exit **2** only when neither ruleset nor classic protection could be read, and when `gh` is missing or hangs. A 404 counts as "no policy" only after the repo was proven readable (`resolve_default_branch`).
+- Rulesets are read through `repos/{repo}/rules/branches/{branch}` (evaluated for that ref, no admin scope); `--branch` overrides the default.
+- Check names come from **every** workflow (`all_workflow_check_names`), not `automerge_readiness.KNOWN_WORKFLOWS` (only the three adopt scaffolds).
+- `workflow_check_sets`: **possible** = every job of a non-dormant workflow, `if:`-gated ones included (a skipped job reports success), used to disprove phantoms. **candidates** (only these can be unenforced) = provably on every PR into the branch: no job `if:` or `github.event_name ==/!= '<literal>'`/`true`, and a `pull_request` trigger with no `paths`, no partial `types`, only literal `branches` (must list the target) or `branches-ignore` (must not). Globs and other expressions are possible-only; dormant workflows are in neither. The classifier can miss a phantom but never invents one.
+- Not provable: posted statuses (`POSTED_STATUS_CONTEXTS`) stay candidates without analysing the posting script or stage-1 branch filter (so `--branch <non-main>` can misreport); unprovable filters stay silent. Name parity is not policy effectiveness: audit `if: false` and path-filtered required checks separately.
 
 ### CI test groups
 
-**Where they are defined.** `suite.ci_groups` in `shipwright_test_config.json` is the ONE map
-from test root to CI job (`shared/scripts/lib/ci_groups.py` parses it; the CLI
-`shared/scripts/tools/ci_test_groups.py` prints the matrix, runs a leg, gathers, and checks
-the lanes against the PR base). ci.yml never names a root itself. Each group lists its `roots`; a
-group with one long root may split it into `shards` (whole test files, balanced by test count,
-deterministic); `scanners: true` marks the one leg that installs Semgrep/Trivy/Gitleaks; `tasks`
-adds the events replay gate (`events-replay-gate`) or the slow lane (`slow-lane`). The map's
-`_comment` carries the measured per-root durations it was balanced with; they are advisory,
-nothing checks them.
+**Definition.** `suite.ci_groups` in `shipwright_test_config.json` is the ONE map from test root to CI job (parser `shared/scripts/lib/ci_groups.py`; CLI `shared/scripts/tools/ci_test_groups.py`: matrix, run a leg, gather, check lanes against the PR base). ci.yml names no root itself. A group lists `roots`; one long root may be split into `shards` (whole files, balanced by test count, deterministic); `scanners: true` marks the one leg installing Semgrep/Trivy/Gitleaks; `tasks` adds `events-replay-gate` or `slow-lane`. The `_comment` holds measured durations (advisory).
 
-**Every test runs.** Each root's normal run uses the same selection F0 uses. The slow lane
-(in the `integration` leg) runs the complement per root from `slow_lane`: the shared
-`slow`/`cross_plugin` tests and the integration `slow` tests, so CI runs every test, not only the
-quick ones. Which roots need a lane is derived, not trusted: a root whose normal run deselects
-anything (an explicit `-m`, or one in its own pytest `addopts`, read as pytest reads it) must have
-a `slow_lane` entry that is the exact complement of that selection (checked as a truth table at
-every plan, `shared/scripts/lib/ci_markers.py`), or a `lane_exempt` entry naming exactly that `-m`
-and where those tests run instead (today only shipwright-grade's `empirical` tests, in
-`grade-empirical.yml`); a config the planner cannot read (`pytest.ini`, `-k`/`--ignore` in
-addopts) fails the plan. Otherwise `Plan test groups` refuses. `CI test lanes only shrink (gate)`
-stops a change from dropping a `slow_lane` root, changing its expression, or adding a
-`lane_exempt` root, measured against the PR base. A failing test is fixed, never listed: the
-former `known_broken` list (and its report-only job) went with its last fix
-(iterate-2026-11-30-known-broken-tests-fix), and the map refuses that key now. A gate whose tests span markers needs them in one pytest session:
-`lane_whole_files` names files a root's slow lane runs WHOLE (today the two D2V gate files in
-`shared/tests`, whose session hook fails a run of the slow METHOD 1 without the fast METHODs 2-4);
-their fast tests then run twice, by design.
+**Every test runs.** A normal run uses F0's selection; the slow lane (in the `integration` leg) runs the complement per root from `slow_lane`.
 
-**Fail-closed hand-off.** Every leg leaves a sentinel in `.ci-junit/legs/`; `Gather test-group
-reports (every leg, every shard)` in `python-checks` fails when a leg left none or lost a slow-lane
-report, and folds a sharded root's shard reports into its ONE planned report only after proving
-the shards partitioned one identical collection exactly once. Everything downstream (JUnit verify,
-manifest, coverage) still sees one report per root.
+- A root whose normal run deselects anything (`-m` explicit or in its `addopts`) needs a `slow_lane` entry that is the exact complement (truth table at every plan, `shared/scripts/lib/ci_markers.py`) or a `lane_exempt` entry naming that `-m` and where those tests run (today only shipwright-grade `empirical`, in `grade-empirical.yml`). A config the planner cannot read (`pytest.ini`, `-k`/`--ignore` in addopts) fails the plan.
+- `CI test lanes only shrink (gate)` stops dropping a `slow_lane` root, changing its expression or adding a `lane_exempt` root, against the PR base.
+- A failing test is fixed, never listed; the map refuses a `known_broken` key.
+- `lane_whole_files` names files a slow lane runs WHOLE because their gate needs all markers in one session (today the two D2V gate files in `shared/tests`; their fast tests run twice).
 
-**How to add a test root.** Add its path to one group's `roots` (pick the group whose measured
-total is lowest, or add a group if one exceeds the target). Until you do, `Plan test groups`
-refuses to plan and `test_every_discovered_test_root_is_in_exactly_one_group`
-(`shared/scripts/tools/tests/test_ci_test_groups.py`) fails — a root in no group, or in two,
-can never pass silently. A root under `shared/` also goes into one group of the `windows` block
-(below).
+**Fail-closed hand-off.** Every leg leaves a sentinel in `.ci-junit/legs/`; `Gather test-group reports (every leg, every shard)` fails on a missing sentinel or slow-lane report and folds a sharded root's reports into its ONE report only after proving the shards partitioned one identical collection exactly once. Everything downstream (JUnit verification, manifest, coverage) sees one report per root. `ci.yml` runs each root as a serial pytest process and has no Windows leg.
 
-**The Windows job.** `windows-tests.yml` (not a required check; it runs on PRs touching `shared/**`,
-`scripts/**` and the root environment files, and on every push to main) runs the shared roots on a
-real Windows runner, where their Windows-only tests run. Its matrix comes from the `windows` block of
-the same map (`shared/scripts/lib/ci_groups_windows.py` checks it; the CLI
-`shared/scripts/tools/ci_test_groups_windows.py` prints the matrix and runs a leg): every discovered
-root under `shared/` in exactly one Windows group, roots and shards only. Each leg runs a root's normal
-selection; a root in the suite's `xdist` allowlist keeps its in-process workers there, capped at the
-runner's 4 cores (ci.yml stays serial and never runs a Windows leg). `Plan Windows test legs` refuses
-an unmapped or doubled shared root, and `Shared tests (Windows)` is the fail-closed verdict over all
-legs: every leg green, and (`check-shards`) the shard records of every sharded root, each leg having
-partitioned its own collection on its own runner, prove one identical collection covered exactly
-once. Its `paths` filter does not list `shipwright_test_config.json`, so a PR that only reshapes the
-`windows` block is first run on Windows on main (a missing or doubled root is still caught before merge
-by `test_ci_test_groups_windows.py` in ci.yml). The block's `_comment` records the leg count against GitHub's concurrent-job limit and the
-measured before/after (iterate-2026-11-30-shared-tests-duration).
+**How to add a test root.** Add its path to one group's `roots` (the group with the lowest measured total, or a new group if one exceeds the target). Until then `Plan test groups` refuses, and `test_every_discovered_test_root_is_in_exactly_one_group` (`shared/scripts/tools/tests/test_ci_test_groups.py`) fails. A root under `shared/` also goes into one group of the `windows` block.
+
+**The Windows job.** `windows-tests.yml` (not required; PRs touching `shared/**`, `scripts/**` and the root environment files, and every push to main) runs the shared roots on Windows. Matrix from the `windows` block (`shared/scripts/lib/ci_groups_windows.py`; CLI `ci_test_groups_windows.py`): every root under `shared/` in exactly one group, roots and shards only. A root in the `xdist` allowlist keeps its workers, capped at 4. `Plan Windows test legs` refuses an unmapped or doubled root; `Shared tests (Windows)` is the fail-closed verdict (all legs green, `check-shards` proves exact coverage). Its `paths` filter omits `shipwright_test_config.json`, so a reshape of only the `windows` block first runs on main (`test_ci_test_groups_windows.py` still catches a missing or doubled root before merge). The `_comment` records leg count against GitHub's concurrent-job limit.
 
 ---
 
 ## Self-Healing Artifacts
 
-When a phase detects missing prerequisite artifacts, it should attempt to derive them from available project context before skipping. This is a **constitution rule** (ALWAYS section).
+A phase that finds a prerequisite artifact missing derives it from project context before skipping (constitution, ALWAYS).
 
 ### Derivation Chain
 
 | Missing Artifact | Derived From | Used By |
 |---|---|---|
-| `.shipwright/designs/visual-guidelines.md` | CSS `:root` variables in `.shipwright/designs/screens/*.html` | Build (Browser Verify), Iterate (Browser Verify), Test (Consistency) |
-| `.shipwright/designs/screen-routes.json` | Mockup filenames + router config (`src/router.tsx`) | Test (Design Fidelity), Build (Design Fidelity) |
-| `.shipwright/planning/claude-plan-e2e.md` | `screen-routes.json` + `architecture.md` | Test (E2E Spec Generation) |
-| `dev_url` in build config | `CLAUDE.md` (`PORT=`), `package.json` scripts (`--port`) | Test (Smoke, E2E), Build (Browser Verify), Iterate (Browser Verify — sub-iterate-runner) |
-| `playwright.config.ts` | Template + `dev_url` port substitution | Test (E2E), Build (Browser Verify), Iterate (Browser Verify) |
+| `.shipwright/designs/visual-guidelines.md` | CSS `:root` variables in `.shipwright/designs/screens/*.html` | Build and Iterate (Browser Verify), Test (Consistency) |
+| `.shipwright/designs/screen-routes.json` | mockup filenames + router config (`src/router.tsx`) | Test and Build (Design Fidelity) |
+| `.shipwright/planning/claude-plan-e2e.md` | `screen-routes.json` + `architecture.md` | Test (E2E spec generation) |
+| `dev_url` in build config | `CLAUDE.md` (`PORT=`), `package.json` scripts (`--port`) | Test (Smoke, E2E), Build and Iterate (Browser Verify) |
+| `playwright.config.ts` | template + `dev_url` port | Test (E2E), Build and Iterate (Browser Verify) |
 
 ### Which Phases Auto-Generate
 
 | Phase | Can Auto-Generate |
 |---|---|
-| **Build** (Step 4.5) | `visual-guidelines.md`, `dev_url` detection |
-| **Iterate** (sub-iterate-runner Browser Verify) | `dev_url` detection (shared fallback chain with Build Step 4.5) |
+| **Build** (Step 4.5) | `visual-guidelines.md`, `dev_url` |
+| **Iterate** (sub-iterate-runner Browser Verify) | `dev_url` (same fallback chain as Build 4.5) |
 | **Test** (Step B3) | `visual-guidelines.md`, `screen-routes.json`, `claude-plan-e2e.md`, `dev_url`, `playwright.config.ts` |
-| **Plan** (Step 8) | `claude-plan-e2e.md` (if UI project, default enabled) |
+| **Plan** (Step 8) | `claude-plan-e2e.md` (UI project, default on) |
 
-### F0 Fresh Verification Gate — the suite runner (iterate-2026-07-14-f0-parallel-suite)
+### F0 Fresh Verification Gate (the suite runner)
 
-F0 re-runs the suite (every unit the change can reach, see "Diff-driven unit selection"; CI runs everything) before every iterate commit. It now has a canonical
-runner instead of an improvised, serial command:
+F0 re-runs the suite before every iterate commit (every unit the change can reach, see "Diff-driven unit selection"; CI runs everything):
 
 ```bash
 uv run "{shared_root}/scripts/tools/run_test_suite.py" \
   --project-root "{project_root}" --run-id "{run_id}"
 ```
 
-| Aspect | Rule |
-|---|---|
-| **Unit selection** | **Discovered**, never hardcoded — the same rule as `ci.yml` (`plugins/*/` with `pyproject.toml` + `tests/`, the three `shared/` test dirs, `integration-tests/`). A new plugin is included automatically. Drift guard: `shared/scripts/tools/tests/test_f0_ci_parity.py` fails if `ci.yml` stops using that rule. |
-| **Interpreter** | Every `uv run` the runner makes carries `--python`, pinned once as `suite_units.PYTHON_VERSION` (spread via `UV_RUN` at all three call sites) and mirrored by a tracked `.python-version` at the repo root **and** in each plugin dir — a plugin dir is its own uv project, so the root file never reaches it. Without the pin `uv` resolves per DIRECTORY from ambient state: measured on `main` @ `6d2b2013`, F0 ran the 14 plugin units on 3.13.13/3.12.13 while every workflow ran 3.11.15 — F0 green, CI red, and the parity guard silent because it pinned unit *selection*, never the interpreter. Drift guard: `test_f0_ci_parity.py` fails if the argv pin, any version file, or any workflow's `uv python install` disagrees; `test_suite_units.py` fails if a new `uv`/`uvx` call site bypasses `UV_RUN`. The patch level floats on both sides on purpose. |
-| **Parallelism** | Units run as parallel processes (ADR-044: one pytest root per process). In scoped Linux F0, a selected, xdist-enabled `shared/tests` uses the shard count and whole-file partitioner from `suite.ci_groups`. Collection writes a structured inventory of selected pytest items using F0's effective markers; terminal output is not partition evidence. Each part is one serial pytest process, as in CI. Up to three can run at once, bounded by the configured and available slots; their current JUnit reports and coverage must all be present before the logical root can pass. An infrastructure retry repeats the split at its original width; after a genuine test failure (including one found on the infra retry), F0 requires a new whole-root serial pytest verdict. That fresh report, not the failed parts, is the verdict evidence. Split results are not reused across invocations. If filtering leaves too few files to fill the configured parts, F0 runs the selection in one serial process and reports that it did not split; an empty or invalid collection does not pass. CI's normal and complementary lanes do not change. |
-| **xdist** | **Per-unit OPT-IN** via `suite.xdist` in `shipwright_test_config.json`. A global `-n auto` is FORBIDDEN. **`shipwright-compliance` must stay off the allowlist** — it is not xdist-safe (shared-state races in `test_test_evidence.py`). **`integration-tests` is also deliberately serial inside its outer unit**: cache-fanout tests already spawn up to twelve subprocesses, and nested xdist under outer fleet load reproduced 17 cache-ready failures although the root passed alone with xdist. |
-| **"pytest ran?"** | PROVEN by the JUnit report file, never guessed from output prose (`uv run` also exits 1 when it fails to build the env; pytest pluralises `error`→`errors`, so a fixture-level race would be misread). rc 1 + report = test failure; rc 1 + no report = infra fault. |
-| **Safety net** | A unit reporting a genuine pytest *test failure* is re-run **serially, without xdist, alone, after the pool drains, in a clean temp dir**; that verdict is authoritative. Red-in-parallel + green-alone → gate does NOT stop (no false STOP), but warns — it is a race **or** a flake, and the runner does not claim to know which. |
-| **The warning is recorded, not just printed** (iterate-2026-07-27-f0-race-triage) | The runner files the follow-up ITSELF via `shared/scripts/tools/suite_race_triage.py` — a console line saying "triage it" dies with the session. One entry per unit in the **tracked** `.shipwright/triage.jsonl` under `--project-root` (`source="f0-suite"`, `dedupKey="f0-race:<unit-id>"`, `severity=high`, `to_outbox=False` like the other phase-invoked emitters), so F6's existing `git add` ships it in the iterate PR. **Never auto-closed** — a race is intermittent, so one clean parallel run is not evidence it is gone; a card an operator already dismissed does not suppress a fresh one. The card carries the real re-run commands and states the cause is undetermined; it never carries captured test output (the log is committed and published). Only the test-failure→green-alone class is filed: a non-reproducing *infra* fault keeps its own note and is deliberately not tracked. Card text is composed in `suite_report.py`, which also renders the console block — one module, so the sentence and the card cannot drift. |
-| **Exit codes** | `0` green · `1` a unit is red · `2` the `suite` config or host-resource coordination is unusable · **`3` a race was observed and could NOT be recorded** — an otherwise-green run STOPs rather than passing with nothing written down · **`4` the diff-coverage gate did not pass** (below threshold, or the measurement failed). A run that is already red keeps `1` (it STOPs either way; `3`/`4` would misdescribe it), and an unrecorded race outranks `4` for the same reason — `suite_coverage.final_exit_code` owns that precedence. The append is the authority on whether the record exists; a read-back failure alone never reddens the gate. |
-| **Diff coverage** (iterate-2026-08-01-f0-diff-coverage-gate) | F0 now runs the gate CI runs, because `Diff coverage (gate)` existed ONLY in CI and could therefore only fail AFTER a push — 5 of 22 sampled CI failures, each one a PR left hanging plus a next-day re-entry. Each unit is measured into its OWN `.cov-data/.coverage.<label>` (`instrument_for_coverage`; ci.yml can `--cov-append` onto one file because it runs the shared dirs serially, F0 cannot because it runs them concurrently), `combine_coverage.py` folds them into one repo-relative `coverage.xml` — the SAME combiner ci.yml uses, so the plugin `scripts/…` → `plugins/<name>/scripts/…` remap has one owner — and `uvx diff-cover@<pin>` gates the merge-base diff (`--diff-range-notation` defaults to `...`). **One flag diverges from the action on purpose — `--diff-file=<run-owned patch>` — and it makes the line set coherent:** F0 runs BEFORE F6, so its final snapshot spans committed, staged, unstaged and untracked state. diff-cover's default union numbers those hunks against different file revisions; a private temporary index instead starts at the merge base and `git add -A`s the final working tree into one patch, including untracked and excluding ignored files without touching the real index or HEAD. CI needs no patch because its snapshot is already one commit. Disposable local files belong under the repository's ignored `/.scratch/` directory; every other untracked source intentionally participates. **The local gate can be stricter than CI** where a test skips locally (missing `bash`/`npm`/`docker`/`gh`, a platform guard) but runs in CI; the exit-4 message names that as a possible cause, and rc `1` is treated as below threshold only when diff-cover 10.3.0 also emits its pinned failure signature; a launcher rc `1` remains an infrastructure failure (coverage unknown, so "add tests" would be wrong). **`.github/` is untouched:** the gate already lives in `.github/actions/diff-coverage-gate/action.yml`, whose description puts coverage *production* on the caller, and the CI step stays as the backstop for the three things a local run cannot provide (clean checkout, pinned environment, a checker materialised from the PR's base). Drift guards in `test_f0_diff_coverage_parity.py`: the local pin, threshold, compare ref and command shape are asserted against that action's declared defaults, and ci.yml must keep running it. Fails CLOSED on everything except one case — `eligible == 0` (no unit had a measurable source root) is `n/a`; a measurement that was attempted and did not arrive is `4`, which is deliberately stricter than ci.yml's `if: hashFiles('coverage.xml') != ''` guard, since that cannot tell the two apart. The compare branch is the action's declared `origin/main`, refreshed with the same `git fetch --no-tags origin main` shape and verified locally before diff-cover starts; a stale ref or differing/dangling `origin/HEAD` cannot make F0 measure a line set CI will not. A failed fetch or unresolved `origin/main` is `4`, never a silent pass; a shallow checkout with no merge base names `git fetch --deepen=100 origin main` as remediation. Green fetches disable terminal prompts and time out after 120 s, while a red suite performs no fetch or diff build. Every gate-owned Git call uses `git -C <absolute-root>` and removes inherited `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR` and `GIT_INDEX_FILE`; `origin` must be the canonical remote CI uses. An OS-backed lock spans reset → suite → combine → gate so two F0 invocations cannot delete each other's repository-global state; its stable root rendezvous is outside resettable coverage state. Combine and diff-cover use a unique invocation-owned XML until the verdict is known, then atomically publish root `coverage.xml`; a fresh report from another producer is never trusted as this run's evidence. Before an authoritative retry, the failed attempt's base coverage file and exact pytest-cov/xdist suffix family are removed, so only accepted-attempt coverage is combined. Normalized path plus bytes/symlink target of tracked and untracked, non-ignored `.py`/`.pyi` sources and test/coverage/interpreter/dependency config files are SHA-256 fingerprinted before the suite, after suite/fetch/patch, and after diff-cover; a change exits `4`, so coverage and the final diff describe one snapshot. F0 executes the checkout's tests and normal Git filters and therefore belongs only in a trusted repository. All artefacts are gitignored (`.cov-data/`, `.coverage*`, `coverage.xml`), so F0 does not dirty the tree. The measured conservative cost is 6.7 min against a 1.9 min baseline; it was explicitly accepted after a warm diagnostic confirmed the existing 8-worker/C-tracer path is already the faster semantics-preserving option, traded against the 1.18 extra CI cycles per branch measured at a 29 % failure rate. |
-| **Faults and process trees** | An infra fault is retried ONCE with the **identical command shape** (xdist still on). A deterministic fault (rc 5 nothing-collected, usage error, unprovisionable xdist) reproduces and still FAILS — nothing is laundered. A transient one recovers. **The retry must never strip xdist.** A hang is capped by `suite.timeout_seconds` (default 1800) and becomes a fault. A dedicated reader continuously drains combined bytes into a fixed 64-KiB tail and publishes only that tail to the owned attempt file, bounding pipe pressure, memory, and disk; JUnit existence, not output, classifies whether pytest ran. On Windows a handshake-blocked launcher enters a kill-on-close Job Object before it may spawn uv; POSIX uses a process group. Timeout, cancellation, and normal completion terminate/reap remaining descendants before owned temp state and leases unwind. |
-| **Failure evidence** | Every failed attempt atomically publishes a byte-capped, UTF-8-replacement-decoded, credential-redacted JSON record labelled `untrusted` under the canonical main repository's gitignored `.shipwright/runs/<safe-run-id>/f0-diagnostics/`. Linked worktrees resolve that stable root before writing, so F11 worktree cleanup cannot orphan the path. A race card carries only that repository-relative `evidencePath`, never the output itself in tracked triage. Evidence-publication failure cannot hide an already-red verdict and stops an otherwise-recovered run. |
-| **Host resources** | In local Linux with a systemd user manager and cgroup v2, F0 takes a weighted slot per test attempt from a pool shared by upgraded runners under the same OS account. It releases the slot after the attempt's scope drains, not at suite completion. While there is room, fitting requests from invocations with fewer CPUs already granted go first; after 30 seconds the oldest waiter reserves capacity until it fits. An abandoned scope that cannot be proved drained keeps only its own share reserved. After a drain grace period, a request larger than the remaining budget fails with a diagnostic rather than blocking fitting requests. The per-run budget still caps concurrent pytest/xdist workers (`suite.max_workers`; host capacity `cpu_count - 2`). Other platforms retain the repository-keyed, whole-run FIFO lease. The repository-keyed uv warm-up and per-worktree coverage locks keep their existing boundaries. Drain older runners before switching versions; the two lease formats do not coordinate. Windows and WSL also do not share a pool. |
-| **Long-run visibility** | The canonical parent emits locked, ASCII-safe, length-capped queued/start/completion records per unit plus periodic run-id/completed/total/elapsed heartbeats. During an authoritative serial retry, completed means final unit verdicts and `initial_completed` separately reports returned first attempts. After a proven interruption, exhaustive disjoint file shards of only the affected pytest root are permitted for diagnosis, with one root per process and explicit JUnit/exit evidence. They are never an F0 verdict: the complete canonical runner must still exit zero before F1. |
-| **Failed-only retry** (iterate-2026-10-02-failed-only-retry) | A unit red in its parallel attempt is retried on the **red tests only** (`--lf --lfnf=none --cov-append`, the first attempt's own per-unit pytest cache, no xdist) when pytest's `lastfailed` count equals the failed testcases in the attempt's JUnit report (0 < n <= 10); otherwise, on rc 5, an unmergeable report a re-run that ran other than exactly the red tests, any `<error>` testcase, a collection error, `-x`/`--maxfail`, a crashed xdist worker or a truncated first-attempt output, the whole-unit serial retry runs as before. INFRA faults never take this path. Retained report = first attempt's with red testcases replaced; coverage is appended, not cleared; a green result is still filed as a race (`retry_kind=failed-only`). Limit: order-dependent failures pass alone, so CI stays the authoritative full gate. Code: `suite_retry.py`, `suite_failed_only.py`. |
-| **Cross-invocation resume** (iterate-2026-10-02-f0-cross-invocation-resume) | After a RED run, the next F0 (the fix round) re-runs only each red unit's previously red tests (`--lf` against saved `lastfailed`, merged into the saved JUnit, coverage appended) and does not re-run units that were green - **but every unit the files changed since the saved run can reach runs in FULL, red or green** (iterate-2026-11-30-f0-diff-selection, superseding the 2026-10-02 decision that reused a result whatever the fix touched: in PR #1143 a late fix broke two guards in `shared/tests`, the resume reused its green result and only CI caught it). "Can reach" is the same rule set the diff-driven unit selection below applies, fed with the saved-tree -> working-tree file list (`suite_resume._reached_units`; a repository without `suite.selection` uses the default rules: own tree + every unit that names the file). State (`.shipwright/runs/f0-evidence/resume/<checkout-hash>/`, gitignored) is a resume token: written atomically with per-file SHA-256 only while a unit is red, deleted by a fully green run, bound to the `origin/main` merge base, <= 24 h, <= 3 reuses; the tree is hashed over ALL tracked + untracked files. Full unit run on: no/torn state, test files added/removed/renamed/EDITED (any file under the test target, and conftest.py above it), pytest/dependency config (`pyproject.toml`, `uv.lock`, ...) changed, another run's token, > 10 red ids, `<error>`, rc 5, short/long re-run, unmergeable report, no saved coverage. Restored coverage drops every edited file (unknown path = dropped); a diff-coverage refusal triggers ONE whole-suite re-run with the reason recorded. Evidence: console `RESUMED F0 RUN - NOT a full run`, manifest `resumed` / `resume_fallback`, staged provenance `resumed_local` (resumed-local, never a full green run). Consumers: the staged `resumed_local` carries each unit's report `base`; the evidence index (`refresh_index`, F11 `fresh_evidence`) tags carried-over testcases `reused: true` (descriptive - they still count as passes), and the F11 verifier adds a warning-only `F0 evidence is resumed-local` check (`strict_exempt`, never blocks). `SHIPWRIGHT_F0_RESUME=0` opts out. Code: `suite_resume.py`, `suite_resume_state.py`, `suite_resume_cov.py`, `suite_resume_report.py`. |
-| **Diff-gated slow tests** (iterate-2026-11-29-f0-changelog-slow-git) | **Principle (operator, 2026-11-29): tests run when they make sense for the change, not blindly** — a balance between "what did we change, and could it have caused a regression" and running everything by brute force. Mechanism, config-driven and reusable: `suite.diff_gated_markers` in `shipwright_test_config.json` maps a pytest marker to the `units` it applies to, the `trigger_paths` whose change could break the marked tests, and optionally `mark_files` (the test files the runner marks itself, for a unit whose pytest config is frozen). Once per F0 invocation `suite_selection.resolve` (since iterate-2026-11-30-f0-diff-selection: one diff for the gates and the unit selection) computes the changed files (merge-base with `origin/main` → working tree: committed, staged, unstaged, deleted, both sides of a rename, untracked). No trigger path touched → the unit runs with `-m "not <marker>"` (composed with an existing `-m`, never replacing it; a unit whose `addopts` carries `-m` is refused, exit 2) and, with `mark_files`, `-p shipwright_f0_marks` (`shared/scripts/pytest_plugins/`, a one-module directory prepended to `PYTHONPATH`; the runner hands it the expanded file list in `SHIPWRIGHT_F0_MARKS`; `tryfirst` so the marks exist before pytest's own `-m` deselection; a missing/malformed map is a usage error, never "nothing marked"). A touched trigger path (the gate's own config always counts as one, resolved in code), or a diff that cannot be computed (no `origin/main`, no merge base, git failure, a path that is not UTF-8, a project root that is not the git top level) → everything runs (fail safe); a stale `origin/main` moves the merge base earlier, which in practice only adds files. The decision is baked into the unit, so retries, the failed-only retry, the cross-invocation resume (its signature hashes the marked-file set) and the printed repro command (an `env` prefix) all see it. F0 prints one line per marker (`SKIPPED locally` / `ran` + why + merge base) at the start and in the final report, and records it as `diff_gated_markers` in the retained run manifest; `stage_f0_evidence.py` carries the skipped ones into the staged provenance as `diff_gated_local` (like `resumed_local`), so gated evidence is never mistaken for a full run. A ledger row must not cite a deselected test as `tested`. F0 timing records do not label gated runs: throughput trends mix gated and full runs. **CI loads none of this** — `ci.yml` is unchanged and runs every test on every PR, so a regression in a skipped test is a red PR, never a red `main`. **First and only entry: `slow_git`** on `shipwright-changelog` (its real-git and golden end-to-end test files; triggers = the plugin, `shared/testkit/**`, the gate itself, and every repo file the changelog code names directly — a module, a script, a data file such as `shared/config/gate_catalog.json`, or a file its tests read through `REPO_ROOT`/`SHARED` such as the adopted `spec.md` and `docs/guide.md`, or list in `golden.lock.json`/`promise_list.json`). **Accepted residual risk:** a change deep in the transitive closure — a module the named files import (490 of 860 shared files, measured) or a data file only such a module reads — skips `slow_git` locally; CI catches it. Guards: `test_slow_git_marker_coverage.py` (every real-git/e2e changelog test file is marked; every entry names a file; every directly named dependency, module or data file, is a trigger) and `test_suite_gating*.py`. Measured numbers: the `slow_git._comment` in `shipwright_test_config.json`. |
-| **Diff-driven unit selection** (iterate-2026-11-30-f0-diff-selection) | **What runs locally vs in CI: CI (`ci.yml`, `suite.ci_groups`) runs EVERY test root on every PR and is the full net; local F0 runs only the units (test roots) the merge-base diff can reach.** One merge-base diff per invocation (`suite_gating_paths.changed_paths`: committed, staged, unstaged, deleted, both sides of a rename, untracked) feeds both this selection and the diff-gated markers. Rules (`suite.selection` in `shipwright_test_config.json`, the one source of truth), per changed file: a `run_all_paths` match (root `pyproject.toml`/`uv.lock`/`conftest.py`/`.python-version`, root `shipwright_*.json`, `.github/**`, `shared/testkit/**`, `shared/scripts/pytest_plugins/**`, `.gitignore`, `.gitattributes`), the test config itself or a file of the selector (resolved in code) -> every unit; a file in a unit's own tree -> that unit (`plugins/<p>/**` with no unit -> every unit); `plugins/<p>/**` -> also `plugin_dependents` (`integration-tests`), and a non-Python plugin file (prompt, reference, `hooks.json`) also `plugin_doc_units` (`shared/tests`, whose repo-wide guards walk `plugins/**`); `shared/**` outside the test roots -> also `shared_units` (the three shared roots + `integration-tests`); every unit with a file that NAMES the changed file (a Python module by its import name, anything else by its file name; Python counts imports and whitespace-free string literals, not prose) -> that unit, and for code under `plugins/` or `shared/` the name is followed through the shared code that imports or names it, transitively (`suite_selection_refs`); a unit with a file that globs a file type (`'*.py'`, `'**/*.md'`) AND names `plugins` is a reader of every plugin file of that type (the repo-wide guards in `shared/tests`); a plugin file reaches another unit's file by its own name only when that file, or a file in its folder or a parent folder of it, also names the plugin (the file itself may also name `plugins`); names reached through shared code need no such companion; only Python code is followed through its importers (`shared/`, top-level `scripts/`, plugins); a document or artifact reaches only the units that name it, plus `shared_units` when shared code names it; a file nothing claims -> `unclaimed_units`, unless it is a per-run artifact under `inert_paths` (`.shipwright/planning/iterate/**`, `CHANGELOG-unreleased.d/**`, `.shipwright/agent_docs/iterates/**`); a change that would select no unit runs `unclaimed_units` (never an empty green suite). **Per run (iterate-2026-11-30-f0-followups):** every unit holding a `test_*.py` tagged with one of the run's frozen acceptance criteria (`.shipwright/planning/iterate/<run_id>/ac-record.jsonl`; tag `covers("FR-xx.yy/ACnn")` or the dotted id) runs too (`suite_selection_ac`), because the F11 cross-layer gate needs those tests executed; no record adds nothing, a record that cannot be read runs every unit, only the current (last) freeze counts, and a tag is matched whole (two tags in one file never pair up). Limits: Python `test_*.py` only (Playwright/Vitest evidence is not followed) and the resume's own re-selection does not apply this rule. When the diff-coverage gate still fails while units were skipped, F0 prints a NOTE naming them and `SHIPWRIGHT_F0_FULL=1`, and the F11 cross-layer gate appends the same note (read from the staged `selection_local`). The selection is resolved BEFORE the `f0-cpu` lease, and the lease asks only for the selected units' width (`selection_cpu_weight`: one CPU per unit, an xdist unit its workers, capped at `max_workers`). Every `SHIPWRIGHT_F0_*` variable is stripped from a unit process (`_exec`); the unit's own lease marker and diff-gated marks env are then set, so no test root needs a conftest workaround (the tools root keeps one only for hand-typed runs). Splitting the repo-wide walker guards out of `shared/tests` was measured and declined: replaying the selection over 86 recent `main` commits, `shared/tests` is selected for 86 with the walker rule and 84 without it (other files name the changed file, or the change is shared or repo-wide), so a split would spare `shared/tests` in about 2% of changes. Unknown diff, git or read failure, an empty diff -> every unit (fail open). `SHIPWRIGHT_F0_FULL=1` or `run_test_suite.py --full` forces the full run, diff-gated markers included, and turns the resume off. Skipped units are printed with the reason at the start and in the final report (`N skipped locally, NOT passed`), recorded in the retained manifest with `outcome: "skipped"` plus a `unit_selection` block, staged by `stage_f0_evidence.py` as `selection_local` (only the units that ran are staged; a `skipped` outcome the `unit_selection` does not name is refused), and named by the F11 warning-only check `F0 evidence is resumed-local ... or diff-selected`. A ledger row must not cite a skipped unit's test as `tested`. Measured: a single plugin module selects its plugin + `integration-tests`; a widely imported shared module reaches every unit (the shared code is tightly coupled). **Accepted residual risk:** a test that walks a directory without naming the file it reads or the file type it globs is not seen; a data file read only through a shared helper reaches the shared roots, not the plugin units that call the helper; plugin-internal importers are not followed (the plugin's own unit runs). CI catches all of these - **on Linux only** (`ci.yml` runs `ubuntu-latest`): a Windows-only regression in a skipped unit surfaces at the next full local run (`--full`, or a change that reaches it). A repository without `suite.selection` runs every unit as before; its resume uses the default rules (own tree + direct namers, no fan-outs). Guards: `test_suite_selection.py` (rules, fallbacks), `test_suite_selection_real_map.py` (every real unit reachable, a run-all path reaches all) and `test_suite_selection_wiring.py`. |
-| **Heavy local test runs take a host slot** | Replay, full-suite evidence and behavior snapshots use the same `f0-cpu` pool as F0. On scoped Linux each test command holds its own scope and slot, released before consuming its output or writing the final report. Replay bounds concurrent commands by `--jobs` and the host limit. Legacy platforms retain batch admission and its warn-and-run fallback; scoped Linux refuses failed coordination. On CI the auxiliary slot is a no-op. A nested runner inherits its parent's slot size through `SHIPWRIGHT_F0_LEASE_HELD` instead of queueing on its own holder. **Test process timeouts never count the wait.** |
-| **Host health** (iterate-2026-11-30-f0-diff-selection) | Before the suite lock, F0 times five `git --version` and five `python -c pass` starts (`suite_host_health.py`). A median above 0.25 s for `git` or 1.0 s for `python` (interpreter start is load-sensitive: 0.02 s idle, up to 0.3 s under six xdist workers; healthy git 0.008 s; sick 2026-11-29: git 0.7 s, F0 timed out, a reboot fixed it) prints a loud block with the measured numbers and "consider a reboot". It never fails F0 and never changes what runs; `SHIPWRIGHT_F0_HOST_CHECK=0` skips it. |
-| **Opt-in** | No `suite` block → the runner refuses with an actionable message and F0 keeps the project's own test command. Adopted projects are unaffected. |
+**Opt-in:** without a `suite` block in `shipwright_test_config.json` the runner refuses with an actionable message and F0 keeps the project's own test command.
 
-**A sibling, different-purpose tool: `scripts/run_full_suite_evidence.py` (R1a,
-E-D/E-E).** F0 above runs the whole suite too, but its JUnit reports are never staged
-for the cross-layer compliance gate — it exists to verify THIS iterate's diff, not to
-produce requirement→test execution evidence. Before this iterate, only ONE test-root's
-report was ever staged via `evidence_drop.py stage` (SPEC §4 P0a: 149 enabled, passing
-unit tests on FR-01.06 alone, and the FR still read `unit: MISSING`), because `stage`
-took exactly one `--junit`. `evidence_drop.py stage` now accepts **repeated**
-`--junit <base>=<path>` (`references/F5.md` in shipwright-iterate has the exact form),
-storing each pytest-root's report byte-identical as `junit-01.xml` .. `junit-NN.xml`
-with its `base` recorded per-report in `_provenance.json` for cross-root id-rebase.
-`scripts/run_full_suite_evidence.py` is the **repo tool** (not a plugin tool — it drives
-the whole repo, not one phase) that exercises that repeatable form for a genuine
-full-repo evidence pass: it derives BOTH the root list AND each root's id-rebase base
-from `conftest.py::discover_test_roots` — the SAME function the ADR-044 pytest guard
-uses — so there is no second hand-maintained root table to drift, and a new
-`plugins/<name>/tests` is picked up with zero code changes. It drives each root as its
-own pytest process (ADR-044: one root per process), mirroring `ci.yml`'s own per-root
-invocation shape (`cd` into a plugin dir vs. run from the repo root with `-m "not slow
-and not cross_plugin"` for the `shared/` family), then stages every produced report
-together via the same `evidence_drop.stage_reports` E-B form. Root list and staging are
-therefore driven by real discovery + the real emit-side contract, not duplicated logic.
+#### Units, interpreter and parallelism
 
-**F0 is an accelerated PRE-gate.** The retries remove false STOPs, but they cannot
-prove serial equivalence for units that *passed* — a test passing only *because* of
-parallelism would not be caught. **`ci.yml` therefore stays SERIAL by design** and is
-the authoritative serial gate before merge; this is enforced, not merely documented
-(`test_f0_ci_parity.py::test_ci_stays_SERIAL` fails if CI gains `-n auto` /
-`--numprocesses` / `pytest-xdist`). Do not parallelise CI, and do not claim F0's
-verdict is provably identical to a serial run. Known limit: retries get a clean temp
-dir, but the repo working tree is shared and not reset.
-(Measured 2026-07-14: F0 ~9.8 min serial → ~1.9 min; `shared/tests` 297s → 79s and
-`integration-tests` 83s → 18s under xdist, both with an identical pass/fail set.)
+- **Unit selection base:** units are discovered, never hardcoded, by the same rule as `ci.yml` (`plugins/*/` with `pyproject.toml` + `tests/`, the three `shared/` test dirs, `integration-tests/`). Guard: `shared/scripts/tools/tests/test_f0_ci_parity.py`.
+- **Interpreter:** every `uv run` of the runner carries `--python`, pinned as `suite_units.PYTHON_VERSION` (spread via `UV_RUN`) and mirrored by a tracked `.python-version` at the root and in each plugin dir. `test_f0_ci_parity.py` fails when argv pin, a version file or a workflow's `uv python install` disagree; `test_suite_units.py` when a new `uv`/`uvx` call bypasses `UV_RUN`. Patch level floats.
+- **Parallelism:** units run as parallel processes, one pytest root per process (ADR-044). In scoped Linux F0, a selected, xdist-enabled `shared/tests` is split using `suite.ci_groups`' shard count and whole-file partitioner: collection writes a structured inventory of selected items (terminal output is not evidence), each part is one serial pytest process, up to three at once within slots, and the root passes only with every part's JUnit and coverage. An infra retry repeats the split at the same width; after a genuine test failure F0 requires a new whole-root serial verdict. Split results are not reused across invocations; too few files to fill the parts means one serial run (reported); an empty or invalid collection fails.
+- **xdist** is per-unit OPT-IN (`suite.xdist`); a global `-n auto` is FORBIDDEN. `shipwright-compliance` must stay off the list (shared-state races in `test_test_evidence.py`); `integration-tests` stays serial inside its unit (cache-fanout tests already spawn many subprocesses).
+
+#### Verdicts, retries and faults
+
+- **Did pytest run?** Proven by the JUnit report file, never by output: rc 1 + report = test failure; rc 1 + no report = infra fault.
+- **Safety net:** a unit with a genuine test failure is re-run serially, without xdist, alone, after the pool drains, in a clean temp dir; that verdict is authoritative. Red in parallel but green alone does not stop; it warns (race or flake) and is filed.
+- **Race follow-up:** `shared/scripts/tools/suite_race_triage.py` files one card per unit in the **tracked** `.shipwright/triage.jsonl` (`source="f0-suite"`, `dedupKey="f0-race:<unit-id>"`, high, `to_outbox=False`), shipped by F6. Never auto-closed; a dismissed card does not suppress a new one. It carries the re-run commands, no test output, and says the cause is undetermined. A non-reproducing infra fault is not filed. Text composed in `suite_report.py`.
+- **Faults and process trees:** an infra fault is retried ONCE with the identical command shape (never stripping xdist); a deterministic one (rc 5, usage error, unprovisionable xdist) reproduces and fails. A hang is capped by `suite.timeout_seconds` (default 1800). Output is drained into a fixed 64-KiB tail. On Windows a handshake-blocked launcher enters a kill-on-close Job Object before it may spawn uv; POSIX uses a process group; descendants are reaped before temp state and leases unwind.
+- **Failure evidence:** every failed attempt publishes a byte-capped, credential-redacted JSON record labelled `untrusted` under the main repository's gitignored `.shipwright/runs/<safe-run-id>/f0-diagnostics/` (linked worktrees resolve that stable root before writing, so F11 worktree cleanup cannot orphan the path); a race card carries only that `evidencePath`. A publication failure cannot hide a red verdict and stops an otherwise recovered run.
+- **Long-run visibility:** locked, ASCII, length-capped queued/start/completion records per unit plus heartbeats (run id, completed, total, elapsed); `initial_completed` counts first attempts during an authoritative retry. After a proven interruption, disjoint file shards of the affected root may be used for diagnosis (one root per process, JUnit and exit evidence), never as an F0 verdict: the complete canonical runner must still exit zero before F1.
+
+#### Exit codes
+
+`0` green · `1` a unit is red · `2` unusable `suite` config or host-resource coordination · `3` a race was observed and could NOT be recorded · `4` diff-coverage gate not passed (below threshold or measurement failed). A red run keeps `1`; an unrecorded race outranks `4` (`suite_coverage.final_exit_code`). The append decides whether the record exists; a read-back failure alone never reddens.
+
+#### Failed-only retry
+
+A unit red in its parallel attempt is retried on the red tests only (`--lf --lfnf=none --cov-append`, the first attempt's pytest cache, no xdist) when pytest's `lastfailed` count equals the failed testcases in its JUnit (0 < n <= 10). Otherwise, and on rc 5, an unmergeable report, a re-run of other than exactly the red tests, any `<error>`, a collection error, `-x`/`--maxfail`, a crashed worker or truncated first output, the whole unit re-runs serially. INFRA faults never take this path. The retained report is the first with red cases replaced; coverage is appended; a green result is still filed as a race (`retry_kind=failed-only`). Limit: order-dependent failures pass alone. Code: `suite_retry.py`, `suite_failed_only.py`.
+
+#### Cross-invocation resume
+
+After a RED run the next F0 re-runs only each red unit's red tests (`--lf` on saved `lastfailed`, merged into the saved JUnit, coverage appended) and skips green units, **but every unit the files changed since that run can reach runs in FULL, red or green** (the diff-driven selection rules, on the saved-tree → working-tree list, `suite_resume._reached_units`; without `suite.selection`: own tree + every unit naming the file).
+
+- State `.shipwright/runs/f0-evidence/resume/<checkout-hash>/` (gitignored): written atomically with per-file SHA-256 only while a unit is red, deleted by a green run, bound to the `origin/main` merge base, <= 24 h, <= 3 reuses; hashes ALL tracked and untracked files.
+- Full unit run on: no or torn state; test files added, removed, renamed or EDITED (any file under the test target, or `conftest.py` above it); pytest or dependency config changes; another run's token; > 10 red ids; `<error>`; rc 5; a short or long re-run; unmergeable report; no saved coverage.
+- Restored coverage drops every edited file; a diff-coverage refusal triggers ONE whole-suite re-run with the reason recorded.
+- Evidence: console `RESUMED F0 RUN - NOT a full run`, manifest `resumed`/`resume_fallback`, staged `resumed_local` with each report's `base`. The evidence index (`refresh_index`, F11 `fresh_evidence`) tags carried cases `reused: true` (still passes), and F11 warns `F0 evidence is resumed-local` (never blocks). `SHIPWRIGHT_F0_RESUME=0` opts out. Code: `suite_resume.py`, `suite_resume_state.py`, `suite_resume_cov.py`, `suite_resume_report.py`.
+
+#### Diff-gated slow tests
+
+Tests run when the change can break them. `suite.diff_gated_markers` maps a pytest marker to its `units`, `trigger_paths` and optionally `mark_files` (files the runner marks itself, for a unit with a frozen pytest config).
+
+- Once per invocation `suite_selection.resolve` computes the changed files (merge-base with `origin/main` → working tree: committed, staged, unstaged, deleted, both sides of a rename, untracked). No trigger touched: the unit runs with `-m "not <marker>"` (composed with an existing `-m`; a unit whose `addopts` has `-m` is refused, exit 2) and, with `mark_files`, `-p shipwright_f0_marks` (`shared/scripts/pytest_plugins/`, list in `SHIPWRIGHT_F0_MARKS`, `tryfirst`; a missing or malformed map is a usage error).
+- Everything runs when a trigger is touched (the gate's own config always counts) or the diff cannot be computed (no `origin/main` or merge base, git failure, non-UTF-8 path, project root not the git top level). A stale `origin/main` only adds files.
+- The decision applies to retries, resume (its signature hashes the marked set) and the repro command. F0 prints `SKIPPED locally`/`ran` + why + merge base per marker, records `diff_gated_markers` in the manifest; `stage_f0_evidence.py` stages skipped ones as `diff_gated_local`. A ledger row must not cite a deselected test as `tested`. Timing records do not label gated runs.
+- **CI loads none of this.** The only entry is `slow_git` on `shipwright-changelog` (real-git and golden end-to-end files; triggers: the plugin, `shared/testkit/**`, the gate, and every repo file the changelog code names directly, incl. `shared/config/gate_catalog.json`, files its tests read via `REPO_ROOT`/`SHARED` and those in `golden.lock.json`/`promise_list.json`). Accepted risk: a change deeper in the import closure skips it locally. Guards: `test_slow_git_marker_coverage.py`, `test_suite_gating*.py`.
+
+#### Diff-driven unit selection
+
+**CI (`ci.yml`, `suite.ci_groups`) runs EVERY test root on every PR; local F0 runs only the units the merge-base diff can reach.** One diff per invocation (`suite_gating_paths.changed_paths`) feeds this and the gated markers. Rules per changed file (`suite.selection` is the source of truth):
+
+- a `run_all_paths` match (root `pyproject.toml`, `uv.lock`, `conftest.py`, `.python-version`, root `shipwright_*.json`, `.github/**`, `shared/testkit/**`, `shared/scripts/pytest_plugins/**`, `.gitignore`, `.gitattributes`), the test config or a selector file → every unit;
+- a file in a unit's own tree → that unit (`plugins/<p>/**` without a unit → every unit);
+- `plugins/<p>/**` → also `plugin_dependents` (`integration-tests`); a non-Python plugin file (prompt, reference, `hooks.json`) also `plugin_doc_units` (`shared/tests`);
+- `shared/**` outside the test roots → also `shared_units` (three shared roots + `integration-tests`);
+- every unit with a file that NAMES the changed file (module by import name, else file name; Python counts imports and whitespace-free literals); for code under `plugins/` or `shared/` the name is followed transitively through shared code that imports or names it (`suite_selection_refs`). Only Python is followed; a document reaches the units naming it, plus `shared_units` when shared code names it;
+- a unit with a file that globs a type (`'*.py'`) AND names `plugins` reads every plugin file of that type; a plugin file reaches another unit's file by name only when that file (or a file in its folder or a parent) also names the plugin; names reached through shared code need no companion;
+- a file nothing claims → `unclaimed_units`, unless a per-run artifact under `inert_paths` (`.shipwright/planning/iterate/**`, `CHANGELOG-unreleased.d/**`, `.shipwright/agent_docs/iterates/**`); a selection that would be empty runs `unclaimed_units`.
+
+Further rules:
+
+- **Per run:** every unit with a `test_*.py` tagged with one of the run's frozen ACs (`ac-record.jsonl`; `covers("FR-xx.yy/ACnn")` or dotted) also runs (`suite_selection_ac`), for the F11 cross-layer gate. No record adds nothing; an unreadable one runs everything; only the last freeze counts; tags match whole. Limits: Python only; the resume's re-selection does not apply it.
+- Unknown diff, git or read failure, or an empty diff → every unit. `SHIPWRIGHT_F0_FULL=1` or `--full` forces a full run (gated markers included) and turns resume off. A repo without `suite.selection` runs every unit; its resume uses default rules (own tree + direct namers).
+- Skipped units are printed with reasons at start and end (`N skipped locally, NOT passed`), recorded as `outcome: "skipped"` plus `unit_selection`, staged as `selection_local` (only units that ran are staged; a `skipped` the selection does not name is refused), and named by the F11 warning `F0 evidence is resumed-local ... or diff-selected`. A ledger row must not cite a skipped unit's test as `tested`. When diff coverage fails with units skipped, F0 and the F11 cross-layer gate print a note naming them and `SHIPWRIGHT_F0_FULL=1`.
+- Selection is resolved BEFORE the `f0-cpu` lease, which asks only for the selected width (`selection_cpu_weight`, capped at `max_workers`). Every `SHIPWRIGHT_F0_*` variable is stripped from unit processes (`_exec`), then the unit's lease marker and marks env are set.
+- Accepted risk (CI catches it, on Linux only): a test walking a directory without naming the file or type; a data file read only through a shared helper; plugin-internal importers. A Windows-only regression in a skipped unit surfaces at the next full local run.
+- Guards: `test_suite_selection.py`, `test_suite_selection_real_map.py`, `test_suite_selection_wiring.py`.
+
+#### Diff coverage in F0
+
+F0 runs CI's `Diff coverage (gate)` before the push.
+
+- Each unit measures into its own `.cov-data/.coverage.<label>` (`instrument_for_coverage`); `combine_coverage.py` (also ci.yml's) folds them into one repo-relative `coverage.xml`; `uvx diff-cover@<pin>` gates the merge-base diff.
+- One deliberate divergence: `--diff-file=<run-owned patch>`, built with a private temporary index from the merge base and `git add -A` of the working tree (includes untracked, excludes ignored; real index and HEAD untouched). Disposable files belong under the ignored `/.scratch/`; other untracked sources participate.
+- The compare ref is `origin/main`, refreshed with `git fetch --no-tags origin main` (no prompts, 120 s) and verified. A failed fetch or unresolved ref is `4`; a shallow checkout without merge base names `git fetch --deepen=100 origin main`. A red suite fetches and builds nothing. Gate-owned git calls use `git -C <root>` without inherited `GIT_DIR`/`GIT_WORK_TREE`/`GIT_COMMON_DIR`/`GIT_INDEX_FILE`; `origin` must be CI's remote.
+- Fails CLOSED except `eligible == 0` (`n/a`); a measurement attempted but missing is `4` (stricter than ci.yml's `hashFiles` guard). rc `1` counts as below threshold only with diff-cover's pinned failure signature; a launcher rc `1` is an infra failure. Local can be stricter than CI where a test skips locally (missing `bash`/`npm`/`docker`/`gh`, platform guard).
+- An OS lock spans reset → suite → combine → gate. The XML is invocation-owned until the verdict, then published atomically; before an authoritative retry the failed attempt's coverage files are removed.
+- Sources (`.py`/`.pyi`) and test/coverage/interpreter/dependency config are fingerprinted before the suite, after suite/fetch/patch and after diff-cover; a change exits `4`.
+- F0 executes the checkout's tests and git filters: trusted repositories only. Artifacts are gitignored. Guards `test_f0_diff_coverage_parity.py` (pin, threshold, ref and command shape against `.github/actions/diff-coverage-gate/action.yml`; ci.yml must keep running it).
+
+#### Host resources and heavy runs
+
+- **Local Linux with a systemd user manager and cgroup v2:** F0 takes a weighted slot per test attempt from a pool shared by runners of the same OS account, released when the attempt's scope drains. While room exists, fitting requests from invocations holding fewer CPUs go first; after 30 s the oldest waiter reserves capacity until it fits. An undrainable abandoned scope keeps only its share reserved; after a drain grace period a request larger than the remaining budget fails with a diagnostic. Per-run cap `suite.max_workers`; host capacity `cpu_count - 2`.
+- **Other platforms:** a repository-keyed, whole-run FIFO lease. The uv warm-up and per-worktree coverage locks keep their boundaries. Drain older runners before switching versions (lease formats do not coordinate); Windows and WSL share no pool.
+- **Every heavy local test run takes a slot:** replay, full-suite evidence and behaviour snapshots use the same `f0-cpu` pool. On scoped Linux each test command holds its own scope and slot, released before its output is consumed or the final report written; replay bounds concurrency by `--jobs` and the host limit; legacy platforms use batch admission with warn-and-run, scoped Linux refuses failed coordination; on CI the slot is a no-op. A nested runner inherits its parent's slot through `SHIPWRIGHT_F0_LEASE_HELD`. **Test timeouts never count the wait.**
+- **Host health:** before the suite lock F0 times five `git --version` and five `python -c pass` starts (`suite_host_health.py`); a median above 0.25 s (git) or 1.0 s (python) prints a loud block suggesting a reboot. Never fails F0; `SHIPWRIGHT_F0_HOST_CHECK=0` skips it.
+
+#### Full-suite evidence: `scripts/run_full_suite_evidence.py`
+
+F0 verifies this iterate's diff; its reports are not staged for the cross-layer compliance gate. This repo tool produces requirement→test execution evidence: it takes roots and id-rebase bases from `conftest.py::discover_test_roots` (no second table), runs each root as its own process the way `ci.yml` does (`cd` into a plugin; from the root with `-m "not slow and not cross_plugin"` for `shared/`), and stages all reports with `evidence_drop.stage_reports`. `evidence_drop.py stage` takes repeated `--junit <base>=<path>` (shipwright-iterate `references/F5.md`), stored byte-identical as `junit-01.xml` … with each `base` in `_provenance.json`.
+
+#### F0 is an accelerated pre-gate; CI stays serial
+
+Retries remove false STOPs but cannot prove serial equivalence for units that passed. **`ci.yml` stays SERIAL by design** and is the authoritative serial gate; `test_f0_ci_parity.py::test_ci_stays_SERIAL` fails if CI gains `-n auto`, `--numprocesses` or `pytest-xdist`. Retries get a clean temp dir, but the working tree is shared and not reset.
 
 ### Browser Verify + End-to-End Verification Gate Semantics (Build Step 8 / 4.5, Iterate Step 9 + F0.5)
 
-Browser Verify is **mandatory** whenever the section/iterate diff touches any
-frontend file, regardless of whether the run is a formal section build or a
-remediation task. Missing `dev_server` in the profile is a resolution concern
-(fall back to `shipwright_build_config.json#dev_url` → `package.json` autodetect
-→ escalate), not a skip trigger. Frontend detection is performed by
-`shared/scripts/lib/detect_frontend_changes.py` and is the single source of
-truth across build and iterate **at trivial / small complexity**.
+Browser Verify is **mandatory** whenever the section or iterate diff touches a frontend file, remediation tasks included. A missing `dev_server` in the profile is not a skip: fall back to `shipwright_build_config.json#dev_url` → `package.json` autodetect → escalate. Frontend detection is `shared/scripts/lib/detect_frontend_changes.py`, the one source across build and iterate **at trivial/small**.
 
-**At medium+ in iterate, the authoritative gate is F0.5
-(End-to-End Verification Gate).** F0.5 is **file-path-agnostic** — the
-Phase Matrix marks E2E Verification as `always` at medium+, which subsumes
-file-path detection. A backend-only diff that affects user-visible behavior
-triggers `surface = web` even when no `client/**` file changed. Step 9
-(Browser Verify) at iterate-time is now **early signal** at medium+; the
-production-time chokepoint is `shared/scripts/surface_verification.py`,
-and the post-commit audit is `check_surface_verification` in
-`shared/scripts/tools/verifiers/surface_check.py` (re-exported by `iterate_checks.py`).
-Both layers fail-closed on the same four conditions: missing block, `tests_run == 0`,
-`exit_code != 0` after retry cap, `surface == "none"` without justification. The
-audit adds two at medium+: `none` needs a closed `surface_none` reason code and is
-refused when the branch diff touches a UI / API-route / SSE-WS / message-contract
-file (`_surface_detect.py`); a real surface's numbers must be backed by this run's
-staged evidence at the verified revision (`_surface_evidence.py`; absent or stale fails;
-a trunk merge's hunks never make it stale, a later fix, an amend or a conflict resolved by hand
-inside a trunk merge does). Staging itself
-(`evidence_drop.stage`, `stage_f0_evidence.py`) refuses reports older than a
-branch-changed file, deleted files included (dated by the removing commit, or for an
-uncommitted removal by the surviving parent directory's mtime; `lib/_evidence_drop_guard.py`),
-so the repair is always "re-run the tests, then stage".
+**At medium+ in iterate the authoritative gate is F0.5**, file-path-agnostic: a backend-only diff with user-visible effect needs `surface = web`. Iterate Step 9 is then early signal. The production gate is `shared/scripts/surface_verification.py`; the post-commit audit is `check_surface_verification` (`shared/scripts/tools/verifiers/surface_check.py`, re-exported by `iterate_checks.py`).
 
-**`surface = native` — a UI change in a native (Expo / React Native) package.** A UI diff is
-driven in a browser (`web`, Playwright report) unless EVERY touched UI file lies in a native
-package; then `--surface native` takes Jest results instead (`_surface_native.py`). A package is
-native when its nearest `package.json` — at the verified commit AND at the merge-base, unless the
-package is new in the diff — depends on `react-native` or `expo` and on no web framework
-(`react-dom` only counts as one without `react-native-web`, the stock `create-expo-app` pair);
-`*.web.tsx`, `.html`, `.vue` files are refused, so a web app cannot use `native` to skip its
-browser run. Evidence is staged as Jest JSON (`evidence_drop.py stage --vitest`) or as JUnit
-that carries the `file` attribute (jest-junit `addFileAttribute`; `--junit <package dir>=<xml>`
-names the directory its relative paths start from); only JS/TS results under a touched native
-package count, every touched package needs a passing one, and `tests_run` (Jest's `Tests:` line)
-is checked against the per-assertion count. A backend `src/**/*.ts` file in the same diff still
-counts as UI (the `src/` rule is shared with Browser Verify and is narrowed separately).
+- Both fail closed on: missing block, `tests_run == 0`, `exit_code != 0` after the retry cap, `surface == "none"` without justification.
+- The audit adds at medium+: `none` needs a closed `surface_none` reason code and is refused when the diff touches a UI, API-route, SSE/WS or message-contract file (`_surface_detect.py`); a real surface's numbers must be backed by this run's staged evidence at the verified revision (`_surface_evidence.py`; absent or stale fails; trunk-merge hunks do not make it stale, a later fix, amend or hand-resolved conflict does).
+- Staging (`evidence_drop.stage`, `stage_f0_evidence.py`) refuses reports older than a branch-changed file, deletions included (`lib/_evidence_drop_guard.py`): re-run the tests, then stage.
 
-**Every `iterate_latest` reader must say whose run it is.** Since an iterate no
-longer commits `shipwright_test_results.json`, whatever sits at `HEAD` is
-`main`'s copy — the PREVIOUS run's evidence, in this run's worktree, shaped
-exactly like this run's, and distinguishable from it by nothing but `run_id`.
-That is the whole hazard, and it does not depend on how the file got there: a
-fresh worktree is checked out at `HEAD` and already holds it before this run
-writes a byte, and `restore_derived_to_head` still restores a DELETED ledger.
-(It no longer resets a MODIFIED one — see the write-matrix note above — so the
-one route that used to *replace* this run's block with main's is closed. The
-readers below are unchanged: closing one route is not the same as the file being
-trustworthy, and none of these checks were ever safe to derive from it.) Three
-F11 checks read that block and none of them used to compare `run_id`: the ledger
-gate, the F0.5 audit, and the silent-revert `declared_removals` (the worst
-direction — another run's declarations EXCUSING this run's removals). All three
-now go through `verifiers/_iterate_latest.read_iterate_latest`, which returns one
-of `current` / `foreign` / `unattributed` / `malformed` / `missing` and hands the
-block back only in the first. The durable home is the per-run **F5c entry**,
-which is not a derived snapshot; the ledger and F0.5 audits read it first
-(`trg-81fbf8ed`).
+**`surface = native`** (Expo / React Native): a UI diff is driven in a browser (`web`, Playwright report) unless EVERY touched UI file lies in a native package; then `--surface native` takes Jest results (`_surface_native.py`). Native means the nearest `package.json`, at the verified commit AND the merge-base (unless new), depends on `react-native` or `expo` and no web framework (`react-dom` counts only without `react-native-web`); `*.web.tsx`, `.html`, `.vue` are refused. Evidence: Jest JSON (`evidence_drop.py stage --vitest`) or JUnit with the `file` attribute (jest-junit `addFileAttribute`, `--junit <package dir>=<xml>`); only JS/TS results under a touched native package count, each touched package needs a passing one, and `tests_run` is checked against the assertion count. A backend `src/**/*.ts` in the same diff still counts as UI.
 
-**Test-completeness gate (iterate).** At every complexity (trivial records the one trivial-auto row)
-every `/shipwright-iterate` run writes a `test_completeness` ledger into
-`shipwright_test_results.json.iterate_latest` at F5 (producer) — every
-behavior the diff introduces is `tested` (with evidence) or `untestable`
-(closed-vocabulary `reason_code`); the "could-test-but-didn't" disposition
-is abolished. The post-commit audit `check_test_completeness_ledger` in
-`shared/scripts/tools/verifiers/_ledger_completeness.py` (re-exported by
-`iterate_checks.py`) fails closed (ERROR) when
-any behavior is testable-but-untested, an `untestable` row lacks a valid
-`reason_code`, or the enumeration is short of the AC count. This is the gate
-that makes the operator's pre-merge "did you empirically test everything?"
-question structurally self-answering (`iterate-2026-05-30-test-completeness-gate`).
-Trivial iterates are not skipped: they record the one default row
-`{"status": "n/a", "reason_code": "trivial-auto"}` and fail without it.
+### Iterate F11 gates and event fields
 
-**Review-driver gate (iterate).** Under Codextender (`CODEXTENDER_ACTIVE`) a
-GPT-family model authors the diff, so `external_review.py` and
-`llm_review.run_review` coerce a typed `--driver claude` to `codex` (glm + opus)
-and record `driver`, `driver_requested`, `codextender_active` and, when coerced,
-`driver_enforced_reason` in every envelope. `check_review_driver`
-(`verifiers/review_driver_check.py`) STOPs F11 when an
-`external-{plan,code}-review-raw.json` says `driver=claude` with
-`codextender_active: true`, or while the F11 process itself runs under Codextender
-(any non-empty `CODEXTENDER_ACTIVE` counts, `0` included — unset it to turn it off).
+#### Whose run is `iterate_latest`?
 
-**Review refresh (campaign, after a squash or a merge of main).** `review_attested.py` answers one yes/no and the rule is unchanged (a squash or a `docs/` change reads stale). `tools/review_refresh.py refresh` reports the state of each of `spec`, `code` and `doubt` (`current | stale | missing`, same evaluator as `lib/review_attestation.py`) with the files that made it stale, an evidence line when the head carries the reviewed code, and, only where the reviewed code is unchanged and the working-tree record and reply files equal the committed ones, the `record_review_pass.py` line (`record_command`) that re-binds the pass; where only `docs/*.md` moved the line sits under `conditional_record_command` (docs count as code to the rule); changed code or a missing row prints `next_step` (re-run the reviewer) and no line. Lines are POSIX-shell for Bash. `review_refresh.py commit` prints the attestation result against a temporary commit object (temporary index, no ref moves); `--write` commits only `reviews.json` (`git commit --only`, hooks run). The tool decides nothing: whether to re-record is the orchestrator's call.
+An iterate does not commit `shipwright_test_results.json`, so a fresh worktree holds `main`'s copy: the previous run's evidence, told apart only by `run_id` (`restore_derived_to_head` restores a deleted ledger but does not reset a modified one). The ledger gate, the F0.5 audit and the silent-revert `declared_removals` read it through `verifiers/_iterate_latest.read_iterate_latest`, which returns `current` / `foreign` / `unattributed` / `malformed` / `missing` and hands out the block only for `current`. The durable home is the per-run F5c entry, which the ledger and F0.5 audits read first.
 
-**Review-record gate (iterate).** Every review pass closes its own row in
-`.shipwright/planning/iterate/<run_id>/reviews.json`; `check_review_record`
-(`verifiers/review_record_check.py`, substance predicates in
-`verifiers/review_record_floor.py`, closure rules in
-`verifiers/review_record_closure.py`) STOPs the run at EVERY complexity while
-any is `pending`, while `self` is neither `completed` with evidence nor, at medium+, closed `independent-review-follows` beside an evidenced code review, or while a
-`not_run` / `not_applicable` row lacks a closed-vocabulary `reason_code`
-(`trivial-auto` at trivial only; a per-type code from small up). Four
-properties beyond "no pending row":
+#### Test-completeness gate
 
-- **`unavailable` on an external pass needs the adapter's captured error.**
-  `plan` / `external_code` closed `reason_code: unavailable` need, in the run
-  dir, the adapter's failure envelope (its `review_schema`, `success: false` or
-  `degraded: true`, a non-empty `error` / `degraded_reason`, the pass's `mode`, and
-  the `capture` stamp `external_review.py --run-id` writes naming THIS run — an
-  envelope copied from another run or typed by hand has none) or — raw file
-  present, no JSON — a non-empty `<raw stem>.stderr.txt` (best-effort masking of URLs and
-  key shapes in it and in the raw envelope by `lib/review_capture_redact.py` when
-  `record` / `close-missing` lands the row; the stamp binds a run, it is not provenance); symlinks,
-  successful and all-legs-`skipped` replies refuse it. Read from the commit when
-  the record is committed (`lib/review_unavailable.py`,
-  `verifiers/review_record_unavailable.py`; `record_review_pass.py record` too).
-  A passing line names every `unavailable` pass; `shared/scripts/tools/review_unavailable_note.py`
-  prints the PR-body / F12 line (WARNs on a stray `.stderr.txt`) and, with
-  `--file-triage`, files one `iterate`-source re-run card per run. At medium+ a
-  CAMPAIGN entry (branch `iterate/campaign-*--U<n>` or a `sub-iterates/` spec)
-  passes the floor below with `external_code` `unavailable` + `code` `not_run`
-  `delegated-to-orchestrator` (3f-bis promotes `code` before any merge).
+At every complexity, F5 writes a `test_completeness` ledger into `shipwright_test_results.json.iterate_latest`: each behaviour is `tested` (with evidence) or `untestable` (closed `reason_code`). F11 `check_test_completeness_ledger` (`verifiers/_ledger_completeness.py`, re-exported by `iterate_checks.py`) ERRORs on a testable-but-untested behaviour, an `untestable` row without a valid code, or fewer rows than ACs. A trivial iterate records `{"status": "n/a", "reason_code": "trivial-auto"}` and fails without it.
 
-- **The floor demands evidence, not a status** (medium+). A `code` /
-  `external_code` row recorded `completed` must carry a non-empty `findings`
-  list, a non-blank `provider`, a non-blank `raw_excerpt`, or a non-blank
-  `recorded_by` naming an adapter other than `none`. `--status completed` with
-  `--from` omitted produces a row with none of them (`trg-51a57370`). Measured
-  before shipping: 45 of 45 real records already carry evidence.
-- **Stage 1 has its own row and the cascade's order is enforced.** `spec` is an
-  ordinary sixth `reviews` key. It lived in a sibling `gates` object while the
-  webui consumer rejected an unknown key *and* a bumped `schema_version`,
-  rendering an invalid record as a data-integrity fault rather than degrading to
-  the markers; that reader now treats the version as a floor and renders review
-  types it does not recognise (`shipwright-webui` `ce21323e`), so `spec` was
-  promoted. `schema_version` deliberately stays `1`. Records written before the
-  promotion keep `spec` under `gates` and are still read from there — they are
-  immutable, so the fallback is permanent, not a migration window. A `code` row
-  recorded `completed` while `spec` is not `completed` FAILS: Stage 2 cannot
-  legitimately have run without its HARD-GATE (`trg-64372769`). The ordering
-  check exempts only a record that carries no `spec` row in *either* section —
-  keying it on "no `gates` key", as it once did, would have silently stopped
-  firing for every record written after the promotion. `external_code` is
-  outside the rule by design.
-- **A missing F5c entry fails, it does not skip.** The complexity comes from
-  that entry, so without it the gate cannot know what to enforce, and "I could
-  not tell" must not be reported as "not applicable".
-- **A row optionally names which harness answered it.** `transport` (`agent` |
-  `codex`) plus a free-text `transport_note` record whether a driving harness
-  with no Agent tool (Codex CLI itself — never Claude Code, including Codextender,
-  whose subagents are proxy-mapped to `sol`) ran the pass via
-  `review_via_codex.py` instead of an Agent-tool spawn — see `shared/prompts/codex_review_dispatch.md` for
-  the dispatch procedure and its four call sites. `record_review_pass.py
-  record --transport` writes it; the model-tier floor verifier
-  (`review_record_model_tier.py`) exempts a `codex` row, which carries no
-  legal Claude `model_tier`. A codex-attempted-then-agent-fallback pass is
-  recorded `--transport agent --transport-note "codex transport failed:
-  ..."`, never `--transport codex`, so it stays distinguishable from a clean
-  codex-answered pass.
+#### Review-driver gate
 
-**Spec-impact gate (iterate).** Every FEATURE/CHANGE/BUG `/shipwright-iterate`
-run classifies its spec impact at Step 2 as ADD / MODIFY / REMOVE / NONE.
-Two layers enforce it: both event-write paths (`record_event.py`, F5b) fail closed when a
-feature/change/bug iterate `work_completed` event names no FR
-(`--affected-frs` / `--new-frs` both empty) and records no
-`--spec-impact none --spec-impact-justification --spec-impact-reason-code`; and the post-commit audit
-`check_spec_impact_recorded` in `iterate_checks.py` FAILS the F11 verifier
-when **the iterate's own work** touched no `.shipwright/planning/**/spec.md` and
-no `spec_impact=none` was recorded. It resolves that path set with
-`git_helpers._iterate_changed_paths`, per the commit-scoped-gate rule above —
-the merge-base range where a trunk base can be corroborated, the single commit
-otherwise. Until `iterate-2026-08-01-spec-impact-range-resolver` it always read
-the single commit, so a run that recorded `add`/`modify`/`remove` and whose HEAD
-was an integration merge FAILed even though its own commit had touched a
-spec.md. Note the range is anchored on the trunk, so under the `stacked`
-campaign strategy a predecessor unit's spec.md counts — see the gate's docstring
-and `test_spec_impact_range_limits.py`. The compliance detective audit adds
-Group D check **D5** — feature/change events that landed with no FR linkage.
-Origin: iterate-2026-05-16-spec-impact-gate.
+Under Codextender (`CODEXTENDER_ACTIVE`) `external_review.py` and `llm_review.run_review` coerce `--driver claude` to `codex` (glm + opus) and record `driver`, `driver_requested`, `codextender_active` and `driver_enforced_reason`. `check_review_driver` (`verifiers/review_driver_check.py`) STOPs F11 when an `external-{plan,code}-review-raw.json` says `driver=claude` with `codextender_active: true`, or while F11 runs under Codextender (any non-empty value, `0` included).
 
-**Architecture-documentation gate (iterate, F11 canon).**
-`check_architecture_documented` in `iterate_checks.py` FAILS the F11 verifier
-(ERROR/blocking) when this run's decision-drop declares
-`architecture_impact ∈ {component, data-flow, convention}` but its `run_id`
-is absent from the doc its impact routes to (the F2 contract / `IMPACT_TARGETS`:
-`convention` → `conventions.md ## Convention Updates`; `component` / `data-flow`
-→ `architecture.md ## Architecture Updates`; convention keeps a transitional
-fallback to architecture.md for the pre-routing-fix backlog). It SKIPs when the
-run has no drop yet or `architecture_impact=none`, and FAILs on a
-corrupt/unrecognized-impact drop or an undocumented run_id. It shares the
-impact-aware reconciliation oracle (`shared/scripts/lib/architecture_doc.py`,
-`IMPACT_TARGETS` + `missing_entries`) with the compliance Group F **F5**
-detective, so the live gate (prevents new drift) and the detective (surfaces
-existing drift) cannot diverge. Decision-drops are tracked (since
-iterate-2026-08-08-track-decision-drops) but per-checkout — F5 `skip`s
-whenever the calling checkout has nothing pending (a fresh clone, or a
-post-release dev tree with the backlog already folded) — the F11 gate is the
-authoritative prevention layer regardless. Replaced the dead, mtime-only
-`check_architecture_reviewed` + the unreachable `run_cross_artifact_checks`
-wrapper. Origin: iterate-2026-06-06-arch-drift-detector.
+#### Review refresh (campaign, after a squash or a merge of main)
 
-**No-direct-`decision_log.md` gate (iterate, F11).**
-`check_iterate_no_direct_decision_log` in `iterate_checks.py` FAILS the F11
-verifier (ERROR) when an iterate's own changes (recomputed from
-`merge-base..HEAD`, the same diff view as the `cross_component` gate) modified
-`.shipwright/agent_docs/decision_log.md`. An iterate records its ADR as a
-decision-DROP (`write_decision_drop.py`, F3); the sequential `ADR-NNN` is
-assigned only at `/shipwright-changelog` release time by
-`aggregate_decisions.py`. Two parallel iterates each appending to
-`decision_log.md` would compute `max(ADR)+1` in their own worktree and silently
-collide on the number — the race the drop pattern exists to prevent. The
-release-time aggregation write is a changelog commit, not an iterate commit, so
-this iterate verifier never runs against it. Paired with a tightened
-`check_adr_in_iterate_history`: a run-id ADR identity is now accepted **only**
-when the decision-drop actually CARRIES the ADR (parses + `run_id` match +
-non-empty `decision`) or a `**Run-ID:**` line for the run is present in
-`decision_log.md` — an empty/placeholder drop (a silently-lost ADR) no longer
-passes. The `sub-iterate-runner` contract executes F3 + F5c as mandatory steps
-and self-runs this verifier before push (F6-verify). Origin:
-iterate-2026-07-20-runner-finalization-integrity.
+`review_attested.py` answers yes/no (a squash or a `docs/` change reads stale). `tools/review_refresh.py refresh` reports `spec`, `code`, `doubt` as `current | stale | missing` (`lib/review_attestation.py`) with the files that made each stale and an evidence line when the head carries the reviewed code. Only where the reviewed code is unchanged and the working-tree record and reply files equal the committed ones does it print the re-binding `record_review_pass.py` line (`record_command`; where only `docs/*.md` moved, `conditional_record_command`). Changed code or a missing row prints `next_step` (re-run the reviewer). Lines are POSIX shell. `review_refresh.py commit` prints the attestation against a temporary commit object (no ref moves); `--write` commits only `reviews.json` (`git commit --only`, hooks run). The orchestrator decides whether to re-record.
 
-**Non-FR change classification (Phase 0a prep, Iterate C.1 enforce).**
-`record_event.py` accepts two additional optional fields on `work_completed`:
-`--change-type {docs|tooling|compliance|infra}` and `--none-reason "..."`.
-Use them when an iterate touches no FR (test infra, scanner cleanup,
-build-pipeline fix, doc-only). The `build_dashboard.md` FR column renders
-the `change_type` tag as a fallback when `affected_frs` is empty, so
-non-FR iterates show their classification instead of a blank cell. Today
-these fields are read-side only — Iterate C.1 will gate finalize on
-"`affected_frs` non-empty OR `change_type+none_reason` set".
-Origin: Phase 0a of the artifact-polish plan.
+#### Review-record gate
 
-**F5b records the run's test totals on `work_completed`
-(iterate-2026-07-28-hygiene-sweep).** `finalize_iterate._record_event` folds a
-`tests` block in via `lib/iterate_tests_block.fold_into_event`, derived from the
-`iterate_latest` block F5 wrote moments earlier — summing the layers that
-reported counts (`unit`, `integration`, `e2e`, `smoke`, `pgtap`) and setting
-`e2e_run` from the e2e layer. Before this, test totals reached an event ONLY
-through `record_event.py --tests-*`, the legacy/out-of-band F7 path the worktree
-flow skips, so the log stopped carrying test evidence as worktrees became the
-norm (2026-05: 57 events with totals / 27 without → 2026-07: 66 / 96). Group D's
-D1 requires `tests.total > 0` to count an FR covered, so the recorder's silence
-was being reported as the project's coverage gap.
+Every review pass closes its row in `.shipwright/planning/iterate/<run_id>/reviews.json`. `check_review_record` (`verifiers/review_record_check.py`, predicates `review_record_floor.py`, closure `review_record_closure.py`) STOPs at EVERY complexity while a row is `pending`; while `self` is neither `completed` with evidence nor, at medium+, closed `independent-review-follows` beside an evidenced code review; or while a `not_run`/`not_applicable` row lacks a closed `reason_code` (`trivial-auto` at trivial only; per-type codes from small up).
 
-**`tests.scope` (`full` | `diff`) is read from the F0 runner's own record**
-(`tools/f0_run_scope.stamp_scope`, newest retained run of this run id):
-`diff` on a skipped unit, a resume or a gated marker; `full` only when none of
-those and every unit passed; otherwise the key is left out and F5b says so on
-stderr (only the five newest runs are retained, shared by all sessions). A typed
-value is overwritten, an `event_amended` may not set it, and the overlay keeps it.
+- **`unavailable` on an external pass needs the captured error.** `plan`/`external_code` closed `unavailable` need in the run dir the adapter's failure envelope (its `review_schema`, `success: false` or `degraded: true`, non-empty `error`/`degraded_reason`, the pass's `mode`, and the `capture` stamp `external_review.py --run-id` writes naming THIS run), or, with no JSON, a non-empty `<raw stem>.stderr.txt`. Symlinks, successful and all-legs-`skipped` replies are refused. `record`/`close-missing` mask URLs and key shapes (`lib/review_capture_redact.py`, best-effort); the stamp binds a run, it is not provenance. Read from the commit when committed (`lib/review_unavailable.py`, `review_record_unavailable.py`). A passing line names every `unavailable` pass; `shared/scripts/tools/review_unavailable_note.py` prints the PR-body/F12 line (warns on a stray `.stderr.txt`) and with `--file-triage` files one re-run card (`iterate` source) per run. At medium+ a CAMPAIGN entry (branch `iterate/campaign-*--U<n>` or a `sub-iterates/` spec) passes with `external_code` `unavailable` + `code` `not_run delegated-to-orchestrator` (3f-bis promotes `code` before merge).
+- **Evidence, not a status** (medium+): a `completed` `code`/`external_code` row needs a non-empty `findings`, `provider`, `raw_excerpt`, or `recorded_by` naming an adapter other than `none`.
+- **Order:** `spec` is the sixth `reviews` key (`schema_version` stays 1; older records keep it under `gates`, still read). A `completed` `code` row with `spec` not `completed` FAILS (exempt only a record with no `spec` row in either section; `external_code` is outside).
+- **A missing F5c entry fails** (complexity comes from it).
+- **Transport:** optional `transport` (`agent`|`codex`) and `transport_note`. `codex` only when the harness has no Agent tool (Codex CLI, never Claude Code or Codextender) and ran `review_via_codex.py` (`shared/prompts/codex_review_dispatch.md`); `record_review_pass.py record --transport`. The model-tier verifier (`review_record_model_tier.py`) exempts `codex` rows. A codex failure followed by an agent run is `--transport agent --transport-note "codex transport failed: ..."`.
 
-Three properties matter to callers: an explicit `tests` in F5b's
-`--event-extras-json` **wins** and is validated (a corrupt one raises rather
-than being written to an append-only log); a `shipwright_test_results.json`
-whose `iterate_latest.run_id` is **not** the run being finalized is treated as
-absent, because that file is a DERIVED SNAPSHOT a restore can reset to the
-previous run (trg-81fbf8ed) and laundering foreign totals would fabricate a
-coverage claim; and every other failure mode (absent, unreadable, malformed,
-non-int counts, `total == 0`) leaves the event without the key — never aborting
-**this fold step** itself. Shape validated by
-`shared/scripts/tests_block.validate_tests_block` — the same contract
-`record_event.py` enforces, so the two writers cannot drift.
-**Since iterate-2026-08-16-fr-gate-test-evidence, the fold's degradation can
-still surface as an abort one step later**: if the resulting event is
-behavior-affecting and FR-declaring, the test-evidence gate (below) requires
-either the folded block or an explicit `no_tests_reason` — a stale/foreign-run
-ledger that makes the fold degrade to "no key" now means the caller must state
-why, not that finalize silently ships unverified.
+#### Spec-impact gate
 
-**BP-1 — behavior-affecting changes must be FR-linked.**
-`record_event._fr_or_change_type_gate_error` (the gate that runs at the CLI
-boundary AND inside `finalize_iterate._record_event`) adds one rule: a
-**behavior-affecting** change (`spec_impact` ∈ `add`/`modify`/`remove`) with no
-`affected_frs`/`new_frs` is rejected (`fr_gate_behavior_affecting_requires_fr`)
-**regardless** of `change_type`/`none_reason` — the no-FR branch is reserved for
-behavior-preserving work. Like every arm of `lib.fr_gates.run_fr_gates` (incl.
-the spec-impact gate `lib/spec_impact_gate.py`, now on both paths) it runs at F5b
-too and is intent-independent (covers BUG + intent-less events). The classification SSOT
-(`shared/scripts/lib/fr_classification.py`) is shared by the gate and the
-compliance Control-Grade adapter, so "classified" (gate) and "traced" (grade)
-cannot drift. The Control-Grade requirement-traceability dimension's
-`events_fr_tagged` input now counts **traced** changes (FR-linked OR satisfied
-no-FR), and the dashboard adds an **informational** `Recent changes traced to an
-FR` indicator (INFO, never WARN — the feature-vs-maintenance mix is grade-neutral,
-not a control signal). The
-Group-D **D1** coverage check dropped its spec-update watermark: an FR is covered
-when **any** event has ever named it ("a requirement untouched for months is
-under control" — re-verification under change is D4/reconciliation, not a D1 gap).
+Every FEATURE/CHANGE/BUG iterate classifies spec impact at Step 2 (ADD / MODIFY / REMOVE / NONE). Both event-write paths fail closed on a `work_completed` that names no FR and records no `--spec-impact none --spec-impact-justification --spec-impact-reason-code`. F11 `check_spec_impact_recorded` (`iterate_checks.py`) FAILS when the iterate's own work touched no `.shipwright/planning/**/spec.md` and recorded no `none`. Paths come from `git_helpers._iterate_changed_paths` (merge-base range when a trunk base can be corroborated, else the commit; trunk-anchored, so under `stacked` a predecessor's spec edit counts, `test_spec_impact_range_limits.py`). Compliance **D5** flags feature/change events without FR linkage.
 
-**BP-1 follow-on — behavior-affecting, FR-linked changes must be evidenced
-(iterate-2026-08-16-fr-gate-test-evidence).**
-`lib.fr_test_evidence_gate.missing_test_evidence_error` (wired into
-`lib.fr_gates.run_fr_gates`, so both the CLI and F5b enforce it identically)
-closes the hole BP-1 left open: a behavior-affecting event that DOES link an
-FR could still carry zero test evidence, because `record_event.build_event`
-only writes a `tests` block when the caller passes `--tests-*` flags — 48 of
-119 recorded events (40%) did neither. The gate requires `tests.total > 0`
-(matching every read-side consumer's own "zero tests is not evidence" rule,
-including `iterate_tests_block.derive_tests_block` above) OR a valid
-`--no-tests-reason` (`fr_gate_missing_test_evidence` otherwise). Mirrors
-BP-1's `change_type`+`none_reason` shape rather than inventing a second
-vocabulary. Scope is deliberately narrow: a docs-only / behavior-preserving
-iterate (`spec_impact` absent or `none`) is never gated by this rule when it
-only *references* existing FRs via `affected_frs` and no tests — that stays
-the legitimate no-test case it always was, and is in fact how this exact
-iterate's own `work_completed` event reconciles the FRs it lists in
-`affected_frs` without claiming to have changed their behavior. **A non-empty
-`new_frs` is always gated regardless of `spec_impact`** — minting a
-requirement is inherently an "add", so pairing it with `spec_impact: none`
-would be self-contradictory and is not exempted.
-`_reconciliation.compute_reconciliation` (the SSOT
-shared with the RTM's "Needs re-verification" status and the Control-Grade
-`change_reconciliation` dimension) is the read-side consumer this write-time
-gate exists to keep honest: it marks an FR "needs re-verification" the moment
-some event names it with a behavior-affecting impact and no tested event
-references it since — a state that, absent this gate, could persist forever
-purely because the recorder stayed silent, not because the FR was untested.
+#### Architecture-documentation and decision-log gates
 
-**Iterate-Rail per-phase durations (M-Pre-1 iterate half, trg-8efeb3d7).**
-`work_completed` events carry an optional `phase_timings` array
-(`[{phase, started, duration_ms}]`, groups `scope build review test finalize` —
-the SSoT in `shared/scripts/lib/iterate_phase_groups.py`, pinned to
-`session_plan._PHASE_CATALOG`). Producer chain: the iterate SKILL (§6a) calls
-`shared/scripts/tools/iterate_phase_timing.py mark <group>` at each of the 5
-Iterate-Rail group boundaries, appending a first-wins mark to the **gitignored**
-per-run sidecar `.shipwright/agent_docs/iterates/<run_id>.phase_timings.jsonl`
-(sibling of `<run_id>.plan.json`). At F5b, `finalize_iterate._record_event`
-reads the sidecar, computes per-group durations, and folds `phase_timings`
-into the `work_completed` event (via `lib.iterate_phase_groups.fold_into_event`,
-validated by the shared `normalize_phase_timings`) — **additive + best-effort**:
-no sidecar (or an empty one) leaves the event unchanged, so pre-M-Pre-1 and
-partial-mark runs are fine and the WebUI reads the field only when present. This
-is the iterate counterpart of the pipeline's paired
-`phase_started`/`phase_completed` (B1): the framework produces the timing, the
-WebUI Iterate-Rail renders it. Origin: iterate-2026-07-11-iterate-phase-timing.
+- `check_architecture_documented` (`iterate_checks.py`) ERRORs when the run's drop declares `architecture_impact` `component`/`data-flow`/`convention` and its `run_id` is missing from the routed doc (see "Architecture Impact Tracking"), or on a corrupt or unknown-impact drop; SKIPs without a drop or with `none`. It shares `shared/scripts/lib/architecture_doc.py` with compliance **F5** (which skips when the checkout has no pending drops).
+- `check_iterate_no_direct_decision_log` ERRORs when the iterate's own changes (`merge-base..HEAD`) modified `.shipwright/agent_docs/decision_log.md`: an iterate records a decision drop (F3), and `ADR-NNN` is assigned at release by `aggregate_decisions.py` (parallel appends would collide).
+- `check_adr_in_iterate_history` accepts a run-id ADR only when the drop carries it (parses, `run_id` matches, non-empty `decision`) or `decision_log.md` has the `**Run-ID:**` line. The `sub-iterate-runner` runs F3, F5c and this verifier before push.
 
-**Iterate timings — hierarchical lifecycle spans (measurement only).** A
-separate, richer sibling of the per-phase durations above — `phase_timings`
-is 5 flat groups; this is a **tree** of 7 top-level groups
-(`discovery_diagnosis planning implementation verification review
-finalization delivery`) plus 15 nested spans, spanning the full lifecycle
-through finalization/review/CI/delivery, not just Build. Catalog + SSoT:
-`shared/scripts/lib/iterate_timings.py::SPAN_PARENTS`. Full producer/agent
-split and per-span table: `plugins/shipwright-iterate/skills/iterate/references/iterate-timings.md`.
+#### FR linkage, change type and test evidence on `work_completed`
 
-- **Producer boundaries (self-instrumented, no agent action).**
-  `shared/scripts/checks/check_iterate_isolation.py` (F0 leak-guard, `--stage
-  f0` only) records `pre_f0_validation`. `shared/scripts/tools/run_test_suite.py`
-  records `f0_queue` (persists `host_resource_lease.LeaseGrant.waited_seconds`,
-  previously computed and discarded, tagged `extra.stage` `warmup`/`cpu` so a
-  process killed mid-wait can still be attempt-counted) and
-  `canonical_f0_active` (`SuiteResult.duration`), which itself folds in one
-  `f0_unit_result` child per pytest unit on the normal-return path
-  (`extra.unit`/`extra.conclusion`/`extra.retry_shape`) — origin:
-  iterate-2026-08-07-test-phase-attribution. `shared/scripts/tools/external_review.py` records
-  `external_review` when invoked with `--run-id` (additive; the flag is
-  optional so every existing non-iterate caller is unaffected).
-  `shared/scripts/tools/deliver_pr.py::deliver()` records `delivery_wait`
-  (the whole call) and `ci_wait` (the `watch()`/`self_merge()` sub-call) when
-  `record_timing=True` — **opt-in, defaulting False**: the fake-host test
-  suite calls `deliver()` with a non-existent `project_root` (`Path("/tmp/wt")`),
-  and unconditional instrumentation would have written real sidecar files to
-  that path on every test run. Only `deliver_pr.main()` (the real CLI
-  invocation) sets `record_timing=True`.
-- **Agent-emitted marks (no process owns the boundary).** The top-level group
-  boundaries, `self_review`/`spec_review`/`code_review`/`doubt_review`
-  (Task-tool subagent spawns — not a `uv run` subprocess this repo's scripts
-  can hook into), `reviewer_wait`, `remediation`, `focused_tests`, and
-  `post_ci_remediation` stay agent-emitted via
-  `shared/scripts/tools/iterate_timing.py start|end` — same best-effort
-  `|| true` contract as `iterate_phase_timing.py mark`. Their absence is
-  reported as `unattributed` with a reason at report time, never silently
-  omitted or shown as zero.
-- **Sidecar:** `.shipwright/agent_docs/iterates/<run_id>.iterate_timings.jsonl`
-  — gitignored, resumable (append-only), sibling of `*.phase_timings.jsonl`.
-  Two line shapes: agent `start`/`end` pairs (correlated across separate CLI
-  invocations by `(name, parent)` in arrival order) and producer `span`
-  records (one atomic line per real process boundary).
-- **Durable field:** `finalize_iterate.py` (F5b) calls
-  `lib.iterate_timings_normalize.fold_into_event` directly beside the
-  `phase_timings` fold, setting `work_completed.iterate_timings` — a flat
-  list of `{name, parent, source, outcome, start_utc, end_utc, duration_ms,
-  exclusive_ms, attempt, extra}`. Validation is **per-entry**, not
-  all-or-nothing (unlike `phase_timings`' `normalize_phase_timings`, which
-  rejects the whole block on one bad entry) — a malformed span (unknown
-  name, invalid parent, negative duration, impossible ordering vs. its
-  claimed parent, an unbounded/unknown `extra` key) is dropped with a reason
-  logged to stderr, and every other valid span in the run still persists.
-  This is the deliberate fix for the failure mode that produced
-  `phase_timings`' near-empty history: one skipped or malformed mark used to
-  zero an entire run's data.
-- **Failure behavior:** additive + best-effort throughout — a missing
-  sidecar, a fold exception, or a `record_timing`-disabled `deliver()` call
-  leaves `work_completed.iterate_timings` absent, never present-but-zero.
-  Existing `work_completed` events without the field remain valid. No verdict,
-  gate, retry decision, review cascade, CI requirement, or delivery outcome
-  is ever altered by this instrumentation.
-- **Known scope boundary:** F6 stages the F5b-recorded event and F11 pushes
-  that commit before CI/delivery wait time is even knowable. This reaches
-  further than the 3 nested spans: the entire top-level `delivery` group
-  (self-recorded only from the real F11 CLI invocation) and `finalization`'s
-  own duration (its `end` mark sits at F11 entry) are BOTH structurally
-  unreachable at fold time too, in every run (doubt review traced this
-  precisely against the actual F5b/F6/F11 ordering). `ci_wait`/`delivery_wait`/
-  `post_ci_remediation` reach the sidecar (useful for diagnosing a stuck F11
-  in the current run) but not `work_completed.iterate_timings` or the rolling
-  report. `lib.iterate_timings.FOLD_TIME_CAPTURABLE_SPANS` names the 5
-  top-level groups that genuinely CAN close by fold time
-  (`discovery_diagnosis`/`planning`/`implementation`/`verification`/`review`);
-  coverage/`degraded` and the report's "Total wall-clock" are measured
-  against that 5, not all 7, so a cleanly-closed pre-fold run reads as
-  complete rather than permanently DEGRADED — measuring against all 7 would
-  have pinned every real run to DEGRADED with zero discriminating power.
-  Embedding the delivery-phase tail durably would require either racing an
-  async host auto-merge with a follow-up commit (unsafe) or a new post-merge
-  write path (out of scope: no new CI jobs, no policy decisions); named
-  explicitly rather than silently shipped as solved. Durable delivery-phase
-  attribution is the natural next-card scope once the operator has reviewed
-  a few instrumented runs.
-- **Report consumer:** `shared/scripts/tools/iterate_throughput_report.py`
-  (called best-effort, in-process, from `finalize_iterate.py`'s F5b step)
-  reads `shipwright_events.jsonl` — no second metrics store — and writes
-  `.shipwright/compliance/performance/iterate-throughput.md`: latest-run
-  breakdown (inclusive/exclusive/% per top-level phase, nested spans),
-  rolling median/P90 over the last 10 instrumented runs, and per-run coverage
-  (`N/7` top-level groups captured) so a degraded run reads as degraded, not
-  fast. Deterministic from the event log alone; never loaded as agent
-  startup context (same rule as `events-context-report.md`).
-- **Retention:** the sidecar has no retention policy of its own (one file
-  per run, gitignored, harmless if it accumulates locally). The report's
-  rolling window is the last 10 instrumented `work_completed` events, the
-  same window as the `event_context_metrics` precedent.
+- `record_event.py` takes `--change-type {docs|tooling|compliance|infra}` and `--none-reason` for work touching no FR (the `build_dashboard.md` FR column shows the tag). Enforced: `affected_frs` or `new_frs` non-empty, or `change_type` + `none_reason`.
+- **Behaviour-affecting work must be FR-linked:** `spec_impact` `add`/`modify`/`remove` without `affected_frs`/`new_frs` is rejected (`fr_gate_behavior_affecting_requires_fr`) whatever `change_type` says. All arms of `lib.fr_gates.run_fr_gates` (incl. `lib/spec_impact_gate.py`) run on the CLI and at F5b, independent of intent. The classification (`shared/scripts/lib/fr_classification.py`) is shared with the Control-Grade adapter: `events_fr_tagged` counts traced changes (FR-linked or satisfied no-FR), and the dashboard's `Recent changes traced to an FR` is INFO only. Group D **D1** counts an FR covered when any event ever named it.
+- **And evidenced:** `lib.fr_test_evidence_gate.missing_test_evidence_error` requires `tests.total > 0` or a valid `--no-tests-reason` (`fr_gate_missing_test_evidence`) for behaviour-affecting FR-linked events, and ALWAYS for non-empty `new_frs`. A behaviour-preserving event that only references `affected_frs` is not gated. `_reconciliation.compute_reconciliation` (shared with the RTM's "Needs re-verification" and the `change_reconciliation` dimension) marks an FR when a behaviour-affecting event has no later tested one.
+- **F5b test totals:** `finalize_iterate._record_event` folds a `tests` block from F5's `iterate_latest` (`lib/iterate_tests_block.fold_into_event`; sums `unit`, `integration`, `e2e`, `smoke`, `pgtap`; sets `e2e_run`). An explicit `tests` in `--event-extras-json` wins and is validated (corrupt raises). A ledger of another run is treated as absent; absent, unreadable, non-int or zero leaves the key out (which the evidence gate may then refuse). Shape: `shared/scripts/tests_block.validate_tests_block`, as in `record_event.py`.
+- **`tests.scope`** (`full`|`diff`) comes from the F0 runner's record (`tools/f0_run_scope.stamp_scope`, newest retained run of this run id): `diff` on a skipped unit, resume or gated marker; `full` only when none and all units passed; else omitted, with a stderr note (only the five newest runs are retained, shared across sessions). A typed value is overwritten; `event_amended` cannot set it. An amendment that replaces `tests` keeps the recorded `scope`.
 
-Origin: iterate-2026-08-04-iterate-timing-attribution.
+#### `phase_timings` and `iterate_timings`
+
+**`phase_timings`** (`[{phase, started, duration_ms}]`, groups `scope build review test finalize`, SSoT `shared/scripts/lib/iterate_phase_groups.py`, pinned to `session_plan._PHASE_CATALOG`): the iterate SKILL (§6a) calls `shared/scripts/tools/iterate_phase_timing.py mark <group>` (first wins) into the gitignored `.shipwright/agent_docs/iterates/<run_id>.phase_timings.jsonl`; F5b folds it into `work_completed` (`fold_into_event`, `normalize_phase_timings`, which rejects the whole block on one bad entry). Best-effort; the WebUI reads it when present.
+
+**`iterate_timings`** (measurement only): a tree of 7 top-level groups (`discovery_diagnosis planning implementation verification review finalization delivery`) and 15 nested spans; catalog `shared/scripts/lib/iterate_timings.py::SPAN_PARENTS`, per-span table in iterate `references/iterate-timings.md`.
+
+- **Self-instrumented:** `check_iterate_isolation.py` (`--stage f0`) records `pre_f0_validation`; `run_test_suite.py` records `f0_queue` (lease wait, `extra.stage` `warmup`/`cpu`) and `canonical_f0_active` with one `f0_unit_result` per unit (`extra.unit`/`conclusion`/`retry_shape`); `external_review.py --run-id` records `external_review`; `deliver_pr.py::deliver()` records `delivery_wait` and `ci_wait` only with `record_timing=True` (default False, set by `main()`).
+- **Agent-emitted** (`shared/scripts/tools/iterate_timing.py start|end`, `|| true`): group boundaries, `self_review`/`spec_review`/`code_review`/`doubt_review`, `reviewer_wait`, `remediation`, `focused_tests`, `post_ci_remediation`. Missing ones report as `unattributed`.
+- **Sidecar:** `.shipwright/agent_docs/iterates/<run_id>.iterate_timings.jsonl` (gitignored, append-only; agent `start`/`end` pairs correlated by `(name, parent)` order, producer `span` lines; no retention policy).
+- **Durable field:** F5b sets `work_completed.iterate_timings` (`lib.iterate_timings_normalize.fold_into_event`): `{name, parent, source, outcome, start_utc, end_utc, duration_ms, exclusive_ms, attempt, extra}`, validated per entry (a bad span is dropped with a reason, the rest persist). Absent, never zero, on failure; it alters no verdict or gate.
+- **Boundary:** the event is committed before delivery, so `delivery` and the end of `finalization` are never in it (they reach the sidecar only). `FOLD_TIME_CAPTURABLE_SPANS` names the 5 groups that can close; coverage, `degraded` and "Total wall-clock" are measured against those.
+- **Report:** `shared/scripts/tools/iterate_throughput_report.py` (best-effort from F5b) reads the event log and writes `.shipwright/compliance/performance/iterate-throughput.md` (latest breakdown, median/P90 of the last 10 instrumented runs, `N/7` coverage); never loaded as agent context.
 
 ### Scripts Supporting Self-Healing
 
-| Script | Self-Healing | Details |
+| Script | Self-healing | Details |
 |---|---|---|
-| `dev_server.py` | Reads `shipwright_build_config.json` for `dev_url` only when no profile is named, the profile is a reserved sentinel (`generic`, `detecting`), or the resolved profile declares neither `services` nor `dev_server` | An unknown, corrupt or too-new profile is an error (non-zero exit, `kind` in the JSON), never this fallback |
-| `playwright_setup.py` | Substitutes port from build config into template | Prevents hardcoded port 3000 |
+| `dev_server.py` | reads `dev_url` from `shipwright_build_config.json` only when no profile is named, the profile is a reserved sentinel (`generic`, `detecting`), or the profile declares neither `services` nor `dev_server` | an unknown, corrupt or too-new profile is an error (non-zero exit, `kind` in JSON), never this fallback |
+| `playwright_setup.py` | substitutes the build config's port into the template | no hardcoded port 3000 |
 
-**Stack-profile reads (campaign `stack-profile-resolver`, S2).** These Python loaders no
-longer open `shared/profiles/<name>.json` themselves; each resolves the profile NAME
-through `shared/scripts/profile_resolver.py` (project `.shipwright/profiles/` > user
-`~/.shipwright/profiles/` > bundled, first file wins, no fall-through) via the loader glue
-`shared/scripts/profile_consumer.py`. Every resolution writes a `source=` line (and the
-shadow warning when a project/user profile reuses a bundled name) to stderr, and the JSON
-result carries `profile_source`. Skill prose resolves through `resolve_profile.py` (or hands the NAME to a loader), never a hand-built path. Two guards keep it that way: `shared/tests/test_stack_profile_prose_guard.py` (markdown and `hooks.json`) and `shared/tests/test_stack_profile_py_guard.py` (no `*.py` builds a profile path outside the resolver; no resolver call swallows its error). User-facing explanation: `docs/stack-profiles.md`.
+**Stack-profile reads.** Loaders never open `shared/profiles/<name>.json` themselves: they resolve the NAME through `shared/scripts/profile_resolver.py` (project `.shipwright/profiles/` > user `~/.shipwright/profiles/` > bundled, first file wins, no fall-through) via `shared/scripts/profile_consumer.py`. Each resolution logs `source=` (and a shadow warning for a reused bundled name) to stderr; the JSON carries `profile_source`. Skill prose uses `resolve_profile.py` or hands the name to a loader. Guards: `shared/tests/test_stack_profile_prose_guard.py` (markdown, `hooks.json`) and `shared/tests/test_stack_profile_py_guard.py` (no `*.py` builds a profile path; no resolver error is swallowed). `docs/stack-profiles.md`.
 
-| Loader | Reads | Profile named but unknown / corrupt / too new | Sentinel (`generic`, `detecting`) / no profile |
+| Loader | Reads | Named profile unknown / corrupt / too new | Sentinel (`generic`, `detecting`) / none |
 |---|---|---|---|
-| `dev_server` (`profile_config`) | `services` / `dev_server` | error JSON with `kind` | `dev_url` fallback from `shipwright_build_config.json` |
-| `validate_env.py` (`--init`, adopt `_scaffold_env_local`) | `required_env_vars`; run-config `profile` | `success:false` / `action:"error"`, exit 2 or 3 | skipped (no framework-only scaffold); no profile: skipped |
-| `shipwright-test` `test_runner.py` | `testing.*`; run-config `profile` | JSON `{success:false, kind}`, exit 2 or 3 | sentinel: built-in default commands; run config names nothing: legacy `supabase-nextjs` |
-| `shipwright-test` `performance_check.py` (`--profile` / `--profile-path`) | `testing.performance` | JSON error, exit 2 or 3 | skip "no budgets (no profile)", exit 0 |
-| `shipwright-design` `setup-design-session.py` | `design_system`; project-config `profile` | JSON error, exit 2 or 3 | sentinel: built-in defaults; absent: `supabase-nextjs` |
+| `dev_server` (`profile_config`) | `services` / `dev_server` | error JSON with `kind` | `dev_url` fallback |
+| `validate_env.py` (`--init`, adopt `_scaffold_env_local`) | `required_env_vars`; run-config `profile` | `success:false` / `action:"error"`, exit 2 or 3 | skipped |
+| shipwright-test `test_runner.py` | `testing.*`; run-config `profile` | `{success:false, kind}`, exit 2 or 3 | sentinel: default commands; nothing named: legacy `supabase-nextjs` |
+| shipwright-test `performance_check.py` (`--profile` / `--profile-path`) | `testing.performance` | JSON error, exit 2 or 3 | skip "no budgets (no profile)", exit 0 |
+| shipwright-design `setup-design-session.py` | `design_system`; project-config `profile` | JSON error, exit 2 or 3 | sentinel: defaults; absent: `supabase-nextjs` |
 
-Project interview (`/shipwright-project` step 7): candidates come from `resolve_profile.py list --json` (project, user and bundled; invalid ones are rows with `valid: false` plus `error`/`kind`, shown to the user but never offered; `warnings` carries directory problems only); the user may pick a custom profile by name, and an explicit pick that is invalid or unlisted stops with the resolver's message instead of falling back to `generic`; no match keeps `generic`; `write-project-config.py` is called with `--profile-root` (profile lookup only; the config is written to the project above `<project>/.shipwright/planning`, where every reader looks) so a project profile is found even for a requirements file outside the project, and validates the name (exit 4 when the name does not resolve to a usable profile: unknown, malformed, invalid or too new; exit 1 when the shared tree is missing on a complete scaffold; the early `in_progress` call with `generic`/`detecting` skips the check).
+**Project interview** (`/shipwright-project` step 7): candidates from `resolve_profile.py list --json` (project, user, bundled; invalid rows have `valid: false` + `error`/`kind`, shown, never offered; `warnings` = directory problems). A user may pick a custom profile; an invalid or unlisted pick stops with the resolver's message; no match keeps `generic`. `write-project-config.py --profile-root` (lookup only; the config goes to the project above `<project>/.shipwright/planning`) validates the name: exit 4 when it does not resolve, exit 1 when the shared tree is missing on a complete scaffold; the early `in_progress` call with `generic`/`detecting` skips the check.
 
-Command-running loaders (`test_runner` runs `shell=True`, `dev_server` spawns `services[].command`)
-execute only inside a phase the user invoked (`/shipwright-test`, `/shipwright-preview`,
-`/shipwright-build` browser verify); nothing resolves a profile and runs its commands from a hook.
+Command-running loaders (`test_runner` with `shell=True`, `dev_server` spawning `services[].command`) run only inside a user-invoked phase (`/shipwright-test`, `/shipwright-preview`, build browser verify), never from a hook.
 
 ---
 
 ## Minimum Phase Completion Canon (C1–C5)
 
-Iterate 12.0 introduces the **Minimum Phase Completion Canon** —
-a five-step finalization checklist that every decision-taking Shipwright
-phase should satisfy so cross-artifact sync invariants stay aligned.
-
-The canon is enforced by `shared/scripts/tools/verifiers/*_checks.py`
-(one module per phase) and dispatched through
-`shared/scripts/tools/verify_phase.py`. Iterate 12.0 shipped the
-infrastructure (verifier package, helper scripts, canon definition) and
-the **iterate** module (migrated from `verify_iterate_finalization.py`
-with identical behaviour). Iterate 12.1 added project + stop-hook conditional
-skip; 12.2 added design + plan; 12.3 added build (canon hybrid per section / phase);
-12.4 added test, changelog and deploy. Iterate 12.6 closed the campaign
-with the Canon Coverage matrix below. **Iterate 12.5 (compliance) was
-struck** — compliance is future detective-only via shipwright-check,
-not a canon target.
+A five-step finalization checklist that every decision-taking phase satisfies so cross-artifact invariants stay aligned. Enforced by `shared/scripts/tools/verifiers/*_checks.py` (one module per phase), dispatched through `shared/scripts/tools/verify_phase.py`. Compliance is not a canon target.
 
 ### Canon Steps
 
 | Step | Requirement | Tool | Severity |
 |---|---|---|---|
-| **C1** | `phase_completed` event recorded in `shipwright_events.jsonl` | `shared/scripts/tools/record_event.py --type phase_completed --source <phase>` | **ERROR** |
+| **C1** | `phase_completed` event in `shipwright_events.jsonl` | `shared/scripts/tools/record_event.py --type phase_completed --source <phase>` | **ERROR** |
 | **C2** | `.shipwright/agent_docs/build_dashboard.md` reflects the phase | `shared/scripts/tools/update_build_dashboard.py --phase <phase>` | **WARNING** |
-| **C3** | `.shipwright/agent_docs/session_handoff.md` carries a canon marker naming THIS phase and its latest recorded completion | `generate_session_handoff.py --canon-marker --phase <phase>` + that phase's completion producer (`append_phase_history.py` for pipeline phases, `append_iterate_entry.py` for `iterate`) | **WARNING** |
-| **C4** | `.shipwright/agent_docs/decision_log.md` has a new ADR referencing the phase | `shared/scripts/tools/write_decision_log.py --title …` | **ERROR** (only for decision-taking phases) |
-| **C5** | `CHANGELOG.md [Unreleased]` has a bullet under the right Keep-a-Changelog category | `shared/scripts/tools/append_changelog_entry.py --category <Added\|Changed\|Fixed\|…> --entry "…"` | **ERROR** (only for user-facing phases) |
+| **C3** | `.shipwright/agent_docs/session_handoff.md` carries a canon marker naming THIS phase and its latest recorded completion | `generate_session_handoff.py --canon-marker --phase <phase>` + the phase's completion producer (`append_phase_history.py`; `append_iterate_entry.py` for `iterate`) | **WARNING** |
+| **C4** | `.shipwright/agent_docs/decision_log.md` has a new ADR referencing the phase | `shared/scripts/tools/write_decision_log.py --title …` | **ERROR** (decision-taking phases only) |
+| **C5** | `CHANGELOG.md [Unreleased]` has a bullet under the right Keep-a-Changelog category | `shared/scripts/tools/append_changelog_entry.py --category <Added\|Changed\|Fixed\|…> --entry "…"` | **ERROR** (user-facing phases only) |
 
 ### C1 Evidence Sources — Events, Drops, and `phase_history`
 
-A `phase_completed` event is the canonical C1 signal, but two phases
-record completion differently, and `check_c1_phase_event_recorded`
-accepts their conventions before failing:
+`check_c1_phase_event_recorded` accepts, besides `phase_completed`:
 
-- **`iterate`** emits `work_completed` (per-change), never
-  `phase_completed`. A `work_completed` event with `source: iterate`
-  satisfies C1. An iterate's ADR also lands as a JSON decision-drop under
-  `.shipwright/agent_docs/decision-drops/` until `/shipwright-changelog`
-  aggregation — a pending drop equally satisfies C1 (mirrors the C4
-  decision-drop special-case).
-- **`adopt`** records the phases it onboards in
-  `shipwright_run_config.json::phase_history[<phase>]` with a terminal
-  `outcome`, not as an event. The `phase_history` fallback is not
-  phase-gated — a `phase_history` entry whose `outcome` is terminal
-  (`adopted`, `adopted-skipped`, or `tagged`) satisfies C1 for any phase
-  — but in practice it only changes the result for adopt-onboarded
-  phases and `changelog`: orchestrated phases write a `phase_completed`
-  event and pass via the primary path. (`completed` is also accepted, as
-  a forward-compatible generic terminal outcome; no phase emits it
-  today.) The fallback is reachable even when `shipwright_events.jsonl`
-  is empty or absent — the normal state of a freshly-adopted project
-  that has run no iterates yet.
+- **`iterate`** emits `work_completed`, never `phase_completed`: such an event with `source: iterate` satisfies C1, and so does a pending decision drop under `.shipwright/agent_docs/decision-drops/`.
+- **A terminal `phase_history` entry** in `shipwright_run_config.json::phase_history[<phase>]` (`outcome` `adopted`, `adopted-skipped`, `tagged`, or `completed`, which no phase emits today) satisfies C1 for any phase, also when `shipwright_events.jsonl` is empty or absent (a freshly adopted project). In practice it matters for adopt-onboarded phases and `changelog`.
 
 ### C3 Freshness — Did THIS Phase Leave the Note?
 
-Until iterate-2026-07-27-c3-phase-content-key, C3 compared the handoff's
-filesystem mtime against a 600-second budget. That fired on any run that
-waited more than ten minutes on CI — on the schedule, not on a defect —
-and filesystem mtime is not a content-staleness signal in a git repo
-anyway (checkout, branch-switch and worktree creation all reset it; see
-`shared/scripts/hooks/check_drift.py:10-16`).
+**C3 takes no run id** (and uses no file mtime): it joins the canon marker against the phase's own completion record, both on disk. Code: `tools/verifiers/handoff_phase_canon.py`. A caller-resolved run id is unusable here: build, test, changelog and the release-target phase set `SHIPWRIGHT_RUN_ID` only when unset (they inherit an earlier phase's id), and a hook-launched subprocess never inherits the skill's shell export.
 
-That change replaced the clock with a run id supplied by the caller, and
-iterate-2026-07-27-c3-phase-history-join replaced *that*, because a
-caller-supplied run id turned out to be unusable in both directions:
-
-- **It passed a phase that wrote nothing.** `SHIPWRIGHT_RUN_ID` is set with
-  `: "${SHIPWRIGHT_RUN_ID:=…}"` — assign-only-if-unset — in build, test,
-  changelog and the release-target phase, so those inherit an earlier
-  phase's id. A run-id comparison therefore matched even when the phase
-  skipped its C3 step entirely. Silently weaker than the mtime rule it
-  replaced.
-- **It warned on every phase of every Stop.** The two callers resolve the
-  id differently by construction: `phase_quality.resolve_run_id` walks
-  iterate run pointer → run-config → `run_started` event → loop vars →
-  **session UUID** (the pointer names an *iterate* run, never one of the
-  pipeline phases C3 audits), while
-  `phase_validators_canon._run_canon_checks` (when its caller passes no run id) reads `SHIPWRIGHT_RUN_ID` from a
-  hook-launched subprocess that never inherits the skill's shell export.
-  Neither is the id the writer stamped.
-
-**C3 now takes no run id at all.** It joins the canon marker against the
-phase's own completion record — both on disk. A check that never consults
-the caller's run id cannot be broken by the caller resolving it.
-
-**Which record.** `lib/phase_history.py::COMPLETION_PRODUCER` names one per
-phase, because the pipeline keeps two. The seven pipeline phases append to
-`shipwright_run_config.json::phase_history[<phase>]`. `iterate` does not and
-never has: F5c writes the file-per-run ledger under
-`.shipwright/agent_docs/iterates/` (a shared array made two parallel iterates
-a guaranteed merge conflict), so reading `phase_history` for it produced a
-permanent WARNING whose remediation named a tool iterate had abandoned. A
-drift test asserts every phase in `C3_CANON_PHASES` has a producer here, and
-that every producer named resolves to a tool that runs.
+**Which record.** `lib/phase_history.py::COMPLETION_PRODUCER` names one per phase: the seven pipeline phases append to `shipwright_run_config.json::phase_history[<phase>]`; `iterate` uses the F5c file-per-run ledger under `.shipwright/agent_docs/iterates/`. A drift test asserts every phase in `C3_CANON_PHASES` has a producer that resolves to a runnable tool.
 
 | Case | Verdict |
 |------|---------|
 | marker names this phase and its latest recorded run | **PASS** |
-| marker names this phase and its latest run, the completion carries an event anchor, and the note's anchor is older than it | WARNING — a later step completed without re-writing it |
+| same, but the completion carries an event anchor and the note's anchor is older | WARNING — a later step completed without re-writing the note |
 | marker names this phase, run id is an older entry | WARNING |
 | marker names this phase, run id absent from the record | WARNING (own reason) |
 | marker names another phase, **this phase completed after that phase did** | WARNING — it left no note |
@@ -5253,258 +4332,61 @@ that every producer named resolves to a tool that runs.
 | either side's time missing, unparseable, or too coarse to settle the order | WARNING (stated, never inferred) |
 | no marker / no completion record / unreadable / missing | WARNING (each its own reason) |
 
-**The marker's `timestamp` is not the time the note was written.**
-`generate_session_handoff.py` stamps `latest_event_dt` — the newest `ts` in
-`shipwright_events.jsonl` — because wall clock there re-dirtied the tracked
-handoff on every regeneration (iterate-2026-05-22-deterministic-render-timestamps).
-Everything below follows from that, and getting it wrong is what broke the first
-version of this rule.
+**Clock rules:**
 
-**So the completion must be read on the same clock.**
-`append_phase_history.py` stamps `event_at` from that same function alongside
-the wall-clock `at`, and C3 compares against `event_at`. A correct canon block
-therefore leaves the two **equal** — the marker and the completion read one clock
-moments apart. Comparing the marker against `at` instead made it unconditionally
-"older" (the block records the event, writes the marker, *then* appends), so
-every same-session phase re-run — where `record_event`'s first-wins dedup meant
-no fresh event landed — was accused of skipping its own C3 step — in the same words as the true
-positive, with a remedy that could not clear it, because re-running the C3 step
-re-derives the same event time. Ties are therefore **not** "later".
+- The marker's `timestamp` is NOT the write time: `generate_session_handoff.py` stamps `latest_event_dt`, the newest `ts` in `shipwright_events.jsonl`. `append_phase_history.py` stamps `event_at` from the same function, and C3 compares the marker against `event_at`, never `at`. A correct canon block leaves them equal; a tie is not "later".
+- A matching run id alone is not evidence of a note (`build` appends one completion per split under one id; F5c can rewrite its entry in place). Where the completion carries an anchor, the note must not predate it. The gate is the anchor's existence, not an entry count; without an anchor the run id answers alone.
+- When another phase owns the note, the two phases' completion wall clocks (`at`) are compared with each other, not pipeline order and not anchors (`record_event` dedups `phase_completed` on `(phase, splitId)` within a session, so a same-session re-run inherits an old anchor).
+- A bare `YYYY-MM-DD` is a DAY, not midnight: across days it settles the order; within one day, wherever the clock is consulted, the result is a stated WARNING.
 
-**A matching run id is not by itself evidence of a note.** `build` appends one
-completion per split under the sticky id, so split 1 can write the marker and
-split 2 pass on the id alone; `iterate`'s F5c can rewrite its single ledger entry
-in place. So where the completion carries an anchor, the note must also not
-predate it. The gate is the anchor's EXISTENCE, not a count of entries — a count
-of one is not evidence a phase completed once (the iterate ledger is one file per
-run id, so its count is pinned at one forever), whereas a missing anchor really
-does mean the two sides sit on different clocks and must not be compared.
+**Known bounds** (same-phase branch): (1) a completion that records no new event and does not re-write the marker reads as a pass; (2) the clock check works only for completions that carry `event_at`; an entry without one is judged on the run id alone. `adopt`'s `config_writer.py` REPLACES the whole run config with anchorless entries, so a re-adopt resets it. `--preserve-canon-marker` on F11 keeps the previous run's marker until this run's F5b.
 
-**Ownership is decided by time, not by pipeline order** — and, when another
-phase owns the note, by ordering the two phases against **each other** rather
-than against the note. A static order cannot separate "a later phase legitimately
-superseded this one" from "a stale later-phase marker plus a re-run of this phase
-that wrote nothing". Nor can the note's anchor: within one session, `record_event`
-still dedups `phase_completed` on `(phase, splitId)` (a same-session resume writes
-nothing new since iterate-2026-09-16-codex-light-phase-dedup-session — cross-session
-completions now each append their own event), so a same-session re-run inherits
-whatever anchor was newest — routinely the note owner's.
-Ordered by that the two read as simultaneous, and the phase that ran LATER was
-reported as superseded by the EARLIER one. Both completions come from one
-producer calling `datetime.now()`, so their wall clocks ARE mutually comparable,
-and that is what decides this branch.
+**Ordering.** The canon block runs `record_event.py`, then the marker, then the completion producer, then `orchestrator update-step` (which runs the validators). Exceptions:
 
-**Time is read to the precision the record carries.** Entries written before
-iterate-2026-07-27-c3-phase-history-join carry no `event_at`, and some carry only
-`date`. A bare `YYYY-MM-DD` pins a DAY, and `lib/phase_history.py` represents it
-as one — reading it as midnight UTC, as an earlier draft did, made every same-day
-comparison answer confidently and wrongly, which is how a phase that skipped its
-C3 step read as legitimately superseded. Across days a bare date still settles
-the order; within one, **wherever the clock is consulted at all**, it is a stated
-WARNING and never a guess. Where it is not consulted — an anchorless completion
-in the same-phase branch — the run id answers alone.
+- `build`'s split-level closure contains no `record_event` (C1 runs per section, `section-state.md`), so the split's anchor is what its sections last recorded.
+- `iterate` inverts the order: `finalize_bundle.py` runs F5c (ledger) BEFORE F5b (marker). If they run in separate turns or F5b aborts, C3 reports the note as from an earlier run; an F5c re-run after F5b fails.
 
-**Known bounds.** Two, both in the same-phase branch — the cross-phase branch
-deliberately stops using anchors, which is what closes them there:
+`test_canon_marker_write_contract.py` guards the flags on every invocation, not this ordering.
 
-1. A completion that records no new event AND does not re-write the marker leaves
-   its anchor equal to the note's, and reads as a pass. Nothing on disk
-   distinguishes it from a step that legitimately did nothing new.
-2. **The strengthening is inert until each phase completes once after the anchor
-   ships for it.** `event_at` is what opens the clock check, and only completions
-   recorded from then on carry it; an entry without one answers on the run id
-   alone rather than across two clocks. On a repo whose latest entry for a phase
-   predates the change, that phase falls back exactly as before. It decays
-   per-phase, not all at once, and `adopt`'s `config_writer.py` REPLACES the
-   whole run config with anchorless entries, so a re-adopt resets it. That is a
-   deliberate no-op-until-used design, not an assumption that the gate is already
-   active. `--preserve-canon-marker` on F11 widens the window while a phase is
-   still anchorless: run A's marker survives into run B until B's own F5b, where
-   it used to be deleted (which is the point — see AC-(E) — but it is a longer
-   window than before).
+**Applicability.** `security`, `compliance` and `adopt` write no canon marker, so C3 reports an explicit SKIP (the Stop-hook canon runner invokes C3 for every phase in `PLUGIN_TO_PHASE`). The producing set is `C3_CANON_PHASES`, kept aligned with `PLUGIN_TO_PHASE` by a two-direction drift test.
 
-`iterate` was a **third** bound until it0-followup-anchor-prose: F5c stamped no
-anchor at all, so its clock check could never run and an in-place F5c re-run
-without a matching F5b escaped the run-id branch permanently. F5c stamps one now,
-so that bound decays with the ledger like every other phase's rather than
-standing forever.
-
-**Ordering.** The canon block runs `record_event.py`, then the marker, then the
-completion producer, then `orchestrator update-step` (which runs the validators),
-so the record is current when C3 reads it and C1 is what gives the marker an
-anchor at all. Two exceptions, both real:
-
-- **`build`'s split-level closure contains no `record_event`** — C1 runs per
-  SECTION (`section-state.md`), not in the closure. The split's anchor is
-  therefore whatever its sections last recorded.
-- **`iterate` inverts the order**: `finalize_bundle.py` runs F5c (the ledger)
-  BEFORE F5b (the marker). Not observable in the bundled path since both run in
-  one call, but F5c and F5b in separate turns — or an F5b abort — leaves the
-  ledger a run ahead of the marker, and C3 then correctly reports the note as
-  being from an earlier iterate run. The inversion is also why the anchor cannot
-  produce a false positive on a correct run: F5c reads the event log before F5b
-  records the run's own `work_completed`, so the marker is stamped from a log
-  that has moved on and is never OLDER than the ledger entry. An F5c re-run
-  *after* F5b is the case that now fails — which is the point.
-
-`test_canon_marker_write_contract.py` guards the FLAGS on every invocation, not
-this ordering.
-
-**Applicability.** `security`, `compliance` and `adopt` write no canon
-marker, so C3 reports an explicit SKIP for them rather than a permanent
-warning — the Stop-hook canon runner invokes C3 for every phase in
-`PLUGIN_TO_PHASE`. The producing set is `C3_CANON_PHASES`
-(`tools/verifiers/handoff_phase_canon.py`), kept aligned with
-`PLUGIN_TO_PHASE` by a two-direction drift test.
-
-**Mid-phase handoffs must not erase the marker.** `build` Step 11 writes a
-mid-split handoff to the same tracked path without `--canon-marker`; it
-passes `--preserve-canon-marker` so the split-level marker survives.
-Preservation fires only for a write that never *asked* for a marker — not
-for a degraded `--canon-marker` write whose `SHIPWRIGHT_RUN_ID` was unset,
-which would come back carrying the previous run's marker. The preserved
-marker also keeps the Stop hook's regeneration skip in force for the rest
-of the split; that is intended, since Step 11 rewrote the body itself and
-the skip is protecting the fresher of the two files.
+**Mid-phase handoffs must not erase the marker.** `build` Step 11 writes a mid-split handoff to the same path without `--canon-marker` and passes `--preserve-canon-marker`. Preservation applies only to a write that never asked for a marker, not to a degraded `--canon-marker` write with `SHIPWRIGHT_RUN_ID` unset. The preserved marker keeps the Stop hook's regeneration skip in force for the rest of the split (intended).
 
 ### C4 Skip Criteria — Who Gets an ADR
 
-ADRs are for **actual architectural decisions**, not routine phase
-events. C4 applies to:
-
-- `iterate` — the canonical source of architectural decisions
-- `project` — initial architecture choices and constraint capture
-- `plan` — planning decisions that constrain build
-- `build` — per-section decisions (existing behaviour)
-
-C4 is **skipped** for:
-
-- `design` — transformation of an existing spec, not a new decision
-- `test` — execution, not a decision
-- `changelog` — a release event, not a decision
-- `deploy` — an operational event, not a decision
-- `compliance` — derived from other phases (detective, not productive)
+C4 applies to actual architectural decisions: `iterate`, `project` (initial architecture choices and constraints), `plan` (decisions that constrain build), `build` (per section). **Skipped** for `design` (transforms an existing spec), `test` (execution), `changelog` (release event), `deploy` (operational), `compliance` (derived).
 
 ### C5 Skip Criteria — User-Facing vs. Operational
 
-C5 applies to phases whose output is visible in a product release:
+| Phase | Category and bullet |
+|---|---|
+| `iterate` | per change |
+| `project` | **Added**: "Project initialized: …" |
+| `design` | **Added**: "UI mockups: N screens, M flows" |
+| `build` | **Added**/**Changed**/**Fixed** per section, appended at phase completion |
+| `deploy` | **Changed**: "Deployed to <env>" |
 
-- `iterate` (existing behaviour)
-- `project` — category **Added**: "Project initialized: …"
-- `design` — category **Added**: "UI mockups: N screens, M flows"
-- `build` — category **Added**/**Changed**/**Fixed** per section,
-  appended at phase-completion (not per-section)
-- `deploy` — category **Changed**: "Deployed to <env>" (user visible)
-
-C5 is **skipped** for:
-
-- `plan` — internal, not user-visible
-- `test` — execution status lives in `shipwright_test_results.json`
-- `changelog` — this phase *owns* CHANGELOG prepends; writing to
-  [Unreleased] would collide with the release tagging flow
-- `compliance` — derived artifact, not a user-facing change
+**Skipped** for `plan` (internal), `test` (status lives in `shipwright_test_results.json`), `changelog` (owns CHANGELOG prepends; writing `[Unreleased]` would collide with release tagging), `compliance` (derived).
 
 ### C5 Drop-Directory Model
 
-`check_c5_changelog_unreleased_has_phase_entry` first inspects the inline
-`## [Unreleased]` → `### <category>` bullets. Projects on the
-drop-directory model (`write_changelog_drop.py` / `aggregate_changelog.py`)
-keep `[Unreleased]` empty between releases and stage each entry as a
-`CHANGELOG-unreleased.d/<category>/<run_id>_NNN.md` file. When the inline
-category sub-section is missing or carries no bullets, C5 falls back to
-counting staged drop files. The count is **category-agnostic** — any
-`*.md` under `CHANGELOG-unreleased.d/` (recursively, `.gitkeep` excluded):
-a bug-only iterate stages only a `Fixed/` drop, so requiring a drop in the
-caller's nominal category (`Added` for the iterate phase) would
-re-introduce the false-negative the fallback exists to remove. `≥ 1` drop
-file → PASS.
+`check_c5_changelog_unreleased_has_phase_entry` first reads the inline `## [Unreleased]` → `### <category>` bullets. When that sub-section is missing or empty (drop-directory projects), it counts staged files under `CHANGELOG-unreleased.d/` recursively (`*.md`, `.gitkeep` excluded), **category-agnostic** (a bug-only iterate stages only a `Fixed/` drop): `≥ 1` → PASS.
 
 ### Helper Scripts
 
-Shipwright writes iterate-finalization artifacts through deterministic,
-lock-serialised tools so every Canon caller lands in a consistent shape:
+Finalization artifacts are written through deterministic, lock-serialised tools. All use `shared/scripts/lib/file_lock.py` (`fcntl.flock` on POSIX, `msvcrt.locking` on Windows; hard timeout 5 s, 10 s for iterate append).
 
-- **`shared/scripts/tools/append_iterate_entry.py`** (file-per-iterate
-  refactor) — writes one `.shipwright/agent_docs/iterates/<run_id>.json` entry atomically,
-  runs legacy-array → dir migration on first touch under a state-machine
-  sentinel, applies 200-entry retention, quarantines invalid or duplicate
-  legacy rows. Holds `shipwright_run_config.json.lock` for the full
-  transaction so same-worktree concurrent finalize calls serialize.
-- **`shared/scripts/tools/write_changelog_drop.py`** — writes one
-  `CHANGELOG-unreleased.d/<category>/<run_id>_NNN.md` bullet per F4 call.
-  **Breaking marker (Q9, unit U10):** `--breaking` (finalize-bundle:
-  `changelog[].breaking: true`) names the drop `<run_id>_NNN.breaking.md`; the
-  marker is in the NAME, so nothing is guessed from the text and a drop without
-  it is "not breaking" exactly as before. `lib/changelog_drop_marker.py` is the
-  one definition: the writer, `aggregate_changelog.py` (marked bullets lead the
-  section under `### Breaking Changes`, once, not again under their category) and
-  `setup-changelog.py` (which loads it by path, the plugin and `shared/scripts`
-  each having a `lib`) read it; a pending marked drop raises the suggested
-  version like a breaking commit (`1.2.3` to `2.0.0`, `0.x` to the next minor;
-  reason `breaking change (marked drop)`, or `breaking change (pre-1.0) (marked drop)`). A re-run of `prepare` after an interrupted
-  release keeps that release's version: the real `aggregate` consumed the marked drop the suggestion was counted from, so
-  `release_prepare` reuses the stored version when its consumed drops include a marked one, its section is in `CHANGELOG.md`
-  and its tag does not exist yet. Boundary test:
-  `plugins/shipwright-changelog/tests/test_breaking_marker_boundary.py`.
-  Exclusive-create via `O_EXCL` so concurrent calls can't collide on the
-  same counter. **Idempotent per `(run_id, category, bullet)`**
-  (iterate-2026-07-15-finalize-bundle): a re-run with identical bullet content
-  returns the existing drop instead of a duplicate `_NNN` — a DIFFERENT bullet
-  still gets its own counter, so multi-bullet-per-run is preserved. Same guard
-  in `write_decision_drop.py` (keyed on the ADR's semantic fields, ignoring
-  volatile date/commit). First-run output is byte-identical; this makes a
-  whole-bundle finalize retry safe. Replaces the legacy
-  `append_changelog_entry.py` for the iterate-F4 path.
-- **`shared/scripts/tools/aggregate_changelog.py`** — release-time
-  aggregator. Reads the drop directory, renders a Keep-a-Changelog
-  versioned section, inserts it at the structural point in `CHANGELOG.md`
-  (above the first existing `## [version]` heading, not above the title),
-  deletes only the drop files that were actually included in the snapshot.
-  Warns loudly if legacy `## [Unreleased]` bullets remain so the operator
-  notices split-brain state; with `--move-unreleased` (passed only by
-  `release.py aggregate`, changelog P8b Q5) a bullet under one of the six
-  category headings of `[Unreleased]` moves into that category of the new
-  section instead, and only the unheaded ones are warned about. **Re-runnable** (iterate-2026-07-27-changelog-
-  aggregator-idempotency): the write lands before the drops are consumed, so
-  an interruption in that window leaves the section written AND the drops
-  pending. A re-run whose recorded section says what the drops still say
-  **replaces** it (one version, exactly once) and consumes them; one that
-  disagrees — a partially consumed drop set, a hand edit, or two sections
-  already claiming the version — **refuses** with a non-zero exit, touching
-  neither the changelog nor the drops. Structure comes from the shared
-  `shared/scripts/changelog_sections.py` (top level per ADR-045), the same
-  module the plugin-side writer uses.
-- **`shared/scripts/tools/append_changelog_entry.py`** — still present for
-  non-iterate flows that need the legacy `[Unreleased]` append path. Will
-  be deprecated once all callers migrate.
-- **`shared/scripts/tools/append_phase_history.py`** — atomic
-  read-modify-write on `shipwright_run_config.json::phase_history[<phase>]`,
-  with 50-entry retention per phase. Handles generic pipeline phases —
-  `iterate` no longer flows through this file since F5c was swapped to
-  `append_iterate_entry.py`.
-- **`shared/scripts/tools/finalize_bundle.py`** (iterate-2026-07-15) — a
-  **pure orchestrator** that drives the LLM-turn-heavy finalize steps
-  F1 (`artifact_sync`), F3 (`write_decision_drop`), F4 (`write_changelog_drop`),
-  F5c (`append_iterate_entry`), F5b (`finalize_iterate`) in **one** call from a
-  single `--payload-file` JSON, in dependency order (F1 first → F5b last),
-  aborting with the failed step's name. It writes **no** artifact itself — every
-  file is produced by the same unchanged tool — so it only collapses the
-  turn-taking, not what gets written. F5 (test-results), F2/F3a (agent-doc
-  bullets) and F6 (commit) stay manual. Because the five tools are idempotent
-  per `run_id`, a whole-bundle re-run after a fix never duplicates an artifact.
-  The payload's `decision.supersedes` and `decision.kind` are required and checked
-  with the rest of the payload, before any tool runs.
-  Full contract: iterate skill `references/F-finalize-bundle.md`.
-
-All helpers use `shared/scripts/lib/file_lock.py`, which wraps
-`fcntl.flock` on POSIX and `msvcrt.locking` on Windows with a hard
-timeout (5-second default, 10 seconds for iterate append to cover the
-migration path).
+- **`shared/scripts/tools/append_iterate_entry.py`** writes `.shipwright/agent_docs/iterates/<run_id>.json` atomically, migrates a legacy array to the directory on first touch (state-machine sentinel), applies 200-entry retention, quarantines invalid or duplicate legacy rows, and holds `shipwright_run_config.json.lock` for the whole transaction.
+- **`shared/scripts/tools/write_changelog_drop.py`** writes one `CHANGELOG-unreleased.d/<category>/<run_id>_NNN.md` per F4 call (`O_EXCL`). **Idempotent per `(run_id, category, bullet)`**: identical content returns the existing drop, a different bullet gets its own counter. `write_decision_drop.py` has the same guard (keyed on the ADR's semantic fields, ignoring date and commit). It replaces `append_changelog_entry.py` for iterate F4.
+- **Breaking marker:** `--breaking` (finalize bundle: `changelog[].breaking: true`) names the drop `<run_id>_NNN.breaking.md`; the marker is in the NAME, nothing is guessed from text. `lib/changelog_drop_marker.py` is the one definition, read by the writer, `aggregate_changelog.py` (marked bullets lead the section under `### Breaking Changes`, not repeated under their category) and `setup-changelog.py` (loads it by path). A pending marked drop raises the suggested version like a breaking commit (`1.2.3` to `2.0.0`, `0.x` to the next minor; reason `breaking change (marked drop)` or `breaking change (pre-1.0) (marked drop)`). A re-run of `prepare` after an interrupted release keeps its version: `release_prepare` reuses the stored one when its consumed drops include a marked one, its section is in `CHANGELOG.md` and its tag does not exist. Test: `plugins/shipwright-changelog/tests/test_breaking_marker_boundary.py`.
+- **`shared/scripts/tools/aggregate_changelog.py`** (release time) renders a versioned section from the drops, inserts it above the first existing `## [version]` heading, and deletes only the drops it included. It warns about leftover `## [Unreleased]` bullets; with `--move-unreleased` (passed only by `release.py aggregate`) a bullet under one of the six category headings moves into the new section and only unheaded ones are warned about. **Re-runnable:** the section is written before drops are consumed; a re-run whose recorded section matches the remaining drops replaces it and consumes them; a disagreement (partially consumed set, hand edit, two sections for the version) refuses with a non-zero exit, touching neither. Structure comes from `shared/scripts/changelog_sections.py` (shared with the plugin-side writer).
+- **`shared/scripts/tools/append_changelog_entry.py`** remains for non-iterate flows using the `[Unreleased]` append.
+- **`shared/scripts/tools/append_phase_history.py`** atomically updates `shipwright_run_config.json::phase_history[<phase>]` (50 entries per phase); not used for `iterate`.
+- **`shared/scripts/tools/finalize_bundle.py`** is a pure orchestrator: one call from a `--payload-file` JSON runs F1 (`artifact_sync`), F3 (`write_decision_drop`), F4 (`write_changelog_drop`), F5c (`append_iterate_entry`), F5b (`finalize_iterate`) in dependency order and aborts naming the failed step. It writes no artifact itself, so a whole-bundle re-run never duplicates. F5, F2/F3a and F6 stay manual. `decision.supersedes` and `decision.kind` are required and checked before any tool runs. Contract: iterate skill `references/F-finalize-bundle.md`.
 
 ### `phase_history` Schema
 
-A new top-level field in `shipwright_run_config.json` parallel to
-`iterate_history`:
+A top-level field of `shipwright_run_config.json`, parallel to `iterate_history`:
 
 ```json
 {
@@ -5516,55 +4398,17 @@ A new top-level field in `shipwright_run_config.json` parallel to
 }
 ```
 
-- Retention: last 50 entries per phase.
-- `at` is the completion INSTANT (wall clock, ISO-8601 UTC) and `date` the same
-  moment truncated to a day. `event_at` is the newest EVENT time at completion,
-  stamped from `latest_event_dt` — the same function that stamps the canon
-  marker's `timestamp`, and therefore **the only one of the three that Canon C3
-  may compare against the marker** (see "C3 Freshness" above). All three are
-  canonical and `--entry-json` may set none of them; `event_at` is omitted, not
-  nulled, on a project with no events yet. Entries written before
-  iterate-2026-07-27-c3-phase-history-join carry `date` alone; readers must treat
-  a bare `YYYY-MM-DD` as a day, not as midnight — the fabricated instant is what
-  killed the original time comparison.
-- `iterate` writes to `.shipwright/agent_docs/iterates/<run_id>.json` (file-per-iterate
-  refactor — richer schema: branch, spec path, tests_passed, adr). It stamps **no**
-  `event_at`: the key is reserved so a caller cannot inject a fake anchor, but the
-  tool does not produce one, so C3's clock check never runs for `iterate` (known
-  bound 2 above). Its `date` is a full instant, unlike `phase_history`'s
-  day-precision one, so it still orders correctly against another phase. The
-  legacy `iterate_history` key is left empty on new projects for backward-compat
-  with external readers. Not mirrored into `phase_history`, so a reader after
-  "when did `iterate` last complete" must go through `lib/phase_history.py`,
-  which routes each phase to its own producer.
-- Phase modules fill `phase_history` starting in iterate 12.1.
-
-#### Why two histories
-
-Shipwright intentionally keeps `iterate_history` and `phase_history`
-as separate top-level arrays in `shipwright_run_config.json`. They
-track different classes of work: iterate entries are user-invoked
-change sessions with a feature branch, PR, iterate spec file, and
-test results; phase entries are pipeline-internal execution units
-with a `phase_completed` event, canon-marker handoff, and dashboard
-update. Unifying the two schemas would either drop iterate-specific
-fields (branch, spec path, tests_passed) or force every phase entry
-to carry null columns for iterate-only attributes. Consumers that
-need a merged view should read both arrays and sort by date — the
-asymmetry is the schema, not tech-debt waiting for a migration.
-
-A consumer asking the narrower question "when did phase X last complete"
-should NOT hand-roll that merge: `lib/phase_history.py::latest_completion`
-routes each phase to its own record via `COMPLETION_PRODUCER` and returns one
-shape. Canon C3 hard-coded the `phase_history` bucket instead, which is how
-`iterate` came to be checked against a record nothing has ever written for it.
+- Retention: 50 entries per phase.
+- `at` is the completion instant (wall clock, ISO-8601 UTC), `date` the same truncated to a day, `event_at` the newest event time (`latest_event_dt`), **the only one C3 may compare against the marker**. `--entry-json` may set none of the three; `event_at` is omitted (not nulled) on a project without events. Old entries carry `date` alone: read it as a day.
+- `iterate` writes `.shipwright/agent_docs/iterates/<run_id>.json` (richer schema: branch, spec path, tests_passed, adr); F5c stamps `event_at`, and a caller cannot inject it. Its `date` is a full instant. The legacy `iterate_history` key stays empty on new projects; iterate is not mirrored into `phase_history`.
+- The two histories are deliberately separate schemas. For "when did phase X last complete" use `lib/phase_history.py::latest_completion`, which routes each phase to its record via `COMPLETION_PRODUCER`; do not hand-roll a merge or read the `phase_history` bucket directly.
 
 ### Verifier Package Layout
 
 ```
 shared/scripts/tools/
   verify_phase.py                  # Unified CLI: --phase <phase>|all
-  verify_iterate_finalization.py   # Thin wrapper, same CLI as before (backwards compat)
+  verify_iterate_finalization.py   # Thin wrapper (backwards-compatible CLI)
   codex_completion_oracle.py       # Read-only run-scoped completion verdict: --project-root --phase --session [--since]
   append_changelog_entry.py        # Canon C5 write path
   append_phase_history.py          # phase_history write path
@@ -5573,20 +4417,19 @@ shared/scripts/tools/
     common.py                      # CheckResult, readers, generic C1/C2/C4/C5, ADR F1/F2/F3
     handoff_marker.py              # Reads session_handoff.md + its canon marker. Judges nothing.
     handoff_freshness.py           # The F11 check: does the note name the run finishing NOW
-    handoff_phase_canon.py         # Canon C3: did THIS phase leave the note. Takes no run id;
-                                   #   joins the marker against the phase's completion record
-    iterate_checks.py              # iterate finalization checks (5 @12.0 + F0.5 surface + spec-impact + no-direct-decision_log gates)
-    project_checks.py              # Project phase-own + canon + phase_history   — 12.1
-    design_checks.py               # Design phase-own + canon (skip C4)          — 12.2
-    plan_checks.py                 # Plan phase-own + canon (skip C5) + check-plan C2/C3/C4 imports — 12.2
+    handoff_phase_canon.py         # Canon C3: did THIS phase leave the note (takes no run id)
+    iterate_checks.py              # iterate finalization checks (incl. F0.5 surface, spec-impact, no-direct-decision_log)
+    project_checks.py              # Project phase-own + canon + phase_history
+    design_checks.py               # Design phase-own + canon (skip C4)
+    plan_checks.py                 # Plan phase-own + canon (skip C5) + check-plan C2/C3/C4 imports
     plan_gate_checks.py            # The four Step-9 gates: dependency order, FR coverage,
-                                   #   section->requirement trace, section quality — appended to run_plan_checks
-    build_checks.py                # Build phase-own + canon hybrid + check-plan B3/B6 imports      — 12.3
-    eslint_rules_check.py          # Build: the profile's architecture-rule ESLint blocks survived the
-                                   #   app creation (`eslint_architecture_rules_present`; no hook change)
-    test_checks.py                 # Test phase-own + canon (skip C4+C5)         — 12.4
-    changelog_checks.py            # Changelog canon + git-tag/version Sonder-Checks — 12.4
-    deploy_checks.py               # Deploy phase-own + canon (skip C4+C5)       — 12.4
+                                   #   section->requirement trace, section quality (appended to run_plan_checks)
+    build_checks.py                # Build phase-own + canon hybrid + check-plan B3/B6 imports
+    eslint_rules_check.py          # Build: the profile's architecture-rule ESLint blocks survived app creation
+                                   #   (`eslint_architecture_rules_present`; no hook change)
+    test_checks.py                 # Test phase-own + canon (skip C4+C5)
+    changelog_checks.py            # Changelog canon + git-tag/version special checks
+    deploy_checks.py               # Deploy phase-own + canon (skip C4+C5)
 
 shared/scripts/lib/
   drift_parsers.py                 # Structure/dev-block/FR/ADR pure parsers
@@ -5597,165 +4440,149 @@ shared/scripts/lib/
   review_marker.py                 # external_*review_state.json shape + evaluate_review_state (one authority)
 ```
 
-### Canon Coverage — Iterate 12 Final State
+### Canon Coverage per Phase
 
-Matrix is **code-level coverage**, not runtime status on any given project.
-Every cell is derived from a grep audit of `plugins/shipwright-<phase>/skills/<phase>/SKILL.md`
-(tool call present in finalization step), `shared/scripts/tools/verifiers/<phase>_checks.py`
-(check function present), and `plugins/shipwright-run/scripts/lib/phase_validators.py`'s `_VALIDATORS[<phase>]` (defined there or in `phase_validators_split.py` / `phase_validators_late.py`)
-(wired through `_run_canon_checks`).
+**Code-level coverage**, not runtime status of a project: derived from the phase `SKILL.md` finalization step (`plugins/shipwright-<phase>/skills/<phase>/SKILL.md`), `shared/scripts/tools/verifiers/<phase>_checks.py`, and `_VALIDATORS[<phase>]` in `plugins/shipwright-run/scripts/lib/phase_validators.py` (defined there or in `phase_validators_split.py` / `phase_validators_late.py`, wired through `_run_canon_checks`).
 
 Legend: ✅ present · ⏭ skip by policy · n/a not applicable
 
 | Phase | C1 event | C2 dashboard | C3 handoff | C4 ADR | C5 CHANGELOG | phase_history | Verifier module | Phase validator |
 |---|---|---|---|---|---|---|---|---|
-| **iterate** | ✅ F7 | ✅ F5 (`check_build_dashboard_has_run_id`, implemented 14.8) | ✅ F5/F11 | ✅ F3 | ✅ F4 | ✅ the F5c ledger, NOT `phase_history` — C3 reads it via `COMPLETION_PRODUCER` | `iterate_checks.py` + cross-artifact warnings (compliance, architecture, conventions) | `verify_iterate_finalization.py` |
+| **iterate** | ✅ F5b `work_completed` | ✅ F5 (`check_build_dashboard_has_run_id`) | ✅ F5/F11 | ✅ F3 | ✅ F4 | ✅ the F5c ledger, NOT `phase_history` | `iterate_checks.py` + cross-artifact warnings (compliance, architecture, conventions) | `verify_iterate_finalization.py` |
 | **project** | ✅ | ✅ | ✅ (canon-marker) | ✅ (Step 7) | ✅ | ✅ | `project_checks.py` | `_validate_project` |
 | **design** | ✅ | ✅ | ✅ (canon-marker) | ⏭ transformation | ✅ | ✅ | `design_checks.py` + FR coverage (check-plan C1 import) | `_validate_design` |
-| **plan** | ✅ | ✅ | ✅ (canon-marker) | ✅ (Step 2/5) | ⏭ internal | ✅ | `plan_checks.py` + section-manifest/FR-orphan/section-id (check-plan C2/C3/C4 imports) + `plan_gate_checks.py` (dependency order, FR coverage, section trace, section quality) | `_validate_plan` |
-| **build** | ✅ per section | ✅ per section | ✅ phase-level | ✅ per section | ✅ phase-level (one bullet per section) | ✅ with `sections[]` sub-array | `build_checks.py` + B3 test-files + B6 commit-sha (check-plan imports) + `eslint_architecture_rules_present` (skipped unless the profile has an ESLint rule; error: a missing, unpaired or out-of-array block once `package.json` exists; warning: stale block, legacy `.eslintrc*` only, config code after the blocks; repair: `check_eslint_architecture_rules.py --apply`, also named in build Step 12) | `_validate_build` |
+| **plan** | ✅ | ✅ | ✅ (canon-marker) | ✅ (Step 2/5) | ⏭ internal | ✅ | `plan_checks.py` + section-manifest/FR-orphan/section-id (check-plan C2/C3/C4 imports) + `plan_gate_checks.py` | `_validate_plan` |
+| **build** | ✅ per section | ✅ per section | ✅ phase-level | ✅ per section | ✅ phase-level (one bullet per section) | ✅ with `sections[]` sub-array | `build_checks.py` + B3 test-files + B6 commit-sha (check-plan imports) + `eslint_architecture_rules_present` | `_validate_build` |
 | **test** | ✅ (`phase_completed` alongside `test_run`) | ✅ | ✅ (canon-marker) | ⏭ events, not decisions | ⏭ results in `shipwright_test_results.json` | ✅ | `test_checks.py` + `check_test_results_file_fresh` | `_validate_test` |
-| **changelog** | ✅ | ✅ | ✅ (canon-marker) | ⏭ process management | n/a (plugin owns prepend) | ✅ | `changelog_checks.py` + `check_git_tag_exists` + `check_changelog_version_matches_tag` Sonder-Checks | `_validate_changelog` |
-| **deploy** | ✅ | ✅ | ✅ (canon-marker) | ⏭ execution | ⏭ operational history | ✅ | `deploy_checks.py` + `check_test_gate_passed` phase-own | `_validate_deploy` |
-| **compliance** | n/a | n/a | n/a | n/a | n/a | n/a | (not wired — detective audit on demand) | (not a pipeline phase since v7) |
+| **changelog** | ✅ | ✅ | ✅ (canon-marker) | ⏭ process management | n/a (plugin owns prepend) | ✅ | `changelog_checks.py` + `check_git_tag_exists` + `check_changelog_version_matches_tag` | `_validate_changelog` |
+| **deploy** | ✅ | ✅ | ✅ (canon-marker) | ⏭ execution | ⏭ operational history | ✅ | `deploy_checks.py` + `check_test_gate_passed` | `_validate_deploy` |
+| **compliance** | n/a | n/a | n/a | n/a | n/a | n/a | (not wired; detective audit on demand) | (not a pipeline phase) |
 
-**Compliance is intentionally NOT canon-wired** (canon-level enforcement).
-Plan v7 Option Z (2026-04-19) removed compliance from `PIPELINE_STEPS`
-and shipped `/shipwright-compliance` as a **detective** cross-artifact
-audit (`scripts/audit/run_audit.py`) — on-demand only, never blocks.
-Iterate 12.5 (earlier campaign plan) was struck for the same reason.
-Compliance **docs** are updated **best-effort** by:
-1. The shared Stop hook (`generate_handoff_on_stop.py`) for all plugins
-2. `finalize_iterate.py` (primary path for iterate)
-3. `orchestrator.run_compliance_update()` (between-phase action for `/shipwright-run`)
+`eslint_architecture_rules_present` is skipped unless the profile has an ESLint rule; **error:** a missing, unpaired or out-of-array block once `package.json` exists; **warning:** stale block, legacy `.eslintrc*` only, config code after the blocks; repair: `check_eslint_architecture_rules.py --apply` (also named in build Step 12).
 
-Non-canon advisory checks (`check_compliance_reflects_run_id`,
-`check_conventions_reviewed`) detect stale cross-artifacts at WARNING level.
-(The dead `run_cross_artifact_checks` wrapper and the mtime-only
-`check_architecture_reviewed` were removed in
-iterate-2026-06-06-arch-drift-detector; architecture-doc enforcement moved to
-the **canon F11 gate** `check_architecture_documented` + the **F5** content
-detective.)
-The `/shipwright-compliance` SKILL is **active** (v7 content replacement).
-`skills/compliance/SKILL.md` now invokes `scripts/audit/run_audit.py`
-for a detective audit with `--fix` / `--only` / `--format` flags. See
-the `project_compliance_rebuild.md` memory entry for the ship state
-and follow-up iterates (Groups A/B/D/E/G novel checks).
+**Compliance is intentionally NOT canon-wired:** it is not in `PIPELINE_STEPS`; `/shipwright-compliance` (`skills/compliance/SKILL.md`) runs `scripts/audit/run_audit.py` (`--fix` / `--only` / `--format`) on demand and never blocks. Compliance **docs** are updated best-effort by the shared Stop hook (`generate_handoff_on_stop.py`), `finalize_iterate.py` (primary path for iterate) and `orchestrator.run_compliance_update()` (between phases in `/shipwright-run`). Advisory WARNING checks `check_compliance_reflects_run_id` and `check_conventions_reviewed` detect stale cross-artifacts; architecture docs are enforced by the F11 gate `check_architecture_documented` and the F5 detective.
 
-**F-block ADR integrity (F1/F2/F3)** runs out of `common.py` for every
-phase verifier automatically. F1 (sequential ids), F2 (valid status),
-F3 (supersession targets exist) are shared preventive checks ported
-from the shipwright-check plan.
+**ADR integrity (F1/F2/F3)** runs from `common.py` in every phase verifier: F1 sequential ids, F2 valid status, F3 supersession targets exist.
 
-### Stop-Hook Conditional Skip (iterate 12.1)
+### Stop-Hook Conditional Skip
 
-The `generate_handoff_on_stop.py` PostStop hook previously regenerated
-`session_handoff.md` at every turn end, overwriting any canon-marker
-handoff that a phase finalization step had just written. Iterate 12.1
-fixes this with a pure run-id match:
+So that `generate_handoff_on_stop.py` does not overwrite a canon handoff at turn end:
 
-1. `generate_session_handoff.py --canon-marker --phase <phase>` writes
-   YAML frontmatter containing `canon_generated: true` and
-   `run_id: <SHIPWRIGHT_RUN_ID>` at the top of `session_handoff.md`.
-2. `generate_handoff_on_stop.py` parses that frontmatter. If it exists
-   **and** the `run_id` matches the current `SHIPWRIGHT_RUN_ID` env var,
-   it skips regeneration entirely — no mtime heuristic, no clock skew
-   risk, no restart race.
-3. Non-canon handoffs regenerate as before. Handoffs with stale canon
-   frontmatter (different run_id) also regenerate.
-4. **Safe degrade:** `--canon-marker` without `SHIPWRIGHT_RUN_ID` logs
-   a warning to stderr and writes the handoff WITHOUT frontmatter, so
-   the Stop hook falls through to normal regeneration.
+1. `generate_session_handoff.py --canon-marker --phase <phase>` writes YAML frontmatter with `canon_generated: true` and `run_id: <SHIPWRIGHT_RUN_ID>` at the top of `session_handoff.md`.
+2. If that frontmatter exists **and** its `run_id` equals the current `SHIPWRIGHT_RUN_ID`, the Stop hook skips regeneration (no mtime heuristic).
+3. Non-canon handoffs, and canon ones with another run id, regenerate.
+4. **Safe degrade:** `--canon-marker` without `SHIPWRIGHT_RUN_ID` warns on stderr and writes no frontmatter, so the hook regenerates normally.
 
 ### Audit Targets for the Verifier
 
-The canon verifier runs against **Shipwright-managed consumer projects**
-(those with `shipwright_run_config.json` in `.shipwright/config/`), not against
-the Shipwright monorepo itself. The monorepo root is plugin development
-and intentionally has no `shipwright_*_config.json`, `.shipwright/agent_docs/`, or
-`build_dashboard.md`; running `verify_phase.py --project-root . --phase all`
-against it will report many phase-own failures by design. The authoritative
-audit is code-level (the Coverage Matrix above), plus a runtime smoke
-test on `webui/` (which **is** a Shipwright-managed child project) —
-ERRORs there reflect historical drift from before the canon rollout and
-are not in scope for 12.6.
+The canon verifier targets **Shipwright-managed consumer projects** (with `shipwright_run_config.json` in `.shipwright/config/`). Run against the framework's own plugin-development checkout, `verify_phase.py --project-root . --phase all` can report phase-own failures by design; the authoritative audit there is code-level (the coverage matrix above).
 
-### Writer Audit (iterate 12.0 gate)
+### Writers of the run config
 
-Every writer of `shipwright_run_config.json` uses the read-modify-write
-pattern (`load_run_config` → mutate → `save_run_config`), so unknown
-top-level fields like `phase_history` are preserved automatically.
-Authoritative writers:
+Writers of `shipwright_run_config.json`:
 
-- `plugins/shipwright-run/scripts/lib/orchestrator_pkg/config_io.py` —
-  `save_run_config`, called by `create_config`
-  (`orchestrator_pkg/config_factory.py`, initialises `phase_history: {}`
-  on fresh creation) and `update_step` (`orchestrator_pkg/step_planning.py`).
-  Re-exported through `orchestrator.py` (post Campaign B5 split, 2026-05-26).
-
-No other plugin writes this file directly.
+- **Read-modify-write** (unknown top-level fields such as `phase_history` survive):
+  - orchestrator `plugins/shipwright-run/scripts/lib/orchestrator_pkg/config_io.py::save_run_config` (called by `update_step` in `orchestrator_pkg/step_planning.py` and by `orchestrator_pkg/legacy_migration.py`; re-exported through `orchestrator.py`);
+  - `plugins/shipwright-run/scripts/lib/phase_task_core.py` (phase-task lifecycle, planning, recovery);
+  - `append_phase_history.py`, `append_iterate_entry.py` (legacy-array migration), `shared/scripts/hooks/generate_handoff_on_stop.py` (`phase_tasks` backfill), `shared/scripts/lib/brief_dir_intake.py record`, adopt `tools/backfill_phase_tasks.py`.
+- **Create:** `create_config` (`orchestrator_pkg/config_factory.py`, initialises `phase_history: {}`, carrying over the `phase_history` of an existing standalone config; saved through `save_run_config`); project `write_run_config.py` refuses an existing file.
+- **Replace:** adopt `scripts/lib/config_writer.py::write_run_config` writes the whole file; nothing of an earlier one survives.
 
 ## Branch integration (Run-ID-bearing branches)
 
-When integrating `main` into a long-lived `iterate/<slug>` branch — or any
-branch whose commit history contains a `Run-ID:` trailer — the framework
-requires `git merge`, NOT `git rebase`.
+When integrating `main` into an `iterate/<slug>` branch, or any branch whose history has a `Run-ID:` trailer, use `git merge`, NOT `git rebase`.
 
 ```
 GOOD:  git merge main          # preserves Run-ID trailer SHAs reachable
 BAD:   git rebase main         # re-parents commits, drops trailer SHAs
 ```
 
-Why this matters: `plugins/shipwright-compliance/scripts/audit/audit_staleness.py`
-locates the last single-producer snapshot commit via
-`git log --grep=Run-ID: --diff-filter=AM -- .shipwright/compliance/
-.shipwright/agent_docs/` against the current branch's history. A rebase
-rewrites every Run-ID commit's SHA AND, depending on the rebase strategy,
-may drop merge-commit-bearing trailers entirely. The Group E audit then
-reports `snapshot_unavailable` (greenfield-shaped) on a branch that had
-dozens of legitimate Run-ID commits before the rebase, breaking the
-single-producer guarantee from PR #78 and iterate-2026-05-27.
+`plugins/shipwright-compliance/scripts/audit/audit_staleness.py` finds the last single-producer snapshot commit with `git log --grep=Run-ID: --diff-filter=AM -- .shipwright/compliance/ .shipwright/agent_docs/` on the current branch. A rebase rewrites those SHAs and may drop merge-commit trailers; the Group E audit then reports `snapshot_unavailable`.
 
-Operational guidance for contributors:
+* Pull main with `git merge --no-ff main` (or plain `git merge main`); the merge commit needs no `Run-ID:` trailer.
+* With `gh pr merge`, prefer `--merge` or `--squash` over `--rebase` (same trailer drop).
+* Force-pushing a rebased history over merged Run-ID commits is destructive; recover the pre-rebase ref via `git reflog show iterate/<slug>`.
 
-* Pull main into the iterate branch with `git merge --no-ff main` (or a
-  plain `git merge main`). The merge commit itself does not need a
-  `Run-ID:` trailer — the Run-ID-bearing commits stay reachable through
-  it.
-* When `gh pr merge` against the iterate branch's PR, prefer `--merge`
-  or `--squash` over `--rebase`. `--rebase` on the GitHub side has the
-  same trailer-drop semantics as a local rebase.
-* Force-pushing a rebased history to a branch with merged Run-ID commits
-  is a destructive action; restore the pre-rebase ref via
-  `git reflog show iterate/<slug>` if recovery is needed.
-
-The convention is doc-only (codified here + drift-protected by
-`shared/tests/test_branch_integration_doc.py`); operators self-discipline.
-A future iterate may add a programmatic `pre-rebase` guard if the doc
-proves insufficient (deferred from iterate-2026-05-27 per external review
-finding OpenAI #12).
+The convention is doc-only (drift-protected by `shared/tests/test_branch_integration_doc.py`); there is no `pre-rebase` guard.
 
 ## Brief package intake and Project brief mode
 
-`/shipwright-run --brief <dir>` reads a Brief package (campaign brief-driven-run B2; layout and hash: `shared/scripts/lib/brief_package.py`). **Who reads and writes what:**
+`/shipwright-run --brief <dir>` reads a Brief package (layout and hash: `shared/scripts/lib/brief_package.py`). Common rules:
+
+- The expected hash is first taken from `brief.json`, then held in run_config, outside the package (trust on first use). `approved_by: "fixture:<id>"` is accepted only with `SHIPWRIGHT_ACCEPT_FIXTURE_APPROVAL=1`.
+- `update-step` is inert in a driven run; the Project checks run through the apply-path phase gate (`single-session-apply`, enforcing by default).
+- Residual risk: the package is verified and read in place (no run-scoped snapshot, `evidence/` outside the hash), so a swap between check and read is not caught.
+
+### Intake and run config
 
 | Step | Code | Reads | Writes |
 |---|---|---|---|
-| Intake | `brief_intake.py` routes a directory to `brief_dir_intake.intake_dir` (sibling module, loaded by file path, ADR-045); `intake_dir` then calls `brief_intake_checks.py` | the package (`brief.md`, `visual-guidelines.md`) | nothing; the result carries `profile`/`deploy_target`/`autonomy` from `brief.json` (brief fields override derived values). **Content check (F6):** `brief.md` gets the Project phase's own check (`brief_project_mode.py check`, the same `check_capabilities` as `apply`, run in its own interpreter); issues refuse the intake as `invalid_content` (exit 3 / `write_run_config.py` exit 5), so a thin brief fails before the run starts instead of in the Project phase. **Token warning:** `warnings` lists what `visual-guidelines.md` lacks of the design kit's tokens (`--color-*` and `--font-size-*` declarations, as `--color-bg: #f6f7f9`) and every declared pair that misses a contrast rule of `tokens-contract.md`, using the design plugin's `check_brand_tokens.py` (found next to `shared`; skipped with a warning when absent). Advisory only: it never blocks |
-| Intake (file / wizard brief) | `brief_intake.py` loads `brief_profile.py` (file path, ADR-045) only for a brief that can name a profile; it asks `profile_resolver.py` (project > user > bundled) | the brief; the named profile through the resolver | nothing; `profile` beats inference, an unusable name is `profile_error` + exit 3 (`profile_unusable`), a brief naming none never touches the resolver |
-| `write-config` (project plugin) | `write_run_config.py --brief-dir` | the package | refuses (exit 5) before writing; then `brief_dir` + `brief_package {package_sha256, approved_by, approved_at, fixture_approval_accepted}` in `shipwright_run_config.json` |
+| Intake (directory) | `brief_intake.py` routes to `brief_dir_intake.intake_dir` (loaded by file path, ADR-045), which calls `brief_intake_checks.py` | the package (`brief.md`, `visual-guidelines.md`) | nothing; the result carries `profile`/`deploy_target`/`autonomy` from `brief.json` (brief fields override derived values) |
+| Intake (file / wizard brief) | `brief_intake.py` loads `brief_profile.py` (file path) only for a brief that can name a profile; asks `profile_resolver.py` (project > user > bundled) | the brief; the named profile | nothing; `profile` beats inference, an unusable name is `profile_error` + exit 3 (`profile_unusable`); a brief naming none never touches the resolver |
+| `write-config` (project plugin) | `write_run_config.py --brief-dir` | the package | refuses (exit 5) before writing; else `brief_dir` + `brief_package {package_sha256, approved_by, approved_at, fixture_approval_accepted}` in `shipwright_run_config.json` |
 | `write-config` (run plugin) | `brief_dir_intake.py record` right after `orchestrator.py write-config` | the package | the same two run_config keys |
-| Every resume, next and apply | `single-session-resume` / `-next` / `-apply` call `orchestrator_pkg/brief_resume_guard.py` first (code-enforced; the Project-phase gate also runs `brief_package_hash`) | `brief_dir` + the recorded hash from run_config | nothing; exit 3 = hash mismatch, changed approval, or missing record |
-| Every recorded gate answer | `brief_dir_intake.py verify` (agent-instructed; code enforcement deferred to U1/U2, no answer code exists yet) | the same | nothing; exit 3 as above |
-| Project phase | `tools/brief_project_mode.py apply` (+ early `verify-traces` / `check-fr-names`) | `brief.md` | transcript pointer, `requirements.md`, grill-traces, `CONTEXT.md` terms |
-| Project phase gate | `verifiers/brief_mode_checks.py` via `run_project_checks` (apply-path phase gate, `update-step`) | run_config `brief_dir`, `brief.md`, grill-traces, `spec.md` | `brief_evidence_anchors`, `brief_fr_names` results (no result when run_config has no `brief_dir`) |
-| Design phase (B3a) | `shipwright-design` `scripts/checks/apply-brief-package.py` (run when run_config records `brief_dir`; re-verifies the hash first, exit 3 if refused) | the package (`screen-map.json`, `mockups/`, `design_system` file) and the FR rows Project minted in `spec.md` | `.shipwright/designs/uploads/` (byte-identical), `screens/NN-id.html` (Linked-FR comment injected), `visual-guidelines.md`, `design-manifest.md`, and LAST `brief-package-applied.json` (holds the verified package hash); nothing is written when any check fails, an existing upload that differs from the package (hash rule: CRLF equals LF) is never overwritten (`exists_differs`, exit 1), an existing screen is kept only when it links its minted FR ids and at least one upload of the package exists (a reset), otherwise it is refused (`pre_existing_screen`, exit 1: move that screen away); the tool also lists `foreign_existing` and `kept_existing_differs`, which the agent reports, and the tool only places the screens (mockup plus Linked-FR comment); after exit 0 the agent recomposes each screen that is still the plain mockup copy from the kit and the package tokens, as instructions only, with no tool check (`references/brief-compose.md`); a foreign screen carrying exactly the minted ids in a reset is an accepted hole, and an existing `visual-guidelines.md` is kept. Re-entry: the same hash answers `already_applied`, exit 0, writes nothing (review-loop edits to screens survive) after checking every upload is still byte-identical and every screen exists (else `applied_files_missing`, exit 1; delete the marker: the re-apply writes only the missing targets, restores a missing upload byte-identical and keeps edited screens; an upload edited by hand is restored by copying it from the package, then re-run; a missing `design-manifest.md` is rebuilt only by the marker-deleted re-apply); `design-manifest.md` is regenerated on every non-no-op apply (not on `already_applied`); any non-zero exit means STOP for the agent; a marker with a different hash is refused (exit 1, `package_changed_since_apply`); a changed package is refused by the hash check (exit 3) |
-| Design phase gate (B3a) | `verifiers/brief_design_checks.py` via `run_design_checks` (`design_checks.py`; plan shared with the writer in `tools/brief_design_plan.py`) | run_config `brief_dir` or `brief_package` (either key makes it a brief run), the package (`screen-map.json`, `mockups/`), `spec.md` FR rows, `.shipwright/designs/` | `brief_design_applied` (brief runs only; no result otherwise): red unless the package still verifies (`verify_run_config`, checked BEFORE the screen-map or mockups are read), `brief-package-applied.json` holds the recorded package hash, every upload is byte-identical to the package (CRLF equals LF for text) and every mapped screen links at least the FR ids minted for its screen-map entry (the FIRST `Requirements` comment, the manifest's reading; extra ids are fine). It does NOT prove the screens came from the tool. Lifetime: the approved package stays the contract for the life of the project so a later FR or screen rename turns it red by design. It re-runs only at a later design phase gate (`phase_gate` -> `_validate_design`) or by hand (`verify_phase --phase design|all`), not in build/iterate/adopt/compliance. A package changed after the apply is refused by the tool (`package_changed_since_apply`, exit 1, nothing written); redoing an applied Design phase for a changed package is an operator-led decision deferred to a follow-up (remove `.shipwright/designs/`, re-approve, restart the run, run the tool again; nothing is copied back automatically). It does NOT prove the screens came from the tool or that the design set equals the package: foreign material in `screens/`, `uploads/` or `flows/` (the tool's `foreign_existing` list) can satisfy fr-coverage/flows |
-| Design phase gate, chat-first (B3b) | `verifiers/brief_chat_checks.py` via `run_design_checks` (plan shared with the writer in `tools/brief_chat_plan.py`) | the verified package (`brief.json` `ux_shape`, `chat-map.json`, `screen-map.json`), `spec.md` FR rows, `.shipwright/designs/` | `brief_chat_first_applied` (only when `ux_shape` is `chat-first`; no result otherwise): red unless `chat-map.json` still agrees with `screen-map.json` (every chat-only capability names a screen whose requirements list its own), each such pane-state screen links the FR ids minted for them (first `Requirements` comment, extras fine) and every golden path has its flow mockup `flows/NN-<id>.html` (written by `apply-brief-package.py`, generated and standalone). The chrome gate also refuses a chat chip (`chip` / `chip-*` class) that carries `nav-item` / `topnav-link` (`design_gate_html.chip_nav_class_violations`). Prose for the agent, incl. every STOP outcome: `shipwright-design` `references/chat-first.md`. Not covered (follow-up): a chat-only capability missing from `chat-map.json` is not detectable |
-| Design phase boundary baseline (FR-01.04 #11) | `shipwright-design` SKILL step B runs `lib/boundary_baseline.py --project-root` first (and `setup-design-session.py` calls the same function); `check-design-gates.py --gate boundary` reads it | `git status` of the project (the dirty set when the session starts) | `.shipwright/design-boundary-baseline.json` (commit, run = `SHIPWRIGHT_SESSION_ID`, salt, path -> salted sha256 of each already-dirty file). The boundary gate then reports only paths that are new or whose content moved since (including a baseline-dirty file restored or deleted), so output the project phase left uncommitted no longer trips it and the agent never asks to commit it. A second setup at the same commit and run keeps the original baseline (a resume cannot launder the session's own writes); when HEAD moves within the run the old entries are carried forward under the old salt; a baseline of another run (run identity is only enforced when `SHIPWRIGHT_SESSION_ID` is set), a missing or corrupt file, or a `--project-root` that is not the git top level (`not_written`, gate strict) means the old whole-tree judgment; a failed write is reported as `boundary_baseline: not_written` and the gate stays strict. The file is gitignored (the `.shipwright/*` whitelist) and sits outside `.shipwright/designs`, so wiping that directory keeps it. A dirty submodule or untracked nested repo cannot be hashed and is always reported; a subdirectory `--project-root` is never trusted (strict). Residual: the run key is the Claude session id, so a restarted session at the same HEAD records a fresh baseline (accepted, same self-attested trust level). The logic lives in `shared/scripts/lib/phase_boundary_baseline.py`; the design module binds it to its own file |
-| Plan phase boundary baseline (FR-01.03 #7) | `shipwright-plan` `setup-planning-session.py` (First Actions D2, every session) records it; `check-plan-gates.py --gate boundary` reads it | the project's dirty set when the plan session starts | `.shipwright/plan-boundary-baseline-<split>.json` (one file per split), same format and rules as the design baseline (`phase_boundary_baseline.py`) plus a `scope` = the split: plan runs once per split under one run id (plan/01, build/01, plan/02), so a baseline of another split is never carried forward or trusted and each split's plan session snapshots afresh, reported as `boundary_baseline`. Files the Project, Design or an earlier split's Build phase left uncommitted no longer trip the plan gate, in every mode, so no run asks to commit them (e2e run 22: 63 such files). Without a baseline (`not_written`) the gate judges the whole dirty tree as before. Residual: a plan session resumed in a new Claude session (new session id) snapshots afresh, so its own earlier writes count as pre-existing -- the same accepted residual as the design baseline |
-| Build section baseline (dev-tooling manifest check) | `shipwright-build` `setup_implementation_session.py` (every section, `boundary_baseline` in its output) records it; `record_autonomous_decision.py --kind dev-tooling --phase Build --scope <section>` reads it via `phase_boundary_baseline.path_unchanged` | the dirty set and HEAD when the section starts | `.shipwright/build-boundary-baseline-<section>.json`, same format as the plan baseline plus `manifests` (`manifest_salt`): a raw-byte fingerprint of every file that decides what an install fetches or runs (`phase_boundary_baseline.WATCHED_MANIFESTS`: `package.json`, the npm/pnpm/yarn lockfiles, `.npmrc`, `.pnpmfile.cjs`, `pnpm-workspace.yaml`, `.yarnrc(.yml)`; `pyproject.toml`, `uv.lock`, `uv.toml`, `setup.py`, `setup.cfg`), taken at the section start whether dirty or not. No git filter is involved (CRLF checkouts compare as bytes), a committed edit still differs, and the fingerprints are carried over when setup runs again for the same section, also in a new session (a resume cannot re-baseline an edited manifest; a stale carry only makes the run ask). Changed, or no baseline of this run and section (`not_written`, setup not re-run in this session, missing): the install is a question, so a manifest edited in this section cannot authorise its own install. Residual: the baseline is per section, so a manifest edited and committed in section 01 is the start state of section 02 |
-| Autonomous rule decisions (e2e run 22) | `shared/scripts/tools/record_autonomous_decision.py --kind approved-links\|brief-wins\|hard-constraint\|dev-tooling` (agent-instructed: design `upload-mode.md`, build SKILL Steps 1/2, `requirement-writeback.md`; rules in `lib/autonomous_rules.py`) | run_config (`brief_package`/`autonomy`, `brief_dir`, `profile`), the package `brief.md` and `mockups/` (approved links: only after `verify_package` against the recorded hash), `.shipwright/designs/screens`/`flows`, `package.json`/`pyproject.toml` and the phase baseline (dev tooling: `--ignore-scripts`, manifest unchanged since the phase started) | one decision-log ADR per decision (approved links: once, by title); `brief-wins` and `hard-constraint` also append `KD-NN` to `.shipwright/designs/known-differences.md` (waives no screenshot-check result). Interactive run: writes nothing, exit 1 (`action: ask`) |
-| Autonomous rule choices (e2e run 23) | `shared/scripts/tools/record_autonomous_choice.py --kind precedence --winner/--loser hard-requirement\|brief\|approved-screen\|plan` and `--kind routine --topic changelog-entry\|tag-uncommitted\|test-screenshots\|decision-log-entry` (agent-instructed: `phase-runner.md`) | run_config (`brief_package`/`autonomy`, `brief_dir`), the package `brief.md` (a `brief`/`hard-requirement` winner needs a quote that occurs there) | one decision-log ADR per choice (once, by title); a losing approved screen also appends a `KD-NN` known difference. A winner that does not outrank the loser, or an interactive run: nothing written, exit 1 (`action: ask`) |
+| Every resume, next and apply | `single-session-resume` / `-next` / `-apply` call `orchestrator_pkg/brief_resume_guard.py` first (code-enforced; the Project-phase gate also runs `brief_package_hash`) | `brief_dir` + recorded hash | nothing; exit 3 = hash mismatch, changed approval, or missing record |
+| Every recorded gate answer | `brief_dir_intake.py verify` (agent-instructed, not code-enforced) | the same | nothing; exit 3 as above |
 
-The expected hash is first taken from `brief.json`, then held in run_config (outside the package). `approved_by: "fixture:<id>"` is accepted only with `SHIPWRIGHT_ACCEPT_FIXTURE_APPROVAL=1`. `update-step` is inert in a driven run; the Project checks run there through the apply-path phase gate (`single-session-apply`, enforcing by default). Brief mode adds the content checks the shape-only grill gate cannot make: empty sections and dimensions are refused when the artifacts are written, unresolved anchors and FR Names that differ from the brief fail the gate. The package hash is not re-verified by that gate; resume re-verifies in code and answers by instruction (trust on first use: the first hash comes from `brief.json` itself). Residual risk deferred to U3: the package is verified and read in place (no run-scoped snapshot, `evidence/` outside the hash), so a swap between check and read is not caught.
+- **Content check at directory intake:** `brief.md` gets the Project phase's own check (`brief_project_mode.py check`, same `check_capabilities` as `apply`, in its own interpreter); issues refuse the intake as `invalid_content` (exit 3; `write_run_config.py` exit 5), so a thin brief fails before the run starts.
+- **Token warning:** `warnings` lists the design kit's tokens missing from `visual-guidelines.md` (`--color-*` and `--font-size-*` declarations, e.g. `--color-bg: #f6f7f9`) and declared pairs missing a contrast rule of `tokens-contract.md`, via the design plugin's `check_brand_tokens.py` (skipped with a warning when absent). Advisory; never blocks.
+
+### Project phase
+
+| Step | Code | Reads | Writes |
+|---|---|---|---|
+| Project phase | `tools/brief_project_mode.py apply` (+ early `verify-traces` / `check-fr-names`) | `brief.md` | transcript pointer, `requirements.md`, grill-traces, `CONTEXT.md` terms |
+| Project phase gate | `verifiers/brief_mode_checks.py` via `run_project_checks` (apply-path phase gate, `update-step`) | run_config `brief_dir`, `brief.md`, grill-traces, `spec.md` | `brief_evidence_anchors`, `brief_fr_names` results (none without `brief_dir`) |
+
+Brief mode adds content checks the shape-only grill gate cannot make: empty sections and dimensions are refused when artifacts are written; unresolved anchors and FR Names that differ from the brief fail the gate. That gate does not re-verify the package hash.
+
+### Design phase: applying the package
+
+`shipwright-design` `scripts/checks/apply-brief-package.py` runs when run_config records `brief_dir` and re-verifies the hash first (exit 3 if refused). Any non-zero exit means STOP for the agent.
+
+- **Reads:** the package (`screen-map.json`, `mockups/`, `design_system` file) and the FR rows Project minted in `spec.md`.
+- **Writes:** `.shipwright/designs/uploads/` (byte-identical), `screens/NN-id.html` (Linked-FR comment injected), `visual-guidelines.md`, `design-manifest.md`, and LAST `brief-package-applied.json` (the verified package hash). Nothing is written when any check fails.
+- **Existing files:** a differing upload (CRLF equals LF) is never overwritten (`exists_differs`, exit 1). An existing screen is kept only when it links its minted FR ids and at least one upload of the package exists (a reset), else `pre_existing_screen`, exit 1 (move it away). The tool lists `foreign_existing` and `kept_existing_differs`, which the agent reports. An existing `visual-guidelines.md` is kept. Accepted hole: a foreign screen carrying exactly the minted ids in a reset.
+- **Compose:** the tool only places screens (mockup plus comment). After exit 0 the agent recomposes each screen still equal to the plain mockup copy from the kit and the package tokens, by instruction only, no tool check (`references/brief-compose.md`).
+- **Re-entry:** same hash → `already_applied`, exit 0, writes nothing (review-loop edits survive), after checking every upload is byte-identical and every screen exists (else `applied_files_missing`, exit 1). Deleting the marker re-applies: writes only missing targets, restores a missing upload, keeps edited screens, rebuilds a missing `design-manifest.md` (regenerated on every non-no-op apply, never on `already_applied`). An upload edited by hand: copy it back from the package, re-run.
+- **Changed package:** refused by the hash check (exit 3); a marker with a different hash is `package_changed_since_apply`, exit 1, nothing written. Redoing an applied Design phase is an operator decision (remove `.shipwright/designs/`, re-approve, restart the run, run the tool again; nothing is copied back).
+
+### Design phase gates for a brief package
+
+| Check | Code | Reads | Result |
+|---|---|---|---|
+| `brief_design_applied` (brief runs only: run_config `brief_dir` or `brief_package`) | `verifiers/brief_design_checks.py` via `run_design_checks` (`design_checks.py`; plan shared with the writer in `tools/brief_design_plan.py`) | the package (`screen-map.json`, `mockups/`), `spec.md` FR rows, `.shipwright/designs/` | red unless: the package still verifies (`verify_run_config`, checked BEFORE screen-map or mockups are read), `brief-package-applied.json` holds the recorded hash, every upload is byte-identical (CRLF equals LF for text), and every mapped screen links at least the FR ids minted for its entry (FIRST `Requirements` comment; extras fine) |
+| `brief_chat_first_applied` (only when `brief.json` `ux_shape` is `chat-first`) | `verifiers/brief_chat_checks.py` via `run_design_checks` (plan in `tools/brief_chat_plan.py`) | the verified package (`brief.json`, `chat-map.json`, `screen-map.json`), `spec.md`, `.shipwright/designs/` | red unless: `chat-map.json` agrees with `screen-map.json` (every chat-only capability names a screen whose requirements list it), each such pane-state screen links its minted FR ids, and every golden path has its generated, standalone flow mockup `flows/NN-<id>.html` (written by `apply-brief-package.py`) |
+
+- The package stays the contract for the life of the project: a later FR or screen rename turns `brief_design_applied` red by design. It re-runs only at a later design phase gate (`phase_gate` → `_validate_design`) or by hand (`verify_phase --phase design|all`), not in build/iterate/adopt/compliance.
+- It does NOT prove the screens came from the tool or that the design set equals the package: foreign material in `screens/`, `uploads/` or `flows/` (`foreign_existing`) can satisfy FR coverage and flows.
+- The chrome gate also refuses a chat chip (`chip` / `chip-*` class) carrying `nav-item` / `topnav-link` (`design_gate_html.chip_nav_class_violations`). Agent instructions incl. every STOP outcome: `shipwright-design` `references/chat-first.md`. Not covered: a chat-only capability missing from `chat-map.json`.
+
+### Phase boundary baselines
+
+Shared logic: `shared/scripts/lib/phase_boundary_baseline.py`. A baseline records what was already dirty when a phase session starts, so the boundary gate does not charge earlier phases' uncommitted output to this one. All files are gitignored (the `.shipwright/*` whitelist).
+
+**Design (FR-01.04 #11).** SKILL step B runs `lib/boundary_baseline.py --project-root` first (`setup-design-session.py` calls the same function; the design module binds the shared logic to its own file); `check-design-gates.py --gate boundary` reads it.
+
+- File `.shipwright/design-boundary-baseline.json` (outside `.shipwright/designs`, so wiping that keeps it): commit, run = `SHIPWRIGHT_SESSION_ID`, salt, path → salted sha256 of each already-dirty file from `git status`.
+- The gate reports only paths new or changed since, including a baseline-dirty file restored or deleted.
+- A second setup at the same commit and run keeps the original (a resume cannot launder its own writes); HEAD moving within the run carries old entries forward under the old salt.
+- Another run's baseline (identity enforced only when `SHIPWRIGHT_SESSION_ID` is set), a missing or corrupt file, a `--project-root` that is not the git top level, or a failed write (`boundary_baseline: not_written`) → the whole-tree judgment (strict). A dirty submodule or untracked nested repo cannot be hashed and is always reported.
+- Residual: a restarted session at the same HEAD records a fresh baseline (accepted).
+
+**Plan (FR-01.03 #7).** `setup-planning-session.py` (First Actions D2, every session) records `.shipwright/plan-boundary-baseline-<split>.json`; `check-plan-gates.py --gate boundary` reads it. Same format and rules plus `scope` = the split: plan runs once per split under one run id, so another split's baseline is never carried forward or trusted. Output field `boundary_baseline`; with `not_written` the gate judges the whole dirty tree. Same new-session residual.
+
+**Build section (dev-tooling manifest check).** `setup_implementation_session.py` records `.shipwright/build-boundary-baseline-<section>.json` for every section (`boundary_baseline` in its output); `record_autonomous_decision.py --kind dev-tooling --phase Build --scope <section>` reads it via `phase_boundary_baseline.path_unchanged`.
+
+- Adds `manifests` (`manifest_salt`): a raw-byte fingerprint, taken at section start whether dirty or not, of every file that decides what an install fetches or runs (`phase_boundary_baseline.WATCHED_MANIFESTS`: `package.json`, the npm/pnpm/yarn lockfiles, `.npmrc`, `.pnpmfile.cjs`, `pnpm-workspace.yaml`, `.yarnrc(.yml)`, `pyproject.toml`, `uv.lock`, `uv.toml`, `setup.py`, `setup.cfg`). No git filter (CRLF compares as bytes); a committed edit still differs.
+- Fingerprints are carried over when setup re-runs for the same section, also in a new session.
+- Changed, or no baseline of this run and section: the install becomes a question. Residual: a manifest edited and committed in section 01 is the start state of section 02.
+
+### Autonomous rule decisions
+
+Both tools: in an interactive run nothing is written, exit 1 (`action: ask`); in an autonomous one each decision writes one decision-log ADR.
+
+| Tool | Called by | Reads | Writes |
+|---|---|---|---|
+| `shared/scripts/tools/record_autonomous_decision.py --kind approved-links\|brief-wins\|hard-constraint\|dev-tooling` (rules in `lib/autonomous_rules.py`) | agent-instructed: design `upload-mode.md`, build SKILL Steps 1/2, `requirement-writeback.md` | run_config (`brief_package`/`autonomy`, `brief_dir`, `profile`), package `brief.md` and `mockups/` (approved links only after `verify_package` against the recorded hash), `.shipwright/designs/screens` and `flows`, `package.json`/`pyproject.toml` and the phase baseline (dev tooling: `--ignore-scripts`, manifest unchanged since the phase started) | one ADR (approved links: once, by title); `brief-wins` and `hard-constraint` also append `KD-NN` to `.shipwright/designs/known-differences.md` (waives no screenshot-check result) |
+| `shared/scripts/tools/record_autonomous_choice.py --kind precedence --winner/--loser hard-requirement\|brief\|approved-screen\|plan`, or `--kind routine --topic changelog-entry\|tag-uncommitted\|test-screenshots\|decision-log-entry` | agent-instructed: `phase-runner.md` | run_config (`brief_package`/`autonomy`, `brief_dir`), package `brief.md` (a `brief`/`hard-requirement` winner needs a quote found there) | one ADR per choice (once, by title); a losing approved screen also appends a `KD-NN`. A winner that does not outrank the loser writes nothing, exit 1 (`action: ask`) |

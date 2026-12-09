@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Nothing new stands; this lowers an existing ceiling while removing content \u2014 it should go ahead as a content change, not a mechanism question.\n\n2. **The smallest thing that would do.** Option A: delete the history/rationale text, lower the existing ceiling test, fix the two outbound links. That is already the smallest shape \u2014 no new mechanism is created.\n\n3. **What it costs to keep.** Nothing beyond what already exists: the ceiling test (already standing) and the kept anchors/phrases. Keeping pinned phrases verbatim while cutting around them is the only ongoing obligation, and it is inherited from C4, not new here.\n\n4. **What it forecloses.** none identified. If a future change wants the history back, git and decision records hold it.\n\n5. **Findings.**\n\n- Category: proportionality\n- Severity: low\n- Finding: Lowering the ceiling \"a little above the final size\" in a separate PR from C4's lowering means the ceiling gets re-tuned twice; a ceiling set too tightly can block routine additions later.\n- Suggestion: Set the second-half ceiling with modest headroom (e.g. a few hundred bytes, not \"a little above\"), so small factual additions don't require touching the test each time.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "**Option A.** The existing ceiling should be lowered because leaving it in place would let the reference grow back to its former size without tripping the test.\n\nCut the historical material in the second half and set the existing ceiling slightly above the measured final size, leaving room for routine edits.\n\nFuture additions that exceed the ceiling will require trimming the reference or deliberately raising the limit.\n\n**What it forecloses**  \nnone identified\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-09-c4b-hooks-doc-shorten",
+    "at": "2026-12-09T01:40:12.195558+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

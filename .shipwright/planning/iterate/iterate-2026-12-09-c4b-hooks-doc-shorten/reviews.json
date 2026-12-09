@@ -1,0 +1,259 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-c4b-hooks-doc-shorten",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T01:41:11.268184+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "Step 2 only updates links in `docs/guide.md`. The spec itself notes CLAUDE.md and ci.yml name headings (\"CI test groups\", \"Diff-driven unit selection\"), and there is a \"frozen pin\" quoting \"Folding, quarantine and integrity\" plus a changelog reference. Any of these could also link to anchors in the second half of the document, not just guide.md.",
+          "suggestion": "Before rewriting, grep the whole repo (docs, tests, CLAUDE.md, ci.yml, changelog) for anchors/headings in the range `## Codex Plugin Bundle` to EOF, and list every pointer in the diff. Add that sweep explicitly as a step, not just guide.md.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Pinned test phrases in the size-ceiling or other doc tests may quote second-half text that this PR shortens. The spec's rule (\"update a pinned phrase only when the fact it guards is still stated\") is carried from C4 but the mini-plan doesn't mention checking which pinned phrases live in the second half.",
+          "suggestion": "In step 1 or 3, enumerate tests that pin text from the second half and plan each: preserve the guarded fact or update the pin in the same diff, never delete.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "\"Done when\" requires the ceiling test to fail on an over-long document, but the plan only lowers the number. If the test doesn't already assert failure behavior, that's an unhandled verification step.",
+          "suggestion": "Add an explicit verification: temporarily pad the doc (or set the ceiling to 1 byte) locally to confirm the test fails, before setting it to final value. Record the measured before/after sizes in the PR description or the sample file as the spec requires.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Step 2 mentions \"the one pointer in the first half to a renamed bullet\" — an intra-document cross-reference. These are easy to miss if headings/bullets in the second half are renamed wholesale per the \"headings that name their content\" rule.",
+          "suggestion": "Make the repo-wide anchor sweep (first finding) include intra-doc references too, so the first-half pointer isn't found by memory alone.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Step 1 says \"statements are checked against the code where they are rewritten\" — good, but the size ceiling gives an incentive to compress a rule into a vaguer sentence that still \"sort of\" holds. The mitigation (step 3a, condition/limit-word comparison) is reasonable.",
+          "suggestion": "When recording the deleted-text sample, note for each dropped rule-like sentence either \"still in force, restated at <heading>\" or \"history/superseded\" — a disposition table, not just counts, so the \"review sample shows no rule lost\" requirement is auditable.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "deleted-text-sample.md` is mentioned but its location/commit status is unspecified. If it's a new permanent file, it contradicts the no-new-artifacts spirit; if untracked, the spec's \"record the sample and its result\" isn't met in-repo.",
+          "suggestion": "Put the sample and disposition in the PR description, or commit it under a clearly temporary path and delete it once reviews pass — state which.  Overall assessment: The approach is sound — full rewrite over line-deletion is the right call, the lost-fact sweep is concrete, and the rejected alternative is correctly reasoned. The main gap is that link/anchor and pinned-phrase discovery is scoped to guide.md and memory rather than a repo-wide sweep; fixing that makes this ready.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-09T01:40:31.286597+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] **Findings**\n\n- **Category: dependency — Severity: medium**\n  Finding: Step 2 only updates links in `docs/guide.md`. The spec itself notes CLAUDE.md and ci.yml name headings (\"CI test groups\", \"Diff-driven unit selection\"), and there is a \"frozen pin\" quoting \"Folding, quarantine and integrity\" plus a changelog reference. Any of these could also link to anchors in the second half of the document, not just guide.md.\n  Suggestion: Before rewriting, grep the whole repo (docs, tests, CLAUDE.md, ci.yml, changelog) for anchors/headings in the range `## Codex Plugin Bundle` to EOF, and list every pointer in the diff. Add that sweep explicitly as a step, not just guide.md.\n\n- **Category: edge-case — Severity: medium**\n  Finding: Pinned test phrases in the size-ceiling or other doc tests may quote second-half text that this PR shortens. The spec's rule (\"update a pinned phrase only when the fact it guards is still stated\") is carried from C4 but the mini-plan doesn't mention checking which pinned phrases live in the second half.\n  Suggestion: In step 1 or 3, enumerate tests that pin text from the second half and plan each: preserve the guarded fact or update the pin in the same diff, never delete.\n\n- **Category: edge-case — Severity: low**\n  Finding: \"Done when\" requires the ceiling test to *fail on an over-long document*, but the plan only lowers the number. If the test doesn't already assert failure behavior, that's an unhandled verification step.\n  Suggestion: Add an explicit verification: temporarily pad the doc (or set the ceiling to 1 byte) locally to confirm the test fails, before setting it to final value. Record the measured before/after sizes in the PR description or the sample file as the spec requires.\n\n- **Category: edge-case — Severity: low**\n  Finding: Step 2 mentions \"the one pointer in the first half to a renamed bullet\" — an intra-document cross-reference. These are easy to miss if headings/bullets in the second half are renamed wholesale per t […truncated]\n\n[openai] 1. **Category** dependency · **Severity** medium  \n   **Finding.** The plan names two links in `docs/guide.md` and one internal pointer, but the acceptance criterion covers every inbound link and test pin. Shortening or renaming a heading can break references outside those known locations.  \n   **Suggestion.** Search the repository for references to `hooks-and-pipeline.md`, the old headings and anchors, and the pinned phrases. Verify each affected reference against the final document. Explicitly preserve `CI test groups`, `Diff-driven unit selection`, and `Folding, quarantine and integrity`.\n\n2. **Category** edge-case · **Severity** medium  \n   **Finding.** The deletion audit covers the rewrite range, while the specification requires the whole document to be free of dated and run-ID history. A leftover in the first half would pass the planned audit.  \n   **Suggestion.** Add a final whole-document scan for dated history and run IDs, including headings and link fragments. If it finds anything outside the rewrite range, record it and resolve the scope mismatch before declaring the change complete.\n\n3. **Category** risk · **Severity** low  \n   **Finding.** Counts in `deleted-text-sample.md` do not show which deleted passages were reviewed or where their active rules survived.  \n   **Suggestion.** Record a small sample of actual deletions and the disposition of each. For a passage that mixed history with a current rule, point to where the rule remains in the shortened document.\n\n4. **Category** approach · **Severity** low  \n   **Finding.** Lowering the byte ceiling does not by itself demonstrate the required failure on an oversized document. The plan also omits the requested before-and-after measurements.  \n   **Suggestion.** Measure both versions in bytes using the same method as the test and record the values and final ceiling. Run the test against the final document and verify that it fails with temporary content just above the ceiling.\n\nThe targeted rewr […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T02:30:16.764387+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "363446d1d2c7fccf4407f754f5ff7c8efc527ac0",
+      "reviewer_notes": "Two wrong statements fixed. Accepted low: the test comment says 3 to 4 percent headroom, it is 2.9 percent; run records keep the first after-size."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T02:30:16.928894+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "363446d1d2c7fccf4407f754f5ff7c8efc527ac0"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 9,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "spec |",
+          "file": "docs/hooks-and-pipeline.md (Finalization claim checks → \"Closed vocabularies and `spec_impact: none`\" refusal-code table)",
+          "line": null,
+          "finding": "The rewrite adds a refusal code `spec_impact_unclassified` (\"a feature/change/bug iterate records neither `affected_frs`/`new_frs` nor `spec_impact: none`\") that does not exist in the pre-cut text. The C4 rules say the cut removes history, not adds claims; if this code does not exist in `lib/fr_gates.py`, the document now states a rule that is not in force.",
+          "suggestion": "Verify against `shared/scripts/lib/fr_gates.py` (or delete the row). A shortening PR must not mint new behavior.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec |",
+          "file": "docs/hooks-and-pipeline.md (same section, last line)",
+          "line": null,
+          "finding": "New sentence: \"F11 `check_spec_impact_recorded` errors on a recorded `none` with no one-line justification\". The original said only \"F11 `check_spec_impact_recorded` WARNs (does not fail) on a justified `none` without a closed code\" — the error-on-missing-justification claim is new and, if wrong, reverses a severity (warn → error) for every reader. Note the write-time gates already reject an unjustified `none`, so the F11 arm may genuinely be WARN-only.",
+          "suggestion": "Check `iterate_checks.py::check_spec_impact_recorded`; restore the original WARN-only wording unless an error arm is provably there.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec |",
+          "file": "docs/hooks-and-pipeline.md (\"`--force` and the override record\" bullet)",
+          "line": null,
+          "finding": "The rewrite adds a concrete value \"`MAX_VALIDATION_OVERRIDES` = 200\" where the original said only \"capped\". If the constant differs, the doc is now wrong in a way it wasn't before.",
+          "suggestion": "Confirm against `orchestrator_pkg/validation_record.py`, or drop the \"= 200\".",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec |",
+          "file": "shared/tests/test_hooks_reference_size_ceiling.py",
+          "line": 12,
+          "finding": "The spec asks to \"state the measured before and after\"; the new comment states only the after (449,359). The prior comment's before figure (597,126) was dropped, so the before/after record the spec requires lives only in the (unseen) unit report, not where C4 put it.",
+          "suggestion": "Add the before size to the comment, e.g. \"before 597,126 → after 449,359\".",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec |",
+          "file": "docs/hooks-and-pipeline.md (\"Architecture Impact Tracking\", shape-gate bullet)",
+          "line": null,
+          "finding": "The surviving text still carries a dated-history fragment: \"full-corpus mode from 2026-12-14, `agent_doc_shape.CLOSED_FROM`\". The \"Done when\" now holds for the whole document (\"no dated or run-id history is left anywhere in it\").",
+          "suggestion": "Keep the constant name, drop the date: \"full-corpus mode (`agent_doc_shape.CLOSED_FROM`)\".",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test |",
+          "file": "shared/tests/test_hooks_reference_size_ceiling.py",
+          "line": null,
+          "finding": "The ceiling constant (465,000) is a fine ~3.5% above the stated 449,359, and the test does fail on an over-long document, so the ceiling AC is met. However nothing in this diff pins the two required surviving headings (\"CI test groups\", \"Diff-driven unit selection\") or the verbatim phrase \"Folding, quarantine and integrity\" (a changelog reference quotes it). If a later edit renames them, only out-of-diff tests would catch it — confirm such pins exist from C4/CLAUDE.md tests; if not, this diff was the natural place.",
+          "suggestion": "If no existing test pins those headings/phrase, add cheap assertions (e.g. in this ceiling test or a doc-pin test).  Positives: the guide.md run-id anchor and the \"Canon Coverage - Iterate 12 Final State\" link are both correctly updated to the new anchors (`#host-resources-and-heavy-runs`, `#canon-coverage-per-phase`), the \"(R2)\"/\"(R2/M3)\"/iterate-12 run-id suffixes are stripped from headings and cross-references consistently, and the claim-checks table rewrite preserves every STOP/SKIP/severity rule I could cross-check against the original rows.  Overall: the mechanical shortening and link updates are sound, but a doc-only PR must not introduce new behavioral claims; the three added/changed rule statements need verification against the code (or removal) before merge.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "line — `docs/hooks-and-pipeline.md",
+          "line": 2833,
+          "finding": "The shim documentation says it stores a quoted launcher path in `hooks.json`. The original contract requires a bare path with no embedded quotes or arguments because Codex adds the outer quote pair on Windows. Following the rewritten instructions when repairing the config can make hooks silently fail to launch.",
+          "suggestion": "Restore “bare launcher path, with no embedded quotes or arguments” and state that Codex supplies the outer quotes.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line — `docs/hooks-and-pipeline.md",
+          "line": 4451,
+          "finding": "The Canon Coverage matrix still credits F7 for iterate C1, while the rewritten Event Emission Points section correctly identifies F5b as the `work_completed` writer before the F6 commit and reserves F7 for replay and non-worktree flows. The matrix preserves superseded behavior as the primary path.",
+          "suggestion": "List F5b `work_completed` as the normal C1 producer and point to C1 Evidence Sources for the pending decision-drop fallback.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": "line — `shared/tests/test_hooks_reference_size_ceiling.py",
+          "line": 12,
+          "finding": "The diff records the before and after sizes and lowers the ceiling, but it contains no record of the required deletion sample or its result. The size assertion cannot show whether a deleted passage contained a rule still in force.",
+          "suggestion": "Record a sample of deleted passages in the review evidence and show where each sampled rule still in force is documented.  Overall assessment: ship-with-fixes. Correct the operational instructions and record the deletion sample before merging. Workspace commands were blocked, so I could not run the ceiling test or verify inbound links and text pins across the repository.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-09T01:42:47.156966+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: spec | Severity: medium\n  File: docs/hooks-and-pipeline.md (Finalization claim checks → \"Closed vocabularies and `spec_impact: none`\" refusal-code table)\n  Finding: The rewrite *adds* a refusal code `spec_impact_unclassified` (\"a feature/change/bug iterate records neither `affected_frs`/`new_frs` nor `spec_impact: none`\") that does not exist in the pre-cut text. The C4 rules say the cut removes history, not adds claims; if this code does not exist in `lib/fr_gates.py`, the document now states a rule that is not in force.\n  Suggestion: Verify against `shared/scripts/lib/fr_gates.py` (or delete the row). A shortening PR must not mint new behavior.\n\n- Category: spec | Severity: medium\n  File: docs/hooks-and-pipeline.md (same section, last line)\n  Finding: New sentence: \"F11 `check_spec_impact_recorded` **errors** on a recorded `none` with no one-line justification\". The original said only \"F11 `check_spec_impact_recorded` WARNs (does not fail) on a justified `none` without a closed code\" — the error-on-missing-justification claim is new and, if wrong, reverses a severity (warn → error) for every reader. Note the write-time gates already reject an unjustified `none`, so the F11 arm may genuinely be WARN-only.\n  Suggestion: Check `iterate_checks.py::check_spec_impact_recorded`; restore the original WARN-only wording unless an error arm is provably there.\n\n- Category: spec | Severity: low\n  File: docs/hooks-and-pipeline.md (\"`--force` and the override record\" bullet)\n  Finding: The rewrite adds a concrete value \"`MAX_VALIDATION_OVERRIDES` = 200\" where the original said only \"capped\". If the constant differs, the doc is now wrong in a way it wasn't before.\n  Suggestion: Confirm against `orchestrator_pkg/validation_record.py`, or drop the \"= 200\".\n\n- Category: spec | Severity: low\n  File: shared/tests/test_hooks_reference_size_ceiling.py:12\n  Finding: The spec asks to \"state the measured before and after\"; the new comment states only th […truncated]\n\n[openai] - Category: bug\n- Severity: medium\n- File:line — `docs/hooks-and-pipeline.md:2833`\n- Finding: The shim documentation says it stores a **quoted** launcher path in `hooks.json`. The original contract requires a bare path with no embedded quotes or arguments because Codex adds the outer quote pair on Windows. Following the rewritten instructions when repairing the config can make hooks silently fail to launch.\n- Suggestion: Restore “bare launcher path, with no embedded quotes or arguments” and state that Codex supplies the outer quotes.\n\n- Category: spec\n- Severity: medium\n- File:line — `docs/hooks-and-pipeline.md:4451`\n- Finding: The Canon Coverage matrix still credits F7 for iterate C1, while the rewritten Event Emission Points section correctly identifies F5b as the `work_completed` writer before the F6 commit and reserves F7 for replay and non-worktree flows. The matrix preserves superseded behavior as the primary path.\n- Suggestion: List F5b `work_completed` as the normal C1 producer and point to C1 Evidence Sources for the pending decision-drop fallback.\n\n- Category: spec\n- Severity: low\n- File:line — `shared/tests/test_hooks_reference_size_ceiling.py:12`\n- Finding: The diff records the before and after sizes and lowers the ceiling, but it contains no record of the required deletion sample or its result. The size assertion cannot show whether a deleted passage contained a rule still in force.\n- Suggestion: Record a sample of deleted passages in the review evidence and show where each sampled rule still in force is documented.\n\n**Overall assessment: ship-with-fixes.** Correct the operational instructions and record the deletion sample before merging. Workspace commands were blocked, so I could not run the ceiling test or verify inbound links and text pins across the repository.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T02:30:16.626298+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "363446d1d2c7fccf4407f754f5ff7c8efc527ac0"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T01:41:24.088898+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T01:40:31.148245+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}
