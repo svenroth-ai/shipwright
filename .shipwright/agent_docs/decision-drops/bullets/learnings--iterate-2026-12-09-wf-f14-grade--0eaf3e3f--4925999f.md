@@ -1,0 +1,1 @@
+- (2026-12-09) F3a - a sentence the code stopped keeping true is found fastest by running it: the grader's routing accepts .shipwright/events.jsonl but the reader that grades does not, which only a real run showed. [-> iterate-2026-12-09-wf-f14-grade]

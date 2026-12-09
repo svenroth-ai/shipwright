@@ -2,13 +2,13 @@
 """grade.py — standalone CLI wrapper over the shipwright-grade core library.
 
 Non-interactive, and deterministic without GitHub enrichment:
-``grade.py <path> [--format ...]``. This is a
+``grade.py <path-or-url> [--format ...]``. This is a
 *thin wrapper* — resolve → snapshot → project → grade → render — over the core
 library (the same core the ``/shipwright-grade`` plugin command drives and the
 eventual ``npx`` CLI will carve from).
 
 Usage:
-    uv run scripts/tools/grade.py <path-to-repo> [--format terminal|markdown|json]
+    uv run scripts/tools/grade.py <path-or-url> [--format terminal|markdown|json|html]
 """
 
 from __future__ import annotations
@@ -57,9 +57,11 @@ def _force_utf8_stdio() -> None:
 def _parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="shipwright-grade",
-        description="Grade a local git repository against the Control Grade rubric.",
+        description="Grade a git repository, a local one or a remote, against the Control Grade rubric.",
     )
-    parser.add_argument("path", help="Path to a local git repository")
+    parser.add_argument(
+        "path", help="Path to a local git repository, or a remote to clone: an https:// "
+                     "address, ssh://git@host/owner/repo, git@host:owner/repo, or owner/repo")
     parser.add_argument(
         "--format", choices=("terminal", "markdown", "json", "html"),
         default="terminal",

@@ -1,0 +1,1 @@
+shipwright-grade: the grade skill text, its safety reference and the command help now say what the grader does (remote targets, the one git call outside the hardened runner, the first consent for GitHub calls, where the project's own records may be kept, and when a grade is an estimate); the grade requirement names it and a test runs each statement against the code.

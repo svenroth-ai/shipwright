@@ -13,7 +13,7 @@ Dimensions (heuristic, best-available):
 - **security** — GitHub code-scanning SARIF (G2), network-only.
 
 The G2 signals come from :mod:`signal_bundle`; the network-only dims (test-health
-tiers 1-2, security) light only when ``--allow-network`` resolves an enrichable
+tiers 1-2, security) light only when the first consent (``--allow-network``, or a github.com address typed as the target) resolves an enrichable
 target (see :mod:`network_policy`). **change reconciliation** stays n/a (the
 Shipwright-only dimension) and is the ONE ``expected_dimensions`` entry, so the
 honesty gate caps a cold grade at B ("minor gaps"), never A ("full control") — a
@@ -225,7 +225,7 @@ def grade_context(
     """Full pipeline: signals → project → grade (engine unchanged) → view-model.
 
     ``policy`` defaults to **local-only** (no network); ``grade.py`` passes a
-    resolved policy when ``--allow-network`` is set. Thin wrapper over
+    resolved policy (always; it enables enrichment only with the first consent). Thin wrapper over
     :func:`grade_context_captured` — the public return is the ``.report`` field,
     byte-identical to the pre-G5 behaviour (see ``test_projector_capture``).
     """
