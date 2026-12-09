@@ -125,7 +125,7 @@ Disposition: F-15: unit dfp-grade/Wf-F-15 (gate 1: the owner/repo shorthand is d
   - Effect: a conversion could change what is sent without consent (F-01, F-03) and the approved table would still read the same.
   - Severity: gap.
   - Proposed fix: the operator chooses at the gate: promise tests alone carry FR-01.18/AC08 (they must record every outgoing call, see F-09), or the definition gets a consent axis before the conversion starts and the table is produced again.
-Disposition: F-16: later (awaiting the gate answer)
+Disposition: F-16: unit dfp-grade/Wf-F-16 (gate 1: the promise tests alone carry FR-01.18/AC08 and the definition was left unchanged, tests/test_consent_matrix.py records every outgoing call for each consent case and is named in FR-01.18/AC08, a consent axis for the table is left to the closing iterate)
 
 - **F-17: The safety text claims more than the code does in three places**
   - Today: `skills/grade/references/safety.md` says all `git` calls go through one hardened runner and repo-derived strings are stripped before printing. (a) In authoritative mode the reused compliance reader runs its own `git log` (`plugins/shipwright-compliance/scripts/lib/collectors/change_history.py`, `collect_git_history`): argument list and no shell, but without the hardening flags or the output cap. (b) `--format json` prints the report model without stripping (`scripts/tools/grade.py`, `json.dumps`). (c) It says every `gh` call is gated behind `--allow-network`, but a github.com web address or `owner/repo` target has enrichment on by default (`scripts/tools/grade.py`, `allow_network`); `SKILL.md` states that default, so the two texts also disagree with each other on (b) and (c).
