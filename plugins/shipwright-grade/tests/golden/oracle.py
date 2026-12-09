@@ -133,8 +133,11 @@ def _consent_by_scenario(sid: str, results: Results) -> None:
         assert results["network"].output["report"]["network_enabled"]
         assert _gh_calls(results["gh-absent"]) and not results["gh-absent"].output["report"]["network_enabled"]
     elif sid == "S3":
-        for label in ("url", "shorthand"):
-            assert results[label].output["report"]["network_enabled"], label
+        assert results["url"].output["report"]["network_enabled"]
+        # Finding F-15: a name/name that is no folder is stopped, and no clone or gh call is made.
+        assert results["shorthand"].exit_code == 2 and _calls(results["shorthand"]) == []
+        said = results["shorthand"].output["stderr"]
+        assert "does not exist where the command runs" in said and "web address must be written in full" in said
         assert results["unreachable"].exit_code == 2 and not _gh_calls(results["unreachable"])
     elif sid == "S4":
         for label in ("other-host", "other-host-asked", "company-github", "company-github-asked", "no-clone", "http-scheme"):

@@ -61,7 +61,8 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
     )
     parser.add_argument(
         "path", help="Path to a local git repository, or a remote to clone: an https:// "
-                     "address, ssh://git@host/owner/repo, git@host:owner/repo, or owner/repo")
+                     "address written in full, ssh://git@host/owner/repo, or git@host:owner/repo. "
+                     "A name/name that is no folder here is not fetched")
     parser.add_argument(
         "--format", choices=("terminal", "markdown", "json", "html"),
         default="terminal",
@@ -85,7 +86,7 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
     )
     parser.add_argument(
         "--no-clone", action="store_true",
-        help="Forbid cloning: a URL / owner/repo target then errors instead of "
+        help="Forbid cloning: a web address target then errors instead of "
              "being cloned. Local paths are unaffected.",
     )
     return parser.parse_args(argv)
@@ -113,7 +114,7 @@ def run(
                          clone_git=clone_git) as target:
             context = RepoContext(target)
             target_remote = remote_url(target.named_path)
-            # A github.com URL / owner-repo target is fetched from github.com
+            # A github.com address target is fetched from github.com
             # anyway — its identity is already sent there to clone it — so network
             # enrichment defaults ON for it; a typed github.com address is the
             # first consent (FR-01.18/AC08). A LOCAL path stays local-only by

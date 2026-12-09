@@ -153,7 +153,7 @@ class TestGradeCli:
 
 
 class TestPublicUrlDefaultsNetworkOn:
-    """Part 3: a **github.com** URL / owner-repo target defaults to network
+    """Part 3: a **github.com** web address target defaults to network
     enrichment — its identity is already sent to github.com to clone it — while a
     LOCAL path stays local-only (privacy-first) and a GitHub Enterprise / other
     host is never enriched, with or without a flag (its slug must not leak to

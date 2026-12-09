@@ -114,7 +114,7 @@ render the report); no step of it is done by hand:
 uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/grade.py" <path-or-url> [--format <format>] [--allow-network] [--allow-network-private] [--no-clone]
 ```
 
-The script is called by its plugin path, so the command runs in the folder the session is in, the project to grade, and not in the plugin folder. Always give the target: `.` is that project, a relative path is read from that folder, and an absolute path or an address also works. An input shaped `name/name` for which no such folder exists is read as a GitHub shorthand and cloned, so a relative path that is mistyped can fetch a public repository of that name instead of failing.
+The script is called by its plugin path, so the command runs in the folder the session is in, the project to grade, and not in the plugin folder. Always give the target: `.` is that project, a relative path is read from that folder, and an absolute path or an address also works. A GitHub repository is fetched only from an address written in full, `https://github.com/owner/repo` or an ssh form; the short form `owner/repo` is not accepted. An input shaped `name/name` for which no such folder exists stops with an error that says the path does not exist where the command runs and that a web address must be written in full, and nothing is fetched. When the command stops with that error, report it and ask the user for the full address; never build an address from the name yourself, because an address you build is not the user's own first consent.
 
 Exit codes: `0` report printed; `2` wrong arguments, or the target cannot be used
 (missing path, not a git repository, address refused, clone failed or too large);
@@ -134,7 +134,7 @@ Exit codes: `0` report printed; `2` wrong arguments, or the target cannot be use
   repo-derived string is HTML-escaped and control/bidi-stripped (it renders
   untrusted input), so the report is inert by construction.
 - `--allow-network` is the **first consent**: it opts into GitHub enrichment for a
-  **github.com** remote. It is already on by default for a URL / `owner/repo`
+  **github.com** remote. It is already on by default for a web address
   target (**a github.com address typed as the target counts as that consent**), so
   the flag is only needed for a **local path**.
   Enrichment **auto-disables on a private / unverifiable remote** unless you also
@@ -146,14 +146,14 @@ Exit codes: `0` report printed; `2` wrong arguments, or the target cannot be use
 
 - **Local path or URL.** `open_target()` (over the `resolve_target` seam) grades what
   the commit of a local git directory holds (a throwaway copy: uncommitted and
-  untracked files do not count), or **clones a remote** (`https://…`, `git@host:owner/repo`,
-  or `owner/repo` GitHub shorthand) into a throwaway tempdir that is purged even on
+  untracked files do not count), or **clones a remote** (a full address: `https://…`,
+  `ssh://git@host/owner/repo` or `git@host:owner/repo`; never a bare `owner/repo`) into a throwaway tempdir that is purged even on
   a crash — every commit but only one commit's files, single-branch, no-submodule, time- and size-capped, list-arg
   (injection-safe). `--no-clone` forbids cloning.
 - **Local path → local-only by default; a github.com URL → network-on by default.**
   A **local path** never leaves the machine without an explicit `--allow-network`
   (privacy-first — even a local repo with a public GitHub remote stays local-only).
-  A **github.com URL / `owner/repo`** target is fetched from github.com anyway —
+  A **github.com web address** target is fetched from github.com anyway —
   its identity is already sent there to clone it — so GitHub enrichment (CI-JUnit
   pass-ratio, Scorecard check-runs, code-scanning SARIF, reviewed-PR provenance)
   defaults **on** for it. A **github.com address typed as the target is the first
@@ -181,8 +181,8 @@ These hold on every run. Hardening and caps in full:
 - **Repo-derived strings are untrusted input.** Terminal, Markdown and HTML output
   strip ANSI and control characters from them; `--format json` carries them
   unstripped.
-- **Clones are scheme-allowlisted:** `https://`, `git@host:owner/repo` (also as
-  `ssh://git@…`) and `owner/repo`; anything else is refused. A clone fetches no
+- **Clones are scheme-allowlisted:** `https://` and `git@host:owner/repo` (also as
+  `ssh://git@…`), each written in full; anything else, a bare `owner/repo` included, is refused. A clone fetches no
   submodules, has the `ext` and `file` git transports disabled, and goes into a
   throwaway tempdir.
 

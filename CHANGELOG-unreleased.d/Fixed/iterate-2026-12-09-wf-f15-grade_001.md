@@ -1,0 +1,1 @@
+shipwright-grade: an input shaped name/name that is no folder where the command runs now stops with an error and fetches nothing; only a web address written in full is fetched, so a mistyped relative path can no longer grade a stranger's public repository.
