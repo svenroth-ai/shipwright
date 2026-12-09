@@ -1,0 +1,39 @@
+Round-2 doubt review of 0e1dc6247 (F-12): I found no failure that blocks the commit. There is one low doubt, and it is optional.
+
+**Lenses I tried**
+- **Boundary and contract (skill text vs. grade.py):**
+  - Relative paths are resolved from the current folder, which matches "a relative path is read from that folder".
+  - `resolve_target.py:141` only treats input as a GitHub shorthand when `_SHORTHAND_RE` matches and `not Path(raw).expanduser().exists()`. That matches the new paragraph at `SKILL.md:113`.
+- **Can the test stay green while the behaviour regresses?** I looked for ways to break the round-1 fixes without the test noticing:
+  - Swapping `--project` for `--directory`, or adding a `cd`: caught by the exact command prefix check and the `--directory`/`cd ` exclusion.
+  - Bringing back "From the plugin directory": caught.
+  - Letting the shorthand win over an existing `owner/repo` folder: caught. `--no-clone` would turn the clone path into exit 2, and the test asserts exit 0 and `target_display == "repo"`.
+  - Dot and relative-path handling: both check `target_display`, not just the exit code.
+  - I found no false positive for `"cd "` in the current Usage section.
+- **Hidden coupling (spec, golden file, trace):**
+  - The new last sentence of AC01 is at `spec.md:1783-1786`.
+  - `promise_list.json:8` and `trace.json:7` carry identical sentences.
+  - The promise sentence leaves out the shorthand clause that the spec has. That is consistent with how the F-05 and F-11 promise sentences paraphrase their ACs.
+  - I could not recompute `content_hash` (no shell). `test_promises_meta` is the guard that would catch a stale hash.
+- **Reversibility:** these are text, golden-file and test edits only. Nothing is irreversible.
+
+**Round-1 rebuttals:** I accept both. The skill text tells the agent to pass an explicit target, so an earlier `cd` in the session leaves the text accurate for what the skill promises.
+
+```json
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "promise-lock / spec-hash coupling, golden-file edit",
+  "doubts": [
+    {
+      "severity": "low",
+      "lens": "boundary-contract",
+      "claim_under_doubt": "SKILL.md: 'An input shaped name/name for which no such folder exists is read as a GitHub shorthand'",
+      "disproof_attempt": "resolve_target.py:141 tests Path(raw).exists(), not is_dir(). A *file* at owner/repo also blocks the shorthand; the target then fails as 'not a directory' (exit 2) instead of being cloned. The text says 'folder', the code says 'path'. Harmless: it fails closed and never fetches anything.",
+      "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+      "what_would_resolve_it": "Accept as-is (fails safe; F-15 owns shorthand semantics) or say 'no such path' in a later F-15 change. No change is needed in this commit."
+    }
+  ],
+  "summary": "Tried to disprove along boundary/contract (skill text vs resolve_target.py), whether the test can pass while behaviour regresses, hidden coupling (spec/golden/trace sentence parity; hash left to test_promises_meta because I could not compute it) and reversibility. One low, optional doubt (folder vs path wording); nothing blocks the commit."
+}
+```

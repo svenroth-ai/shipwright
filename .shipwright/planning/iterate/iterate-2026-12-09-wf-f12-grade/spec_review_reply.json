@@ -1,0 +1,23 @@
+Stage 1 (spec compliance), round 2, for commit 0e1dc624 in Wf-F-12: **PASS**. The fix does what the spec asks and stays inside the unit's scope. I did not run git or the tests, so this rests on reading the files in the worktree.
+
+- **Spec sentence:** the new last sentence of FR-01.18/AC01 is at `.shipwright/planning/01-adopted/spec.md:1783-1786`. It matches the frozen `new_text` in `.shipwright/planning/iterate/iterate-2026-12-09-wf-f12-grade/ac-record.jsonl` word for word. The `change` item there is the only claim.
+- **Skill text:** `plugins/shipwright-grade/skills/grade/SKILL.md:110` starts the script with `uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/grade.py" <path-or-url>`. Line 113 says each part of the new sentence:
+  - the command runs in the folder the session is in, not in the plugin folder;
+  - `.` is that project;
+  - a relative path is read from that folder;
+  - `name/name` with no such folder is taken as a GitHub shorthand.
+
+  The old "From the plugin directory" wording is gone. The F-15 behaviour is only described, not changed, as the direction asked.
+- **Test:** `plugins/shipwright-grade/tests/test_usage_runs_in_project_folder.py` is marked `covers("FR-01.18/AC01")`. It checks:
+  - the exact start of the command;
+  - that the usage section has no `--directory` and no `cd`;
+  - that each of the required phrases is present.
+
+  It also runs the script three ways and checks `target_display` each time: with `.`, with a relative path, and with an existing `owner/repo` folder, which must win over the shorthand.
+- **Finding entry:** the F-12 disposition at `.shipwright/planning/campaigns/dfp-grade-FINDINGS.md:96` names the unit and the fix, the same way as the F-11 line above it.
+- **Trace and promise list:** in `.shipwright/planning/campaigns/dfp-grade-t0/trace.json:7,14,30` and `plugins/shipwright-grade/tests/golden/promise_list.json:8,15,31`, the AC01 sentence, `content_hash` and note are the same in both files. The note cites F-12 (and F-15 for what is left open). The sentence and hash do not name F-12 themselves; they follow the F-11 pattern.
+- **Scope:** grade.py is not in the changed-file list, and nothing outside F-12 shows up.
+
+```json
+{"stage": "spec-compliance", "verdict": "PASS", "spec_citations": [], "summary": "FR-01.18/AC01's new sentence (spec.md:1783-1786) matches the frozen change claim. SKILL.md:110 starts the script by its plugin path with --project and a required target, and SKILL.md:113 says where it runs, what '.' and a relative path mean, and that name/name with no such folder is taken as a GitHub shorthand; F-15 behaviour is described, not changed. test_usage_runs_in_project_folder.py covers FR-01.18/AC01 on the text and with three runs (dot, relative path, an existing owner/repo folder winning over the shorthand). The F-12 disposition line names the unit and the fix; the trace.json and promise_list.json AC01 entries (sentence, content_hash, note) match and the note cites F-12. Nothing out of scope. Code-reviewer may run."}
+```

@@ -110,6 +110,8 @@ render the report); no step of it is done by hand:
 uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/grade.py" <path-or-url> [--format <format>] [--allow-network] [--allow-network-private] [--no-clone]
 ```
 
+The script is called by its plugin path, so the command runs in the folder the session is in, the project to grade, and not in the plugin folder. Always give the target: `.` is that project, a relative path is read from that folder, and an absolute path or an address also works. An input shaped `name/name` for which no such folder exists is read as a GitHub shorthand and cloned, so a relative path that is mistyped can fetch a public repository of that name instead of failing.
+
 Exit codes: `0` report printed; `2` wrong arguments, or the target cannot be used
 (missing path, not a git repository, address refused, clone failed or too large);
 `3` scoring engine unavailable. The reason is on stderr; any other code is a crash.

@@ -1,0 +1,29 @@
+Ich habe Runde 2 von Commit 0e1dc624 geprüft und finde keinen blockierenden Befund. Alle Punkte aus Runde 1 sind erledigt, auch der Zweifel zu `--directory`. Die Tests habe ich nicht laufen lassen, die Dateien nur gelesen.
+
+**Schutz gegen falsches Grün**
+- Die Testdatei ist `plugins/shipwright-grade/tests/test_usage_runs_in_project_folder.py`.
+- **Befehl (Zeile 22, 34 und 35):** Der Test prüft den genauen Anfang des Befehls, mit `--project`, dem Pfad zum Plugin und dem Pflichtziel `<path-or-url>`. Fehlt die Zeile mit `uv run`, bricht der Test mit einem Fehler ab und bleibt nicht grün. Ein Wechsel auf `--directory` oder ein vorangestelltes `cd ` fällt an zwei Stellen durch, beim Befehlsanfang und bei Zeile 36.
+- **Text (Zeile 38 bis 41):** Der Vergleich normalisiert die Leerzeichen. Alle fünf geprüften Sätze stehen wörtlich in `SKILL.md` Zeile 113, auch über Zeilenumbrüche hinweg.
+- **Ordner `owner/repo` (Zeile 56 bis 62):** Dieser Test ist echt. Ohne den lokalen Ordner würde die Prüfung in `resolve_target.py` Zeile 141 die Eingabe als GitHub-Kurzform lesen. Mit `--no-clone` wäre der Exit-Code dann nicht 0. Dazu ist `target_display == "repo"` verschieden vom Namen des Fixture-Ordners `well_run*`, also kann die Prüfung nicht zufällig stimmen.
+
+**Windows und Zeilenenden (CRLF)**
+- `read_text` liest Zeilenenden plattformneutral, und `splitlines` sowie der Split über Leerzeichen sind gegen CRLF robust. `"\n## Usage"` findet die Überschrift auch in einer Datei mit CRLF.
+- Der Klon in Zeile 59 übergibt die Pfade als Liste mit `str`. Das ist unter Windows korrekt.
+
+**Markierung (Tagging)**
+- Der Marker `covers("FR-01.18/AC01")` steht auf Modulebene. Die AC-ID gibt es in `promise_list.json` und in `trace.json`.
+- Ob die `content_hash`-Werte zum neuen Satz in der `spec.md` passen, habe ich nicht neu gerechnet. Das deckt der bestehende Golden-Test für die Versprechensliste ab, und er wird mit dieser Änderung ausgeführt.
+
+**Restlücke (niedrig, optional)**
+Die Tests für `.` und relative Pfade rufen `grade.run` direkt im selben Prozess auf, mit `monkeypatch.chdir`. Sie prüfen also, wie `grade.py` Pfade auflöst, aber nicht, in welchem Ordner `uv run --project` den Befehl tatsächlich startet. Die Brücke ist die Annahme, dass `--project` den Arbeitsordner nicht wechselt (dokumentiertes Verhalten von uv). Der Text-Test sichert das ab, indem er `--project` vorschreibt und `--directory` sowie `cd` verbietet. Ein echter Start über `uv run` als Unterprozess würde die Lücke schliessen, kostet aber Laufzeit und Netz. Für einen reinen Dokumentationsbefund ist das nicht nötig.
+
+**Architekturregeln**
+`.shipwright/agent_docs/conventions.md` habe ich nicht gelesen, die Prüfung gegen die Architekturregeln ist also nicht gelaufen.
+
+```json
+{
+  "section": "iterate-2026-12-09-wf-f12-grade (F-12 grade usage line), round 2",
+  "review": [],
+  "notes": "Round-1 findings and the --project/--directory doubt are resolved: exact command-prefix check, --directory/cd absence, target_display assertions, and the owner/repo-folder-wins test (meaningful because --no-clone makes a shorthand misroute exit nonzero). Residual, non-blocking: the '.' and relative-path tests call grade.run in-process via monkeypatch.chdir, so the actual uv-run working directory is covered only by the text pin on --project plus uv's documented behaviour, not by a subprocess run. content_hash consistency between spec.md, promise_list.json and trace.json was not recomputed here; the existing promise-list golden test covers it. Tests were not run (read-only review). Architecture-rules check not run: .shipwright/agent_docs/conventions.md was not read in this pass."
+}
+```
