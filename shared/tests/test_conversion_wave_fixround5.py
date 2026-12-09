@@ -42,9 +42,9 @@ def test_the_same_unit_with_a_move_a_delta_or_a_removal_still_needs_its_ac_item(
     assert any("no ac-at-start" in r for r in out["refusals"]), out
 
 
-def test_a_unit_that_is_not_conditional_still_needs_its_ac_item_when_it_changes_nothing():
+def test_a_unit_that_is_not_conditional_still_needs_its_ac_item_when_it_moves_a_lock_entry():
     for unit in ("Ww-W-01", "Ww-W-07", "Wf-F-01"):
-        out = wave.check({**bare(), "unit": unit}, ctx())
+        out = wave.check({**bare(), "unit": unit, "moves": [{"scenario": "p::t", "field": None}]}, ctx())   # a unit that moves a lock entry still needs it
         assert any("no ac-at-start" in r for r in out["refusals"]), unit
 
 

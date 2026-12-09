@@ -91,8 +91,8 @@ def test_a_delta_citing_another_units_approved_id_is_refused():
 
 
 def test_a_wave_unit_needs_its_own_ac_at_start_item_and_the_answer_must_be_take_along():
-    refused(change(ac_items=[]), text="ac-at-start")
-    refused(change(ac_items=[{"kind": "add", "ac": "x"}]), text="ac-at-start")
+    refused(change(ac_items=[], moves=[{"scenario": "p::t", "field": None}], deltas=[{"scenario": "p::t", "field": None, "cites": ["F-01"]}]), text="ac-at-start")   # a unit that changes a lock entry needs the item
+    refused(change(ac_items=[{"kind": "add", "ac": "x"}], moves=[{"scenario": "p::t", "field": None}], deltas=[{"scenario": "p::t", "field": None, "cites": ["F-01"]}]), text="ac-at-start")
     refused(change("Wf-F-02"), text="not approved for the wave")   # answered later
     refused(change("Wf-F-77"), text="not approved for the wave")   # a finding found after gate 1 defaults to later
     refused(change("Ww-W-08"), text="not approved for the wave")

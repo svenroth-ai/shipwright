@@ -9,7 +9,8 @@ brief forbids; it only reports, it never edits. It refuses:
 * a wave that starts before Tz is merged and the closure check passed;
 * any moved trace field, lock entry or ``REQUIRED`` file, and any delta, that is not tied to the unit's own approved id: each wave unit writes its own
   deltas, and every delta cites that id in ``cites``;
-* a unit without its own ac-at-start ``change`` / ``remove`` item (P21: the item is what authorizes the lock change);
+* a unit that changes something an item authorizes (a move, a delta, a removal, a gate gone, a shrunk ``REQUIRED`` set) without its own ac-at-start ``change`` / ``remove`` item
+  (P21: the item is what authorizes the lock change); a unit whose diff touches none of those, such as one that only writes its disposition line, needs no item;
 * a removal that is not the unit's own approved row, of a hook (keep-only), of a gate shared with another plugin, of anything with an anchor (not weight),
   or of an enforcement-baseline gate without a replacing promise test and a probe record (``conversion_baseline``); a conditional row
   (``remove_if_tp_test``) whose test is missing, not promise-locked or without probe records is refused with ``fallback_later``;
@@ -190,10 +191,8 @@ def _findings_problems(lines: list, own: str, rel: str | None) -> list[str]:
     return [f"{rel or 'the findings file'}: a wave unit may change only the disposition line of its own id ({own}); changed: {str(x)[1:][:80]!r}" for x in lines if not own_line.match(str(x)[1:])]
 
 
-def _clean_fallback(do: str | None, change: dict, moves: list, deltas: list, dropped: list) -> bool:
-    """A ``remove_if_tp_test`` row that removes and moves nothing at all."""
-    if do != "remove_if_tp_test":
-        return False
+def _nothing_to_authorize(change: dict, moves: list, deltas: list, dropped: list) -> bool:
+    """The unit removes and moves nothing an ac-at-start item could authorize (no lock, trace, ``REQUIRED``, delta or gate change): it needs no item."""
     return not (change.get("removals") or change.get("gone") or moves or deltas or dropped or change.get("required_dropped"))
 
 
@@ -223,8 +222,8 @@ def check(change: dict, ctx: dict) -> dict:
     dropped = _dicts(change, "deltas_dropped")
     out += [f"delta for {d.get('scenario')}/{d.get('field')} does not cite {own}: each wave unit writes its own deltas citing its own id" for d in deltas if own not in (d.get("cites") or [])]
     out += [f"{m.get('scenario')} ({m.get('field') or 'any field'}) moved with no approved delta citing {own} (a frozen file's delta must also name its before and after hash)" for m in moves if not _tied(m, deltas, own)]
-    if _clean_fallback(do, change, moves, deltas, dropped):   # a conditional row that falls back to later deletes and moves nothing: there is no change an ac-at-start item could authorize
-        flags["fallback_later"] = True
+    if _nothing_to_authorize(change, moves, deltas, dropped):   # nothing a lock or an item covers changed (a conditional row falling back to later, a finding whose tests already exist): no item is needed
+        flags["fallback_later"] = do == "remove_if_tp_test"
     elif not [i for i in ac_items if i.get("kind") in ("change", "remove")]:
         out.append("no ac-at-start `change` or `remove` item in the diff (P21: the item authorizes the lock change)")
     gone = list(change.get("gone") or [])   # gates that no longer exist in an enforcement source (ci.yml job, hook, guard, verifier)

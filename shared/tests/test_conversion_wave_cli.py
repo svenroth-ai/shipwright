@@ -158,8 +158,8 @@ def test_the_check_command_reads_git_and_the_baseline_at_the_base_commit(tmp_pat
     git(repo, "init", "-q")
     commit(repo, "base")
     rc, out, err = run(repo, "check", "--unit", "Wf-F-01", "--base", "HEAD")
-    assert rc == 1, err   # nothing changed since the base: no ac-at-start item, and nothing else is wrong
-    assert json.loads(out)["refusals"] == ["no ac-at-start `change` or `remove` item in the diff (P21: the item authorizes the lock change)"]
+    assert rc == 0, err   # nothing changed since the base: nothing an ac-at-start item could authorize, and nothing else is wrong
+    assert json.loads(out)["refusals"] == []
     assert json.loads(out)["inputs"]["change"] == "git" and "attested" not in json.loads(out)
     # the unit edits T0's weight list (to disguise its gate): refused, and the answer is read from the branch point anyway
     w = repo / T0 / "weight.json"
