@@ -318,18 +318,16 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "completed",
+      "status": "not_run",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T10:00:20.051829+00:00",
-      "disposition": null,
+      "completed_at": "2026-12-09T13:21:24.696030+00:00",
+      "disposition": "Stage-1 REJECTED at 3f-bis: (1) lost_link_share_min_count=3 weakens scope (d)/AC4 (conventions.json:916, _tag_binding_lost_links.py:159); (2) F11 output cuts lost-link lines at 48 (tag_binding_gate.py:189-190) vs amendment 'S1a threshold'; (3) operator records and verdict entries have no source check vs amendment 'S1a verdict' (misfit_records.py:107-116). Delivery stopped; PR left open.",
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "model_tier": "opus",
-      "verdict": "pass",
-      "reviewed_commit": "d155747a40c2ce33ae5e49dd878c75562b2b0973"
+      "reason_code": "stage-1-rejected"
     },
     "plan_internal": {
       "review_type": "plan_internal",
