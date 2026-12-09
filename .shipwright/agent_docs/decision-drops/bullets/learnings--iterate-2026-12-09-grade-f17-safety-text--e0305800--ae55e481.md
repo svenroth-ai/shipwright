@@ -1,0 +1,1 @@
+- (2026-12-09) F3a - a time limit that lives in one branch of a runner is lost when a caller moves to the other branch: killing only the git launcher on Windows leaves the pipe open, so the bounded runner kills the process tree. [-> iterate-2026-12-09-grade-f17-safety-text]

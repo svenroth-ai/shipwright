@@ -1,0 +1,32 @@
+{
+    "stage": "doubt",
+    "gating": "advisory-must-address",
+    "trigger": "cross-plugin imports (grade -> compliance collect_all signature), async/concurrency (timer thread + lock + process-tree kill), external process control",
+    "doubts": [
+      {
+        "severity": "low",
+        "lens": "concurrency & ordering",
+        "claim_under_doubt": "the grader's git calls are bounded in time (the Windows launcher problem is solved)",
+        "disproof_attempt": "The fix applies only to the max_bytes branch (_run_bounded). The unbounded branch of run_git (git_exec.py:103-109) still relies on subprocess.run(timeout=...). On Windows, CPython's subprocess.run kills only the direct child when the timeout expires, then calls communicate() with no timeout. With Git for Windows' cmd\\git.exe launcher, the real git is a grandchild that still holds the pipe, so the read blocks until that git exits by itself. This branch carries rev-parse/remote (repo_context.py:136, resolve_target.py:65), snapshot.py:24/45/55 and the network clone (clone.py:113 via the runner). Rev-parse finishes quickly in practice. A clone that slowly drips data can run past its timeout. This is pre-existing and none of the new text claims a time bound. Still, the reasoning this diff gives for _run_bounded proves the same flaw in its sibling branch.",
+        "file": "plugins/shipwright-grade/scripts/lib/git_exec.py",
+        "what_would_resolve_it": "Route the unbounded branch through the same Popen + timer + _kill_tree mechanism, or record it as a known follow-up (outside F-17). Do not widen any text to claim that every git call is time-bounded."
+      },
+      {
+        "severity": "low",
+        "lens": "concurrency & ordering",
+        "claim_under_doubt": "past the timeout, the child and everything it started are killed",
+        "disproof_attempt": "_kill_tree finds `taskkill` through PATH. If PATH has no System32 (a sanitized or restricted environment), the FileNotFoundError is swallowed as 'already gone'. proc.kill() then ends only the launcher, and the real git keeps the pipe open. So proc.stdout.read(max_bytes) blocks until git finishes by itself, which is the exact hang the change claims to remove. This needs an unusual environment, and nothing logs it.",
+        "file": "plugins/shipwright-grade/scripts/lib/git_exec.py",
+        "what_would_resolve_it": "Call taskkill by its absolute path (os.path.join(os.environ.get('SystemRoot', r'C:\\Windows'), 'System32', 'taskkill.exe')), or state why a PATH without System32 is out of scope."
+      },
+      {
+        "severity": "low",
+        "lens": "boundary & contract",
+        "claim_under_doubt": "strip_tree leaves the JSON shape unchanged",
+        "disproof_attempt": "strip_tree also strips dict keys. If ReportModel holds a dict keyed by repo-derived strings (for example file names), two keys that differ only by control or bidi characters ('a' and 'a\\u202e') become one key, and the dict comprehension silently drops one value. SKILL.md and report_model.py both say 'the shape unchanged'. The shape test (_shape) compares only the first element of lists, and the hostile fixture has no colliding keys, so it cannot catch this.",
+        "file": "plugins/shipwright-grade/scripts/lib/sanitize.py",
+        "what_would_resolve_it": "Confirm that no ReportModel dict is keyed by repo-derived strings (then a key collision cannot happen, so record that as the reasoned rebuttal), or keep keys unstripped or detect collisions."
+      }
+    ],
+    "summary": "3 low doubts, none high or medium. Lenses attacked: (1) Hidden coupling and blast radius. I traced collect_all and build_grade_inputs. Their only git calls (rev-parse in _test_links_io.git_head and in _rtm_*/rtm_commit_*/git_side_release) are not reached from collect_all or _control_block, the shared libs they load (events_read, fr_table_reader, planning_discovery, phase_quality) start no subprocess, and grade-side code starts git only through run_git. The end-to-end spy test that patches both subprocess.run and Popen confirms there is no direct git call on the authoritative path. data.commits is not an input of the grade, so a cut or truncated last record (a trailers field cut mid-way would be kept) cannot change the grade. The only other max_bytes caller is synthetic_projection.collect_events, which now gets a real 30 s cut and drops truncated records. (2) Concurrency. No deadlock: _expire holds the lock for at most taskkill's 10 s timeout, and the main thread's finally block waits for it. The finished flag is set under the lock before wait(), so a late timer cannot hit a reaped or reused PID. timer.cancel plus the flag covers both orders at the deadline. On POSIX, start_new_session makes pgid == pid for killpg. (3) Boundary. The version-skew check raises EngineUnavailableError outside the broad except, and grade.py:146 catches it as a run error, so there is no silent downgrade. A wrapper with **kwargs would pass the check but is not the actual import (data_collector re-exports collectors.collect_all directly). (4) Text claims. safety.md, SKILL.md, the git_exec docstring and the spec sentence match the code: every git call goes through run_git, the reader's log uses the MAX_LOG_BYTES cap, and JSON is stripped (\\t and \\n kept). No text claims a time bound for the unbounded branch, which is the subject of doubt 1."
+  }
