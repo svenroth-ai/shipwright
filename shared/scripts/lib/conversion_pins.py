@@ -21,10 +21,20 @@ from pathlib import Path
 from lib.conversion_definition_prose import covered_by, prose_files
 from lib.conversion_repo_view import open_view
 
-__all__ = ["PLACEHOLDER", "break_and_run", "failures_from_junit", "group_files_by_root", "report", "seed"]
+__all__ = ["PIN_EXTRA_ROOTS", "PLACEHOLDER", "break_and_run", "failures_from_junit", "group_files_by_root", "pin_roots", "report", "seed"]
 
 PLACEHOLDER = "PLACEHOLDER\n"
 _SHA = re.compile(r"^[0-9a-f]{40}$")
+#: Test roots searched for pins besides the plugin's own: shared tests pin a plugin's prose too (dfp-grade: pins.json said 0 test files although
+#: shared tests pinned its text). They are searched for pins only; the definition's ``test_roots`` stay the plugin's own, so no other check sees them.
+PIN_EXTRA_ROOTS = ("shared/tests",)
+
+
+def pin_roots(definition: dict, view) -> list[str]:
+    """The definition's test roots plus ``PIN_EXTRA_ROOTS`` that exist in ``view`` and are not inside a root already listed."""
+    roots = list(definition["test_roots"])
+    extra = [r for r in PIN_EXTRA_ROOTS if view.is_dir(r) and not covered_by(r, roots) and r not in roots]
+    return roots + extra
 
 
 def seed(definition: dict, view) -> list[str]:
@@ -32,7 +42,7 @@ def seed(definition: dict, view) -> list[str]:
     names = {p.rsplit("/", 1)[-1] for p in prose_files(definition, view)}   # file names only: a directory name ("references") is too common
     if not names:
         raise ValueError("the definition names no prose file in this view")
-    return view.grep_files("|".join(re.escape(n) for n in sorted(names)), definition["test_roots"])
+    return view.grep_files("|".join(re.escape(n) for n in sorted(names)), pin_roots(definition, view))
 
 
 def group_files_by_root(files: list[str], roots: list[str]) -> dict[str, list[str]]:
@@ -118,7 +128,9 @@ def break_and_run(definition: dict, repo_root: Path | str, commit: str | None = 
         if done.returncode != 0:
             raise ValueError(f"{commit!r} is not a commit of {repo}")
         commit = done.stdout.strip()
-    files = prose_files(definition, open_view(repo, commit))
+    at_commit = open_view(repo, commit)
+    files = prose_files(definition, at_commit)
+    roots = pin_roots(definition, at_commit)   # the plugin's own roots and the shared tests
     if not files:
         raise ValueError("the definition names no prose file at this commit")
     with tempfile.TemporaryDirectory(prefix="break-prose-", ignore_cleanup_errors=True) as tmp:
@@ -127,7 +139,7 @@ def break_and_run(definition: dict, repo_root: Path | str, commit: str | None = 
         if added.returncode != 0:
             raise RuntimeError(f"git worktree add failed: {(added.stderr or added.stdout).strip()[:300]}")
         try:
-            plan = group_files_by_root(only_files, definition["test_roots"]) if only_files is not None else {r: None for r in definition["test_roots"]}
+            plan = group_files_by_root(only_files, roots) if only_files is not None else {r: None for r in roots}
             known, extra = set(), ([pytest_cmd] if pytest_cmd else [])
             for root, fs in (plan.items() if baseline else []):
                 known.update(_run_root(wt, root, fs, timeout, *extra)[0])

@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"AC150-AC155 each have code and tests; handover items 1-5 covered, traps 1-4 and 6 covered, version stamp replaced by presence gating (recorded)."},
+{"name":"Error Handling","verdict":"pass","note":"malformed retire findings refuse gate 1; savings and host problems are named; worktree retry raises on foreign state."},
+{"name":"Security Basics","verdict":"pass","note":"Rt has no lock exemption; golden_edits is optional and defaults to denied; text from findings is quoted as data."},
+{"name":"Test Quality","verdict":"pass","note":"new tests assert outcomes (units, ids, report text, real git for the locked worktree); existing expectations updated only for the new change wording and the units fixture."},
+{"name":"Performance Basics","verdict":"pass","note":"no hot paths; one extra git call set only on a timeout."},
+{"name":"Naming & Structure","verdict":"pass","note":"new small modules (conversion_closing, conversion_extend_retire, worktree_add); files stay under the size limits."},
+{"name":"Affected Boundaries","verdict":"pass","note":"decisions JSON retire/golden_edits and savings JSON before/host are optional and read back by the same validators (round-trip tested)."},
+{"name":"Test Hygiene Probe","verdict":"pass","note":"scan_test_hygiene.py --diff: no findings."}]}

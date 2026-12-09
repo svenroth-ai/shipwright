@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -45,6 +46,7 @@ from lib.layer_promotion_sweep import (  # noqa: E402
     run_layer_promotion_sweep,
     sweep_warnings as layer_sweep_warnings,
 )
+from lib.worktree_add import add_worktree  # noqa: E402
 from lib.worktree_setup_sweeps import run_canon_and_outbox_sweeps  # noqa: E402
 from lib.worktree_isolation import (  # noqa: E402
     GitError,
@@ -186,14 +188,11 @@ def setup(
     db = default_branch(main_root, main_override)
     base_ref, base_warning = _resolve_base_ref(main_root, db)
     try:
-        run_git(
-            ["worktree", "add", str(worktree_path), "-b", branch, base_ref],
-            cwd=main_root,
-        )
+        add_worktree(main_root, worktree_path, branch, base_ref)   # one retry after a git timeout (lib.worktree_add)
         base_commit = run_git(
             ["rev-parse", base_ref], cwd=main_root
         ).stdout.strip()
-    except GitError as exc:
+    except (GitError, subprocess.TimeoutExpired) as exc:   # a second timeout is a structured failure too, not a traceback
         return 1, {
             "action": "error",
             "reason": "worktree_add_failed",

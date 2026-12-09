@@ -18,6 +18,7 @@ from lib.conversion_decisions import weight_rows
 from lib.conversion_gate1_binding import section as binding_section
 from lib.conversion_gate1_panel import section as panel_section
 from lib.conversion_gate1_text import BEHAVIOUR_WORDS, glossary_section
+from lib.findings_disposition import RETIRE_REASONS
 
 __all__ = ["render"]
 
@@ -101,13 +102,29 @@ def _pins(pins: dict) -> list[str]:
     return out + [""]
 
 
-def _findings(titles: dict[str, str]) -> list[str]:
+def _findings(titles: dict[str, str], retire: dict[str, str]) -> list[str]:
     out = ["## 6. Findings so far", "",
            "Something the plugin does differently from what is expected. For each, answer **take along** (fix it in the fix wave after the conversion), " +
            "**later** (record it for a later campaign) or **no** (it stays as it is, on purpose)."]
+    plain = {i: t for i, t in titles.items() if i not in retire}
     if not titles:
         return out + ["", "No findings were recorded.", ""]
-    return out + ["", "| Id | What was found | Your answer |", "|---|---|---|"] + [f"| {i} | {t.replace('|', '/')} | take along / later / no |" for i, t in titles.items()] + [""]
+    if plain:
+        out += ["", "| Id | What was found | Your answer |", "|---|---|---|"] + [f"| {i} | {t.replace('|', '/')} | take along / later / no |" for i, t in plain.items()]
+    return out + _retire(titles, retire) + [""]
+
+
+def _retire(titles: dict[str, str], retire: dict[str, str]) -> list[str]:
+    """The block of findings that propose to strike something instead of converting it (``retire``); nothing when there are none."""
+    if not retire:
+        return []
+    out = ["", "### 6a. Proposed for retirement: strike instead of convert", "",
+           "Each row below is something the plugin carries that may protect no promise. **take along** strikes it in a unit that runs before the conversion, " +
+           "with its evidence, so the traces, promise tests and locks describe the smaller plugin (a test that only protected it goes with it). " +
+           "**later** keeps it and converts it as it is; **no** keeps it on purpose. The reason is one of: " + "; ".join(f"({k}) {v}" for k, v in RETIRE_REASONS.items()) + ". " +
+           "None of these may be a guard on an irreversible or outward action, a security check, something a confirmed intent element needs, or a required CI check: " +
+           "if one is, answer **no**. Anything a scenario, a block of code to be moved, a planned test seam, an approved promise or a gate row of section 7 depends on stays: answer **later** or **no**.", "", "| Id | What would be struck | Reason | Your answer |", "|---|---|---|---|"]
+    return out + [f"| {i} | {titles.get(i, i).replace('|', '/')} | ({r}) {RETIRE_REASONS[r]} | take along / later / no (answer every row; later is the safe answer) |" for i, r in retire.items()]
 
 
 def _weight(rows: list[dict]) -> list[str]:
@@ -157,12 +174,13 @@ def _questions(cov: dict) -> list[str]:
             f"| promise_list | Go on with the {len(cov.get('acs', {}))} promises of section 2. |",
             "| l3_budget | The model and the number of runs of section 8 are approved. |",
             "| canary | The trial in a private throwaway repository may leave the machine. |",
+            "| golden_edits | Optional, and **no** stops nothing. It only restricts: without a yes the runner is told not to change the recorded golden files and to leave that change to you in your own iterate; a yes grants nothing by itself, the existing approval path (an approved id of the unit) still applies, and the lock files, `approved_deltas.json`, `panel_authorization.json` and the freeze test stay out of reach. Your answer is recorded in `decisions.resolved.json` under `approvals`. |",
             "", "You may add free text under \"expectations\": anything you expect of the plugin that is not in the lists above.", ""]
 
 
 def render(*, definition: dict, inventory: dict, coverage: dict, pins: dict, weight: dict, ac_texts: dict[str, str],
            finding_titles: dict[str, str], decisions_name: str, fingerprint: str = "", binding: dict | None = None,
-           panel: dict | None = None, panel_applies: bool = False) -> str:
+           panel: dict | None = None, panel_applies: bool = False, retire: dict[str, str] | None = None) -> str:
     """The gate-1 document (markdown) for one plugin."""
     rows = weight_rows(weight)
     head = [f"# Gate 1 for {definition['plugin']}: what runs on its own after your answers", "",
@@ -170,7 +188,7 @@ def render(*, definition: dict, inventory: dict, coverage: dict, pins: dict, wei
             f"Answers go into `{decisions_name}` (check it with the `decisions` command of this tool); the file holds one answer per question, finding and row below.",
             f"Check code of this document: `{fingerprint}`. The answers file carries the same code under `t0_fingerprint`.", ""]
     body = head + _inventory(inventory, coverage) + _promises(coverage, ac_texts) + binding_section(binding) + _truth_table(inventory, definition) + _pins(pins) \
-        + _questions(coverage) + _findings(finding_titles) + _weight(rows) + panel_section(panel, panel_applies) + _runs(definition) \
+        + _questions(coverage) + _findings(finding_titles, retire or {}) + _weight(rows) + panel_section(panel, panel_applies) + _runs(definition) \
         + ["## 9. How to answer", "", "1. Run this tool's `gate1` command with `--template` (no name needed) once to get the answer file with every answer empty; it is never overwritten.",
            "2. Fill in every answer; nothing may stay empty.", "3. Run the `decisions` command; it names whatever is missing or wrong. The answers must be your own: nobody else may fill the file in for you.",
            f"4. The check code at the top of this document (`{fingerprint}`) and the one in your answers file must be the same. If they differ, the plugin's results changed after this document was made: render the document again and answer again.", ""]

@@ -1,0 +1,100 @@
+{
+  "run_id": "iterate-2026-12-09-conversion-generator-retire-and-learnings",
+  "date": "2026-12-09T22:14:47.910072Z",
+  "event_at": "2026-12-09T18:49:25.611163+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "keyword",
+  "branch": "iterate/conversion-generator-retire-and-learnings",
+  "spec": ".shipwright/planning/iterate/2026-12-09-conversion-generator-retire-and-learnings.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-09-conversion-generator-retire-and-learnings",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "a finding of severity retire needs exactly one of four reasons and an evidence line; a pilot-style id, a second severity, a fenced or answer line is refused or ignored (AC150)",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_retire_step.py::test_a_retire_finding_needs_one_reason_and_an_evidence_line_and_a_plain_finding_is_not_one PASSED; ::test_a_retire_line_inside_a_code_fence_or_an_answer_line_is_not_read PASSED"
+      },
+      {
+        "behavior": "the decisions file lists retire ids only when retire findings exist, a take-along answer resolves to retire, a bad retire list is named (AC150)",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_retire_step.py::test_the_decisions_file_lists_the_retire_ids_and_a_take_along_answer_resolves_to_retire PASSED; ::test_a_retire_unit_records_only_under_its_own_id_and_a_bad_retire_list_is_named PASSED"
+      },
+      {
+        "behavior": "the gate document shows retire findings as section 6a with the four reasons and the never-list; golden_edits defaults to denied and a no stops nothing (AC150)",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_retire_step.py::test_the_gate_document_shows_retire_findings_as_their_own_block_with_the_reasons_and_the_never_list PASSED; ::test_the_optional_golden_edits_approval_defaults_to_denied_and_a_no_stops_nothing PASSED"
+      },
+      {
+        "behavior": "Rt-F-nn units run after T0 and before Ts/T1, carry the never-strike rules, and a campaign without retire findings builds the same units",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-iterate/tests/test_conversion_retire_units.py PASSED (all); test_conversion_campaign_init.py::test_init_writes_t0_and_the_panel_unit_and_the_units_list_matches_the_golden PASSED"
+      },
+      {
+        "behavior": "the final report lists tests struck by a retire unit by name and never as unexplained, also without a Tq unit; an unreadable merge stays an open point (AC150)",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_final_tests_section.py::test_a_lost_test_the_campaign_can_explain_keeps_the_report_closed[retire unit] PASSED"
+      },
+      {
+        "behavior": "growth is reported as growth, run time of different or unknown hosts is not compared, before and host are optional and validated (AC151)",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_learnings_dfp_grade.py PASSED (all 8); shared/tests/test_conversion_final.py PASSED"
+      },
+      {
+        "behavior": "the pin search includes shared/tests (AC152)",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_learnings_dfp_grade.py PASSED"
+      },
+      {
+        "behavior": "worktree add is retried once after a timeout (GitError wording and the real TimeoutExpired shape), only this call's leftovers are removed, a locked half-made registration on real git is cleaned, a second timeout and a failing cleanup raise the first error (AC153)",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_worktree_add_retry.py PASSED (6 tests); shared/tests/test_setup_iterate_worktree.py PASSED"
+      },
+      {
+        "behavior": "the closing checklist of the final report lists the nine steps and states whether golden.lock.json exists without making them open points (AC154)",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_learnings_dfp_grade.py PASSED"
+      },
+      {
+        "behavior": "a semicolon inside a Disposition note is named by the checker and the closure message (AC155)",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_learnings_dfp_grade.py PASSED"
+      },
+      {
+        "behavior": "the whole suite of every test root stays green with the change",
+        "disposition": "tested",
+        "evidence": "F0 certified green at 3f595c438 (WSL, 18 units, diff coverage 93%)",
+        "category": "integration"
+      }
+    ],
+    "counts": {
+      "testable": 11,
+      "tested": 11,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 6,
+      "covered_acs": 6
+    }
+  },
+  "surface_verification": {
+    "surface": "none",
+    "runner": "",
+    "exit_code": 0,
+    "tests_run": 0,
+    "evidence_path": "",
+    "timestamp": "2026-12-09T22:13:42.006Z",
+    "attempts": 0,
+    "justification": "Generator and report scripts of the plugin conversion: no UI, no HTTP route, no stream; behaviour is covered by the unit tests of the F0 run (retire step, final report, worktree retry).",
+    "reason_code": "no-startable-surface"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

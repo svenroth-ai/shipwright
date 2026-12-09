@@ -15,7 +15,7 @@ import re
 
 from lib.conversion_closure import MEASURES, removal_totals, savings_problems
 from lib.conversion_gate1_text import glossary_section
-from lib.conversion_ids import unit_for_row, wave_unit
+from lib.conversion_ids import is_retire_unit, retire_unit_for, unit_for_row, wave_unit
 from lib.conversion_stops import dependents
 from lib.findings_disposition import analyse
 
@@ -35,6 +35,8 @@ def unit_label(unit_id: str) -> str:
         return _NAMES[unit_id]
     if re.fullmatch(r"T\d+", unit_id):
         return f"move of block {unit_id[1:]} into the plugin's command-line tool"
+    if is_retire_unit(unit_id):
+        return f"retirement of finding {unit_id[3:]}"
     found = wave_unit(unit_id)
     return {"Wf": "fix of finding {}", "Ww": "handling of gate {}", "Wt": "removal of test {}"}[found[0]].format(found[1]) if found else unit_id
 
@@ -59,12 +61,42 @@ def _units(units: list[dict], prs: dict, results: dict) -> list[str]:
     return rows
 
 
+_COST = ("tests", "test_seconds", "prompt_lines", "gates")   # measures where a larger number is a cost: growth is said, never listed as a saving
+
+
+def _delta(sav: dict, a_key: str, b_key: str, k: str) -> str:
+    """The change of measure ``k`` from one measurement to another in words; run time across two hosts is not a change at all."""
+    a, b = sav[a_key], sav[b_key]
+    if k == "test_seconds" and not (a.get("host") and a.get("host") == b.get("host")):   # comparable only when both name the same host
+        return f"not comparable (measured on {a.get('host') or 'unknown host'} and on {b.get('host') or 'unknown host'})"
+    d = round(b[k] - a[k], 3)
+    if d == 0:
+        return "no change"
+    if k in _COST:
+        return f"grew by {_num(d)}" if d > 0 else f"fell by {_num(-d)}"
+    return f"{'+' if d > 0 else ''}{_num(d)}"
+
+
 def _savings(sav: dict) -> list[str]:
-    rows = ["| | At the final check | After the fix wave | Change |", "|---|---|---|---|"]
+    """The measurements side by side; where a cost grew (tests, run time, instruction lines, gates) it says so in plain words, and where it only
+    differs by host it says that, so growth is never shown as a saving and a host difference never as a change."""
+    has_before = isinstance(sav.get("before"), dict)
+    head = ["", *(["Before the conversion"] if has_before else []), "At the final check", "After the fix wave", "Change since the final check", *(["Change since before"] if has_before else [])]
+    rows = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+    grew: list[str] = []
     for k in MEASURES:
         a, b = sav["tz"][k], sav["after_wave"][k]
-        rows.append(f"| {_LABELS[k]} | {_num(a)} | {_num(b)} | {_num(round(b - a, 3))} |")
-    return rows
+        cells = [_LABELS[k], *([_num(sav["before"][k])] if has_before else []), _num(a), _num(b), _delta(sav, "tz", "after_wave", k), *([_delta(sav, "before", "after_wave", k)] if has_before else [])]
+        rows.append("| " + " | ".join(cells) + " |")
+        for src in (["before"] if has_before else []) + ["tz"]:
+            d = _delta(sav, src, "after_wave", k)
+            if k in _COST and d.startswith("grew"):
+                grew.append(f"{_LABELS[k]} {d} (from {'before the conversion' if src == 'before' else 'the final check'} to after the fix wave)")
+    hosts = {p: (sav[p].get("host") or "unknown host") for p in (["before"] if has_before else []) + ["tz", "after_wave"]}
+    rows += ["", "Where the test run time was measured: " + ", ".join(f"{p.replace('_', ' ')} on {h}" for p, h in hosts.items()) + "."]
+    if len(set(hosts.values())) > 1 or "unknown host" in hosts.values():
+        rows.append("Seconds measured on different hosts, or on an unknown host, are not compared: they say nothing about a saving or a cost.")
+    return rows + (["", "**Growth, not a saving:** " + "; ".join(grew) + "."] if grew else [])
 
 
 def _removed(sav: dict) -> list[str]:
@@ -121,9 +153,10 @@ def _gate_rows(rows: list[dict], resolved: dict, late: list[str], units: list[di
 
 
 def render(*, plugin: str, units: list[dict], prs: dict, results: dict, findings_text: str, titles: dict, closure: dict, resolved: dict, rows: list[dict],
-           savings: dict | None, orphans: list[str] | None, probes: object = None, tests: tuple[list[str], list[str]] = ((), ())) -> tuple[str, list[str]]:
+           savings: dict | None, orphans: list[str] | None, probes: object = None, tests: tuple[list[str], list[str]] = ((), ()),
+           closing: list[str] | None = None) -> tuple[str, list[str]]:
     """``(document, problems)``; ``problems`` is empty exactly when the campaign can be closed. ``tests``: the lines and problems of the test section
-    (``conversion_final_tests.section``)."""
+    (``conversion_final_tests.section``); ``closing``: the lines of the closing checklist (``conversion_closing.section``), shown after the open points and never one of them."""
     problems = [f"finding {i} has no answer line" for i in closure["open_findings"]] + closure["findings_problems"] \
         + [f"gate {i} has no decision" for i in closure["weight_without_decision"]]
     by_rule = released_ids(units)
@@ -136,6 +169,8 @@ def render(*, plugin: str, units: list[dict], prs: dict, results: dict, findings
     for i, v in resolved["findings"].items():
         if v == "fix" and _unit_of(i) not in have:
             problems.append(f"{i}: answered fix, but the loop has no fix-wave unit {_unit_of(i)}")
+        if v == "retire" and retire_unit_for(i) not in have:
+            problems.append(f"{i}: answered retire, but the loop has no retire unit {retire_unit_for(i)}")
     for i in resolved["weight"]:
         do = _answer(resolved, i).get("do")
         if do in ("write_promise", "remove", "remove_if_tp_test") and _unit_of(i) not in have:
@@ -171,5 +206,6 @@ def render(*, plugin: str, units: list[dict], prs: dict, results: dict, findings
         out += ["These tests belong to code that no longer exists. Should they be removed? Answer yes or no for the whole list.", "", *[f"- {o}" for o in orphans]]
     else:
         out += ["Nothing. There are no orphans, no open findings and no gate without a decision."]
+    out += list(closing or [])
     body = "\n".join(out) + "\n"
     return body + "\n" + glossary_section(body), problems

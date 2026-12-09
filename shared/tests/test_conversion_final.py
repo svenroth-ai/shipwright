@@ -105,7 +105,7 @@ def test_the_final_report_renders_units_savings_removals_and_findings_in_plain_l
     doc, problems = render()
     assert problems == []
     for text in ("## What was built", "inventory of what the plugin does | merged | #10", "final conversion check | merged | #14 | 30 of 30", "fix of finding F-01",
-                 "handling of gate W-01", "## What it saved", "| gates, checks and hooks | 9 | 7 | -2 |", "| tests | 120 | 118 | -2 |",   # both measurements
+                 "handling of gate W-01", "## What it saved", "| gates, checks and hooks | 9 | 7 | fell by 2 |", "| tests | 120 | 118 | fell by 2 |",   # both measurements
                  "## What the fix wave removed", "| W-01: idle check | verifier | 42 | 2.5 s (f0) | 1 |", "| W-02: old job | ci_job | 30 | not measured | 1 |",
                  "Together: 72 lines, 2.5 seconds of measured run time; 1 of 2 not measured, 2 gates.", "## Findings", "2 findings, 2 answered, 0 open", "F-02: Two",
                  "## Words used in this document"):

@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-conversion-generator-retire-and-learnings",
+  "date": "2026-12-09",
+  "section": "Iterate - change: conversion generator retire step and dfp-grade learnings",
+  "title": "The conversion generator can retire a rule instead of converting it",
+  "context": "A 1:1 conversion turned rules that protect no promise into code, traced, tested and locked them, only to remove them later; dfp-grade also showed review-order, measurement and closing gaps.",
+  "decision": "A finding of severity retire (four reasons, evidence) gets its own gate-1 block and an Rt-F-nn unit before Ts/T1; the final report names tests it removed; the rest of the dfp-grade learnings are code and unit text.",
+  "consequences": "Campaigns without retire findings are unchanged (presence-gated, no version file); units rendered after this change carry the runner rules; a closing unit inside the loop stays a follow-up.",
+  "rationale": "It extends the existing findings, decisions, gate-1 and unit machinery instead of adding a panel or an answer file, as the architecture review confirmed.",
+  "rejected": "Retiring by hand before the campaign (no trace in decisions and report); a new panel with its own checker (duplicates decision handling).",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}
