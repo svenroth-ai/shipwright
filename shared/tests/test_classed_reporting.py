@@ -14,10 +14,13 @@ import pytest
 
 from tools.verifiers import tag_binding_gate as gate
 from tools.verifiers._classed_baseline import BASELINE_PATH
+from tools.verifiers.common import Severity
 from tools.verifiers._layer_coverage_regen import _load_collector
 from tools.verifiers.classed_set_ratchet import check_classed_set_ratchet
 
-from shared.tests.test_tag_binding_infra_gate import RUN, _MARKED, _OLD, _catalog, _py_base, _repo
+from tools.verifiers._layer_coverage_regen import clear_regen_cache
+
+from shared.tests.test_tag_binding_infra_gate import RUN, _MARKED, _OLD, _catalog, _commit, _git, _py_base, _repo, _write
 
 pytestmark = pytest.mark.covers("FR-01.11/AC150")
 
@@ -31,11 +34,11 @@ def _baseline(*ids: str, retired: dict | None = None, moves: list | None = None)
     return {BASELINE_PATH: json.dumps(body)}
 
 
-def _report(root: Path) -> dict:
+def _report(root: Path, evidence: dict | None = None) -> dict:
     """What ``generate_file`` writes, minus its evidence refresh: the collector's manifest of the working tree with
     the declared classes filed into it (the loader swaps the plugin's ``lib``/``tools`` for the shared ones)."""
     test_links = _load_collector()[0]
-    manifest = test_links.build_manifest(root, test_roots=[root / "tests"], enumerate_untagged=True)
+    manifest = test_links.build_manifest(root, test_roots=[root / "tests"], enumerate_untagged=True, evidence=evidence)
     return test_links.apply_classed(manifest, test_links.classed_tests(root, manifest))
 
 
@@ -89,13 +92,12 @@ def test_a_class_and_a_requirement_tag_together_are_classed_by_neither(tmp_path)
 
 
 def test_removing_the_last_tagged_test_of_a_requirement_reports_it_uncovered(tmp_path):
+    """Existing collector behaviour pinned through the generated report (green on main too: stated, not implied)."""
     tagged = '\n\nimport pytest\n\n\n@pytest.mark.covers("FR-02.01")\ndef test_login():\n    assert True\n'
-    test_links = _load_collector()[0]
     evidence = {"tests/test_a.py::test_login": {"status": "enabled", "executed": "pass"}}
     covered, _ = _repo(tmp_path / "a", {**_py_base(), "tests/test_a.py": _OLD + tagged}, {"tests/test_a.py": _OLD + tagged})
     uncovered, _ = _repo(tmp_path / "b", {**_py_base(), "tests/test_a.py": _OLD + tagged}, {"tests/test_a.py": _OLD})
-    before = test_links.build_manifest(covered, test_roots=[covered / "tests"], evidence=evidence)
-    after = test_links.build_manifest(uncovered, test_roots=[uncovered / "tests"], evidence=evidence)
+    before, after = _report(covered, evidence), _report(uncovered, evidence)
     key = next(iter(before["requirements"]))
     assert before["requirements"][key]["coverage"]["unit"] == "ok"
     assert after["requirements"][key]["coverage"]["unit"] == "MISSING" and after["requirements"][key]["tests"] == {}
@@ -121,7 +123,8 @@ def test_the_ratchet_passes_when_the_recorded_set_follows_the_honoured_set(tmp_p
                        {"tests/test_a.py": _OLD + _MARKED, **_baseline(PROBE)})
     result = check_classed_set_ratchet(root, RUN, head)
     assert result.detail and "1 classed test(s) at head" in result.detail
-    assert result.ok is False and "newly classed" in result.detail  # a pure addition is shown to the operator
+    # a pure addition with its record is shown to the operator as a warning, never a block
+    assert result.ok is False and result.severity == Severity.WARNING.value and "newly classed" in result.detail
 
 
 @pytest.mark.covers("FR-01.11/AC151")
@@ -159,6 +162,7 @@ def test_a_rename_recorded_as_a_move_passes_and_an_unrecorded_one_fails(tmp_path
     root, sha = _repo(tmp_path / "ok", base, {"tests/test_a.py": _OLD + renamed, **_baseline(new, moves=move)})
     good = check_classed_set_ratchet(root, RUN, sha)
     assert "recorded move" in good.detail and not good.detail.count("left the classed set without a record")
+    assert good.severity == Severity.WARNING.value
     root2, sha2 = _repo(tmp_path / "bad", base, {"tests/test_a.py": _OLD + renamed, **_baseline(new)})
     assert check_classed_set_ratchet(root2, RUN, sha2).ok is False
 
@@ -183,3 +187,32 @@ def test_a_missing_shipped_vocabulary_reports_nothing_classed_instead_of_stoppin
     manifest = _report(root)
     assert "classed_tests" not in manifest and PROBE in manifest["untagged_tests"]
     assert "declared classes not reported" in capsys.readouterr().err
+
+
+def _branch_only_repo(tmp_path: Path, base: dict, head: dict) -> Path:
+    clear_regen_cache()
+    root = tmp_path / "repo"
+    root.mkdir()
+    _git(root, "init", "-q")
+    for key, value in (("user.email", "t@t.dev"), ("user.name", "t"), ("commit.gpgsign", "false")):
+        _git(root, "config", key, value)
+    _git(root, "symbolic-ref", "HEAD", "refs/heads/work")  # no main, no master, no remote: no default branch resolves
+    _write(root, base)
+    _commit(root)
+    _write(root, head)
+    _commit(root)
+    return root
+
+
+def test_a_repo_with_no_default_branch_ref_reports_nothing_classed(tmp_path):
+    """No merge-base can be resolved (a clone holding only the feature branch): F11 cannot judge it, so neither does the report."""
+    root = _branch_only_repo(tmp_path, _py_base(), {"tests/test_a.py": _OLD + _MARKED, **_catalog("tests/test_a.py")})
+    manifest = _report(root)
+    assert "classed_tests" not in manifest and PROBE in manifest["untagged_tests"]
+
+
+def test_an_uncommitted_tree_is_reported_with_a_warning(tmp_path, capsys):
+    root, head = _repo(tmp_path, {**_py_base(), **_catalog("tests/test_a.py")}, {"tests/test_a.py": _OLD + _MARKED})
+    (root / "tests" / "test_a.py").write_text(_OLD + _MARKED + "\n# edited\n", encoding="utf-8")
+    assert _report(root)["classed_tests"] == {"infra": [PROBE]}
+    assert "uncommitted changes" in capsys.readouterr().err

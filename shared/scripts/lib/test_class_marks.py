@@ -2,9 +2,10 @@
 
 One place decides what a class marker may say, for every language the collector reads. :class:`ClassMarks` is what
 a marker SAYS; nothing but the reader ``tools/verifiers/_tag_binding_infra.class_marks`` builds it. What is HONOURED
-(shipped class, catalog at the merge-base, rule holds, no requirement tag) is decided by ONE pass,
-``tools/verifiers/_tag_binding_class_set.class_set`` (the F11 gate's ``classify``), and both the F11 gate / ratchet
-and the traceability output read ITS result - never a raw :class:`ClassMarks`, which would class a test the gate
+(shipped class, catalog at the merge-base, rule holds, no requirement tag) is decided by ONE rule,
+``tools/verifiers/_tag_binding_infra_pass.classify``: the F11 gate runs it over the tests of the changed files, and
+``_tag_binding_class_set.class_set`` (the ratchet and the traceability output) runs the SAME function over every test
+of a marker-bearing file. All read ITS result - never a raw :class:`ClassMarks`, which would class a test the gate
 refuses. Neither the gate nor the report parses a marker on its own.
 
 **Vocabulary.** ``shared/config/test_classes.json`` ships with the plugin and is read from the installed

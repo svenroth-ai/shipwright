@@ -42,6 +42,11 @@ def _fail(detail: str) -> CheckResult:
     return CheckResult(CHECK_NAME, False, detail)
 
 
+def _refused_note(result) -> str:
+    """Declarations the gate refuses are not in the set (the tag gate reports them as ``bad-infra-class``); say so here."""
+    return f"; {len(result.bad)} declaration(s) refused by the tag gate, not counted" if result.bad else ""
+
+
 def check_classed_set_ratchet(project_root: Path, run_id: str, commit_hash: str = "") -> CheckResult:
     project_root = Path(project_root)
     ctx = git_context(project_root)
@@ -80,12 +85,14 @@ def check_classed_set_ratchet(project_root: Path, run_id: str, commit_hash: str 
     except Exception as exc:  # noqa: BLE001 - an enforcing gate that crashes must read RED
         return _fail(f"cannot enforce: {type(exc).__name__}: {exc}")
     if not result.classed and not before.classed and not after.classed:
-        return TagGateResult(CHECK_NAME, True, "no declared-class test and no recorded set", data={"classed": [], "problems": []})
+        return TagGateResult(CHECK_NAME, True, "no declared-class test and no recorded set" + _refused_note(result),
+                             data={"classed": [], "problems": [], "refused": [[t, w] for t, w in result.bad]})
     digests = digest_reader(read)
     problems, warnings = judge(result.classed, before, after, lambda old, new: bool(
         set(digests(old, "base") or ()) & set(digests(new, "head") or ())))
-    data = {"classed": sorted(result.classed), "problems": list(problems)}
-    summary = f"{len(result.classed)} classed test(s) at head, {len(before.classed)} recorded at the merge-base"
+    data = {"classed": sorted(result.classed), "problems": list(problems), "refused": [[t, w] for t, w in result.bad]}
+    summary = (f"{len(result.classed)} classed test(s) at head, {len(before.classed)} recorded at the merge-base"
+               + _refused_note(result))
     if problems:  # every one, never cut: the operator judges each line
         return TagGateResult(CHECK_NAME, False, f"{summary}; " + "; ".join(problems) + f" -> record every change in {BASELINE_PATH} "
                              "(docs/hooks-and-pipeline.md, check_classed_set_ratchet)", data=data)

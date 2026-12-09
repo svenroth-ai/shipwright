@@ -46,8 +46,10 @@ def parse_baseline(text: str | None, where: str = BASELINE_PATH) -> tuple[Baseli
     shape are problems with no baseline - a corrupt file never reads as "nothing recorded"."""
     if text is None:
         return None, [f"{where} could not be read"]
-    if not text.strip():
+    if not text:
         return Baseline({}, [], {}), []
+    if not text.strip():
+        return None, [f"{where} exists but holds only whitespace - an empty file is not a baseline"]
     try:
         data = json.loads(text)
     except ValueError as exc:
@@ -62,15 +64,17 @@ def parse_baseline(text: str | None, where: str = BASELINE_PATH) -> tuple[Baseli
             problems.append(f"{where}: classed entry {test!r} needs a file::test id, a class and a written reason")
         else:
             classed[test] = (label, reason)
+    if not isinstance(data.get("moves", []), list) or not isinstance(data.get("retired", {}), dict):
+        return None, [f"{where}: moves must be a list and retired an object"]
     moves: list[tuple[str, str, str]] = []
-    for node in data.get("moves") or []:
+    for node in data.get("moves", []):
         pair = (_text(node.get("from")), _text(node.get("to")), _text(node.get("reason"))) if isinstance(node, dict) else ("", "", "")
         if all(pair):
             moves.append(pair)
         else:
             problems.append(f"{where}: a move needs from, to and a written reason: {node!r}")
     retired: dict[str, str] = {}
-    for test, node in (data.get("retired") or {}).items():
+    for test, node in data.get("retired", {}).items():
         reason = _text(node.get("reason")) if isinstance(node, dict) else ""
         if reason:
             retired[test] = reason
@@ -96,7 +100,8 @@ def judge(honoured: dict[str, str], base: Baseline, head: Baseline,
                  for t in sorted(set(honoured) & set(head.classed)) if head.classed[t][0] != honoured[t]]
     added = sorted(set(head.classed) - set(base.classed))
     removed = sorted(set(base.classed) - set(head.classed))
-    claimed = [(f, t) for f, t, _r in head.moves if f in removed and t in added]
+    # a move counts only when it is new or reworded in this change: an earlier record is history, not a licence
+    claimed = sorted({(f, t) for f, t, r in head.moves if f in removed and t in added and (f, t, r) not in base.moves})
     once = {x for pair in claimed for x in pair if sum(x in p for p in claimed) == 1}
     problems += [f"move {f} -> {t}: a rename is one-to-one, but {f if f not in once else t} is named by more than one move"
                  for f, t in sorted(claimed) if f not in once or t not in once]

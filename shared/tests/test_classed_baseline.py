@@ -133,3 +133,23 @@ def test_an_old_retired_record_never_excuses_a_later_removal():
     stale = judge({}, _b({A: "tooling"}, retired={A: 1}), _b({}, retired={A: 1}))[0]
     assert any("left the classed set without a record" in p for p in stale)
     assert judge({}, _b({A: "tooling"}), _b({}, retired={A: 1}))[0] == []
+
+
+def test_a_historical_move_is_no_licence_for_a_later_rename():
+    move = (A, B, "an earlier rename")
+    base = Baseline({A: ("tooling", "r")}, [move], {})
+    problems, _ = judge({B: "tooling"}, base, Baseline({B: ("tooling", "r")}, [move], {}))
+    assert any("left the classed set without a record" in p for p in problems)
+    fresh = (A, B, "renamed again, this change")
+    assert judge({B: "tooling"}, base, Baseline({B: ("tooling", "r")}, [fresh], {}))[0] == []
+
+
+def test_a_duplicated_move_record_is_read_once():
+    move = (A, B, "renamed")
+    assert judge({B: "tooling"}, _b({A: "tooling"}), _b({B: "tooling"}, moves=[move, move]))[0] == []
+
+
+@pytest.mark.parametrize("text", [" \n", '{"version": 1, "classed": {}, "moves": {}}', '{"version": 1, "classed": {}, "retired": []}'])
+def test_a_whitespace_only_or_mistyped_baseline_is_refused(text):
+    baseline, problems = parse_baseline(text)
+    assert baseline is None and problems
