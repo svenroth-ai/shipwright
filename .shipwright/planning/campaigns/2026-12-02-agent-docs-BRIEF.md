@@ -33,15 +33,7 @@ Base: `origin/main` = `3840c5409`. Sources: the docs-weight survey of 2026-12-02
 
 ### Frozen changes
 
-| id | unit | frozen files (glob, comma separated) | decision |
-|---|---|---|---|
-| FC-1 | * | plugins/shipwright-changelog/tests/golden/*.trace.json | A1b: The release audit runs before the release commit; the golden traces follow the new order (operator approved 2026-12-06) |
-| FC-2 | * | plugins/shipwright-changelog/tests/golden/*.trace.json | B1: Release routing as described in unit B1 of this brief; the golden traces follow (operator approved 2026-12-06) |
-| FC-3 | * | plugins/shipwright-changelog/tests/golden/*.trace.json | C1: As described in unit C1 of this brief; the golden traces follow (operator approved 2026-12-06) |
-
-The unit cell is `*` because a campaign wave exports the wave sentinel as the run's unit id, so a unit-bound row could never resolve inside a campaign; the decision text of each row names the unit it is for, and the operator approved the rows for A1b, B1 and C1 only; the gate does not check which unit cites a row, so the PR review checks that the citing unit matches the decision prefix.
-
-The table covers trace files only. The guard files (`golden.lock.json`, `promise.lock.json`, `approved_deltas.json`, `test_trace_freeze.py`, `golden_lock.py`, `golden_trace.py`, the plugin `pyproject.toml` and `conftest.py`, and the other guard names of `docs/frozen-file-approval.md`) and `SKILL.md`, and every other frozen file (references, pins, scenario and harness code), are not covered and still need the operator's own words per unit (authority kind `chat` with a reason), and a unit's golden entries cite `authority: {kind: brief_decision, ref: ".shipwright/planning/campaigns/2026-12-02-agent-docs-BRIEF.md#FC-1"}` for A1b (`#FC-2` for B1, `#FC-3` for C1).
+The pre-approvals FC-1, FC-2 and FC-3 were removed when the campaign finished (2026-12-09). Existing `approved_deltas.json` entries that cite them stay valid: they were checked when they were added. No new change may cite them.
 
 ## 1. Verified facts (`origin/main`, file:line)
 
