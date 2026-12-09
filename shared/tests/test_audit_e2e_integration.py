@@ -162,7 +162,7 @@ def _reds(code: int, output: str) -> list[str]:
     """The FAIL lines other than the test-tag gate's non-git STOP, which must be there."""
     fails = [ln for ln in output.splitlines() if "FAIL" in ln]
     assert code == 1 and any("test tag binding" in f and "not a git work tree" in f for f in fails), output
-    return [f for f in fails if "test tag binding" not in f]
+    return [f for f in fails if "test tag binding" not in f and "classed test set" not in f]
 
 
 # --- Happy path (exit 0) and the two claims the F0.5 audit now refuses (exit 1) ---

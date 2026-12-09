@@ -39,9 +39,7 @@ def _load():
     saved_path = list(sys.path)
     sys.path.insert(0, str(_SHARED_SCRIPTS))
     try:
-        # _ENTRY is a module-level literal of this file: no argument, config or env var steers this import.
-        # nosemgrep: python.lang.security.audit.non-literal-import.non-literal-import
-        module = importlib.import_module(_ENTRY)
+        module = importlib.import_module("tools.verifiers._tag_binding_class_report")  # a literal: nothing steers it
         _CACHE[_ENTRY] = module
         return module
     finally:
