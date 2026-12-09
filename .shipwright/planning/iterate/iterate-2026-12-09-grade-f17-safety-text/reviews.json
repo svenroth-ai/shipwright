@@ -88,89 +88,79 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 3,
-      "findings": [
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "CHANGELOG-unreleased.d/Fixed/iterate-2026-12-09-wf-f14-grade_001.md",
-          "line": 1,
-          "finding": "This pending changelog drop from the earlier F-14 unit is not yet released. It still says the text now names 'the one git call outside the hardened runner'. After this diff that is no longer true. The next release notes would contain both that line and this unit's opposite statement.",
-          "suggestion": "Make this unit's changelog drop state the supersession explicitly ('the compliance reader's git log now also runs under the hardened runner'), or reword the F-14 drop while it is still unreleased.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "plugins/shipwright-grade/scripts/lib/sanitize.py",
-          "line": 61,
-          "finding": "strip_tree strips dict keys. Two keys that differ only by control characters (e.g. 'a\\x1b[31m' and 'a') collapse into one, and the later value silently overwrites the earlier one. The JSON output would then lose an entry without any error. This is only reachable if the report holds a dict keyed by strings from the repository.",
-          "suggestion": "Either do not strip keys (report field names are code-owned), or raise or warn when a stripped key collides with an existing one. Pin the chosen behaviour with a test.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": "plugins/shipwright-grade/scripts/lib/git_exec.py",
-          "line": 84,
-          "finding": "The docstring of run_git describes max_bytes as the only bound ('reads at most that many bytes of stdout and then terminates the child'). It does not say that the bounded path now also enforces `timeout` with a process-tree kill and returns the output read so far with rc 0. A caller cannot tell from it that a timed-out partial read looks like success.",
-          "suggestion": "Add one sentence: past `timeout` the child and its descendants are killed and what was read so far is returned (rc 0 if anything was read, else 1).",
-          "source": "code-reviewer"
-        }
-      ],
+      "findings_count": 0,
+      "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T13:57:47.962129+00:00",
+      "completed_at": "2026-12-09T14:19:13.821824+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "fba14f7d579a818bf8212465926caaa1b9e4cbef",
-      "reviewer_notes": "Architecture rules block read from .shipwright/agent_docs/conventions.md (profile shipwright-monorepo, one begin/end pair, no duplicate ids). No rule violations found in the diff: the SKILL.md change adds no restated script logic, and the diff does not edit the block or the profile. Comparing rule ids with the profile and checking mechanism files was not done in this review. Checked as correct: collect_all/collect_git_history keep their old behaviour when no runner is passed; the hardened runner is passed through with the MAX_LOG_BYTES cap; when an older compliance reader does not accept the runner, the grader raises EngineUnavailableError instead of quietly falling back; the timer and lock in _run_bounded cannot kill a process that was already reaped; strip_terminal keeps \\t, \\n and \\r, so JSON strings match the other forms. The truncated co-author list at the cut is the known open optional item and is not repeated here. No external LLM review was run."
+      "reviewed_commit": "19252c5993cccd85505eb4d6c58aea4a93caaf76",
+      "reviewer_notes": "Re-review covers only the delta since the last passed review: two @pytest.mark.covers(\"FR-01.18/AC01\") decorators on TestFailSafe.test_none_when_collect_all_raises and test_none_when_records_empty in C:\\01_Development\\shipwright\\.worktrees\\grade-f17-safety-text\\plugins\\shipwright-grade\\tests\\test_authoritative.py (lines 119 and 130). They match the marker style already used in the same file (line 57). The AC is a fair match: AC01 in .shipwright/planning/01-adopted/spec.md:1776 requires the report to say whether evidence came from the project's own records or was estimated from outside, and both tests check that a failed or empty records read falls back to the outside estimate (returns None). Assertions and behaviour are unchanged. Earlier lows (strip_tree key collision, run_git docstring, F-14 wording) are already dispositioned and not raised again. The architecture rules block in conventions.md was not re-checked for this decorator-only delta."
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 3,
+      "findings_count": 5,
       "findings": [
         {
           "severity": "low",
-          "category": "concurrency & ordering",
-          "file": "plugins/shipwright-grade/scripts/lib/git_exec.py",
+          "category": "boundary & contract",
+          "file": null,
           "line": null,
-          "finding": "Claim under doubt: the grader's git calls are bounded in time (the Windows launcher problem is solved) — The fix applies only to the max_bytes branch (_run_bounded). The unbounded branch of run_git (git_exec.py:103-109) still relies on subprocess.run(timeout=...). On Windows, CPython's subprocess.run kills only the direct child when the timeout expires, then calls communicate() with no timeout. With Git for Windows' cmd\\git.exe launcher, the real git is a grandchild that still holds the pipe, so the read blocks until that git exits by itself. This branch carries rev-parse/remote (repo_context.py:136, resolve_target.py:65), snapshot.py:24/45/55 and the network clone (clone.py:113 via the runner). Rev-parse finishes quickly in practice. A clone that slowly drips data can run past its timeout. This is pre-existing and none of the new text claims a time bound. Still, the reasoning this diff gives for _run_bounded proves the same flaw in its sibling branch.",
-          "suggestion": "Route the unbounded branch through the same Popen + timer + _kill_tree mechanism, or record it as a known follow-up (outside F-17). Do not widen any text to claim that every git call is time-bounded.",
+          "finding": "Claim under doubt: an older compliance plugin cannot silently downgrade to unhardened git — authoritative.py:137 also accepts any collect_all that takes **kwargs. A compliance version whose collect_all takes **kwargs but does not pass git_runner on to collect_git_history would pass the check, and git would run unhardened without any message. No shipped version has that shape: collect_all never took **kwargs before this diff. So it is hypothetical. A second point: inspect.signature at line 136 sits outside both try blocks. If the loader ever returned a callable it cannot inspect, the ValueError or TypeError would escape as a crash, not as EngineUnavailableError. Today the loader returns a plain function, so this cannot happen now.",
+          "suggestion": null,
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
           "category": "concurrency & ordering",
-          "file": "plugins/shipwright-grade/scripts/lib/git_exec.py",
+          "file": null,
           "line": null,
-          "finding": "Claim under doubt: past the timeout, the child and everything it started are killed — _kill_tree finds `taskkill` through PATH. If PATH has no System32 (a sanitized or restricted environment), the FileNotFoundError is swallowed as 'already gone'. proc.kill() then ends only the launcher, and the real git keeps the pipe open. So proc.stdout.read(max_bytes) blocks until git finishes by itself, which is the exact hang the change claims to remove. This needs an unusual environment, and nothing logs it.",
-          "suggestion": "Call taskkill by its absolute path (os.path.join(os.environ.get('SystemRoot', r'C:\\Windows'), 'System32', 'taskkill.exe')), or state why a PATH without System32 is out of scope.",
+          "finding": "Claim under doubt: the time limit holds — Race: the timer fires after the read has returned but before the finally block sets finished. Result: the tree is killed while it is being terminated anyway, which is harmless. Killing a reused PID is not possible: on POSIX the unreaped leader keeps its pid/pgid reserved, and on Windows Popen holds the process handle. Lock contention: _expire holds the lock during taskkill, at most 10s, and the finally block waits for it, so the wait is bounded. Worst-case wall time is therefore timeout + 10s (taskkill) + 5s (wait), not timeout. If taskkill cannot be started, FileNotFoundError is an OSError, gets swallowed, and the fallback proc.kill() reaches only the launcher. Per the test's own premise the read then stays blocked with no limit. That depends on System32 being on PATH, which practically always holds.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling & blast radius",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: every git call of an authoritative grade is hardened and capped — Checked statically. collect_all makes exactly one git call (change_history). The modules build_grade_inputs imports (_control_block -> _diff_coverage_block, _latest_suite, _reconciliation, _traceability, ci_security, control_grade, sbom_render) do not import any of the six compliance modules that start git themselves (_rtm_links, _test_links_io.git_head, git_side_release, rtm_commit_distance, rtm_commit_scope, rtm_manifest_read). All of them use the attribute form subprocess.run, so the global spy in test_instruction_text_matches_code would see them. On the grade side, only git_exec and gh_bridge start processes. The claim holds today. The proof is a single canonical fixture plus a runtime spy, though. If a future import edge from _control_block reaches rtm_manifest_read and friends, the hole reopens, and the test catches it only if the fixture exercises that branch.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "reversibility / boundary & contract",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: refusing an older compliance plugin is better than the previous fallback — Before this diff, a mismatched install graded heuristically. Now it exits 3 ('engine unavailable') for every target whose routing says authoritative. The grade stops instead of falling back. The WebUI and anyone scripting the grader see a hard failure where they used to get a labelled estimate. This is intended and the message names the fix. The cost is that an untouched plugin-cache skew (see the cache-sync rule) now breaks own-repo grades outright.",
+          "suggestion": null,
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
           "category": "boundary & contract",
-          "file": "plugins/shipwright-grade/scripts/lib/sanitize.py",
+          "file": null,
           "line": null,
-          "finding": "Claim under doubt: strip_tree leaves the JSON shape unchanged — strip_tree also strips dict keys. If ReportModel holds a dict keyed by repo-derived strings (for example file names), two keys that differ only by control or bidi characters ('a' and 'a\\u202e') become one key, and the dict comprehension silently drops one value. SKILL.md and report_model.py both say 'the shape unchanged'. The shape test (_shape) compares only the first element of lists, and the hostile fixture has no colliding keys, so it cannot catch this.",
-          "suggestion": "Confirm that no ReportModel dict is keyed by repo-derived strings (then a key collision cannot happen, so record that as the reasoned rebuttal), or keep keys unstripped or detect collisions.",
+          "finding": "Claim under doubt: JSON output strips control characters — The only JSON emitter is grade.py:152, and it now goes through strip_tree, which recurses into dicts, lists and tuples. dataclasses.asdict yields only those types. json.dumps(ensure_ascii=False) already escaped C0, so the real gain is C1 (0x80-0x9f, which includes 8-bit CSI 0x9b) and bidi overrides, which are now removed. Residual: \\r survives (_CTRL_RE skips 0x0d), but JSON escapes it. LRM, RLM and ALM (U+200E, U+200F, U+061C) are outside the bidi set. That gap predates this diff and is the same in every format. Key collisions are known and accepted.",
+          "suggestion": null,
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-09T13:59:19.627683+00:00",
-      "disposition": "Three low doubts, all rebutted: the unbounded git branch and its Windows launcher are pre-existing and no text claims a time bound for it (follow-up, outside F-17); taskkill is only needed in an environment without System32 on PATH; ReportModel has no dict keyed by repo-derived strings (checked), so no key can collide.",
+      "completed_at": "2026-12-09T14:19:13.945651+00:00",
+      "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "fba14f7d579a818bf8212465926caaa1b9e4cbef"
+      "reviewed_commit": "19252c5993cccd85505eb4d6c58aea4a93caaf76"
     },
     "external_code": {
       "review_type": "external_code",
@@ -213,14 +203,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T13:57:22.458041+00:00",
+      "completed_at": "2026-12-09T14:19:20.415853+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "fba14f7d579a818bf8212465926caaa1b9e4cbef"
+      "reviewed_commit": "19252c5993cccd85505eb4d6c58aea4a93caaf76"
     },
     "plan_internal": {
       "review_type": "plan_internal",
