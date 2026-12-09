@@ -1,0 +1,24 @@
+{
+    "stage": "doubt",
+    "gating": "advisory-must-address",
+    "trigger": "irreversible operations (worktree/branch removal on retry) + cross-module contract (decisions JSON, final-report test section)",
+    "doubts": [
+      {
+        "severity": "low",
+        "lens": "boundary & contract",
+        "claim_under_doubt": "every test listed as retired was approved for retirement at gate 1",
+        "disproof_attempt": "In _lost (shared/scripts/tools/conversion_wave_final_tests.py:124-133), any test that disappears between a merged Rt-F-nn commit's parent and the commit itself is subtracted from `lost` and labelled `(retired by Rt-F-nn)`. Nothing checks that the test belongs to the approved finding. The renderer (shared/scripts/lib/conversion_final_tests.py:81) then puts every such line under the heading `(a retirement was approved at gate 1)`. So an Rt unit that also deletes an unrelated test shows up as an approved retirement and raises no 'no approved removal explains it' problem. The spec already discloses that Rt leniency is not tied to a test set. The open point is that the rendered sentence states approval for each listed test, which the code never checks.",
+        "file": "shared/scripts/lib/conversion_final_tests.py",
+        "what_would_resolve_it": "Reword the heading so it claims less, e.g. 'removed by a retire unit the operator approved at gate 1; check each name against its finding'. Alternative rebuttal: listing tests by name is the agreed visibility mechanism and the operator reviews the list."
+      },
+      {
+        "severity": "low",
+        "lens": "reversibility",
+        "claim_under_doubt": "a failed cleanup leaves no state worse than before the retry existed",
+        "disproof_attempt": "In _clean_leftovers (shared/scripts/lib/worktree_add.py:51-60), suppose rmtree(ignore_errors=True) cannot remove the folder because a surviving checkout child holds a file (the known Windows limit in the module docstring). _unlock_registration and `worktree prune` then still run, and prune can drop the registration because the folder now holds only `.git`. After that `branch -D` succeeds, since the branch is no longer checked out in a registered worktree. The function returns False and the first timeout is raised. What is left: an unregistered folder with a dangling `.git` link and no branch. The next setup reports collision `worktree_exists` and suggests `git worktree remove <path>`, which git refuses for an unregistered path. Before this change the leftover was folder + registration + branch, which the suggested command could clear.",
+        "file": "shared/scripts/lib/worktree_add.py",
+        "what_would_resolve_it": "Delete the branch only when the folder is really gone (move the `branch -D` after the `worktree_path.exists()` check). Or rebut: the case needs a surviving child plus a failed rmtree, and the disclosed manual cleanup covers it."
+      }
+    ],
+    "summary": "2 low doubts, no medium or high. Lenses attacked: (1) Reversibility: the add_worktree ownership guard (pre_existing is always False in setup because steps 2a/2b already refuse a collision), double-force remove + unlock + prune ordering, and the second-timeout JSON path at setup_iterate_worktree.py:195 (catches GitError and TimeoutExpired; confirmed by reading). (2) Concurrency/ordering: unit iteration order in _lost (the attribution comes from each unit's own parent-to-commit diff, so it is correct apart from a cosmetic restore-then-re-remove edge), and a ViewError on one merge now leaves the test unexplained instead of crashing (safe direction). (3) Boundary/contract: decisions validate/resolve for retire (null, missing and mismatched `retire` are all refused; a retire row answered 'later' or 'no' resolves as before; a golden_edits 'no' is excluded from the required-yes check); stop function line 117 (an Rt record under a Wf observation passes, but both allow change/remove anyway, and lock_change_exempt still keys on LOCK_EXEMPT_UNIT only, so an Rt unit never gets a lock exemption). (4) Blast radius: _lost runs only when Tq or an Rt unit exists, so dfp-grade without retire stays unchanged; the not_run text and the heading branch are consistent. Round-3 fixes hold. One gap: no test drives the no-review path where only moved or retired tests exist (the '## Tests' heading at conversion_final_tests.py:79-80). The covering test at test_conversion_final_tests_section.py:141-165 builds a Camp campaign; I assume, without checking, that it includes Tq. Optional: add a section() unit test for that branch."
+}

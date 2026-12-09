@@ -1,0 +1,1 @@
+The conversion final report states growth as growth, compares run time only on the same host, and ends with a closing checklist (golden lock, stale notes and pins, promise coverage, guide sentences, cache sync, canary).
