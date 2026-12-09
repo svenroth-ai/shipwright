@@ -1,0 +1,89 @@
+{
+ "section": "iterate-2026-12-08-audit-hook-texts-mechanics",
+ "review": [
+  {
+   "severity": "medium",
+   "category": "correctness",
+   "file": "plugins/shipwright-iterate/agents/sub-iterate-runner.md",
+   "line": 196,
+   "finding": "Runner status table still allows only `completed` for self."
+  },
+  {
+   "severity": "medium",
+   "category": "correctness",
+   "file": "plugins/shipwright-iterate/skills/iterate/references/F11.md",
+   "line": 239,
+   "finding": "F11 reference still states the old self rule."
+  },
+  {
+   "severity": "medium",
+   "category": "correctness",
+   "file": "docs/guide.md",
+   "line": 2637,
+   "finding": "Guide still says self-review always runs; two more passages imply it at medium."
+  },
+  {
+   "severity": "low",
+   "category": "readability",
+   "file": "shared/scripts/hooks/mark_implementation_span.py",
+   "line": 23,
+   "finding": "Docstring, iterate-timings.md and SKILL.md Step 7 still name only the completed form."
+  },
+  {
+   "severity": "low",
+   "category": "readability",
+   "file": "plugins/shipwright-iterate/agents/sub-iterate-runner.md",
+   "line": 134,
+   "finding": "7-item checklist against the 8-point one."
+  },
+  {
+   "severity": "low",
+   "category": "readability",
+   "file": "plugins/shipwright-security/scripts/tools/review_record_tier.py",
+   "line": 37,
+   "finding": "Helper placed between constants; bare reason-code literal."
+  },
+  {
+   "severity": "low",
+   "category": "readability",
+   "file": "plugins/shipwright-iterate/skills/iterate/references/iteration-reviews.md",
+   "line": 28,
+   "finding": "Fallback command lost its line continuations."
+  },
+  {
+   "severity": "low",
+   "category": "readability",
+   "file": "plugins/shipwright-iterate/skills/iterate/references/F0.5.md",
+   "line": 191,
+   "finding": "Refers to Self-Review item 8 without the size limit."
+  },
+  {
+   "severity": "low",
+   "category": "readability",
+   "file": "shared/scripts/hooks/suggest_iterate.py",
+   "line": 6,
+   "finding": "Docstring still says phase-aware skill router."
+  },
+  {
+   "severity": "low",
+   "category": "readability",
+   "file": "shared/tests/test_review_record_closure.py",
+   "line": 5,
+   "finding": "Test docstrings state the retired rule."
+  },
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": ".shipwright/planning/iterate/2026-12-08-audit-hook-texts-mechanics.md",
+   "line": 25,
+   "finding": "Spec Impact omits FR-01.10."
+  },
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": ".shipwright/planning/01-adopted/spec.md",
+   "line": 1370,
+   "finding": "AC139 promises an unconditional block."
+  }
+ ]
+}

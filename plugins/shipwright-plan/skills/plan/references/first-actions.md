@@ -123,7 +123,7 @@ WARNING: Operating with reduced project context.
 
 The SessionStart hook injects `SHIPWRIGHT_PLUGIN_ROOT=<path>` into your context.
 
-**If `SHIPWRIGHT_PLUGIN_ROOT` is in your context**, use it directly as `plugin_root`.
+**If a `SHIPWRIGHT_PLUGIN_ROOT` line marked `shipwright-plan` is in your context** (every plugin injects its own), use that one as `plugin_root`. A bundle install injects one unmarked line instead: use that.
 
 **Only if NOT in context** (hook didn't run), fall back to search:
 ```bash

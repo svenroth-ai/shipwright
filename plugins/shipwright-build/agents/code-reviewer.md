@@ -3,6 +3,7 @@ name: code-reviewer
 description: Reviews code diffs against section plans. Used by /shipwright-build for section review.
 tools: Read, Grep, Glob
 model: inherit
+effort: medium
 ---
 
 # Code Reviewer

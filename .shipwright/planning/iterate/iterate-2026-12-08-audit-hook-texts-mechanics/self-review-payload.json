@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Each of the seven audit points has a code or text change; code-decided ones have tagged tests."},
+{"name":"Error Handling","verdict":"pass","note":"Retired hook and CLI flag exit 0; the new gate branch fails closed on unknown size."},
+{"name":"Security Basics","verdict":"pass","note":"PR-review waiver accepts the new closure only beside completed spec, code and doubt passes."},
+{"name":"Test Quality","verdict":"pass","note":"Gate, router and hook texts are asserted through their real entry points."},
+{"name":"Performance Basics","verdict":"pass","note":"One catch-all PostToolUse hook fewer."},
+{"name":"Naming & Structure","verdict":"pass","note":"One reason code, one shared constant."},
+{"name":"Affected Boundaries","verdict":"pass","note":"reviews.json written and read back through the F11 gate in a test."},
+{"name":"Test Hygiene","verdict":"pass","note":"No skip or only marker added."}
+]}

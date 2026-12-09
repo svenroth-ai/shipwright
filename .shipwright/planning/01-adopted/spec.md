@@ -29,7 +29,7 @@ Shipwright is an AI-powered SDLC framework built on Claude Code. It is structure
 | FR-01.17 | Adopted | CAP-02 | Independent re-check on the code host | Must | Re-check every proposed change on the code host before it can merge — the project's tests, its lint, its security scans and the host's own code analysis — independently of whatever already ran on the author's machine, and have the change reviewed there automatically rather than on request. A local pass is never accepted in place of the host's. | interview | unit (inferred) |
 | FR-01.18 | Adopted | CAP-04 | /shipwright-grade | Should | Give any git repository a control grade from A to F without changing anything in it: derive what can honestly be derived from its history, its tests and its configuration, and score it on the same rubric the framework's own dashboard uses. A dimension that cannot be determined is marked as exactly that and left out of the calculation rather than filled in, and the report says for each judgement whether it was read from the project's own records or estimated from the outside. Nothing about a repository that is not public leaves the machine without two separate consents, apart from the one question to GitHub whether it is public, which the first consent covers; a github.com address typed as the thing to grade is that first consent. | interview | unit (inferred) |
 | FR-01.19 | Adopted | CAP-02 | Recovery of a broken shared branch | Should | When the shared branch breaks after a change is merged, say so and name the single change that broke it, instead of leaving whoever comes next to discover it. That naming is only trustworthy because every merged change is checked on its own rather than only the newest one, and what a repair needs travels with it: what failed, and which other changes the broken one had never been tested alongside. A repair corrects the mismatch and is never allowed to make a test ask for less — that is refused outright, and refused again independently on the code host. Where repairing would be a guess rather than a correction — a security finding, too many changes implicated, or two attempts already spent — the matter is filed for a decision instead, with the way back included. Only one repair is ever under way for the same breakage, and one that is abandoned releases its place rather than blocking every later attempt. | interview | unit (inferred) |
-| FR-01.20 | Adopted | CAP-04 | Context-Cost Meter | Should | Measure what a session actually costs, from the assistant's own record of what it sent and received, counted once per exchange no matter how many lines that exchange left behind — and break the total down by which pipeline phase spent it, shown as the session runs rather than only after it ends. Adds this real, priced figure as an alternative to a rough stand-in that only counted tool calls, usable at the same points that stand-in already warns at — the stand-in itself keeps running until a later change compares the two and switches over. Also checks, the way the existing pre-push checks do, whether the session's own auto-compaction setting and effort level are set sanely for its context window. | code | unit (inferred) |
+| FR-01.20 | Adopted | CAP-04 | Context-Cost Meter | Should | Measure what a session actually costs, from the assistant's own record of what it sent and received, counted once per exchange no matter how many lines that exchange left behind — and break the total down by which pipeline phase spent it, shown as the session runs rather than only after it ends. The rough stand-in that only counted tool calls is retired and pauses nothing; the measured figure can be asked for on demand to judge whether a session is getting full. Also checks, the way the existing pre-push checks do, whether the session's own auto-compaction setting and effort level are set sanely for its context window. | code | unit (inferred) |
 | FR-01.21 | Adopted | CAP-09 | Codex Plugin Distribution | Should | Shipwright can be installed for Codex as a single, verifiably reproducible plugin bundle carrying every one of its skills, instead of the tool depending on a machine-specific cache directory that was only ever built for a different assistant. The environment variable a script reads to find its own plugin's files resolves the same way no matter which of the two assistants installed it. Its hooks also actually run under Codex, via a global config-layer sync — not just its skills. | other: campaign spec | unit, e2e (inferred) |
 | FR-01.22 | Adopted | CAP-05 | Operator reminders | Should | The operator can ask Shipwright to remember something for a given day, together with why it matters, what was already decided, what is still open and the command to run, and can list, look at, finish or postpone it later. Reminders are kept in one place per repository no matter which working copy they are added from, are never created by anything but an explicit request, and are never stored if their text looks like it carries a secret, because they are meant to be shown and mailed in plain text. | other: campaign brief | unit (inferred) |
 | FR-01.23 | Adopted | CAP-07 | Install with a built-in setup check | Must | Shipwright installs into Claude Code with one command: it checks the machine has what it needs, names everything that is missing, sets up a single `shipwright` command that starts Claude Code with every Shipwright plugin loaded from the cloned repository, and ends by checking its own setup. That setup check can be run on its own at any time and says plainly whether the machine is ready or what is still missing, without ever running anything it reads from the project's private settings file. An install from a clone is brought up to date with `git pull` (plus `uv sync`, as the guide says), and by running the installer again when plugins were added or removed. Claude Code only; installing for other assistants is a different function. | code | unit (inferred) |
@@ -917,6 +917,8 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-08-shell-guards-both-shells)
 - (E) [AC29] Given a recorded change names a requirement that has since been retired, when the cross-check audit runs, then it accepts that reference; and given a recorded change names a requirement the requirement list does not contain at all, neither live nor retired, then the audit still reports it.
   (iterate-2026-12-08-d2-removed-fr-refs)
+- (E) [AC30] Given open findings from an earlier phase audit, when a new session starts, then they are shown as information only, without telling the session to stop, to fix them before other work or to set an override.
+  (iterate-2026-12-08-audit-hook-texts-mechanics)
 
 <a id="fr-0111"></a>
 ### FR-01.11 — Ongoing change at the depth it deserves
@@ -970,9 +972,8 @@ _Where the work detail lives_ at the end of this document.
 - (E) [AC09] Given the parallel gate exists, when the shared build service runs, then
   it still runs the same units one after another, as an independent cross-check
   against a green that only parallel execution would produce.
-- (E) [AC10] Given the plugin is enabled, when the user types an ordinary prompt, then
-  the right next step is offered; in a directory that is not a Shipwright
-  project the offer stays silent and changes nothing.
+- (E) [AC10] Given the plugin is enabled, when the user types a prompt that asks for a change to a finished project, then the change workflow is offered and no other Shipwright phase command is suggested from words in the prompt; in a directory that is not a Shipwright project the offer stays silent and changes nothing.
+  (iterate-2026-12-08-audit-hook-texts-mechanics)
 - (E) [AC11] Given a change is reviewed, when each review pass the change goes
   through finishes, then what that pass found is written down and can be read
   back later, instead of surviving only as prose in a decision note.
@@ -1371,7 +1372,15 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-08-a5-supersede-answer)
 - (E) [AC139] Given a change recorded as finished work only, when a release publishes it, then the decision log holds its full text and the list of decisions in force does not name it, while a record written before this question existed is still published as a decision.
   (iterate-2026-12-08-a5-supersede-answer)
-- (E) [AC140] Given the Shipwright repository's hooks and pipeline reference, when a change makes it larger than its agreed size ceiling, then the repository's tests fail and say how large it is, what the ceiling is, and that history and reasons belong in the decision records instead.
+- (E) [AC140] Given a session in which several Shipwright plugins each announce their own install folder, when the session reads those lines, then every line says which plugin it is meant for.
+  (iterate-2026-12-08-audit-hook-texts-mechanics)
+- (E) [AC141] Given an edit makes a file longer than the size limit for the first time, when the note about it appears, then it says that the edit itself is not blocked but that, where the project keeps a size baseline, finishing the turn is blocked unless the file is split or the exception is recorded.
+  (iterate-2026-12-08-audit-hook-texts-mechanics)
+- (E) [AC142] Given a change of trivial or small size, when the shipwright-iterate skill finishes it, then finishing is refused unless the author's own review of the change is on record; given a change of medium size or larger, then no such review by the author is required, because independent reviewers check the change.
+  (iterate-2026-12-08-audit-hook-texts-mechanics)
+- (E) [AC143] Given a change is handed to one of the five Claude reviewer agents that Shipwright ships, when that reviewer runs without an effort level being asked for, then it works at medium effort whatever level the session itself uses.
+  (iterate-2026-12-08-audit-hook-texts-mechanics)
+- (E) [AC144] Given the Shipwright repository's hooks and pipeline reference, when a change makes it larger than its agreed size ceiling, then the repository's tests fail and say how large it is, what the ceiling is, and that history and reasons belong in the decision records instead.
   (iterate-2026-12-08-c4-hooks-doc-shorten)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
@@ -1872,11 +1881,8 @@ A nested run uses its parent's grant.
   already ended. Given the same running session, when its per-phase breakdown
   is asked for directly, then it is shown broken down by phase on demand,
   without waiting for the session to end.
-- (E) [AC05] Given the existing warning that a session's working context is getting
-  full, when it is asked to use this measured exchange count instead of its
-  original count of tool calls, then it does so at the same two thresholds
-  it already used. It still counts tool calls by default until a follow-up
-  change compares the two and switches over — this one only adds the choice.
+- (E) [AC05] Given a long running build, when it goes on past any number of tool calls, then nothing counts those calls and nothing pauses the build or asks for a fresh session because of them; whether a session's working context is getting full can still be asked for on demand from the measured exchange count, at the same two thresholds as before.
+  (iterate-2026-12-08-audit-hook-texts-mechanics)
 - (E) [AC06] Given a session's automatic-compaction setting is left unset or set above
   what the active model's context window allows, or its reasoning-effort level
   is worth flagging, when a readiness check is run, then each is reported as a

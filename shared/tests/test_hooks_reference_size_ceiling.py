@@ -26,12 +26,12 @@ def _over_ceiling(path: Path) -> str | None:
     )
 
 
-@pytest.mark.covers("FR-01.11/AC140")
+@pytest.mark.covers("FR-01.11/AC144")
 def test_the_reference_stays_under_its_ceiling() -> None:
     assert _over_ceiling(REFERENCE) is None
 
 
-@pytest.mark.covers("FR-01.11/AC140")
+@pytest.mark.covers("FR-01.11/AC144")
 def test_an_over_long_reference_is_reported(tmp_path: Path) -> None:
     too_long = tmp_path / "hooks-and-pipeline.md"
     too_long.write_bytes(b"x" * (CEILING_BYTES + 1))
@@ -43,7 +43,7 @@ def test_an_over_long_reference_is_reported(tmp_path: Path) -> None:
     assert "decision records" in message
 
 
-@pytest.mark.covers("FR-01.11/AC140")
+@pytest.mark.covers("FR-01.11/AC144")
 def test_windows_line_endings_do_not_count_twice(tmp_path: Path) -> None:
     crlf = tmp_path / "hooks-and-pipeline.md"
     crlf.write_bytes(b"x\r\n" * (CEILING_BYTES // 2))

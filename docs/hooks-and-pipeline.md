@@ -1189,7 +1189,7 @@ no hook fires. Pinned by `shared/tests/test_hooks_json_wrapper.py`.
 | Single tool | `"matcher": "Bash"` | PreToolUse, PostToolUse |
 | Multi tool | `"matcher": "Write\|Edit"` (regex alternation) | PostToolUse |
 | Subagent name | `"matcher": "shipwright-plan:section-writer"` (plain string) | SubagentStop |
-| No filter | Omit `matcher` field entirely | SessionStart, Stop, PostToolUse catch-all (e.g. `track_tool_calls.py`) |
+| No filter | Omit `matcher` field entirely | SessionStart, Stop |
 
 Tool names use short form: `Bash`, `Write`, `Edit`, `Read`, `Glob`, `Grep`.
 
@@ -1343,7 +1343,9 @@ Tests: `shared/tests/test_ensure_shared_cache_integration.py`,
 
 **Script:** `shared/scripts/hooks/capture_session_id.py` — the canonical
 SessionStart hook used by **every** plugin via
-`${CLAUDE_PLUGIN_ROOT}/../../shared/scripts/hooks/capture_session_id.py`.
+`${CLAUDE_PLUGIN_ROOT}/../../shared/scripts/hooks/capture_session_id.py`. A session therefore
+receives one `SHIPWRIGHT_PLUGIN_ROOT=` line per plugin, each marked
+`(install folder of shipwright-<name>)` (unmarked for a root that is no plugin folder).
 
 **Plugin-root resolution** (`shared/scripts/lib/plugin_root.py`, `resolve_plugin_root_str()`), used
 by this hook, `audit_phase_quality_on_stop.py` and `audit_compliance_on_stop.py`:
@@ -1725,8 +1727,8 @@ and the six category runners.
 #### SessionStart injection
 
 `capture_session_id.py` reads `…/skill-compliance/_findings.md` (`phase_quality.SUMMARY_PATH`) and
-injects up to **5 Tier-1 FAILs** as `additionalContext`, unless
-`SHIPWRIGHT_PHASE_QUALITY_MODE=audit_only`. Tier-2 ids are filtered out. It emits once per event
+injects up to **5 Tier-1 FAILs** as `additionalContext` (worded as information: it orders no stop
+and names no override), unless `SHIPWRIGHT_PHASE_QUALITY_MODE=audit_only`. Tier-2 ids are filtered out. It emits once per event
 (`lib/event_once.py::claim_once`, TTL claim `.shipwright/.cache/sessionstart-<session_id>.claim`,
 fail-open; a later resume/compact emits again). The env context and `CLAUDE_ENV_FILE` write still
 run per invocation.
@@ -1853,7 +1855,6 @@ not driven and detects its mode from the presence of `shipwright_project_config.
 | PostToolUse | `Write\|Edit` | `check_destructive_migration.sh` | Warns on DROP/DELETE in .sql files without down.sql |
 | PostToolUse | `Write\|Edit` | `check_secrets.sh` | Scans written files for API keys, tokens, passwords |
 | PostToolUse | `Write\|Edit` | `check_file_size.py` | Non-blocking size nudge and per-session bloat marker writer (see below) |
-| PostToolUse | — (catch-all) | `track_tool_calls.py` | Increments tool call counter for context pressure detection |
 | Stop | — | `bloat_gate_on_stop.py` | Blocks completion on an anti-ratchet violation or a new size crossing outside the baseline (see below) |
 | Stop | — | `audit_phase_quality_on_stop.py` (shared) | Phase-quality audit (canon C1-C5 + W1 TDD-order Tier-2 + I1-I4 infrastructure freshness + Q1/Q2 quality) |
 | Stop | — | `generate_handoff_on_stop.py` (shared) | Session handoff (namespaced to `.shipwright/planning/handoffs/<loop_id>/` when `SHIPWRIGHT_LOOP_ID` set) |
@@ -1910,9 +1911,10 @@ Both are registered in every plugin's `hooks.json`.
 
 - Recomputes the whole transcript on every Stop (dedup by `requestId`, phase-tagged from the
   `iterate_phase_groups` marks, priced per token type incl. cache read/write TTL) and overwrites one
-  JSON file. `track_tool_calls.py` keeps running beside it.
+  JSON file. The former `track_tool_calls.py` counter is retired: registered nowhere, the file is a
+  no-op kept for sessions that loaded the old manifest.
 - Session id: stdin payload first, env var second (`context_cost_core.resolve_session_id`).
-  Bash-invoked readers (`estimate_context_pressure.py --source context-cost`, default `toolcall`;
+  Bash-invoked readers (`estimate_context_pressure.py`, on demand, measured exchange count only;
   the F5b fold) read the env var.
 - An unknown model is never priced with another's rate: it counts in `unpriced_calls`, sets
   `cost_complete: false` and is listed in `unpriced_models`.
@@ -2156,7 +2158,8 @@ Codex (elements stay `assumption`).
   without one gets a visible placeholder.
 - **`mark_implementation_span.py`:** in an active iterate, starts `implementation` at the first
   `Write`/`Edit` outside `.shipwright/`, and ends it (starting `review`/`self_review`) at the first
-  `record_review_pass.py record --review-type self --status completed`. First wins; never blocks;
+  `record_review_pass.py record --review-type self --status completed` or, at medium+,
+  `--status not_applicable --reason-code independent-review-follows`. First wins; never blocks;
   iterate plugin only.
 
 #### B1a worktree isolation (unconditional)
@@ -2784,21 +2787,20 @@ leftover legacy entry fails; see the cleanup note in the run and project SKILL.m
 
 | Event | Matcher | Script | What It Does |
 |-------|---------|--------|--------------|
-| UserPromptSubmit | — | `suggest_iterate.py` | Multilingual (en/de) phase router: maps free-text prompts to the right Shipwright phase, falls back to `/shipwright-iterate` for post-test code changes |
+| UserPromptSubmit | — | `suggest_iterate.py` | Hints at `/shipwright-iterate --type` for a code-change request; names no phase skill |
 
 **Routing logic** (`shared/scripts/hooks/suggest_iterate.py`):
 
 1. **Guards** — exit silently if: no `shipwright_run_config.json` in cwd, config unreadable, prompt starts with `/`, or prompt shorter than 10 characters.
-2. **`status == "complete"`** → `handle_completed_pipeline`:
-   - Phase-keyword match (test / deploy / compliance / changelog / design / plan) → emit suggestion pointing at the matching slash command.
-   - No phase match → delegate to `classify_for_iterate` (wraps `plugins/shipwright-iterate/scripts/lib/classify_intent.py`), which classifies FEATURE / BUGFIX / REFACTOR and emits an `/shipwright-iterate --type` hint.
-3. **`status == "in_progress"`** → `handle_in_progress_pipeline`:
-   - Phase-keyword match and phase != current phase (`phase_tasks[]`-derived; `"unknown"` when it gives no signal) → intent-mismatch warning (suggests standalone slash command or `/shipwright-run`).
-   - **Post-test fallback:** no phase-keyword match and `test` is in the `phase_tasks[]`-derived completed set → delegate to `classify_for_iterate`. This prevents the "stale limbo" where post-test code-change prompts get silently dropped while `changelog`/`deploy`/`compliance` are still pending.
-   - Otherwise → silent.
+2. **`status == "complete"`** → `classify_for_iterate` (wraps
+   `plugins/shipwright-iterate/scripts/lib/classify_intent.py`), which classifies FEATURE / BUGFIX /
+   REFACTOR and emits an `/shipwright-iterate --type` hint, or nothing.
+3. **`status == "in_progress"`** → `handle_in_progress_pipeline`: the same hint once `test` is in
+   the `phase_tasks[]`-derived completed set, so post-test code-change prompts are not dropped while
+   `changelog`/`deploy`/`compliance` are pending. Otherwise silent.
 4. **Any other status** → silent.
 
-**Pattern registry** (`PHASE_PATTERNS`): multilingual regex per phase (en/de today, extensible for fr/it). Keys: `test`, `deploy`, `compliance`, `changelog`, `design`, `plan`. Maintenance rule: when adding a new phase or a new language, update both `PHASE_PATTERNS` and `shared/tests/test_suggest_iterate.py`.
+The hook names no phase skill.
 
 ---
 
@@ -3502,9 +3504,8 @@ iterate SKILL
     `## Internal Plan Review` to the iterate spec (never plan.md — this run
     has none), notes `Ran:`/`Status:` in the iterate ADR
   → on spawn/parse failure (incl. shipwright-plan not installed): records
-    `Ran: no`, continues to Branch A/B/C — iterate's self-review already runs
-    unconditionally at every complexity, so this pass is additive, not a
-    fallback trigger
+    `Ran: no`, continues to Branch A/B/C — the Step 8 cascade still reviews the
+    diff, so this pass is additive, not a fallback trigger
   → when `Ran: yes`: records a `plan_internal` review-record row via
     record_review_pass.py (this phase DOES have a run_id) — the row an
     operator-configured `floors.plan_review` judges
@@ -3967,8 +3968,6 @@ Executed by the orchestrator between each skill invocation (orchestrate SKILL.md
 3. **Upstream Success Check** — Reads `shipwright_run_config.json`, verifies previous phase is in the `phase_tasks[]`-derived completed set. Prevents cascading failures.
 4. **Incremental Compliance Update** — `update_compliance.py --phase {phase}` (non-blocking subprocess, errors swallowed).
 5. **Dashboard Update** — `update_build_dashboard.py --phase {phase}` refreshes `.shipwright/agent_docs/build_dashboard.md`.
-6. **Tool Counter Reset** — `reset_tool_counter.py` prevents stale counts from triggering false context pressure.
-7. **Context Pressure Check** — `estimate_context_pressure.py --threshold 120`. If `recommend_checkpoint` is true, generates handoff and stops.
 
 ### Split-Loop (Build Phase)
 
@@ -4781,7 +4780,7 @@ and record `driver`, `driver_requested`, `codextender_active` and, when coerced,
 (`verifiers/review_record_check.py`, substance predicates in
 `verifiers/review_record_floor.py`, closure rules in
 `verifiers/review_record_closure.py`) STOPs the run at EVERY complexity while
-any is `pending`, while `self` is not `completed` with evidence, or while a
+any is `pending`, while `self` is neither `completed` with evidence nor, at medium+, closed `independent-review-follows` beside an evidenced code review, or while a
 `not_run` / `not_applicable` row lacks a closed-vocabulary `reason_code`
 (`trivial-auto` at trivial only; a per-type code from small up). Four
 properties beyond "no pending row":

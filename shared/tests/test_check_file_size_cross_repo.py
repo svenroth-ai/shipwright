@@ -30,6 +30,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 HOOKS_DIR = Path(__file__).resolve().parent.parent / "scripts" / "hooks"
 _CFS = HOOKS_DIR / "check_file_size.py"
 
@@ -100,3 +102,18 @@ def test_in_project_oversize_edit_still_records_and_nudges(tmp_path):
         f"marker must record the in-project file relatively; got {paths}"
     )
     assert result.stdout.strip(), "in-project crossing must still emit a nudge"
+
+
+@pytest.mark.covers("FR-01.11/AC141")
+def test_nudge_states_that_the_stop_gate_blocks_a_new_crossing(tmp_path):
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    big = proj / "huge.py"
+    _oversize(big)
+
+    result = _run(proj, {"tool_name": "Write", "session_id": "S-Z",
+                         "tool_input": {"file_path": str(big)}})
+    message = json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
+
+    assert "This edit is not blocked, but where the project keeps a bloat baseline the Stop hook blocks" in message
+    assert "do not treat it as a gate" not in message

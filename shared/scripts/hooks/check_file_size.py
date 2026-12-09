@@ -133,9 +133,9 @@ def _emit_nudge(file_path: str, now: int, limit: int) -> None:
         f"NOTE - {file_path} just crossed the {limit}-line size guideline "
         f"(now {now} lines). Large source files are harder for AI agents to "
         f"edit reliably -- more context consumed, weaker edit localisation. "
-        f"Mention this to the user and offer to split the file into smaller "
-        f"modules. This is a non-blocking suggestion -- do not treat it as a "
-        f"gate and do not block on it."
+        f"This edit is not blocked, but where the project keeps a bloat "
+        f"baseline the Stop hook blocks a new crossing that is not in it. "
+        f"Splitting the file, or a baseline entry with an ADR, clears it."
     )
     print(json.dumps({
         "hookSpecificOutput": {

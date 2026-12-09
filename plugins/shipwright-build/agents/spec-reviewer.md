@@ -3,6 +3,7 @@ name: spec-reviewer
 description: Stage-1 spec-compliance HARD-GATE. Reviews a diff against the section/iterate spec BEFORE the code-reviewer runs. Used by /shipwright-build Step 6.
 tools: Read, Grep, Glob
 model: inherit
+effort: medium
 ---
 
 # Spec Reviewer — Stage 1 (HARD-GATE)

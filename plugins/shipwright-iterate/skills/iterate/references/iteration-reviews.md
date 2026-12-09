@@ -4,23 +4,38 @@ Consolidated protocol for: Self-Review, Full Code Review trigger, Session Handof
 
 ---
 
-## Why Self-Review is Mandatory
+## When Self-Review Runs
 
-Self-review is non-negotiable regardless of complexity or external-review
-availability. Trivial changes hide trivial mistakes; small iterations
-accumulate. This is the "2x denken" pass — re-read your own diff with a
-critic's eye before committing.
+At **trivial and small** complexity the Self-Review is mandatory: unless a risk
+flag or a large diff triggers the cascade, it is the only review the change gets.
+Re-read your own diff with a critic's eye before committing.
 
-- **Trivial / small complexity:** Self-Review Checklist is the only review.
-- **Medium+ complexity:** Self-Review + External LLM Review (or interactive
-  opt-out per [iteration-planning.md](iteration-planning.md) Branch B) +
-  code-reviewer subagent for large diffs.
+At **medium and large** there is no Self-Review: independent reviewers check the
+diff (external LLM review, `spec-reviewer` → `code-reviewer` → `doubt-reviewer`).
+Close the row right after the build:
+
+```bash
+uv run "{shared_root}/scripts/tools/record_review_pass.py" record \
+  --project-root "{project_root}" --run-id "{run_id}" \
+  --review-type self --status not_applicable --reason-code independent-review-follows
+```
+
+F11 accepts that only when an evidenced `code` or `external_code` pass (in a campaign: its recorded delegation) is on the
+record. If neither independent route can run, walk the checklist below and
+replace the closed row (`--force` is required):
+
+```bash
+uv run "{shared_root}/scripts/tools/record_review_pass.py" record \
+  --project-root "{project_root}" --run-id "{run_id}" --review-type self \
+  --status completed --from self-review \
+  --payload-file ".shipwright/planning/iterate/{run_id}/self-review-payload.json" --force
+```
 
 ---
 
 ## Self-Review Checklist
 
-Run AFTER implementation, BEFORE commit. All change types, all complexity levels.
+Run AFTER implementation, BEFORE commit. All change types, trivial and small complexity.
 This is the 8-point checklist; for each item: pass or fail + 1-sentence
 explanation. Fix all failures before committing.
 
@@ -93,7 +108,7 @@ expired or bare skip only fails a PR that introduces or edits it.
 uv run shared/scripts/tools/scan_test_hygiene.py --diff
 ```
 
-- **Mandatory at medium+**
+- **Mandatory at medium+** — no Self-Review runs there, so F0.5 runs this probe as a STOP (`references/F0.5.md`)
 - Advisory at trivial / small
 - Skip rules (Python): an explicit `# test-hygiene: allow-silent-skip — <rationale>`
   marker comment on the offending line (or in a contiguous comment block
@@ -564,8 +579,9 @@ indistinguishable from one nobody earned — and that no longer greens the gate.
 **F11 stops the run while any type is still `pending`** — at every
 complexity, trivial included — so an empty Review row in the Mission view always
 means "genuinely not run", never "nobody wrote it down". It also stops a record
-whose `self` row is not `completed` with evidence (the Self-Review runs at every
-complexity, so an all-`not_run` record fails everywhere), and any `not_run` /
+whose `self` row is neither `completed` with evidence nor, at medium+,
+`independent-review-follows` beside an evidenced code review (so an all-`not_run`
+record fails everywhere), and any `not_run` /
 `not_applicable` row without a closed-vocabulary `reason_code` (below). A `spec` row absent from **both** sections
 counts as pending: the schema tolerates the absence so older records stay
 readable, and a live run gets nothing from that — it cannot dodge the row by
@@ -683,13 +699,14 @@ missing keys, degraded provider).
 One code from the closed `review_not_run` vocabulary in `shared/scripts/lib/reason_codes.py`
 (`unavailable`, `trivial-auto`, `delegated-to-orchestrator`, `diff-below-threshold`,
 `complexity-below-threshold`, `user-opt-out`, `config-disabled`, `missing-keys`, `no-spawn-site`,
-`stage-1-rejected`).
+`stage-1-rejected`, `independent-review-follows`).
+`independent-review-follows` closes `self` only, at medium and large.
 Given alone it supplies a rule-naming disposition; given with `--disposition` both are stored. A
 completed pass has no code, and a code outside the vocabulary is refused at the CLI. F11 refuses a
 skipped row without one at every complexity. F11 verifies the run being finalized; a record
 written before this rule carries codeless legacy rows and would fail if it were re-verified.
 
-- **Trivial:** record `self` (always), then close everything else with ONE command —
+- **Trivial:** record `self` (`completed`), then close everything else with ONE command —
   `uv run "{shared_root}/scripts/tools/record_review_pass.py" close-missing --project-root
   "{project_root}" --run-id "{run_id}" --status not_applicable --reason-code trivial-auto`.
   Any other closed code is accepted too, when a more specific one applies.
@@ -803,8 +820,8 @@ uv run "{shared_root}/scripts/tools/record_review_pass.py" close-missing \
   --status not_run --reason-code {the code that applies} --disposition "predates the per-run review record"
 ```
 
-`close-missing` never closes `self` as completed (it cannot assert a pass in bulk), so record the
-Self-Review first — a record closed entirely by `close-missing` fails F11 at every complexity.
+`close-missing` never closes `self` as completed (it cannot assert a pass in bulk), so write the
+`self` row first (Step 7) — a record closed entirely by `close-missing` fails F11 at every complexity.
 
 ---
 

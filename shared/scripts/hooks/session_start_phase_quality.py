@@ -172,17 +172,16 @@ def _format_injection(fails: list[dict[str, str]]) -> str:
     """Return the additionalContext block shown at SessionStart."""
     count = len(fails)
     lines = [
-        f"[Shipwright Phase-Quality] Letzte Phase(n) hatten {count} "
-        f"offene Tier-1 FAIL(s):",
+        f"[Shipwright Phase-Quality] For information: earlier phase run(s) "
+        f"left {count} open Tier-1 FAIL(s):",
     ]
     for f in fails:
         phase = f["phase"] or "unknown"
         evidence = f["evidence"]
         lines.append(f"• {f['id']} ({phase}): {evidence}")
     lines.append(
-        "Bitte vor weiteren Schritten adressieren — oder override via "
-        "SHIPWRIGHT_SKIP_QUALITY_CHECK + SHIPWRIGHT_AUDIT_OVERRIDE_REASON "
-        "dokumentieren."
+        "These findings do not block or reorder the current task; they matter "
+        "when the task is about them."
     )
     return "\n".join(lines)
 

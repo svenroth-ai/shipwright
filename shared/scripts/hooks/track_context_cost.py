@@ -5,11 +5,9 @@
 # ///
 """Stop hook: measure this session's actual API cost from its own transcript.
 
-Additive — registered alongside the existing ``track_tool_calls.py`` /
-``generate_handoff_on_stop.py`` Stop-array entries, never replacing them
-(context-cost-meter, per operator instruction: land the measurement first,
-cut the old tool-call-count proxy over only later, once real data exists to
-compare the two against).
+Registered alongside the ``generate_handoff_on_stop.py`` Stop-array entry,
+never replacing it (context-cost-meter). It is the only context measure: the
+older tool-call-count proxy is retired (harness audit 2026-12-08).
 
 On every firing this reads the FULL transcript and recomputes the session's
 summary from scratch — no incremental cache, nothing to keep in sync across

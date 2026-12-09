@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-08-audit-hook-texts-mechanics",
+  "date": "2026-12-08",
+  "section": "Iterate — change: dated hook texts and mechanics",
+  "title": "Self-review is mandatory for trivial and small changes only",
+  "context": "A harness audit found hook texts and mechanics written for older models: a tool-count pause, a keyword router that rarely suggested the right phase, and a self-review beside five independent reviewers.",
+  "decision": "From medium size the self row may close independent-review-follows beside an evidenced code review; the tool count and phase-keyword routing are removed; reviewers default to medium effort.",
+  "consequences": "One review step fewer from medium upwards. The effort pin is a default a call or environment variable can override. The retired counter file stays as a no-op for two releases.",
+  "rationale": "Independent fresh-context reviewers check the same diff, and hooks are kept for rules without exceptions.",
+  "rejected": "Dropping the self row entirely (readers expect it); removing the self-review at all sizes (trivial and small have no other review).",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}
