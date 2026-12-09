@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-intent-cap10-scn18",
+  "date": "2026-12-09",
+  "section": "Iterate - change: add CAP-10 and SCN-18 to the product intent",
+  "title": "Hold the intent enters the product intent as an assumption",
+  "context": "The campaign fr-split-cuts needs a capability and a scenario for holding confirmed intent, so its requirements can point at them. Both are new assumptions and no requirement changes.",
+  "decision": "CAP-10 and SCN-18 are added as [assumption] at the end of their sections, with German lines. SCN-18 is listed unbound. The English capabilities question may now be two questions.",
+  "consequences": "The intent-first check warns that CAP-10 has no requirement and no scenario path yet; expected until campaign fr-split-cuts unit K3 runs. Ten capabilities exceed the 1980 character display limit in one question.",
+  "rationale": "The display limit already splits the German form in two, so the English form follows it; every question stays within the limit and every capability stays shown (checked by CAP id).",
+  "rejected": "Shortening CAP-10 to fit one question (the text was given verbatim and would still be over), and waiting for K3 (K3 needs CAP-10 first).",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

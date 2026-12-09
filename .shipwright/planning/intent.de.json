@@ -13,6 +13,7 @@
   "CAP-05": {"name": "Weiterentwickeln", "text": "Laufende Änderungen bekommen genau so viel Vorgehen, wie sie brauchen. Jeder Befund aus den Prüfungen landet einmal in einem Eingangskorb, und der Bediener wird erinnert, was noch offen ist."},
   "CAP-06": {"name": "Erweitern", "text": "Shipwright erlaubt es Ihnen, eigene technische Regeln je Vorlage anzuschließen, ohne das Grundgerüst zu ändern."},
   "CAP-07": {"name": "Installieren", "text": "Shipwright wird mit einem einzigen Befehl in Claude Code installiert, prüft sein eigenes Setup und bleibt aktuell."},
+  "CAP-10": {"name": "Absicht halten", "text": "Alles, was Sie über das Produkt bestätigt haben, sein Zweck, seine Nicht-Ziele, seine Fähigkeiten und seine Schlüsselszenarien, bleibt bei Ihnen. Shipwright zeigt Ihnen jede Frage dazu vollständig, hält Ihre Antwort zusammen mit dem Gezeigten fest, und ein Agent schreibt nie um, was Sie bestätigt haben."},
   "SCN-01": {"text": "Sie bitten in einem Satz um eine Änderung, Shipwright schätzt den Umfang ein und baut sie zuerst mit einem Test, prüft sie gegen das, was Sie entschieden haben, und liefert einen Änderungsvorschlag (Pull Request) mit Wirkungsnachweis und Belegen zurück. Sobald alle Prüfungen auf dem Code-Server grün sind, wird die Änderung zusammengeführt."},
   "SCN-02": {"text": "Sie beschreiben ein neues Produkt, und Shipwright führt es durch Anforderungen, Gestaltung, Planung, Bau, Test und Versionshinweise, bis eine laufende App entsteht."},
   "SCN-03": {"text": "Sie schneiden eine Version auf dem geschützten Hauptzweig, sie geht live, ihr Gesundheitszustand wird geprüft, und es gibt einen Weg zurück, falls sie nicht gesund ist."},
@@ -31,5 +32,6 @@
   "SCN-14": {"text": "Sie genehmigen eine schriftliche Aufgabenbeschreibung und lassen Shipwright allein laufen, auch über Nacht, und wenn Sie zurückkommen, ist jeder fertige Schritt zusammengeführt oder wartet an dem Halt, den Sie benannt haben, mit angezeigtem Grund."},
   "SCN-15": {"text": "Sie bekommen klickbare Entwürfe, wahlweise in einem fertigen Oberflächen-Baukasten, und verfeinern sie im Gespräch, bevor Produktionscode entsteht."},
   "SCN-16": {"text": "Sie sehen, was eine Sitzung gekostet hat und welche Phase es ausgegeben hat, und werden an dem Tag, den Sie gesetzt haben, an das erinnert, was noch offen ist."},
-  "SCN-17": {"text": "Sie aktualisieren ein installiertes Shipwright mit einem Befehl, und was andere Werkzeuge von Shipwright einlesen, behält sein Format, außer die Version sagt etwas anderes."}
+  "SCN-17": {"text": "Sie aktualisieren ein installiertes Shipwright mit einem Befehl, und was andere Werkzeuge von Shipwright einlesen, behält sein Format, außer die Version sagt etwas anderes."},
+  "SCN-18": {"text": "Sie ändern etwas, das Sie über das Produkt bestätigt haben, zum Beispiel eine Fähigkeit. Shipwright zeigt Ihnen die ganze Frage und hält Ihre Antwort fest. Die Prüfungen lehnen jede Änderung an einem bestätigten Element ab, zu der es keinen solchen Eintrag gibt."}
 }
