@@ -1,0 +1,1 @@
+- (2026-12-09) iterate - check_ac_coverage_ratchet.py --write reads the local traceability manifest; when it is stale it grandfathers dozens of unrelated criteria, so shrink the baseline by hand or diff the result first. [-> iterate-2026-12-09-wf-f05-grade]

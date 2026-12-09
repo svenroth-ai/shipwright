@@ -1,0 +1,80 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-09-wf-f05-grade",
+    "date": "2026-12-09",
+    "unit": {
+      "status": "passed",
+      "passed": 32872,
+      "skipped": 96,
+      "total": 32968
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "a grade estimated from the outside says so in all four report forms and that it does not verify behaviour",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_report_claims.py::test_a_grade_from_the_outside_is_called_an_estimate_that_does_not_verify_behaviour PASSED"
+        },
+        {
+          "behavior": "a grade from the repository's own records says in all four forms that it is not behaviour-correctness",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_report_claims.py::test_a_grade_from_own_records_says_it_is_not_behaviour_correctness PASSED"
+        },
+        {
+          "behavior": "a grade whose records cannot be read is called an estimate",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_report_claims.py::test_a_grade_that_could_not_use_the_records_is_called_an_estimate PASSED"
+        }
+      ],
+      "counts": {
+        "testable": 3,
+        "tested": 3,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run --directory plugins/shipwright-grade --extra dev pytest tests/test_report_claims.py -v -p no:cacheprovider",
+      "exit_code": 0,
+      "tests_run": 3,
+      "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-dfp-grade--Wf-F-05\\.shipwright\\runs\\iterate-2026-12-09-wf-f05-grade\\surface_verification.log",
+      "timestamp": "2026-12-09T01:12:27.162Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-09-wf-f05-grade",
+    "commit": "c08e74cbc3be49c489d5fc735062bf4394ee8525",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}
