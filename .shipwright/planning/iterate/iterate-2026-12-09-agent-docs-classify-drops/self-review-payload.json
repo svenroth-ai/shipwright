@@ -1,5 +1,5 @@
 {"items":[
-{"name":"Spec Compliance","verdict":"pass","note":"80 drops without kind now carry one: 30 finished-work as the operator listed, 50 decision; the 14 that already had kind are untouched."},
+{"name":"Spec Compliance","verdict":"pass","note":"80 drops without kind now carry one: 26 finished-work, 54 decision; the 14 that already had kind are untouched."},
 {"name":"Error Handling","verdict":"pass","note":"A fold of all drops in a copy of the log keeps kept_drops empty; a finished-work drop with no supersedes marker folds without error."},
 {"name":"Security Basics","verdict":"pass","note":"Data files only; no secret, no code path."},
 {"name":"Test Quality","verdict":"pass","note":"One test reads every waiting drop and requires a valid kind; it also holds for this run's own drop."},

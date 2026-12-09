@@ -228,7 +228,10 @@ def test_a_drop_with_unusable_stored_answers_is_kept_and_reported(tmp_path, brok
 
 @pytest.mark.covers("FR-01.11/AC138")
 def test_every_waiting_drop_in_the_repository_carries_a_valid_kind():
-    waiting = Path(__file__).resolve().parents[2] / ".shipwright" / "agent_docs" / "decision-drops"
-    bad = [p.name for p in sorted(waiting.glob("*.json"))
-           if json.loads(p.read_text(encoding="utf-8")).get("kind") not in ("decision", "finished-work")]
+    waiting = wdd.drop_dir(Path(__file__).resolve().parents[2])
+    bad = []
+    for path in sorted(waiting.glob("*.json")):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or data.get("kind") not in ("decision", "finished-work"):
+            bad.append(path.name)
     assert bad == []
