@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-agent-docs-retire-old-entries",
+  "date": "2026-12-09",
+  "section": "Iterate — change: retire old decision log entries",
+  "title": "Retire 56 old log entries that record finished work",
+  "context": "56 old entries recorded finished work (file splits, baselines, wrap-ups, upkeep, clarifications) and still held a line in the in-force index.",
+  "decision": "Each was cut to a stub and marked deprecated by the maintainer tool from a reviewed plan; the cut text stays in git history.",
+  "consequences": "The in-force index drops from 741 to 685 rows and from 65,413 to 59,804 bytes; the stubs keep number, date, run id and links.",
+  "rationale": "",
+  "rejected": "",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "finished-work",
+  "supersedes_none": true
+}
