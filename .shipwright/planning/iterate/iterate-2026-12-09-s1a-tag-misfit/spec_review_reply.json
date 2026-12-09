@@ -1,6 +1,1 @@
-{
-  "stage": "spec-compliance",
-  "verdict": "PASS",
-  "spec_citations": [],
-  "summary": "Round 2: PASS. All three round-1 points are resolved and the fixes add no new divergence. Point 1 (operator record authenticity) is accepted as a disclosed residual risk, not a divergence."
-}
+{"stage": "spec-compliance", "verdict": "PASS", "spec_citations": [], "summary": "Round 2: the two code divergences from round 1 are fixed (no minimum count on the share threshold; every lost link listed, no cut at 48) and nothing new diverges from S1a scope (a)-(d), the acceptance criteria or the amendments. The source check on verdicts and operator records is resolved by the operator's amendment of 9 December 2026 (option A), not by code.", "ac_verdicts": [{"ac": "FR-01.11.AC148", "verdict": "matches", "weakens": false}]}
