@@ -1,0 +1,42 @@
+## Stage 1 (spec compliance), round 2: PASS for Wf-F-13, commit 2efeb06a
+
+The round-2 changes introduce no new divergence. All four checks still hold.
+
+**1. Nothing is offered any more.**
+- The "Interactive" bullet in `plugins/shipwright-grade/skills/grade/SKILL.md:192-197` says the session asks **no optional questions**. It now asks only "when that target is unclear or the request needs a consent named under *Usage*".
+- Those two cases are not optional questions. `grade.py` has an input for each: the positional target, `--allow-network` and `--allow-network-private`. So the reworded sentence is consistent with the gate-1 decision.
+- I searched for "optional question", "provenance-stamped", "override mode", "at most two clarif", "point at?", "clarifying", "run-tests" and "enrichment question". No hits in `SKILL.md`, the plugin's `references/` or `docs/`. The two `docs/guide.md` hits for "clarifying" (lines 761 and 902) belong to other skills.
+- The old text survives only in the frozen `tests/golden/pinned_prose/SKILL.md.pin:196-203`, in older iterate records and in this run's own records. That is correct.
+
+**2. The AC, the skill text and the test agree.**
+- AC: `.shipwright/planning/01-adopted/spec.md:1790-1791` reads "A session asks no optional questions, because the grading script has no input that takes the answer to one, and the skill text offers none."
+- Skill text: `SKILL.md:192-194` says the same, with the same reason.
+- Test: `plugins/shipwright-grade/tests/test_session_asks_no_optional_questions.py` (`covers("FR-01.18/AC01")`) checks three things:
+  - the section contains "asks **no optional questions**";
+  - none of the six old phrases appears anywhere in `SKILL.md`;
+  - the parser's full option set equals exactly `{-h, --help, --format, --allow-network, --allow-network-private, --no-clone}`, and `grade.py` contains neither "stdin" nor "input(".
+- I matched that option set against `scripts/tools/grade.py:57-84`: it is the full list. I found no "stdin" or "input(" in `grade.py`.
+- This parser check is stronger than in round 1: any new input now fails the test.
+
+**3. The F-13 disposition is closed.** `.shipwright/planning/campaigns/dfp-grade-FINDINGS.md:102` assigns F-13 to unit dfp-grade/Wf-F-13. It records the gate-1 decision, the AC01 sentence and the plugin test.
+
+**4. The trace and promise fields agree and cite F-13.** For FR-01.18/AC01, `.shipwright/planning/campaigns/dfp-grade-t0/trace.json:7-30` and `plugins/shipwright-grade/tests/golden/promise_list.json:8-31` match:
+- both sentences end "The skill text says that a session asks no optional questions.";
+- both carry `content_hash` `29d9f34ae61b301130e0c6cb679bec593678abb1d39ee6c2549b0bb814bf38e8`;
+- both notes end "...is checked by test_session_asks_no_optional_questions (F-13), not by the locked promise tests."
+
+**Scope:** `plan.md` holds exactly the one `change` item for FR-01.18.AC01. I found no change outside the unit, so the 1:1 rule holds. I did not run the tests or the `conversion_wave.py check` command; that is outside this stage.
+
+**AC claim FR-01.18.AC01 (change): matches.** The added last sentence holds as written. `weakens` is false: `new_text` is `old_text` plus one sentence, and nothing is dropped.
+
+```json
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "summary": "Round 2 introduces no divergence. SKILL.md:192-197 asks no optional questions; the only remaining questions (an unclear target, a consent named under Usage) map to inputs grade.py has. No offer, answer stamp or override mode remains outside the frozen SKILL.md.pin and old records. The AC01 sentence (spec.md:1790-1791), the skill text and the test agree; the test now pins grade.py's full option set. The F-13 disposition (FINDINGS.md:102) is closed. The AC01 sentence, content_hash and F-13 note agree between trace.json and promise_list.json. Code-reviewer may run.",
+  "ac_verdicts": [
+    {"ac": "FR-01.18.AC01", "verdict": "matches", "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:192", "reason": "The skill text says a session asks no optional questions and offers none, grade.py has no input for an answer (only target, --format and the network/clone flags), and test_session_asks_no_optional_questions.py holds both.", "weakens": false}
+  ]
+}
+```

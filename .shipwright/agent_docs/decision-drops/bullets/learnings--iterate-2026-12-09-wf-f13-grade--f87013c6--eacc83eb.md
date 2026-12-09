@@ -1,0 +1,1 @@
+- (2026-12-09) conversion wave - a finding's disposition line is read by the closure check and a semicolon inside the parentheses makes it malformed, so word it with commas and run the closure command before the first commit. [-> iterate-2026-12-09-wf-f13-grade]
