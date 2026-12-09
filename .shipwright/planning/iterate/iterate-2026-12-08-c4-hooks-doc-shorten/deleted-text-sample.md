@@ -31,8 +31,8 @@ Result: one fact in force lost (the definition of an audit `mismatch`), restored
 
 | | Before | After |
 |---|---|---|
-| whole document | 784,359 | 593,098 |
-| this unit's range | about 386,800 | about 195,500 |
+| whole document | 784,359 | 597,126 |
+| this unit's range | about 386,800 | about 199,600 |
 
 Ceiling: 620,000 (interim; unit C4b lowers it after cutting the second half).
 
@@ -62,5 +62,9 @@ Method: every sentence of the old range carrying a condition or limit word (neve
 | restoration edits (some carry more than one fact), including the three named by the review | 52 |
 
 The other hand-read sentences were judged still stated or history and rationale; the two groups were not tallied separately. Limit of the method: a rule written without any of the words above is not a candidate.
+
+## Fourth round (after the code and doubt reviews)
+
+Six wrong or incomplete statements were corrected and further lost facts restored (45 edits), each checked against the source. The compliance-plugin section was read side by side with the old text; among the corrections there, G4 listed a negated phrase as a miss although it still matches. Two review items were not taken as worded: runners do not get the campaign worktree as `project_root` (each unit has its own), and the bootstrap hook takes the session id from the stdin payload first, the environment variable second.
 
 The second half of the document is byte-identical to the base.

@@ -1,6 +1,6 @@
 # The hooks and pipeline reference states what is in force
 
-Unit C4 of campaign agent-docs: the first half of `docs/hooks-and-pipeline.md` (up to `## Codex Plugin Bundle`). Size 784,359 to 593,098 bytes; this unit's half about 386,800 to 195,500. The second half is unit C4b, which also lowers the ceiling (620,000 for now). Review of deleted text: `.shipwright/planning/iterate/iterate-2026-12-08-c4-hooks-doc-shorten/deleted-text-sample.md`.
+Unit C4 of campaign agent-docs: the first half of `docs/hooks-and-pipeline.md` (up to `## Codex Plugin Bundle`). Size 784,359 to 597,126 bytes; this unit's half about 386,800 to 199,600. The second half is unit C4b, which also lowers the ceiling (620,000 for now). Review of deleted text: `.shipwright/planning/iterate/iterate-2026-12-08-c4-hooks-doc-shorten/deleted-text-sample.md`.
 
 ## Internal Architecture Review
 
