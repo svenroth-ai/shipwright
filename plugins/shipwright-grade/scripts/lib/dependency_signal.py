@@ -19,7 +19,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-from reuse_bridge import load_collect_dependencies, load_license_classifier
+from reuse_bridge import (
+    load_collect_dependencies,
+    load_license_classifier,
+)
 
 
 @dataclass(frozen=True)
@@ -33,6 +36,10 @@ class DependencySignal:
     detail: str
     excluded_not_installed: int
 
+    @property
+    def declares_any(self) -> bool:
+        return self.measurable or self.excluded_not_installed > 0
+
 
 def _na(detail: str, excluded: int = 0) -> DependencySignal:
     return DependencySignal(
@@ -40,9 +47,23 @@ def _na(detail: str, excluded: int = 0) -> DependencySignal:
         deps_copyleft=0, detail=detail, excluded_not_installed=excluded)
 
 
+def committed_dependencies(
+    committed: Path, installed: Path, collect: Callable[..., list[Any]],
+) -> list[Any]:
+    """The dependencies ``committed`` declares, completed by the packages ``installed`` holds.
+
+    Declarations and lockfiles come from the commit; what they leave open can only come
+    from what this machine has installed (the report says so).
+    """
+    if installed == committed:
+        return list(collect(committed))
+    return list(collect(committed, installed))
+
+
 def compute_dependency_signal(
     root: Path,
     *,
+    installed_root: Path | None = None,
     collect: Callable[[Path], list[Any]] | None = None,
     classifier: tuple[Callable, Callable] | None = None,
 ) -> DependencySignal:
@@ -50,7 +71,7 @@ def compute_dependency_signal(
     collect = collect or load_collect_dependencies()
     classify, _is_copyleft = classifier or load_license_classifier()
     try:
-        deps = list(collect(root))
+        deps = committed_dependencies(root, installed_root or root, collect)
     except Exception:  # hostile/unsupported manifest → graceful n/a, never a crash
         return _na("dependency manifest could not be parsed")
 

@@ -102,6 +102,32 @@ def ceiling_note_for(effective_mode: str) -> str:
     return HONEST_CEILING_NOTE
 
 
+# What a grade rests on besides the engine, appended to the ceiling note so every
+# form of the report carries it without a new wire field (finding F-07).
+_COMMITTED_CAVEAT = (
+    "Only what the commit holds was graded: uncommitted and untracked files, submodule "
+    "contents and large-file content do not count.")
+_FOLDER_CAVEAT = (
+    "No commit could be set up on its own, so the files of this folder were graded "
+    "as they lie, uncommitted ones included.")
+_SHALLOW_CAVEAT = (
+    "This copy holds only part of the history, so a full copy of the same commit can "
+    "grade differently.")
+_LICENCE_CAVEAT = (
+    "Dependency licences can come from the packages installed on this machine, so another "
+    "copy of the same commit can score dependency hygiene differently.")
+
+
+def machine_caveats(target: Any, has_dependencies: bool) -> tuple[str, ...]:
+    """The sentences that apply to this run of ``target`` (a ``ResolvedTarget``)."""
+    applies = (
+        (target.content == "commit", _COMMITTED_CAVEAT),
+        (target.content == "folder", _FOLDER_CAVEAT),
+        (target.is_shallow, _SHALLOW_CAVEAT), (has_dependencies, _LICENCE_CAVEAT),
+    )
+    return tuple(sentence for holds, sentence in applies if holds)
+
+
 @dataclass(frozen=True)
 class DimensionProvenance:
     source: str
@@ -198,6 +224,7 @@ def build_report_model(
     network_enabled: bool = False,
     network_note: str = "",
     network_enrichments: tuple[str, ...] = (),
+    caveats: tuple[str, ...] = (),
 ) -> ReportModel:
     """Assemble a :class:`ReportModel` from the engine report + provenance."""
     detail_overrides = detail_overrides or {}
@@ -251,7 +278,7 @@ def build_report_model(
         measurable_count=measurable,
         na_count=na,
         controls_shipwright_would_light=tuple(na_labels),
-        honest_ceiling_note=ceiling_note_for(routing.effective_mode),
+        honest_ceiling_note=" ".join((ceiling_note_for(routing.effective_mode), *caveats)),
         static_test_inventory=static_test_inventory,
         network_enabled=network_enabled,
         network_note=network_note,

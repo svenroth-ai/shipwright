@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 a per-run checkout is the standing mechanism the grader's core promise (same commit, same grade) actually needs, and Option A is the right shape, with one trimming.\n\n2. **The smallest thing that would do.** Materialize the commit's tree into a temp directory via the existing hardened git runner (`git archive` or `git checkout-index` of `HEAD`), grade it, remove it. For a local folder: no fetch, no network, no history stretch \u2014 you only need the tree, not the commits, so \"fetch remotes with all commits\" is more than the problem requires and can be dropped.\n\n3. **What it costs to keep.** One more code path the grader maintainers must keep correct whenever the grader's inputs or report contract change: \"local folder now means temp checkout of HEAD\" \u2014 plus the already-promised cleanup discipline (temp dirs created and removed every run, and someone noticing when removal fails).\n\n4. **What it forecloses.** Grading uncommitted state becomes structurally impossible. That is the point, but if a future consumer wants \"grade my working tree,\" it needs a new path, not a flag here. `none identified` beyond that.\n\n5. **Findings**\n\n- Category: existence\n- Severity: low\n- Finding: Option B (filter the file list to git-tracked files) fixes only the unsaved-work difference; the different-history-stretch and installed-licence differences remain, so the grade promise stays broken and the fix has to be redone.\n- Suggestion: Take A, but as the trimmed version above \u2014 tree-only checkout, no remote fetch for local folders.\n\n- Category: proportionality\n- Severity: low\n- Finding: Option C (state the limitation in every report) spends a permanent, per-report obligation to buy nothing; the report already carries a limits note and this would widen it forever for a problem that is cheaply solved at the source.\n- Suggestion: Discard C once A exists; the limits note should shrink, not grow.\n\n- Category: ownership\n- Severity: medium\n- Finding: A per-run temp checkout is exactly the kind of mechanism that fails silently when cleanup breaks \u2014 disk fills, nothing notices, and grades quietly degrade or fail.\n- Suggestion: The cleanup failure must be loud (non-zero exit / report refusal), not best-effort, and it should ride the existing hardened runner so it inherits whatever monitoring that path already has.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Choose A and extend the grader\u2019s existing temporary checkout lifecycle to local folders so both paths grade the committed files.\n\n**Smallest thing that would do.** Materialize the local commit from objects already on disk and pass the temporary directory to the existing scanners. A tracked-file filter still reads uncommitted edits to tracked files. Use the same history and licence-data rules for both paths, since the checkout alone only resolves the file-content difference.\n\n**What it costs to keep.** Each local run pays for a temporary checkout and cleanup. The grader\u2019s maintainers own that lifecycle and the shared grading rules.\n\n**What it forecloses.** Grading uncommitted edits through the default local-folder path.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-09-wf-f07-grade",
+    "at": "2026-12-09T02:44:26.128485+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

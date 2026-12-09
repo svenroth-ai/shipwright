@@ -3,6 +3,7 @@
 Every git call in the grader goes through here (untrusted-repo threat model):
 
 - **list-arg, ``shell=False``** — never string-concatenated.
+- **named repository only** — inherited ``GIT_DIR``-style variables are dropped.
 - **repo-config neutralised** — ``-c`` flags disable the target repo's fsmonitor,
   pager and hooks, and set ``safe.directory=*`` so grading a repo owned by
   another user does not fail on "dubious ownership". Read-only porcelain
@@ -32,6 +33,17 @@ _HARDENING = [
 ]
 
 
+_REPOSITORY_POINTERS = frozenset({
+    "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_NAMESPACE",
+    "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_SHALLOW_FILE", "GIT_GRAFT_FILE", "GIT_REPLACE_REF_BASE",
+})
+
+
+#: Configuration handed down through the environment (``git -c`` of a parent).
+_INJECTED_CONFIG = ("GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT", "GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_")
+
+
 def _noninteractive_env() -> dict[str, str]:
     """Env that makes every git call strictly non-interactive.
 
@@ -43,7 +55,12 @@ def _noninteractive_env() -> dict[str, str]:
     batch mode with a short connect timeout so an unreachable remote fails fast.
     """
     return {
-        **os.environ,
+        # The caller names the repository: an inherited pointer (a git hook sets
+        # these) must not redirect a command, least of all the checkout of a copy.
+        **{k: v for k, v in os.environ.items() if k not in _REPOSITORY_POINTERS},
+        # Large-file pointers stay pointers: fetching their content is another
+        # network call, and a clone and a copy must hold the same bytes.
+        "GIT_LFS_SKIP_SMUDGE": "1",
         "GIT_TERMINAL_PROMPT": "0",
         "GIT_ASKPASS": "echo",
         "GCM_INTERACTIVE": "never",
@@ -56,6 +73,7 @@ def _noninteractive_env() -> dict[str, str]:
 
 def run_git(
     args: list[str], cwd: Path, *, timeout: int = 30, max_bytes: int | None = None,
+    own_config_only: bool = False,
 ) -> tuple[int, str]:
     """Run a read-only git command. Returns ``(returncode, stdout)``.
 
@@ -66,6 +84,17 @@ def run_git(
     """
     cmd = ["git", *_HARDENING, *args]
     env = _noninteractive_env()
+    # Only a clone or a fetch may use a transport. A fetched copy lacks old trees,
+    # and no later read may fetch them unasked.
+    if not {"clone", "fetch"} & set(args):
+        env["GIT_ALLOW_PROTOCOL"] = "none"
+    # For a checkout of untrusted files: no filter the machine's configuration
+    # names can be picked by them.
+    if own_config_only:
+        for key in [k for k in env if k.startswith(_INJECTED_CONFIG)]:
+            del env[key]
+        env["GIT_CONFIG_NOSYSTEM"] = "1"
+        env["GIT_CONFIG_GLOBAL"] = os.devnull
     try:
         if max_bytes is None:
             result = subprocess.run(

@@ -163,9 +163,9 @@ def main(argv: list[str]) -> int:
         _record(spec, ["git", *args[:-1], "<clone-dest>"], 0 if source else 128)
         if not source:
             return 128, ""
-        depth = args[args.index("--depth") + 1]
+        history = next(a for a in args if a.startswith("--filter="))
         for command in (
-                ["git", "clone", "-q", "--depth", depth, "--no-tags", "--single-branch",
+                ["git", "clone", "-q", history, "--no-tags", "--single-branch",
                  Path(source).as_uri(), dest],
                 ["git", "-C", dest, "remote", "set-url", "origin", url]):
             subprocess.run(command, check=True, capture_output=True, timeout=timeout)

@@ -21,10 +21,11 @@ from itertools import islice
 from pathlib import Path
 from typing import Any
 
+from dependency_signal import committed_dependencies
 from engine_bridge import Engine
-from report_model import ReportModel, build_report_model
+from report_model import ReportModel, build_report_model, machine_caveats
 from repo_context import RepoContext
-from reuse_bridge import load_compliance_ingest
+from reuse_bridge import load_collect_dependencies, load_compliance_ingest
 from routing import RoutingDecision, real_dir
 try:
     import sys as _sys, pathlib as _pl; _p = str(_pl.Path(__file__).resolve().parents[4] / "shared" / "scripts" / "lib"); _a = _p not in _sys.path; _a and _sys.path.append(_p); import shipwright_paths as _sp; _a and _sys.path.remove(_p)  # noqa: E402
@@ -121,6 +122,9 @@ def try_authoritative_grade(
         data = collect_all(context.root)
         if not _has_gradeable_records(data):
             return None
+        if context.installed_root != context.root:  # the copy has no installed packages
+            data.dependencies = committed_dependencies(
+                context.root, context.installed_root, load_collect_dependencies())
         inputs = build_grade_inputs(data)
         report = engine.compute_grade(inputs)
         authoritative_routing = dataclasses.replace(
@@ -142,6 +146,7 @@ def try_authoritative_grade(
             network_enabled=False,
             network_note="authoritative — graded from the target's own .shipwright/ records",
             network_enrichments=sent,
+            caveats=machine_caveats(context.target, bool(data.dependencies)),
         )
     except Exception:  # noqa: BLE001 — fail safe to the heuristic path on ANY error
         return None

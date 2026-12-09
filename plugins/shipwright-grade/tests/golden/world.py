@@ -104,6 +104,22 @@ def _repo(env: dict[str, str], path: Path, commits: list[tuple[str, dict]],
     return path
 
 
+def commit_intent(env: dict[str, str], repo: Path) -> None:
+    """Declare a product intent the way the grade reads it: held by the commit.
+
+    The last commit is amended, so the history has as many changes as before. A
+    repository without a commit is graded as it lies and needs none.
+    """
+    intent = repo / ".shipwright" / "planning" / "intent.md"
+    intent.parent.mkdir(parents=True, exist_ok=True)
+    intent.write_bytes(b"# Intent\n\nPurpose: sample.\n")
+    if not list((repo / ".git" / "refs" / "heads").glob("*")):
+        return
+    _git(env, repo, "add", ".shipwright/planning/intent.md")
+    date = "2024-01-09T09:00:00+0000"
+    _git({**env, "GIT_COMMITTER_DATE": date}, repo, "commit", "-q", "--amend", "--no-edit")
+
+
 _HARNESS_OWN = ("calls.jsonl", "spec.json", "tmp")  # tmp is judged on its own: it must stay empty
 
 
@@ -158,9 +174,7 @@ def build(root: Path, origin_url: str) -> World:
         "plain-dir": base / "plain-dir",
     }
     shutil.copytree(sample, targets["intent"])
-    intent = targets["intent"] / ".shipwright" / "planning" / "intent.md"
-    intent.parent.mkdir(parents=True)
-    intent.write_bytes(b"# Intent\n\nPurpose: sample.\n")
+    commit_intent(env, targets["intent"])
     targets["plain-dir"].mkdir()
     origin = root / "origin.git"
     _git(env, root, "clone", "-q", "--bare", str(sample), str(origin))

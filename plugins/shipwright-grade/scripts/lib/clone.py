@@ -1,4 +1,4 @@
-"""clone — hardened, shallow, throwaway clone of an untrusted remote (G4).
+"""clone — hardened, treeless, throwaway clone of an untrusted remote (G4).
 
 URL clone-and-grade (plan §14 C) is the lead-magnet path: point the grader at a
 GitHub URL and get a report. Cloning an *untrusted* remote is the real attack
@@ -9,7 +9,7 @@ surface, so every clone is:
   ``http://`` / ``git://`` / ``file://`` / ``ext::…`` / anything else is rejected;
 - **list-argument** (``shell=False`` via :mod:`git_exec`) with a ``--`` sentinel, so
   a hostile URL can never be parsed as a flag or injected into a shell;
-- **shallow + single-branch + no-tags + no-submodule-recursion**, with the ``ext``
+- **treeless + single-branch + no-tags + no-submodule-recursion**, with the ``ext``
   and ``file`` git transports disabled — so a malicious ``.gitmodules`` or an
   ``ext::`` remote cannot execute a command or read local files;
 - **time-capped** (the clone timeout bounds a slow remote) and **size-capped**
@@ -18,9 +18,9 @@ surface, so every clone is:
 **Residual, accepted for v1 (plan §6 defers sandboxed execution):** the size cap is
 enforced *post*-checkout, so a crafted tree-bomb (few-byte pack, enormous working
 tree) can materialise large on-disk data *during* checkout before the cap measures
-it; the clone **timeout is the only active bound during checkout**. The shallow
-``--depth`` (bounded history) + ``--single-branch`` keep it to one branch's newest
-N commits and a single working tree. This is a bounded disk-DoS on the standalone
+it; the clone **timeout is the only active bound during checkout**.
+``--filter=tree:0`` (commits of the whole history, files of one commit only) +
+``--single-branch`` keep it to one branch and a single working tree. This is a bounded disk-DoS on the standalone
 CLI, not code execution or data exfiltration. The caller
 (:func:`resolve_target.open_target`) always clones into a
 ``tempfile.TemporaryDirectory`` that is purged on exit — even on a crash.
@@ -37,19 +37,19 @@ from resolve_target import _SHORTHAND_RE, TargetError  # shared owner/repo patte
 
 # Time + size caps (plan §6/§14 C). Deterministic bounds, not ad-hoc sampling.
 # The clone timeout is the network-fetch cap (distinct from the grader's own
-# ~60s traversal budget); shallow + single-branch keeps a normal repo well under
+# ~60s traversal budget); treeless + single-branch keeps a normal repo well under
 # it, and it also bounds how much a hostile remote can stream before the
 # post-clone byte cap trips. Kept at the budget's order of magnitude.
 CLONE_TIMEOUT_SECONDS = 60
-MAX_CLONE_BYTES = 500_000_000  # 500 MB checkout ceiling (shallow keeps .git small)
+MAX_CLONE_BYTES = 500_000_000  # 500 MB checkout ceiling (treeless keeps .git small)
 
-# The history projector grades from `git log` (capped at repo_context.Caps.
-# max_commits = 500). A `--depth 1` clone would starve it to a single event and
-# mis-grade every URL target (G5 CLI follow-up) — so a URL grade must fetch the
-# newest N commits, matching the projector's cap, so it equals a local-clone
-# grade. Mirrors tests/empirical/fetch.py `_HISTORY_DEPTH`. Still single-branch /
-# no-blobs-beyond-the-checkout / size- + time-capped.
-_HISTORY_DEPTH = 500
+# The history projector reads the newest N ordinary commits of `git log`. A
+# `--depth N` clone does not hold those: depth counts steps back, merges included,
+# and a merge at the cut reads as an ordinary commit, so a clone and a local folder
+# of one commit were graded from different histories (finding F-07). Fetching every
+# commit without its files (`--filter=tree:0`) gives both the same history. A server
+# that does not support the filter sends a full clone, under the same caps.
+_HISTORY_FILTER = "--filter=tree:0"
 
 # Scheme allowlist. https:// and an ssh/git@ SCP remote are accepted verbatim; a
 # bare ``owner/repo`` (``_SHORTHAND_RE``, shared from resolve_target) is expanded
@@ -97,7 +97,7 @@ def _run_clone(
     url: str, dest: Path, *, timeout: int = CLONE_TIMEOUT_SECONDS,
     allow_local: bool = False, git: GitRunner | None = None,
 ) -> None:
-    """Shallow, hardened ``git clone`` of ``url`` into ``dest``.
+    """Treeless, hardened ``git clone`` of ``url`` into ``dest``.
 
     ``allow_local`` (tests only) relaxes the ``file``-transport block so a clone
     from a local bare repo can be exercised offline; production always leaves it
@@ -109,7 +109,7 @@ def _run_clone(
     args = [
         "-c", "protocol.ext.allow=never",
         "-c", f"protocol.file.allow={file_policy}",
-        "clone", "--depth", str(_HISTORY_DEPTH), "--no-tags", "--single-branch",
+        "clone", _HISTORY_FILTER, "--no-tags", "--single-branch",
         "--no-recurse-submodules", "--", url, str(dest),
     ]
     runner = run_git if git is None else git
@@ -124,7 +124,7 @@ def clone_repo(
     max_bytes: int = MAX_CLONE_BYTES, allow_local: bool = False,
     git: GitRunner | None = None,
 ) -> Path:
-    """Validate ``raw``, shallow-clone it into ``dest``, enforce the size cap.
+    """Validate ``raw``, clone it into ``dest``, enforce the size cap.
 
     Returns ``dest`` on success; raises :class:`TargetError` on a rejected URL, a
     clone failure, or a checkout that exceeds ``max_bytes``. ``dest`` must not yet

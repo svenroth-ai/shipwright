@@ -7,7 +7,7 @@ Which target counts as which is in the skill under *How the mode is resolved*.
 - **Authoritative** — graded from the target's **own** records: the same
   `collect_all` → `build_grade_inputs` → `compute_grade` path the compliance
   dashboard uses. A grader-grade of a Shipwright project therefore **equals its
-  dashboard grade by construction**.
+  dashboard grade of the committed state by construction** (a dashboard that also reads files git ignores, such as a coverage report, can differ).
 - **Heuristic** — graded by the cold-repo projection from git history + structure,
   and labelled *heuristic*. Staleness is detected when the newest recorded work
   commit is not the working-tree HEAD; a commit-less (worktree-model) log is never
@@ -30,8 +30,13 @@ Which target counts as which is in the skill under *How the mode is resolved*.
 
 ## Determinism and sampling
 
-Without GitHub enrichment the grade is **deterministic** for a given repository
-snapshot: nothing outside a footer depends on wall-clock time or randomness. With
+Without GitHub enrichment the grade is **deterministic** for a given commit: only
+what the commit holds is graded (never uncommitted or untracked files), a clone and
+a local folder read the same history, and nothing outside a footer depends on
+wall-clock time or randomness. What stays with the machine is named in the report:
+dependency licences can come from installed packages, a shallow copy is graded from
+the history it holds, and a commit that cannot be checked out on its own leaves the
+folder graded as it lies. With
 enrichment on it rests on what GitHub answered at that moment, so the same commit
 can grade differently on another day or machine, and the report says so. For very large repos that
 exceed the reused detectors' internal scan caps, feature inference is a

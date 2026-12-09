@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"A folder is graded from a copy of its commit, a remote is cloned with every commit, the report names what stays with the machine, FR-01.18/AC02 says so and the F-07 disposition line is closed. Scoring formulas are untouched."},
+{"name":"Error Handling","verdict":"pass","note":"Every failure to set up the copy falls back to grading the folder and the report says so; a missing commit object, a repository without a commit and a committed link out of the copy are covered by tests."},
+{"name":"Security Basics","verdict":"pass","note":"The checkout runs with hooks disabled and no template, inherited repository variables are stripped, large-file download is off, the copy's subfolder must stay inside the copy, and the graded folder is only read."},
+{"name":"Test Quality","verdict":"pass","note":"test_same_commit_same_grade compares a dirty folder with a fresh clone, a history of several hundred merges with a treeless fetch, and each machine caveat; the old code fails it."},
+{"name":"Performance Basics","verdict":"pass","note":"The copy borrows the objects and only checks out one commit. A remote clone now carries all commits without trees; very long histories are bounded by the existing time and size caps."},
+{"name":"Naming and Structure","verdict":"pass","note":"The copy lives in its own module snapshot.py; every source file stays under 300 lines; no lock file or guard file touched."},
+{"name":"Boundary / Affected Surface","verdict":"pass","note":"No new report field: the sentences are appended to honest_ceiling_note. Replay traces re-recorded and read: caveat sentence, clone argument and one commit id."}
+]}

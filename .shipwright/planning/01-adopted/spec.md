@@ -1779,10 +1779,16 @@ A nested run uses its parent's grant.
 - (E) [AC02] Given the same repository at the same point in its history, when it is
   graded twice and GitHub enrichment is on in neither run, then the same grade
   comes out — the judgement is derived rather than formed, so two people
-  comparing notes are comparing the same thing. A grade made with GitHub
-  enrichment on rests on what GitHub answered at that moment, so another run, on
-  another day or another machine, can grade the same state differently, and every
-  form of that report says so.
+  comparing notes are comparing the same thing. A folder on this machine and a
+  fresh clone of the same commit are such a pair: only what the commit holds is
+  graded, never uncommitted or untracked files, and both read the same stretch of
+  history. What stays with the machine is said in every form of the report it
+  applies to: dependency licences can come from the packages installed there, a
+  copy holding only part of the history is graded from that part, and where the
+  commit cannot be set up on its own the folder is graded as it lies. A grade
+  made with GitHub enrichment on rests on what GitHub answered at that moment, so
+  another run, on another day or another machine, can grade the same state
+  differently, and every form of that report says so.
 - (E) [AC03] Given a repository the framework already manages and one it does not, when
   both are graded, then both are measured against the same rubric by the same
   engine, so a grade taken from the outside and the framework's own dashboard

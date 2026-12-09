@@ -80,7 +80,7 @@ the WebUI does when it meets an unrecognised major is the receiving side's own r
 not a guarantee this repository makes on its behalf.
 
 **Target resolution is part of the contract too.** `grade.py` accepts a local path **or a
-remote** (shallow-cloned into a throwaway tempdir, purged after; `--no-clone` opts out).
+remote** (cloned into a throwaway tempdir, purged after; `--no-clone` opts out).
 The WebUI surfaces the clone step and its network cost explicitly — *"do not pretend a URL
 is free"* — so keep that behaviour stable, or tell the WebUI. Pinned by
 `tests/test_clone.py` and `tests/test_resolve_target.py`.
@@ -138,10 +138,11 @@ Exit codes: `0` report printed; `2` wrong arguments, or the target cannot be use
 
 ## Targets and what leaves the machine
 
-- **Local path or URL.** `open_target()` (over the `resolve_target` seam) grades a
-  local git directory, or **clones a remote** (`https://…`, `git@host:owner/repo`,
+- **Local path or URL.** `open_target()` (over the `resolve_target` seam) grades what
+  the commit of a local git directory holds (a throwaway copy: uncommitted and
+  untracked files do not count), or **clones a remote** (`https://…`, `git@host:owner/repo`,
   or `owner/repo` GitHub shorthand) into a throwaway tempdir that is purged even on
-  a crash — shallow, single-branch, no-submodule, time- and size-capped, list-arg
+  a crash — every commit but only one commit's files, single-branch, no-submodule, time- and size-capped, list-arg
   (injection-safe). `--no-clone` forbids cloning.
 - **Local path → local-only by default; a github.com URL → network-on by default.**
   A **local path** never leaves the machine without an explicit `--allow-network`
@@ -182,8 +183,9 @@ These hold on every run. Hardening and caps in full:
 ## Interactive vs standalone
 
 - **Standalone** (`grade.py`, the `npx`/`uvx` seed): **never blocks**. It reads no
-  stdin, asks nothing, and adds no randomness of its own. Without GitHub enrichment the
-  same repository snapshot yields the same grade. **An enriched grade rests on what
+  stdin, asks nothing, and adds no randomness of its own. Without GitHub enrichment a
+  folder and a fresh clone of the same commit yield the same grade; what stays with the
+  machine (installed packages, a shallow copy) is named in the report. **An enriched grade rests on what
   GitHub answered at that moment** (CI runs, pull requests, alerts, `gh` login and
   rate limits), so another run can differ; its report says so.
 - **Interactive** (`/shipwright-grade` inside Claude Code): MAY ask **at most two**
@@ -193,7 +195,7 @@ These hold on every run. Hardening and caps in full:
   **provenance-stamped** and are *enrichments only*: they **never change the base
   deterministic grade** unless the user explicitly selects a **documented override
   mode** (e.g. `--run-tests`, a future fast-follow). A base grade made without
-  GitHub enrichment is reproducible from the repository state alone.
+  GitHub enrichment is reproducible from the commit, apart from what its report names.
 
 ## References
 

@@ -24,6 +24,7 @@ from typing import Iterator
 
 from git_exec import GitRunner, run_git
 from normalize_input import strip_surrounding_quotes
+from snapshot import committed_copy
 
 # A conservative URL/scheme sniff. Anything matching is treated as a *remote*
 # input handled by ``open_target`` (clone-and-grade), never a local path.
@@ -48,6 +49,13 @@ class ResolvedTarget:
     input_kind: str  # "local_path" (resolved in place) | "url" (cloned remote)
     note: str = ""
     source_url: str = ""  # the address a remote target was fetched from
+    source_path: Path | None = None  # the named folder, when local_path is a copy of its commit
+    content: str = ""  # "commit" (only what it holds) | "folder" (as it lies) | "" (not set up)
+
+    @property
+    def named_path(self) -> Path:
+        """The folder on this machine: its remote address and installed packages live there."""
+        return self.source_path or self.local_path
 
 
 def _run_git(args: list[str], cwd: Path) -> tuple[int, str]:
@@ -65,14 +73,10 @@ def _git_facts(path: Path) -> tuple[bool, bool, bool, bool]:
     is_git = (rc == 0 and inside == "true") or is_bare
     if not is_git:
         return False, False, False, False
-    # Shallow: the git-dir carries a `shallow` file.
-    _, gitdir = _run_git(["rev-parse", "--git-dir"], path)
-    is_shallow = False
-    if gitdir:
-        gd = Path(gitdir)
-        if not gd.is_absolute():
-            gd = (path / gd)
-        is_shallow = (gd / "shallow").exists()
+    # Shallow: the repository carries a `shallow` file.
+    # ``--git-path`` finds it from a linked worktree too, where it is not in the git-dir.
+    _, marker = _run_git(["rev-parse", "--git-path", "shallow"], path)
+    is_shallow = bool(marker) and (path / marker).exists()
     _, remotes = _run_git(["remote"], path)
     has_remote = bool(remotes.strip())
     return is_git, is_bare, is_shallow, has_remote
@@ -145,8 +149,9 @@ def open_target(
 ) -> Iterator[ResolvedTarget]:
     """Yield a :class:`ResolvedTarget` for a local path OR a cloned remote.
 
-    This is the input seam the grader drives. A local path resolves in place
-    (no cleanup). A remote (URL / ``owner/repo``) is shallow-cloned into a
+    This is the input seam the grader drives. A local path is graded from a
+    throwaway copy of what its commit holds (``snapshot.committed_copy``), or in
+    place when that copy cannot be made. A remote (URL / ``owner/repo``) is cloned into a
     ``tempfile.TemporaryDirectory`` that is **purged on exit — even on a crash**
     (the ``with`` block runs its cleanup during exception unwinding). Set
     ``allow_clone=False`` to forbid network cloning (a remote input then errors).
@@ -174,6 +179,11 @@ def open_target(
             # network enrichment defaults ON for it, while a local path (below)
             # stays "local_path" → local-only by default (privacy-first).
             yield replace(resolve_target(str(dest)), input_kind="url", note="cloned remote",
-                          source_url=normalize_url(raw))
+                          source_url=normalize_url(raw), content="commit")
         return
-    yield resolve_target(raw)
+    target = resolve_target(raw)
+    with committed_copy(target.local_path) as copy:
+        if copy is None:
+            yield replace(target, content="folder")
+        else:
+            yield replace(target, local_path=copy, source_path=target.local_path, content="commit")

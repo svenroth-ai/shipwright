@@ -1,0 +1,32 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "async/irreversible (temp checkout + rmtree), git subprocess environment, cross-plugin import (compliance collector installed_root)",
+  "doubts": [
+    {
+      "severity": "low",
+      "lens": "boundary & contract",
+      "claim_under_doubt": "the copy's checkout reads neither the user's nor the system's git settings, so no filter the user configured runs on the graded files",
+      "disproof_attempt": "The isolation in run_git(own_config_only=True) depends on GIT_CONFIG_GLOBAL, which git only honours from 2.32. snapshot._materialise only falls back to 'folder as it lies' when an older git rejects a flag it uses: `rev-parse --path-format=absolute` (2.31) and `--show-object-format` / `init --object-format` (2.29). On git 2.31.x every one of those succeeds, GIT_CONFIG_GLOBAL is silently ignored, and ~/.gitconfig applies to the checkout. A `filter.<x>.smudge` defined there and picked by the commit's own .gitattributes then runs; core.attributesFile=devnull only stops the user's attributes file, not the commit's. No minimum git version is checked: git_exec.py has no version probe.",
+      "file": "plugins/shipwright-grade/scripts/lib/snapshot.py, plugins/shipwright-grade/scripts/lib/git_exec.py",
+      "what_would_resolve_it": "Fall back to the folder (or refuse the copy) when `git version` is below 2.32. Alternatively, also pass `-c filter.<name>.smudge=` / `-c filter.<name>.process=` neutralisation, or state 2.32 as the minimum version in safety.md."
+    },
+    {
+      "severity": "low",
+      "lens": "hidden coupling & blast radius",
+      "claim_under_doubt": "an inherited GIT_DIR-style environment cannot redirect any command of the grade",
+      "disproof_attempt": "_REPOSITORY_POINTERS is removed only in grade's own git_exec. On the authoritative path, compliance's collect_all starts its own git subprocesses with the full os.environ: rtm_manifest_read._git_blob, rtm_commit_distance._git, change_history, _test_links_io and _rtm_links. Run from a git hook (GIT_DIR/GIT_WORK_TREE pointing at the named folder), `git -C <copy> cat-file blob :./.shipwright/compliance/test-traceability.json` is redirected to the named repository: it reads its index (staged, uncommitted state), or fails as 'outside repository' and adds a 'reading working-tree manifest' note. That run's authoritative report then differs from a run without those variables. All of these commands only read, so the 'nothing writes' half of the claim holds. test_a_git_environment_pointing_at_the_repository_does_not_reach_it uses well_run_repo (heuristic path), so it does not cover this case.",
+      "file": "plugins/shipwright-grade/scripts/lib/authoritative.py (collect_all(context.root))",
+      "what_would_resolve_it": "Remove _REPOSITORY_POINTERS from os.environ for the duration of the grade (in grade.run / open_target), not only inside run_git. Alternatively, extend that test to an authoritative (_canonical_repo) target."
+    },
+    {
+      "severity": "low",
+      "lens": "boundary & contract",
+      "claim_under_doubt": "a local folder (graded through the copy) and a URL clone of the same commit get the same grade",
+      "disproof_attempt": "The copy checks out with GIT_CONFIG_NOSYSTEM, so a system-level `core.symlinks=false`, the usual Git-for-Windows installer setting, does not apply to it. The URL clone checks out under system config. On Windows with Developer Mode on, init's symlink probe succeeds, so neither repository writes core.symlinks into its own config. The copy then holds real symlinks, while the clone holds small text files containing the link target. RepoContext._walk_files (os.walk, followlinks=False) excludes a link to a directory but counts the clone's text file, so file counts and size signals differ. This is separate from the decided line-ending item: it is a different setting with the same root cause (copy and clone run under different config sets). Only reasoned from git's init/probe behaviour; I made no Windows run.",
+      "file": "plugins/shipwright-grade/scripts/lib/snapshot.py",
+      "what_would_resolve_it": "Pass `-c core.symlinks=false` explicitly on both the copy checkout and the clone. Alternatively, rebut it by listing it with the decided line-ending item as 'URL clone checks out under user/system config'."
+    }
+  ],
+  "summary": "3 low doubts, no high or medium. The delta since b1013b075 (safety.md wording, covers tags on five tests) is correct and introduces nothing. Lenses attacked: (1) reversibility and deletion: the \\\\?\\ rmtree stays inside the TemporaryDirectory, Python's rmtree does not follow links, and the alternates borrow objects read-only, so nothing is written to the source. (2) Concurrency: per-run temp dirs, and a gc/repack during the run only triggers git's pack rescan. (3) Contract: compliance's _collect_dependency_rows/detect_npm_* default to installed_root=None, so dashboard behaviour is unchanged (collect_all still calls it with one argument). manifest_dir.relative_to(project_root) cannot raise because _find_manifests builds its paths from the unresolved root. The stale dependencies_deduped/lock_resolved fields are not read by build_grade_inputs. (4) History parity: no grade or collect_all path reads old trees (no numstat, name-only or path-limited log), so the treeless clone and the alternates copy read the same history, and GIT_ALLOW_PROTOCOL=none prevents a lazy fetch. Also checked without finding a failure: remote lookup goes through named_path, a detached HEAD in the copy (no branch-name reads in grade or collectors), linked worktree and shallow markers, bare repo, a symlinked prefix, a partial or sparse source (checkout fails, the folder is graded as it lies and the report says so). Decided items were not raised again."
+}

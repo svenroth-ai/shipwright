@@ -161,7 +161,7 @@ def test_git_clone_is_unchanged_by_default_and_redirected_by_the_seam(
     [(cmd, cwd, timeout)] = boundary.clones
     clone_args = [
         "-c", "protocol.ext.allow=never", "-c", "protocol.file.allow=never",
-        "clone", "--depth", "500", "--no-tags", "--single-branch",
+        "clone", "--filter=tree:0", "--no-tags", "--single-branch",
         "--no-recurse-submodules", "--", _URL,
     ]
     assert cmd[:-1] == ["git", *_HARDENING, *clone_args]

@@ -84,7 +84,7 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument(
         "--no-clone", action="store_true",
         help="Forbid cloning: a URL / owner/repo target then errors instead of "
-             "being shallow-cloned. Local paths are unaffected.",
+             "being cloned. Local paths are unaffected.",
     )
     return parser.parse_args(argv)
 
@@ -103,14 +103,14 @@ def run(
     gh = run_gh if gh is None else gh
     _force_utf8_stdio()
     args = _parse_args(argv)
-    # A remote target is shallow-cloned into a throwaway tempdir that is purged
-    # when the `with` block exits — the model is fully materialised inside it, so
+    # A remote target is cloned (a local one copied at its commit) into a throwaway
+    # tempdir that is purged when the `with` block exits — the model is fully materialised inside it, so
     # rendering below is safe after the clone is gone.
     try:
         with open_target(args.path, allow_clone=not args.no_clone,
                          clone_git=clone_git) as target:
             context = RepoContext(target)
-            target_remote = remote_url(target.local_path)
+            target_remote = remote_url(target.named_path)
             # A github.com URL / owner-repo target is fetched from github.com
             # anyway — its identity is already sent there to clone it — so network
             # enrichment defaults ON for it; a typed github.com address is the

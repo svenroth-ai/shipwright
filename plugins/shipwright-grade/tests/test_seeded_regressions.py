@@ -34,7 +34,7 @@ import repo_context
 real = repo_context.RepoContext.__init__
 def writing(self, target, *args, **kwargs):
     real(self, target, *args, **kwargs)
-    (target.local_path / "grade-notes.txt").write_text("graded", encoding="utf-8")
+    (target.named_path / "grade-notes.txt").write_text("graded", encoding="utf-8")
 repo_context.RepoContext.__init__ = writing
 """
 
