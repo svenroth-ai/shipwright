@@ -1,0 +1,38 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "irreversible operations (first freeze of a golden folder: once merged, removing or re-pinning the lock is a guard change that needs an operator entry)",
+  "doubts": [
+    {
+      "severity": "medium",
+      "lens": "reversibility",
+      "claim_under_doubt": "this iterate may write and commit the first grade golden.lock.json on its own authority",
+      "disproof_attempt": "Three sources say the first lock is the operator's step, and none of them cites a go for this run. (a) .shipwright/planning/campaigns/2026-12-08-dfp-grade-BRIEF.md:17 lists 'every lock file' under 'Not covered'. (b) docs/hooks-and-pipeline.md:2472 says 'The operator commits the golden lock file.' (c) shared/scripts/lib/conversion_stops.py:24 says 'only the operator's own stop-2 iterate writes the locks, outside the campaign'. The run's plan.md:4-5 records the AC item as decided_by 'code', mode 'auto', with no operator answer, and I found no stop-2 go in the run folder. After the merge the step is hard to undo. Deleting the lock reads as 'unfrozen' (test_trace_freeze.py:5), and the F11 verifier treats a removed or changed lock as a touched guard file. That needs a new kind-chat entry carrying the operator's own words (frozen_authority.py:18-20, verifiers/frozen_authority.py:160-164, 190). A wrong freeze therefore costs an operator exception to reverse. The F11 gate staying silent now (claim 2) is true, but it does not show that anyone authorized the freeze.",
+      "file": "plugins/shipwright-grade/tests/golden/golden.lock.json",
+      "what_would_resolve_it": "Cite in the run record (plan.md or the PR text) the operator's explicit go for the stop-2 freeze of shipwright-grade, or show that this iterate is that stop-2 iterate. Without such a go, leave the commit or merge to the operator as docs/hooks-and-pipeline.md:2472 says."
+    },
+    {
+      "severity": "medium",
+      "lens": "hidden coupling & blast radius",
+      "claim_under_doubt": "no stale comment is left in the golden folder",
+      "disproof_attempt": "The module docstring at plugins/shipwright-grade/tests/golden/test_trace_freeze.py:3-4 still reads 'Before the operator's stop 2 there is no lock: the tree is unfrozen and the checks here only prove that the freeze would bite.' This change makes that statement false for the tree it ships with. The file is in REQUIRED (line 41), and frozen_authority classifies it as 'guard' (_GUARD_NAMES, frozen_authority.py:37). Once merged, rewording one sentence needs a kind-chat approved delta with the operator's words. Today it costs one edit and a golden_lock.py run, because the base has no grade lock (golden_lock.write raises no error for a lock that does not exist yet). The code reviewer raised the same point as optional (code_review_reply.json:9), and the file is still unchanged.",
+      "file": "plugins/shipwright-grade/tests/golden/test_trace_freeze.py",
+      "what_would_resolve_it": "Reword lines 3-4 to describe the frozen state (for example 'golden.lock.json, written by shared/testkit/golden_lock.py from REQUIRED, freezes the tree; without it the tree reads as unfrozen'), then regenerate the lock in the same change. The alternative is a written decision to keep the wording, accepting the later delta cost."
+    },
+    {
+      "severity": "low",
+      "lens": "hidden coupling & blast radius",
+      "claim_under_doubt": "the first freeze is local to plugins/shipwright-grade/tests/golden and is not brittle",
+      "disproof_attempt": "After the merge, shipwright-grade joins the verifier's frozen 'scopes' (verifiers/frozen_authority.py:87-88, 160). Any later diff that touches a conftest.py or pyproject.toml anywhere under plugins/shipwright-grade counts as a guard touch and needs a kind-chat entry, even when the file is not in the lock (for example tests/empirical conftests). The lock also pins two files that change for reasons unrelated to grade. First, .shipwright/planning/campaigns/dfp-grade-t0/inventory.json, a campaign artefact that 'conversion_tools.py inventory --refresh' rewrites (conversion_tools.py:22, 58-59): any refresh turns the grade freeze test red. Second, the four shared/testkit files and the root conftest.py, now pinned by two locks: one harness edit needs an approved delta in both plugins' approved_deltas.json. Text the freeze makes stale: frozen_authority.py:3 ('today: changelog') and BRIEF.md:22 ('shipwright-grade has no golden.lock.json'). BRIEF.md:18 anticipates the second one, so that one is harmless.",
+      "file": "plugins/shipwright-grade/tests/golden/golden.lock.json",
+      "what_would_resolve_it": "Write down in the PR or the ADR drop that the grade scope now gates grade conftest and pyproject edits, and that the inventory artefact is frozen (or rebut it: the campaign is closed, so no refresh will run). Optionally update the 'today: changelog' wording in a later, non-guard change."
+    }
+  ],
+  "disproved_claims_attempted": {
+    "1_no_executable_code_changed": "Holds. The rewording sits in the module docstrings of scenarios.py:1-6 and test_promise_consent.py:1-13 and in '#' comments at oracle.py:108-109 and :137 and scenarios.py:78. promise_hash drops comments, strips function docstrings and never reaches the module docstring (promise_hash.py:6-7, 108-112, 263), so no promise fingerprint moves. The self-review records the promise lock as unchanged ('repinned []'). Note: I had no git, so I checked the current text, not the diff itself.",
+    "2_F11_gate_does_not_fire": "Holds by reading collect(). The only guard-class path in the diff is the new grade golden.lock.json. It is not in the base 'frozen' map (absent at base), and plugins/shipwright-grade is not in the base 'scopes' (only changelog holds a golden lock), so 'touched' stays empty. 'edited' stays empty because none of the changed grade files is in the changelog lock, and the grade promise.lock.json maps to None. This depends on the merge-base being main at or after a222f1f76 with no other grade guard edits on the branch.",
+    "3_lock_complete": "Holds. 35 entries = 30 REQUIRED entries + S1-S5 traces, which matches every non-pycache file in the folder (apart from the lock itself). The shared/testkit and root conftest.py hashes equal those in the changelog lock. I could not run test_trace_freeze.py: I had read-only tools and no shell.",
+    "4_comments_true": "Holds. F-03 matches oracle.py:110 ('url-private-flag-alone' enriches with the private flag alone) and test_promise_consent.py:74-79 (the clone happens with no flag). F-15 matches oracle.py:136-140 (exit 2, no calls, stderr text) and scenarios.py:79 (S3 'shorthand')."
+  },
+  "summary": "Attempted to disprove along reversibility, hidden coupling and blast radius, and boundary and contract (the F11 verifier and promise-hash contract). The four stated claims hold. Doubts: 2 medium (no recorded operator stop-2 go for writing a lock file the brief excludes, which is costly to undo after merge; the stale freeze-test docstring, last cheap chance to fix) and 1 low (blast radius of the grade scope, the frozen campaign inventory, the double-pinned shared harness). The implementer must fix or rebut each before commit."
+}

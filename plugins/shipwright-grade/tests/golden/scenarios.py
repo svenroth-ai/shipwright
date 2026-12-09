@@ -1,7 +1,8 @@
 """The scenarios S1 to S5 of ``conversion_definition.json``, each a list of runs of the one command.
 
-A run is today's behaviour, including what looks wrong: S5 enriches a private repository given as
-a web address after the private flag alone (finding F-03).
+A run is the behaviour the conversion keeps: S5 enriches a private repository given as a web
+address after the private flag alone, because typing a github.com address is the first consent
+(finding F-03, operator decision at gate 1).
 """
 
 from __future__ import annotations

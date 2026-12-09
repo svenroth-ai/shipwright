@@ -105,7 +105,7 @@ def ac08_private_needs_two_consents(sid: str, results: Results) -> None:
     for label in ("private-flag-alone", "no-flag"):
         assert _calls(results[label]) == [], label
     assert results["two-consents"].output["report"]["network_enabled"]
-    # Today, recorded and not endorsed (finding F-03): for a web address the private flag alone
+    # Finding F-03, operator decision at gate 1: for a web address the private flag alone
     # enriches, because a github.com address already counts as the first consent.
     assert results["url-private-flag-alone"].output["report"]["network_enabled"]
 

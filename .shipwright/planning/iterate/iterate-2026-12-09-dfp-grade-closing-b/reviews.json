@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-dfp-grade-closing-b",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T16:56:42.477753+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T17:02:21.695663+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "close-missing",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-grade/tests/golden/test_trace_freeze.py",
+          "line": 3,
+          "finding": "Optional. The module docstring still describes the time before the freeze: 'Before the operator's stop 2 there is no lock: the tree is unfrozen and the checks here only prove that the freeze would bite.' It is not false, because it is worded as a condition, but now that golden.lock.json exists, someone reading it gets the old state first. This file is itself in the lock, so rewording it later needs an approved delta. This change is the last cheap chance to fix it.",
+          "suggestion": "Change it to something like: 'The lock (golden.lock.json, written by shared/testkit/golden_lock.py from REQUIRED) freezes the tree; without it the tree reads as unfrozen and these checks only prove that the freeze would bite.' Then run golden_lock.py again so the lock hash is updated.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T17:02:39.905483+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "01c422cec7cc90404fd564199c53f26450d4c413",
+      "reviewer_notes": "I checked the lock and found no problem. golden.lock.json has 35 entries: the 30 REQUIRED paths in test_trace_freeze.py lines 24-51 plus S1-S5.trace.json. Every REQUIRED path is in it, and every file on disk under tests/golden is listed except golden.lock.json itself and __pycache__, which test_every_python_and_data_file_of_the_harness_is_listed excludes as intended. There are no extra or missing paths, and approved_deltas.json does not exist, so freeze_problems is the only check that runs.\n\nLine endings: file_sha256 (shared/testkit/golden_trace.py:280-281) turns CRLF into LF before hashing, so checking the tree out with autocrlf cannot break the freeze. .gitattributes has no eol rule for the golden folder, and none is needed.\n\nOther checks: the oracle.py comment at lines 108-109, the scenarios.py docstring at lines 3-5 and the test_promise_consent.py docstring at lines 1-13 all match the code. F-03 matches the url-private-flag-alone assertion at oracle.py:110. F-15 matche […truncated]"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "reversibility",
+          "file": "plugins/shipwright-grade/tests/golden/golden.lock.json",
+          "line": null,
+          "finding": "Claim under doubt: this iterate may write and commit the first grade golden.lock.json on its own authority — Three sources say the first lock is the operator's step, and none of them cites a go for this run. (a) .shipwright/planning/campaigns/2026-12-08-dfp-grade-BRIEF.md:17 lists 'every lock file' under 'Not covered'. (b) docs/hooks-and-pipeline.md:2472 says 'The operator commits the golden lock file.' (c) shared/scripts/lib/conversion_stops.py:24 says 'only the operator's own stop-2 iterate writes the locks, outside the campaign'. The run's plan.md:4-5 records the AC item as decided_by 'code', mode 'auto', with no operator answer, and I found no stop-2 go in the run folder. After the merge the step is hard to undo. Deleting the lock reads as 'unfrozen' (test_trace_freeze.py:5), and the F11 verifier treats a removed or changed lock as a touched guard file. That needs a new kind-chat entry carrying the operator's own words (frozen_authority.py:18-20, verifiers/frozen_authority.py:160-164, 190). A wrong freeze therefore costs an operator exception to reverse. The F11 gate staying silent now (claim 2) is true, but it does not show that anyone authorized the freeze.",
+          "suggestion": "Cite in the run record (plan.md or the PR text) the operator's explicit go for the stop-2 freeze of shipwright-grade, or show that this iterate is that stop-2 iterate. Without such a go, leave the commit or merge to the operator as docs/hooks-and-pipeline.md:2472 says.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "hidden coupling & blast radius",
+          "file": "plugins/shipwright-grade/tests/golden/test_trace_freeze.py",
+          "line": null,
+          "finding": "Claim under doubt: no stale comment is left in the golden folder — The module docstring at plugins/shipwright-grade/tests/golden/test_trace_freeze.py:3-4 still reads 'Before the operator's stop 2 there is no lock: the tree is unfrozen and the checks here only prove that the freeze would bite.' This change makes that statement false for the tree it ships with. The file is in REQUIRED (line 41), and frozen_authority classifies it as 'guard' (_GUARD_NAMES, frozen_authority.py:37). Once merged, rewording one sentence needs a kind-chat approved delta with the operator's words. Today it costs one edit and a golden_lock.py run, because the base has no grade lock (golden_lock.write raises no error for a lock that does not exist yet). The code reviewer raised the same point as optional (code_review_reply.json:9), and the file is still unchanged.",
+          "suggestion": "Reword lines 3-4 to describe the frozen state (for example 'golden.lock.json, written by shared/testkit/golden_lock.py from REQUIRED, freezes the tree; without it the tree reads as unfrozen'), then regenerate the lock in the same change. The alternative is a written decision to keep the wording, accepting the later delta cost.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling & blast radius",
+          "file": "plugins/shipwright-grade/tests/golden/golden.lock.json",
+          "line": null,
+          "finding": "Claim under doubt: the first freeze is local to plugins/shipwright-grade/tests/golden and is not brittle — After the merge, shipwright-grade joins the verifier's frozen 'scopes' (verifiers/frozen_authority.py:87-88, 160). Any later diff that touches a conftest.py or pyproject.toml anywhere under plugins/shipwright-grade counts as a guard touch and needs a kind-chat entry, even when the file is not in the lock (for example tests/empirical conftests). The lock also pins two files that change for reasons unrelated to grade. First, .shipwright/planning/campaigns/dfp-grade-t0/inventory.json, a campaign artefact that 'conversion_tools.py inventory --refresh' rewrites (conversion_tools.py:22, 58-59): any refresh turns the grade freeze test red. Second, the four shared/testkit files and the root conftest.py, now pinned by two locks: one harness edit needs an approved delta in both plugins' approved_deltas.json. Text the freeze makes stale: frozen_authority.py:3 ('today: changelog') and BRIEF.md:22 ('shipwright-grade has no golden.lock.json'). BRIEF.md:18 anticipates the second one, so that one is harmless.",
+          "suggestion": "Write down in the PR or the ADR drop that the grade scope now gates grade conftest and pyproject edits, and that the inventory artefact is frozen (or rebut it: the campaign is closed, so no refresh will run). Optionally update the 'today: changelog' wording in a later, non-guard change.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T17:02:40.066566+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "01c422cec7cc90404fd564199c53f26450d4c413"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T17:02:21.695663+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "close-missing",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T17:02:39.758141+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "01c422cec7cc90404fd564199c53f26450d4c413",
+      "ac_verdicts": [
+        {
+          "ac": "item-1",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/tests/golden/oracle.py:108",
+          "reason": "The only code changes are a comment and two module docstrings, plus a new test-only lock file, so nothing a user or operator can see changes; doubt: I could not run git, so I compared against a sibling checkout rather than reading the real diff against base cb67e4c6.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T17:02:21.695663+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "close-missing",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T17:02:21.695663+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "close-missing",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

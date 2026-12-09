@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-dfp-grade-closing-b",
+  "date": "2026-12-09",
+  "section": "Iterate - change: freeze the shipwright-grade golden folder",
+  "title": "Freeze the shipwright-grade golden folder with golden.lock.json",
+  "context": "The fix wave of the dfp-grade conversion is closed (F-01 to F-18); the last conversion step is the freeze, and three comments in the golden folder still described behaviour the wave changed.",
+  "decision": "Corrected the stale comments in oracle.py, scenarios.py and test_promise_consent.py (text only), then wrote golden.lock.json with golden_lock.py; --check exits 0 and promise.lock.json did not move. The frozen-file gate does not fire because the base commit holds no grade golden.lock.json.",
+  "consequences": "From the merge on, any change to a grade golden file, trace or the shared harness needs an approved delta; test_trace_freeze.py keeps a pre-freeze docstring that only an operator-approved delta can reword now.",
+  "rationale": "Doubt review: operator stop-2 authorization is stated in the PR and left to the PR review; the freeze-test docstring is a guard file the recorded permission excludes, so it was left alone.",
+  "rejected": "Rewording test_trace_freeze.py in this change: the operator permission of the brief excludes the freeze test.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "finished-work",
+  "supersedes_none": true
+}
