@@ -1,0 +1,69 @@
+{
+ "stage": "doubt",
+ "gating": "advisory-must-address",
+ "doubts": [
+  {
+   "severity": "medium",
+   "claim_under_doubt": "same-change entry grants nothing",
+   "finding": "_merge_base can resolve to the PR's own pushed tip via @{u} when origin/HEAD is unset (older weakness of every diff gate). DISPOSITION: rejected-with-reason - shared by all diff gates, not changed in this unit; disclosed as an accepted residual in docs/hooks-and-pipeline.md.",
+   "disproof_attempt": "_merge_base can resolve to the PR's own pushed tip via @{u} when origin/HEAD is unset (older weakness of every diff gate). DISPOSITION: rejected-with-reason - shared by all diff gates, not changed in this unit; disclosed as an accepted residual in docs/hooks-and-pipeline.md.",
+   "what_would_resolve_it": "see DISPOSITION",
+   "file": "-",
+   "lens": "boundary & contract"
+  },
+  {
+   "severity": "medium",
+   "claim_under_doubt": "catalog widening is shown to the operator",
+   "finding": "The widening warning could be cut by the 12-warning listing. DISPOSITION: accepted-and-fixed (listed first; test with 15 stray markers).",
+   "disproof_attempt": "The widening warning could be cut by the 12-warning listing. DISPOSITION: accepted-and-fixed (listed first; test with 15 stray markers).",
+   "what_would_resolve_it": "see DISPOSITION",
+   "file": "-",
+   "lens": "boundary & contract"
+  },
+  {
+   "severity": "low",
+   "finding": "Legacy migration fallback is generic. DISPOSITION: rejected-with-reason - the binding amendment specifies the generic rule; disclosed as a residual.",
+   "claim_under_doubt": "-",
+   "disproof_attempt": "Legacy migration fallback is generic. DISPOSITION: rejected-with-reason - the binding amendment specifies the generic rule; disclosed as a residual.",
+   "what_would_resolve_it": "see DISPOSITION",
+   "file": "-",
+   "lens": "boundary & contract"
+  },
+  {
+   "severity": "low",
+   "finding": "One marker on a line that starts several tests classed all of them. DISPOSITION: accepted-and-fixed (refused as bad-infra-class).",
+   "claim_under_doubt": "-",
+   "disproof_attempt": "One marker on a line that starts several tests classed all of them. DISPOSITION: accepted-and-fixed (refused as bad-infra-class).",
+   "what_would_resolve_it": "see DISPOSITION",
+   "file": "-",
+   "lens": "boundary & contract"
+  },
+  {
+   "severity": "low",
+   "finding": "Comment/template openers confuse the marker scan. DISPOSITION: accepted-and-fixed (code tail before the comment, text after an opening backtick dropped).",
+   "claim_under_doubt": "-",
+   "disproof_attempt": "Comment/template openers confuse the marker scan. DISPOSITION: accepted-and-fixed (code tail before the comment, text after an opening backtick dropped).",
+   "what_would_resolve_it": "see DISPOSITION",
+   "file": "-",
+   "lens": "boundary & contract"
+  },
+  {
+   "severity": "low",
+   "finding": "Traceability must read the pass result, not raw ClassMarks. DISPOSITION: accepted-and-fixed (documented contract for S1c).",
+   "claim_under_doubt": "-",
+   "disproof_attempt": "Traceability must read the pass result, not raw ClassMarks. DISPOSITION: accepted-and-fixed (documented contract for S1c).",
+   "what_would_resolve_it": "see DISPOSITION",
+   "file": "-",
+   "lens": "boundary & contract"
+  },
+  {
+   "severity": "low",
+   "finding": "_refuse_quiet_loss exemption trusted a base marker that was ignored. DISPOSITION: accepted-and-fixed (requires the file in the merge-base catalog).",
+   "claim_under_doubt": "-",
+   "disproof_attempt": "_refuse_quiet_loss exemption trusted a base marker that was ignored. DISPOSITION: accepted-and-fixed (requires the file in the merge-base catalog).",
+   "what_would_resolve_it": "see DISPOSITION",
+   "file": "-",
+   "lens": "boundary & contract"
+  }
+ ]
+}

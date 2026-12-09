@@ -1397,6 +1397,15 @@ _Where the work detail lives_ at the end of this document.
   criterion left without any other test needs the operator's record, and so does a loss
   above a stated share of all links.
   (iterate-2026-12-09-s1a-tag-misfit)
+- (E) [AC149] Given a project managed with Shipwright has tests that prove no requirement (a Python
+  or a TypeScript or JavaScript test of its own tooling), when the author declares one of the classes
+  shipped with Shipwright in the test's own source and names the test file exactly in the project's
+  class list as that list stood before the change, then finishing counts the test as that class
+  instead of demanding a requirement name; a class that is not shipped or cannot be checked, a
+  malformed marker, a requirement name beside the class, and a list entry added in the same change are
+  refused (the last one with a warning that says why), and a missing set of shipped classes stops
+  finishing instead of passing.
+  (iterate-2026-12-09-s1b-declared-classes)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user

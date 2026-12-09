@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-s1b-declared-classes",
+  "risk_recheck": {
+    "changed_file_count": 19,
+    "diff_loc": 991,
+    "risk_flags": [
+      "touches_auth",
+      "touches_io_boundary",
+      "touches_migrations"
+    ],
+    "diff_risk_flags": [
+      "touches_io_boundary"
+    ],
+    "complexity_floor": "small",
+    "stage1_complexity": "medium",
+    "declared_complexity": "medium",
+    "effective_complexity": "medium",
+    "upgraded": false,
+    "plan_review_required": true,
+    "ci_ack_recorded": false,
+    "escalate": {
+      "required": false,
+      "reason_code": null,
+      "paths": []
+    }
+  }
+}
