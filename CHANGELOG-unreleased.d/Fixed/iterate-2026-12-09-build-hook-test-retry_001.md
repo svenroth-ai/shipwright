@@ -1,1 +1,1 @@
-A test of the command hook no longer fails at random when the hook's interpreter fails once under load.
+The command hook's coarse check no longer lets a large force-push to main or database drop through at random when its precise check cannot decide.

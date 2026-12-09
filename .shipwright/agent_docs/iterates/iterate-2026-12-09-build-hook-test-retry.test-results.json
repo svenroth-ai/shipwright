@@ -4,9 +4,9 @@
     "date": "2026-12-09",
     "unit": {
       "status": "passed",
-      "passed": 17678,
-      "skipped": 62,
-      "total": 17740
+      "passed": 17704,
+      "skipped": 45,
+      "total": 17749
     },
     "integration": {
       "status": "passed",
@@ -38,8 +38,39 @@
       "F0 unit selection skipped five units locally; CI runs them"
     ],
     "test_completeness": {
-      "status": "n/a",
-      "reason_code": "trivial-auto"
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "a large command with a force-push to main is stopped by the coarse fallback every time",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-build/tests/test_validate_command_coarse_large.py::test_a_large_command_with_a_force_push_to_main_is_stopped_every_time PASSED (red on the old hook)"
+        },
+        {
+          "behavior": "a large command that drops a database is stopped every time",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-build/tests/test_validate_command_coarse_large.py::test_a_large_command_that_drops_a_database_is_stopped_every_time PASSED (red on the old hook)"
+        },
+        {
+          "behavior": "a large harmless command still runs",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-build/tests/test_validate_command_coarse_large.py::test_a_large_command_without_a_force_push_still_runs PASSED"
+        },
+        {
+          "behavior": "every instruction block the guard cannot read, except the prose step list of the campaign instructions, still goes to the real hook",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-build/tests/test_git_bypass_guard_hook.py::test_no_shell_block_of_any_instruction_is_stopped PASSED"
+        }
+      ],
+      "counts": {
+        "testable": 4,
+        "tested": 4,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
     }
   },
   "coverage": {

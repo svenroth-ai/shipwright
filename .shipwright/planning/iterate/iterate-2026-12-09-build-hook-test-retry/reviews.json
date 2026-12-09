@@ -29,16 +29,63 @@
     },
     "code": {
       "review_type": "code",
-      "status": "not_applicable",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "correctness",
+          "file": "plugins/shipwright-build/tests/test_validate_command_coarse_large.py",
+          "line": 98,
+          "finding": "The first version of the new test did not reach the changed coarse check: only the bypass guard was stubbed.",
+          "suggestion": "Stub the force-push guard with exit 4, assert the notice, show red on the old hook. FIXED: both guards stubbed, notice asserted, red on the old hook and green on the new one, a database-drop case added.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "plugins/shipwright-build/tests/test_git_bypass_guard_hook.py",
+          "line": 241,
+          "finding": "Skipping all untyped unreadable fences dropped coverage.",
+          "suggestion": "List the exception explicitly. FIXED: only the prose fence of campaign-mode.md is skipped, every other unreadable block still goes to the real hook.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-build/tests/test_validate_command_coarse_large.py",
+          "line": 110,
+          "finding": "Side-effect mkdir inside a set comprehension.",
+          "suggestion": "Plain loop. FIXED.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "architecture",
+          "file": "plugins/shipwright-build/tests/test_validate_command_coarse_large.py",
+          "line": 87,
+          "finding": "Helper duplication with the existing hook tests.",
+          "suggestion": "Optional; kept separate because test_git_bypass_guard_hook.py is at the 300-line limit.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": "plugins/shipwright-build/scripts/hooks/validate_command.sh",
+          "line": 137,
+          "finding": "A here-string of a large value can fail when the temp directory is not writable, and the check then passes. Environmental, rarer than the race it replaces, not introduced here.",
+          "suggestion": "Optional hardening; left out of scope.",
+          "source": "code-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-09T08:05:45.585548+00:00",
-      "disposition": "closed by reason_code trivial-auto",
-      "recorded_by": "close-missing",
+      "completed_at": "2026-12-09T09:30:32.534721+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "trivial-auto"
+      "model_tier": "opus",
+      "reviewer_notes": "Hook change itself verified correct: anchors, set -e, NUL, no other pipe into grep -q remains."
     },
     "doubt": {
       "review_type": "doubt",
@@ -46,12 +93,12 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T08:05:45.585548+00:00",
-      "disposition": "closed by reason_code trivial-auto",
-      "recorded_by": "close-missing",
+      "completed_at": "2026-12-09T09:30:32.829266+00:00",
+      "disposition": "small diff, one concern; the code review verified the hook semantics",
+      "recorded_by": "none",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "trivial-auto"
+      "reason_code": "diff-below-threshold"
     },
     "external_code": {
       "review_type": "external_code",
@@ -68,16 +115,16 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_applicable",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T08:05:45.585548+00:00",
-      "disposition": "closed by reason_code trivial-auto",
-      "recorded_by": "close-missing",
+      "completed_at": "2026-12-09T09:30:32.189878+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "trivial-auto"
+      "model_tier": "opus"
     },
     "plan_internal": {
       "review_type": "plan_internal",
