@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-s1b-declared-classes",
+  "date": "2026-12-09",
+  "section": "Iterate - feat: declared test classes for consumer repos",
+  "title": "Declared proves-no-requirement classes: shipped vocabulary, per-repo catalog, TS/JS marker",
+  "context": "The F11 tag gate had one escape for tests that prove no requirement: a Python marker honoured for files in a catalog inside Shipwright's own repo. Consumer repos with TS tests had no checkable way to declare such tests.",
+  "decision": "Generalise covers_none: shipped vocabulary shared/config/test_classes.json (plugin root, missing = hard failure), per-repo catalog .shipwright/config/shipwright_test_classes.json read at the merge-base only, and a // @covers-none marker for TS/JS. A same-change entry grants nothing: untagged-added plus a warning.",
+  "consequences": "Legacy catalog is read only in the one migration change. Residual: inside the monorepo the vocabulary is read from the running tree, so an edit there is honoured; CODEOWNERS guards it. Traceability reporting and the ratchet follow in S1c.",
+  "rationale": "Extends the existing checked mechanism instead of a second one; code decides, rules live in code keyed by the shipped class name, a repo mapping cannot redefine a rule.",
+  "rejected": "Per-test exemptions only (a record per edit, pushes authors to mis-tagging); repo-defined classes (the project would supply its own rules); registry-only vocabulary and no rule engine (plan text requires a shipped file and checkable rules).",
+  "commit": "",
+  "architecture_impact": "convention",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}
