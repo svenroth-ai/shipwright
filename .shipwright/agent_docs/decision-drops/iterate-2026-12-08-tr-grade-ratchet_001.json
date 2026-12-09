@@ -10,5 +10,6 @@
   "rejected": "An escapes entry for the block (raises the budget, which only falls); registering the bare key 'uv run'.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "finished-work"
 }

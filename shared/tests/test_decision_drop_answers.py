@@ -224,3 +224,11 @@ def test_a_drop_with_unusable_stored_answers_is_kept_and_reported(tmp_path, brok
     assert [k["drop"] for k in result["kept_drops"]] == [path.name]
     assert path.is_file()
     assert _read(_docs(root) / "decision_log.md") == _LOG
+
+
+@pytest.mark.covers("FR-01.11/AC138")
+def test_every_waiting_drop_in_the_repository_carries_a_valid_kind():
+    waiting = Path(__file__).resolve().parents[2] / ".shipwright" / "agent_docs" / "decision-drops"
+    bad = [p.name for p in sorted(waiting.glob("*.json"))
+           if json.loads(p.read_text(encoding="utf-8")).get("kind") not in ("decision", "finished-work")]
+    assert bad == []

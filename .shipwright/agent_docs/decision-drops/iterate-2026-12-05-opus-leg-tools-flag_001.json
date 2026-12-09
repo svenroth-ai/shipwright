@@ -10,5 +10,6 @@
   "rejected": "Parsing the whole payload or logging result text: leaks review output.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "finished-work"
 }

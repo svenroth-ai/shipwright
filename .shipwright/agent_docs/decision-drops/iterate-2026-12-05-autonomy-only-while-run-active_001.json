@@ -10,5 +10,6 @@
   "rejected": "Option A, resetting the value when a run ends: breaks when a run never reaches its end.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "decision"
 }

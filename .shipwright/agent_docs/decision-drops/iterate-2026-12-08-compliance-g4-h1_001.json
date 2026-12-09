@@ -10,5 +10,6 @@
   "rejected": "All 13 as exceptions; raising the limit.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-compliance-g4-h1-bloat-exceptions.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-compliance-g4-h1-bloat-exceptions.md",
+  "kind": "finished-work"
 }

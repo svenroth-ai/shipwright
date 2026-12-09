@@ -10,5 +10,6 @@
   "rejected": "Relying on the existing unit tests; a new input seam for the session questions.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-t1-grade-trace-harness.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-t1-grade-trace-harness.md",
+  "kind": "finished-work"
 }

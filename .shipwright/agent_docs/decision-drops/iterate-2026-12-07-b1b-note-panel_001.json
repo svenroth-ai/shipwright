@@ -10,5 +10,6 @@
   "rejected": "A new agent definition (the release is a script), model-written rule text, and a smaller panel when a configured voice fails.",
   "commit": "",
   "architecture_impact": "component",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-b1b-note-panel-reviewers-decide-doc-notes.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-b1b-note-panel-reviewers-decide-doc-notes.md",
+  "kind": "decision"
 }

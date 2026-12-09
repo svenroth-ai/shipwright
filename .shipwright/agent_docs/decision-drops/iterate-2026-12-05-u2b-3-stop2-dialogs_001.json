@@ -10,5 +10,6 @@
   "rejected": "Chat-based confirmation, editing or deleting the unverified rows (tampering), a pick-specific-elements builder (needs a gate change), and loosening the gate.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u2b-3-stop2-dialogs-stop2-display-limit.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u2b-3-stop2-dialogs-stop2-display-limit.md",
+  "kind": "decision"
 }

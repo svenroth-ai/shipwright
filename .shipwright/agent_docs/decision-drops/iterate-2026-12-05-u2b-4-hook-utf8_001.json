@@ -10,5 +10,6 @@
   "rejected": "sys.stdin.reconfigure(encoding=utf-8) mutates global stream state; PYTHONUTF8=1 in hooks.json differs per shell and misses other launch routes.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u2b-4-hook-utf8-hook-reads-utf8.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u2b-4-hook-utf8-hook-reads-utf8.md",
+  "kind": "finished-work"
 }

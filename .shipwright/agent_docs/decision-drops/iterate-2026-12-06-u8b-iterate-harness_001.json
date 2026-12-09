@@ -10,5 +10,6 @@
   "rejected": "Replay of recorded model transcripts; marking existing unit tests as SCN-01 (proves no end-to-end behaviour); running deliver_pr.py against the stub (no checks api).",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "decision"
 }

@@ -10,5 +10,6 @@
   "rejected": "Option C (operator deletes by hand) returns the judgement he declined; one model alone breaks the never-opinion-alone rule.",
   "commit": "",
   "architecture_impact": "component",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-06-g12-panel-panel-unit-and-eligibility.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-06-g12-panel-panel-unit-and-eligibility.md",
+  "kind": "decision"
 }

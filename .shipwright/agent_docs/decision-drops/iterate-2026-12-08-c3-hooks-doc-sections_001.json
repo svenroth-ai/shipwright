@@ -10,5 +10,6 @@
   "rejected": "A section script (built in attempt 0, then dropped); splitting the document; a committed index with line ranges.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "decision"
 }

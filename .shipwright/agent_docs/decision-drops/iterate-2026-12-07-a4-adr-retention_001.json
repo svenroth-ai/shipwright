@@ -10,5 +10,6 @@
   "rejected": "Deleting entries; an archive file; automatic retirement at release; a write-time marker in this unit.",
   "commit": "",
   "architecture_impact": "convention",
-  "spec_ref": ".shipwright/planning/iterate/2026-12-07-a4-adr-retention.md"
+  "spec_ref": ".shipwright/planning/iterate/2026-12-07-a4-adr-retention.md",
+  "kind": "decision"
 }
