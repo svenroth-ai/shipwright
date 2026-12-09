@@ -50,7 +50,7 @@ def section(facts: dict) -> tuple[list[str], list[str]]:
     problems: list[str] = list(facts.get("problems") or [])
     out: list[str] = []
     if facts.get("not_run"):
-        out += ["", "## Tests", "", "The review of unbound tests did not run: no test was removed."]
+        out += ["", "## Tests", "", "The review of unbound tests did not run: it removed no test."]
     elif facts.get("ran"):
         words = [(r, _outcome(r, problems)) for r in facts["removals"]]
         gone = sum(w == "removed" for _r, w in words)
@@ -76,6 +76,8 @@ def section(facts: dict) -> tuple[list[str], list[str]]:
         problems += [f"after the removals no running test exercises {m}" for m in facts.get("lonely") or []]
     problems += [f"a test of the plugin is gone and no approved removal explains it: {t}" for t in facts.get("unexplained") or []]
     if facts.get("replaced"):
+        if not (facts.get("not_run") or facts.get("ran")):
+            out += ["", "## Tests"]   # a campaign without the review still reports what moved or was retired, under its own heading
         out += ["", "Tests that moved, were replaced or were retired during the conversion (a retirement was approved at gate 1):", *[f"- `{t.rsplit(' (', 1)[0]}` ({t.rsplit(' (', 1)[1]}" for t in facts["replaced"]]]
     if facts.get("deltas"):
         out += ["", "## Changes of frozen files", "", "Each approved change with what approved it (lines marked EXCEPTION first):",

@@ -124,7 +124,10 @@ def _lost(definition: dict, root: Path, t0_rel: str, units: list[dict], rec: dic
         if lost and u.get("status") == "merged" and (is_lock_exempt_unit(u.get("id")) or is_retire_unit(u.get("id"))) and isinstance(commit, str) and _SHA.match(commit):
             parent = (_git(root, "rev-parse", "--verify", f"{commit}^1") or "").strip()
             if _SHA.match(parent):
-                gone = (lost & test_ids(definition, open_view(root, parent))) - test_ids(definition, open_view(root, commit))
+                try:
+                    gone = (lost & test_ids(definition, open_view(root, parent))) - test_ids(definition, open_view(root, commit))
+                except ViewError:
+                    continue   # a merge that cannot be read explains nothing: the test stays an open point
                 lost -= gone
                 if is_retire_unit(u.get("id")):   # a retirement removes tests on the operator's approval: shown by name, never silently explained
                     retired += [f"{t} (retired by {u['id']})" for t in sorted(gone)]

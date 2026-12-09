@@ -126,8 +126,9 @@ def test_a_second_real_timeout_is_raised_and_a_cleanup_that_times_out_does_not_h
         wa.add_worktree(repo, wt, "iterate/u", "main")
     assert calls["add"] == 2
     wt2 = repo / ".worktrees" / "v"
-    monkeypatch.setattr(wa, "_clean_leftovers", lambda *a: (_ for _ in ()).throw(subprocess.TimeoutExpired(["git", "prune"], 15)))
+    monkeypatch.setattr(wa, "_clean_leftovers", lambda *a: (_ for _ in ()).throw(GitError("cleanup timed out")))
     calls = _wire(monkeypatch, real, 1, lambda args: wt2.mkdir(parents=True, exist_ok=True), exc=boom)
-    with pytest.raises(subprocess.TimeoutExpired):
+    with pytest.raises(subprocess.TimeoutExpired) as ei:
         wa.add_worktree(repo, wt2, "iterate/v", "main")
+    assert ei.value is boom                                                          # the first error, not the cleanup's
     assert calls["add"] == 1                                                         # no retry on a half-cleaned state
