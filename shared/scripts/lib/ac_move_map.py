@@ -25,19 +25,49 @@ AC_ID = re.compile(r"^FR-\d{2}\.\d{2}/AC\d{2,}$")
 _HEADER = ("Old id", "New id")
 
 
-def parse_move_map(spec_text: str) -> dict[str, str]:
-    """``{old id: new id}`` from the ``## AC-Move-Map`` section (``{}`` when there is none). Malformed rows are skipped."""
+def parse_move_map(spec_text: str, *, strict: bool = False) -> dict[str, str]:
+    """Read ``## AC-Move-Map``. Strict proof needs one complete, unambiguous table."""
     out: dict[str, str] = {}
-    inside = False
+    targets: set[str] = set()
+    inside = found = closed = False
+    table_rows = 0
     for line in (spec_text or "").splitlines():
         if line.startswith("#"):
             inside = line.strip().lower() == MOVE_HEADING.lower()
+            if strict and inside and found:
+                raise ValueError("more than one AC-Move-Map section")
+            found |= inside
             continue
-        if not inside or not line.startswith("|"):
+        if not inside:
+            continue
+        if not line.startswith("|"):
+            if strict and line.strip():
+                raise ValueError("non-table text in AC-Move-Map")
+            closed |= table_rows > 0
             continue
         cells = [c.strip().strip("`") for c in line.strip().strip("|").split("|")]
+        if strict:
+            if closed or not line.rstrip().endswith("|") or line.count("|") != 3 or len(cells) != 2:
+                raise ValueError("malformed AC-Move-Map table")
+            table_rows += 1
+            if table_rows == 1:
+                if tuple(cells) != _HEADER:
+                    raise ValueError("AC-Move-Map needs its Old id and New id header")
+                continue
+            if table_rows == 2:
+                if not all(re.fullmatch(r":?-{3,}:?", c) for c in cells):
+                    raise ValueError("AC-Move-Map needs a separator after its header")
+                continue
         if len(cells) >= 2 and AC_ID.match(cells[0]) and AC_ID.match(cells[1]):
-            out[cells[0]] = cells[1]
+            src, dst = cells[:2]
+            if strict and (src in out or dst in targets):
+                raise ValueError("ambiguous AC-Move-Map row")
+            out[src] = dst
+            targets.add(dst)
+        elif strict:
+            raise ValueError("malformed AC-Move-Map row")
+    if strict and found and not out:
+        raise ValueError("AC-Move-Map table has no move rows")
     return out
 
 

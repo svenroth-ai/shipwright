@@ -42,6 +42,7 @@ from lib import fr_criteria  # noqa: E402
 from lib._ac_markers import AcIdentityError, parse_marker  # noqa: E402
 
 from ._keystone_base_manifest import ReadError  # noqa: E402
+from ._tag_binding_criterion_moves import bare_pairs, criterion_moves
 from ._tag_binding_infra_pass import uncovered, units_by_test
 
 __all__ = ["apply_lost_links", "lost_link_lines", "pairs"]
@@ -130,10 +131,14 @@ def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set
     """Fold the lost-link verdict into ``v`` (a ``TagVerdict``): findings, warnings and ``v.lost``."""
     base_pairs, head_pairs = pairs(base, is_test_id), pairs(head, is_test_id)
     live = _live_units(head, read)
-    # retired = a base criterion of a requirement whose head spec was read and no longer writes it (no spec path: unknown, kept)
+    moves, split_sources = criterion_moves(base, head, changed, read, head_live=live)
+    checkable = live | split_sources
+    split_frs = {u.split("/", 1)[0] for u in split_sources}
+    bare_before, bare_after = (bare_pairs(base), bare_pairs(head)) if split_frs else (set(), set())
+    # Retired criteria are free only if the head spec no longer writes them and they were not moved.
     spec_frs = {str(k).split("::")[-1] for k, n in (head.get("requirements") or {}).items()
                 if isinstance(n, dict) and n.get("spec_path")}
-    retired = {u for crits in base_pairs.values() for u in crits if u.split("/", 1)[0] in spec_frs and u not in live}
+    retired = {u for crits in base_pairs.values() for u in crits if u.split("/", 1)[0] in spec_frs and u not in checkable}
     skip = v.infra | v.infra_origins
     claimed: set[Pair] = set()
     lost: list[tuple[str, str]] = []
@@ -148,16 +153,25 @@ def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set
             infra_lost.append((test, fr))
             weight += 1 + len(crits & live)
             continue
-        if (test, fr) in head_pairs:
-            dropped = [u for u in sorted(crits - head_pairs[(test, fr)]) if u in live]  # a retired one is no loss
+        pair = (test, fr)
+        conserved = {u for u in crits if u in moves
+                     and moves[u] in head_pairs.get((test, moves[u].split("/", 1)[0]), ())}
+        remaining = crits - conserved
+        if pair in head_pairs:
+            dropped = sorted((remaining - head_pairs[pair]) & checkable)
             crit_loss += [(test, u) for u in dropped]
-            weight += len(dropped)  # a criterion drop of a kept pair is 1 each
-            continue
-        if fr not in live or _moved((test, fr), crits, head_pairs, base_ids, digests, claimed, retired):
-            continue
-        lost.append((test, fr))
-        carried[(test, fr)] = crits
-        weight += 1 + len(crits & live)
+            weight += len(dropped)
+            if fr not in split_frs or pair not in bare_before or pair in bare_after:
+                continue
+            remaining = frozenset()  # only the independent bare FR is lost; criteria were judged above
+        else:
+            if fr not in live or _moved(pair, crits, head_pairs, base_ids, digests, claimed, retired):
+                continue
+            if conserved and not (remaining - retired) and pair not in bare_before:
+                continue  # this requirement link was implied solely by the criteria
+        lost.append(pair)
+        carried[pair] = remaining
+        weight += 1 + len(remaining & checkable)
     lines = lost_link_lines(lost)
     crit_lines = [f"{t}::{u}" for t, u in crit_loss]  # a dropped criterion tag is a lost link of its own
     v.lost = sorted(lines + lost_link_lines(infra_lost) + crit_lines)
@@ -189,7 +203,7 @@ def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set
     v.warnings += [f"tag-misfit for {s} matches no lost link (unused)" for s in sorted(misfit - set(lines) - set(crit_lines))]
     done = {t for t, _ in lost if all(f"{t}::{fr}" in accepted for tt, fr in lost if tt == t)}
     v.findings = [f for f in v.findings if not (f[0] == "tag-removed" and f[1] in done)]
-    _coverage(v, [p for p in lost if p not in muted], carried, crit_loss, head_pairs, live, records)
+    _coverage(v, [p for p in lost if p not in muted], carried, crit_loss, head_pairs, live, records, moves)
     # ONE unit: a link is a (test, requirement) pair OR a (test, criterion) tag. Denominator = every eligible merge-base
     # pair of a real test plus every criterion tag those pairs carried; numerator = every lost pair with the live criterion
     # tags it carried (deleted, swapped and reclassified tests included) plus every criterion drop (counted BEFORE any approval)
@@ -201,7 +215,7 @@ def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set
                            "the decision (record_misfit_pass.py operator --decision lost-link-share=change)"))
 
 
-def _coverage(v, lost, carried, crit_loss, head_pairs, live: set[str], records) -> None:
+def _coverage(v, lost, carried, crit_loss, head_pairs, live: set[str], records, moves: dict[str, str]) -> None:
     """The infra pass's own ``uncovered`` rule, applied to every unit a lost link or a dropped criterion carried."""
     head_units: dict[str, set[str]] = {}
     for (test, fr), crits in head_pairs.items():
@@ -209,9 +223,9 @@ def _coverage(v, lost, carried, crit_loss, head_pairs, live: set[str], records) 
     wanted: dict[str, set[str]] = {}  # unit -> the tests that lost it
     for (test, fr) in lost:
         for unit in (fr, *carried[(test, fr)]):
-            wanted.setdefault(unit, set()).add(test)
+            wanted.setdefault(moves.get(unit, unit), set()).add(test)
     for test, unit in crit_loss:
-        wanted.setdefault(unit, set()).add(test)
+        wanted.setdefault(moves.get(unit, unit), set()).add(test)
     for unit in sorted(wanted):
         if unit not in live or (_UNCOVERED, unit) in records.operator:
             continue

@@ -1,0 +1,143 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-10-k0-recognise-criterion-moves",
+    "date": "2026-12-10",
+    "unit": {
+      "status": "passed",
+      "passed": 33569,
+      "skipped": 96,
+      "total": 33665
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "counts": {
+        "testable": 13,
+        "tested": 13,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      },
+      "behaviors": [
+        {
+          "behavior": "The same test keeps a proven move with or without a separate retained bare tag",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_valid_move_conserves_the_criterion_with_or_without_a_retained_bare_mark PASSED in WSL F0"
+        },
+        {
+          "behavior": "Unsupported, reworded, wrongly numbered or untagged destinations cannot preserve the original binding",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_an_unproven_split_never_pays_for_the_lost_link PASSED in WSL F0"
+        },
+        {
+          "behavior": "A new test identity cannot claim criterion continuity",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_same_body_under_a_different_test_id_cannot_use_a_criterion_move PASSED in WSL F0"
+        },
+        {
+          "behavior": "A bare source tag can disappear independently while a sibling criterion keeps the pair",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_independent_bare_mark_drops_even_when_another_criterion_retains_the_pair PASSED in WSL F0"
+        },
+        {
+          "behavior": "A separate loss on another test is not waived by a split",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_bare_loss_still_counts_when_only_another_test_carried_the_moved_criterion PASSED in WSL F0"
+        },
+        {
+          "behavior": "A live unrelated criterion drop still counts",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_a_live_criterion_dropped_under_the_retained_pair_is_still_lost PASSED in WSL F0"
+        },
+        {
+          "behavior": "Source read failure cannot prove continuity",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_source_catalog_read_failure_cannot_establish_continuity PASSED in WSL F0"
+        },
+        {
+          "behavior": "Optional bare evidence does not change the published manifest",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_explicit_binding_evidence_does_not_alter_published_manifest PASSED in WSL F0"
+        },
+        {
+          "behavior": "Introductory and trailing section prose do not change the moved bullet bodies",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_real_split_keeps_a_binding_when_the_source_has_introductory_prose PASSED in WSL F0"
+        },
+        {
+          "behavior": "Ambiguous or already claimed endpoints cannot preserve links",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_ambiguous_or_historically_claimed_move_row_cannot_keep_a_link PASSED in WSL F0"
+        },
+        {
+          "behavior": "The live catalog vetoes a source still present after prose",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_an_end_note_cannot_hide_a_criterion_still_in_the_live_source_catalog PASSED in WSL F0"
+        },
+        {
+          "behavior": "Rows without a header and separator cannot authorize a move",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_move_rows_need_a_canonical_header_and_separator PASSED in WSL F0"
+        },
+        {
+          "behavior": "Previously recorded rows and nonexistent base criteria cannot establish continuity",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_old_map_rows_and_unwritten_base_criteria_do_not_prove_moves PASSED in WSL F0"
+        }
+      ]
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run python ../campaign-fr-split-cuts/.shipwright/runs/sub_iterate-20261209-204854/K0/a1/replay.py . ../campaign-fr-split-cuts/.shipwright/runs/sub_iterate-20261209-172041/K1/a0",
+      "exit_code": 0,
+      "tests_run": 2,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-10-k0-recognise-criterion-moves/surface_verification.log",
+      "timestamp": "2026-12-09T23:42:00.240Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-10-k0-recognise-criterion-moves",
+    "commit": "398fa0c178b80ce17ca0c0977ab2f728978fa39f",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}
