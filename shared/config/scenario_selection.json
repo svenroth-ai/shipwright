@@ -31,6 +31,7 @@
     "SCN-14": "the unattended overnight run is hard to test deterministically; deliberately left unbound in U8a instead of inventing a binding",
     "SCN-15": "no end-to-end mockup test exists",
     "SCN-16": "cost meter and reminders: the brief keeps their tests without a scenario marker",
-    "SCN-17": "marketplace update plus the output-contract check: no end-to-end test bound yet; the U8c install harness covers installation (SCN-09) only: the update script needs a git remote and a marketplace, so it stays unbound until a harness for that exists"
+    "SCN-17": "marketplace update plus the output-contract check: no end-to-end test bound yet; the U8c install harness covers installation (SCN-09) only: the update script needs a git remote and a marketplace, so it stays unbound until a harness for that exists",
+    "SCN-18": "changing a confirmed intent element (new assumption, added with CAP-10): no scenario test is bound yet"
   }
 }

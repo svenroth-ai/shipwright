@@ -1,0 +1,6 @@
+{"section":"iterate-2026-12-09-intent-cap10-scn18","review":[
+{"severity":"low","category":"readability","file":"shared/tests/test_intent_question_visible.py","line":277,"finding":"Comment still says 'the nine German parts'; there are ten capabilities now","suggestion":"Write 'the capability parts' without a count"},
+{"severity":"low","category":"readability","file":"shared/tests/test_intent_question_visible.py","line":267,"finding":"Test name says 'fit_one_question_in_english' but the assertion allows one or two","suggestion":"Rename to ..._fit_at_most_two_questions_in_english_..."},
+{"severity":"low","category":"correctness","file":"shared/tests/test_intent_question_visible.py","line":273,"finding":"English split no longer checks directly that every CAP id is shown","suggestion":"Add the same CAP-id set check the German half uses"},
+{"severity":"low","category":"correctness","file":"shared/config/scenario_selection.json","line":35,"finding":"SCN-18 unbound reason cites a campaign name that exists nowhere else in the repo","suggestion":"Drop the pointer"}
+],"notes":"Verdict PASS, no blocking findings. All four low findings fixed in the follow-up commit."}

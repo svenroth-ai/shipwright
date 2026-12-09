@@ -264,17 +264,17 @@ def test_the_question_tool_refuses_a_question_the_recorder_would_never_verify(tm
     assert "refused" in capsys.readouterr().err
 
 
-def test_the_real_capabilities_fit_one_question_in_english_and_at_most_two_dialogs_in_german():
-    """Unit spec U2b Done-when (amended 2026-12-02): one question in the English shape, one DIALOG of at most 4 questions in German."""
+def test_the_real_capabilities_fit_at_most_two_questions_in_english_and_at_most_two_dialogs_in_german():
+    """U2b Done-when (amended 2026-12-02, 2026-12-09 for CAP-10): English at most two questions (display limit), German one dialog of at most 4."""
     doc = parse_intent((REPO / ic.INTENT_REL).read_text(encoding="utf-8"))
     de = json.loads((REPO / ".shipwright/planning/intent.de.json").read_text(encoding="utf-8"))
     stand = "Stand v1 · " + ic.short_digest(doc)
     en = group_questions(doc, stand, "capabilities", None, "en")
-    assert len(en) == 1 and len(doc["capabilities"]) >= 7 and len(en[0]["question"]) <= VISIBLE_MAX_CHARS    # all capabilities in ONE English question
+    assert 1 <= len(en) <= 2 and len(doc["capabilities"]) >= 7 and all(len(q["question"]) <= VISIBLE_MAX_CHARS for q in en) and {ln.split(" ", 2)[1] for q in en for ln in q["question"].splitlines() if ln.startswith("- CAP-")} == {e["id"] for e in doc["capabilities"]}    # at most two English questions, every capability shown
     qs = [q for g in GROUPS for q in group_questions(doc, stand, g, None, "de", de)]
     calls = split_calls(qs)
     holding = [c for c in calls if any(q["header"].startswith("Intent: CAP") for q in c["questions"])]
-    # The panel cuts a question at 2000 characters (measured 2026-12-05), so the nine German parts may straddle two dialogs.
+    # The panel cuts a question at 2000 characters (measured 2026-12-05), so the capability parts may straddle two dialogs.
     assert 1 <= len(holding) <= 2 and all(len(c["questions"]) <= MAX_QUESTIONS_PER_CALL for c in holding)
     caps = {ln.split(" ", 2)[1] for c in holding for q in c["questions"] for ln in q["question"].splitlines() if ln.startswith("- CAP-")}
     assert caps == {e["id"] for e in doc["capabilities"]}

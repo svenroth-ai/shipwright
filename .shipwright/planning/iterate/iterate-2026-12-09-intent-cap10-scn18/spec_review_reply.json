@@ -1,0 +1,1 @@
+{"stage": "spec-compliance", "verdict": "PASS", "spec_citations": [], "summary": "PASS. CAP-10 and SCN-18 match the spec word for word, sit in the right places and carry the right markers. No confirmed element and no FR is changed. Additions (1) to (3) are each the smallest change the existing tests need and weaken nothing."}

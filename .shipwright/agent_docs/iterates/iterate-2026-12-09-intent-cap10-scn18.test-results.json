@@ -1,0 +1,74 @@
+{
+ "iterate_latest": {
+  "run_id": "iterate-2026-12-09-intent-cap10-scn18",
+  "date": "2026-12-09",
+  "unit": {
+   "status": "passed",
+   "passed": 31931,
+   "skipped": 96,
+   "total": 32027
+  },
+  "integration": {
+   "status": "not_run"
+  },
+  "pgtap": {
+   "status": "not_run"
+  },
+  "e2e": {
+   "status": "not_run"
+  },
+  "design_fidelity": {
+   "status": "not_run"
+  },
+  "smoke": {
+   "status": "not_run"
+  },
+  "degraded": [],
+  "test_completeness": {
+   "status": "complete",
+   "behaviors": [
+    {
+     "behavior": "CAP-10 and SCN-18 parse as [assumption] elements and the intent-first checks accept the file",
+     "disposition": "tested",
+     "evidence": "F0 green: shared/tests and shared/scripts/tools/tests units read intent.md"
+    },
+    {
+     "behavior": "SCN-18 is bound or listed: the scenario check agrees with intent.md",
+     "disposition": "tested",
+     "evidence": "shared/scripts/tools/tests/test_scenario_bindings_real.py::test_marks_intent_and_config_agree_on_the_real_repository PASSED (F0 green)"
+    },
+    {
+     "behavior": "every element has a German line and the real intent builds and verifies within the dialog limits",
+     "disposition": "tested",
+     "evidence": "shared/tests/test_intent_question_visible.py (21 passed)"
+    },
+    {
+     "behavior": "the English capabilities split into at most two questions still shows every capability within the limit",
+     "disposition": "tested",
+     "evidence": "test_the_real_capabilities_fit_at_most_two_questions_in_english_and_at_most_two_dialogs_in_german PASSED"
+    }
+   ],
+   "counts": {
+    "testable": 4,
+    "tested": 4,
+    "untestable": 0,
+    "untested_testable": 0
+   },
+   "enumeration_basis": {
+    "acs": 0,
+    "covered_acs": 0
+   }
+  },
+  "surface_verification": {
+   "surface": "none",
+   "runner": "",
+   "exit_code": 0,
+   "tests_run": 0,
+   "evidence_path": "",
+   "timestamp": "2026-12-09T16:28:24.211Z",
+   "attempts": 0,
+   "justification": "Data-only change: two intent elements, their German lines, one config entry and one relaxed test assertion; no UI, API, SSE or message contract.",
+   "reason_code": "docs-only-surface"
+  }
+ }
+}
