@@ -107,68 +107,84 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 4,
+      "findings_count": 3,
       "findings": [
         {
-          "severity": "medium",
+          "severity": "low",
           "category": "readability",
-          "file": "shared/tests/test_check_fr_hygiene_test_pointer.py",
-          "line": 140,
-          "finding": "AC-marker test built git commits it never used",
-          "suggestion": "make it a unit test",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "readability",
-          "file": "shared/tests/test_check_fr_hygiene_test_pointer.py",
-          "line": 121,
-          "finding": "whitespace test name misleading",
-          "suggestion": "rename",
+          "file": "shared/scripts/tools/verifiers/fr_hygiene.py",
+          "line": 98,
+          "finding": "The resolver passes its unreadable state as an attribute on a closure.",
+          "suggestion": "Optional: small callable class.",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "readability",
-          "file": "shared/scripts/lib/fr_test_pointer.py",
-          "line": 51,
-          "finding": "dead constants",
-          "suggestion": "delete",
+          "file": "shared/scripts/tools/verifiers/_fr_hygiene_touched.py",
+          "line": 179,
+          "finding": "The pointer branch makes _row_findings long.",
+          "suggestion": "Optional: extract a helper.",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
-          "category": "security",
+          "category": "architecture",
           "file": "shared/scripts/lib/fr_test_pointer.py",
-          "line": 106,
-          "finding": "ast.parse ValueError/RecursionError on hostile blob",
-          "suggestion": "fail closed",
+          "line": 1,
+          "finding": "Reaches into private names of backfill_scan.",
+          "suggestion": "Optional: public surface in backfill_scan.",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-09T09:44:54.269948+00:00",
+      "completed_at": "2026-12-09T16:56:28.903655+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "model_tier": "opus",
-      "verdict": "pass",
-      "reviewed_commit": "63ad74ff27e2cf337f1a1341d92dd40a001e36a7",
-      "reviewer_notes": "No blocking finding; mediums and lows fixed in the follow-up commit."
+      "model_tier": "opus"
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_applicable",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "boundary",
+          "file": "shared/scripts/tools/verifiers/_fr_hygiene_touched.py:185-190",
+          "line": null,
+          "finding": "Claim under doubt: only a (T) line in the judged file can be a correction — pooled head pointers also serve the membership test",
+          "suggestion": "Rebuttal: needs the same FR anchored in two touched specs, which is duplicate-anchor territory already covered by I4; contrived.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden-coupling",
+          "file": "shared/scripts/lib/fr_tag_grammar.py:82",
+          "line": null,
+          "finding": "Claim under doubt: a resolving TS title is a real test — commented-out it() resolves",
+          "suggestion": "Rebuttal: shared extraction consistent with the collector by design; documented name-in-blob limit; the binding gate is the backstop.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "blast-radius",
+          "file": "shared/scripts/lib/backfill_scan.py:125-128",
+          "line": null,
+          "finding": "Claim under doubt: a real correction onto an existing test passes — newer syntax fails ast.parse under 3.11",
+          "suggestion": "Rebuttal: fails closed, only the message is imprecise.",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-09T09:44:54.683573+00:00",
-      "disposition": "Stage 3 not applicable: no migration, concurrency, cross-plugin import or irreversible operation in this diff",
-      "recorded_by": "none",
+      "completed_at": "2026-12-09T16:56:29.094289+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "diff-below-threshold"
+      "model_tier": "opus"
     },
     "external_code": {
       "review_type": "external_code",
@@ -247,14 +263,12 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T09:42:06.866234+00:00",
+      "completed_at": "2026-12-09T16:56:28.771012+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "model_tier": "opus",
-      "verdict": "pass",
-      "reviewed_commit": "63ad74ff27e2cf337f1a1341d92dd40a001e36a7"
+      "model_tier": "opus"
     },
     "plan_internal": {
       "review_type": "plan_internal",
