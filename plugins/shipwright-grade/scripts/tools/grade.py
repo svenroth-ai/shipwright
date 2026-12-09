@@ -36,6 +36,7 @@ from render_markdown import render_markdown  # noqa: E402
 from render_terminal import render_terminal  # noqa: E402
 from repo_context import RepoContext  # noqa: E402
 from resolve_target import TargetError, open_target  # noqa: E402
+from sanitize import strip_tree  # noqa: E402
 
 
 def _force_utf8_stdio() -> None:
@@ -147,7 +148,8 @@ def run(
         return 3
 
     if args.format == "json":
-        print(json.dumps(dataclasses.asdict(model), indent=2, ensure_ascii=False))
+        # repo-derived strings are control-stripped here as in every other form; the shape is untouched
+        print(json.dumps(strip_tree(dataclasses.asdict(model)), indent=2, ensure_ascii=False))
     elif args.format == "markdown":
         print(render_markdown(model, intent_note=intent))
     elif args.format == "html":

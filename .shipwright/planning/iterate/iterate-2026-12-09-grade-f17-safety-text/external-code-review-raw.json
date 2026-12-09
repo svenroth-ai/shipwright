@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "Overall this is a faithful implementation of F-17: the compliance reader's `git log` is routed through the grader's hardened runner with the byte cap, the JSON form strips control characters via `strip_tree`, the texts (SKILL.md, safety.md, git_exec docstring) were updated in step with the code, and each claim is held by a behavioral test (spying on `subprocess.run`/`Popen` and on `run_git` itself, comparing grade output before/after, checking the shape is unchanged after stripping). I could not find a correctness bug that would bite in production. A few low-severity observations:\n\n- Category: edge-case \u2014 Severity: low \u2014 `plugins/shipwright-grade/scripts/lib/git_exec.py` (`_kill_tree`) \u2014 On POSIX, `_expire` runs `os.killpg` while holding the lock, and on Windows it runs `taskkill` with `timeout=10` inside the lock; the main thread's `finally` must acquire that same lock, so a timer firing during teardown can stall the caller by up to ~10 s. Harmless but measurable.\n- Category: edge-case \u2014 Severity: low \u2014 `git_exec.py` (`_run_bounded`) \u2014 On Windows the kill-tree relies entirely on `taskkill /T` with `check=False` and swallowed output; if it fails, only the git launcher is killed and a grandchild holding the pipe can block the read past the timeout. POSIX is covered by `start_new_session`/`killpg`; the Windows path has no fallback. Low likelihood, but it is the one place the new timeout enforcement could silently not enforce.\n- Category: test \u2014 Severity: low \u2014 `test_change_history.py::test_an_injected_git_runner_...` \u2014 the injected runner calls `subprocess.run` without `timeout`, so it does not exercise the timeout plumbing of the real runner; the timeout behavior is only covered indirectly by the `_run_bounded` tests in the grade plugin. Acceptable, but a timeout-passing variant would close the gap.\n\nRegression risk looks handled: `collect_all`/`collect_git_history` keep their default behavior for existing compliance-plugin callers, the JSON shape is preserved (only string contents change), and an older compliance plugin fails loudly with `EngineUnavailableError` rather than silently running git unhardened.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category:** bug\n- **Severity:** medium\n- **File:line:** `plugins/shipwright-grade/scripts/lib/git_exec.py:170`\n- **Finding:** When stdout reaches the byte cap, the runner cancels the timer and terminates only the process it launched. On Windows, if that process is the Git launcher, the Git child can survive and continue walking history after the grader returns, even after its stdout pipe closes. The cap test uses a single process, so it misses this cleanup failure.\n- **Suggestion:** Apply process-tree cleanup on the byte-cap path as well as on timeout. Add a test where a child fills stdout and then stays alive, and verify that the child has exited when the runner returns.\n\n- **Category:** regression\n- **Severity:** medium\n- **File:line:** `plugins/shipwright-grade/scripts/lib/authoritative.py:140`\n- **Finding:** An older installed compliance plugin now aborts grading for a repository routed to the authoritative reader. An unavailable reader still takes the existing fallback path. This makes a mixed-version installation unable to produce the report required by AC01, and the new test explicitly locks in the abort.\n- **Suggestion:** Detect the incompatible reader before invoking it, report the version mismatch, and use the existing fallback with the report explicitly labeled an outside estimate. Add a test that verifies both the report and that the older reader was never called.\n\n**Overall assessment:** Ship-with-fixes. The diff routes the compliance log through the hardened runner and sanitizes JSON, but capped runs need process-tree cleanup and mixed-version installations need a safe reporting path.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-09-grade-f17-safety-text",
+    "at": "2026-12-09T13:59:27.721720+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

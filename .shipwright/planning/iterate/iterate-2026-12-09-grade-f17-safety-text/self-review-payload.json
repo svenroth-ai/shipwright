@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Each of the three F-17 points is fixed in code or text: the reader's git log runs through the hardened runner with the cap, the JSON output strips control characters, the consent sentence already matched and is now held by a test; FR-01.18/AC01 names it."},
+{"name":"Error Handling","verdict":"pass","note":"A failing or empty log from the runner still gives no commits, as before; an unreadable value in the JSON passes through strip_tree unchanged."},
+{"name":"Security Basics","verdict":"pass","note":"The one git call that ran without the hardening flags and the output cap now has both; no new input, no shell."},
+{"name":"Test Quality","verdict":"pass","note":"Every statement is run against the code: spied git calls with and without the hardening flags, the cap value, a hostile report through the real command, shape equality, a cap breach that leaves the grade unchanged, and the compliance reader with and without a runner."},
+{"name":"Performance Basics","verdict":"pass","note":"The log read is now bounded at 4 MB; strip_tree is one pass over a small report."},
+{"name":"Naming and Structure","verdict":"pass","note":"One new test file tagged FR-01.18/AC01; one helper in sanitize.py, one in authoritative.py."},
+{"name":"Boundary / Affected Surface","verdict":"pass","note":"The JSON shape the Command Center reads is unchanged (shape-equality test); the compliance reader keeps its default behaviour for every other caller (existing and new compliance tests)."}
+]}

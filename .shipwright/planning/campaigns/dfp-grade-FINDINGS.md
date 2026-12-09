@@ -132,7 +132,7 @@ Disposition: F-16: unit dfp-grade/Wf-F-16 (gate 1: the promise tests alone carry
   - Expected: text and code agree.
   - Severity: contradiction. The summary in `SKILL.md` states only what holds (unit Tw); the reference keeps the older wording.
   - Proposed fix: route that `git log` through a hardened call and decide whether JSON strings are stripped, or narrow the three sentences; change the reference and `SKILL.md` together.
-Disposition: F-17: later (found by unit Tw, not yet put to the operator)
+Disposition: F-17: unit dfp-grade/Wf-F-17 (gate 1: the compliance reader's git log now runs through the hardened runner with the output cap, the JSON form strips control characters from every string as the other forms do, and the consent sentence already said a typed github.com address counts; the safety reference and the skill text were changed together, named in FR-01.18/AC01 and held by a test in the plugin)
 
 - **F-18: In the Codex bundle the skill's own command line does not point at the command**
   - Today: `skills/grade/SKILL.md` calls `uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/grade.py"`. The bundle holds the command at `origin/shipwright-grade/scripts/tools/grade.py`, carries no `pyproject.toml` for the plugin, and `shared/scripts/tools/build_codex_plugin.py` states that it does not rewrite paths in skill prose.

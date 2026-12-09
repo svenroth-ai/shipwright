@@ -1,14 +1,16 @@
 # Safety
 
-Read-only. The grader's own `git` calls go through one hardened runner: list-argument
+Read-only. Every `git` call goes through one hardened runner: list-argument
 (`shell=False`, never string-concatenated), with the target repo's fsmonitor,
 pager and hooks disabled and `safe.directory=*` so grading another user's repo
-can't fail on "dubious ownership". One call is outside that runner: a grade made from the
-project's own records reuses the compliance collector (`change_history.py`), which starts
-`git log` itself, also with a list of arguments and no shell. Every `gh` call is likewise
+can't fail on "dubious ownership". That includes the `git log` of the compliance
+collector (`change_history.py`) that a grade made from the project's own records reuses:
+the grader hands it the runner, with the same cap on the output it reads as for the history
+of a grade made from the outside. Run on its own, the collector starts `git` itself. Every `gh` call is likewise
 list-argument, and none is made without the first consent: `--allow-network`, or a github.com
 address typed as the target. **Untrusted input is first-class:** repo-derived
-strings are ANSI/control-stripped before printing, and untrusted **CI JUnit XML
+strings are ANSI/control-stripped before printing, in every format (`--format json`
+included; HTML also escapes them), and untrusted **CI JUnit XML
 is parsed with a hardened parser** (`defusedxml`, DTDs rejected → XXE /
 billion-laughs safe). A `403`/rate-limit/auth-failure/absent-`gh` degrades
 deterministically to the next tier or `n/a`, never a crash and never a false
