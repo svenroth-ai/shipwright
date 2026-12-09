@@ -45,6 +45,7 @@ def test_a_consumer_repo_without_shared_loads_the_vocabulary_from_the_plugin_roo
     assert "1 infrastructure-classed" in result.detail
 
 
+@pytest.mark.covers("FR-01.11/AC149")
 def test_a_ts_test_with_the_marker_and_a_base_catalog_entry_is_classed_not_untagged(tmp_path):
     root, head = _repo(tmp_path, _ts_base(_ts_catalog()), {TS_PATH: TS_OLD + "\n" + TS_NEW})
     result = gate.check_test_tag_binding(root, RUN, head)
