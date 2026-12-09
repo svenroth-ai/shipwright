@@ -1,12 +1,12 @@
 {
  "iterate_latest": {
-  "run_id": "iterate-2026-12-04-g10b-harness-generic-loader",
-  "date": "2026-12-05",
+  "run_id": "iterate-2026-12-09-wf-f15-grade",
+  "date": "2026-12-09",
   "unit": {
    "status": "passed",
-   "passed": 19294,
-   "skipped": 53,
-   "total": 19347
+   "passed": 33176,
+   "skipped": 96,
+   "total": 33272
   },
   "integration": {
    "status": "not_run"
@@ -28,50 +28,39 @@
    "status": "complete",
    "behaviors": [
     {
-     "behavior": "the plugin, its skill and its scenario modules come from the conversion definition (parse, discovery, scenario ids, the changelog pilot found in the real repository, a definition file outside the tree, a run.json without a definition)",
+     "behavior": "a name/name input that is no folder where the command runs stops with exit 2 and the error, and no clone and no gh call happens, with or without the consent flags",
      "disposition": "tested",
-     "evidence": "shared/tests/test_fullrun_loader.py::test_the_scenario_modules_come_from_the_definition_not_from_the_code PASSED; ::test_the_changelog_pilot_is_found_by_convention_in_the_real_repository PASSED; ::test_a_definition_file_outside_the_tree_is_read_and_a_committed_one_parses PASSED"
+     "evidence": "plugins/shipwright-grade/tests/test_name_slash_name_not_fetched.py::test_a_name_slash_name_that_is_no_folder_here_stops_and_nothing_is_sent PASSED; plugins/shipwright-grade/tests/test_usage_runs_in_project_folder.py::test_a_name_slash_name_with_no_folder_stops_and_nothing_is_fetched PASSED"
     },
     {
-     "behavior": "a malformed definition, a path leaving the tree, a missing golden root or helper module, an unknown or duplicate scenario id is refused",
+     "behavior": "an existing relative folder, and a file named like name/name, are handled locally and nothing is sent",
      "disposition": "tested",
-     "evidence": "shared/tests/test_fullrun_loader.py::test_a_malformed_definition_is_refused PASSED; ::test_a_missing_golden_root_a_missing_scenario_and_a_duplicate_id_are_refused PASSED; ::test_a_plugin_without_the_changelog_helper_modules_is_refused_early PASSED"
+     "evidence": "plugins/shipwright-grade/tests/test_name_slash_name_not_fetched.py::test_a_relative_folder_that_exists_is_graded_locally_and_nothing_is_sent PASSED; plugins/shipwright-grade/tests/test_usage_runs_in_project_folder.py::test_a_file_named_like_name_slash_name_stops_locally_and_nothing_is_fetched PASSED"
     },
     {
-     "behavior": "dry replays a built run without a model and the collected trace equals the committed replay trace step by step (S1 both layouts, S12a, S14a), from the exported tree's own testkit modules",
+     "behavior": "a full address (https, ssh, git@host:) is still fetched; an incomplete or unsupported address is refused before any fetch",
      "disposition": "tested",
-     "category": "integration",
-     "evidence": "shared/tests/test_fullrun_dry.py::test_dry_reproduces_the_committed_replay_trace_step_by_step PASSED (4 cases, Windows and WSL)"
+     "evidence": "plugins/shipwright-grade/tests/test_name_slash_name_not_fetched.py::test_a_full_address_is_still_fetched PASSED; plugins/shipwright-grade/tests/test_clone.py::TestIsRemoteTarget::test_each_full_address_form_is_remote_and_passes_the_allowlist PASSED (3 cases); ::test_an_incomplete_or_unsupported_address_is_remote_but_refused_before_any_fetch PASSED (3 cases)"
     },
     {
-     "behavior": "dry refuses a run captured after the first step of the flow; uv stays reachable when the scratch path drops its folder",
+     "behavior": "the allowlist no longer expands name/name and name/name is never remote",
      "disposition": "tested",
-     "evidence": "shared/tests/test_fullrun_dry.py::test_dry_refuses_a_run_captured_after_the_first_step PASSED; ::test_uv_stays_reachable_when_the_scratch_path_drops_its_folder PASSED"
+     "evidence": "plugins/shipwright-grade/tests/test_clone.py::TestNormalizeUrl::test_rejects_everything_else PASSED; ::TestIsRemoteTarget::test_name_slash_name_is_never_remote PASSED"
     },
     {
-     "behavior": "the G10a equality tests and the wiring test keep passing",
+     "behavior": "the skill text, the help and the header say the short form is not accepted and tell the agent not to build an address",
      "disposition": "tested",
-     "evidence": "shared/tests/test_fullrun_harness.py (11 tests) PASSED"
+     "evidence": "plugins/shipwright-grade/tests/test_usage_runs_in_project_folder.py::test_usage_runs_in_project_folder PASSED; plugins/shipwright-grade/tests/test_instruction_text_matches_code.py::test_the_help_and_the_header_name_remote_targets_and_all_four_formats PASSED"
     },
     {
-     "behavior": "every changelog scenario is equal to its committed trace, or refused with a stated reason; dry marks a started replay and refuses used folders, faults, dispatched runs and unknown flow settings",
+     "behavior": "scenario S3 shorthand ends with exit 2 and no call; the recorded traces and the AC01 hash in the promise list follow",
      "disposition": "tested",
-     "evidence": "shared/tests/test_fullrun_dry.py::test_dry_reproduces_the_committed_replay_trace_step_by_step PASSED (26 cases); ::test_every_changelog_scenario_is_held_equal_or_named_with_its_reason PASSED; ::test_dry_refuses_what_it_cannot_replay PASSED; ::test_dry_is_refused_over_used_evidence_and_collect_refuses_a_mixed_run PASSED"
-    },
-    {
-     "behavior": "every by-design scenario is refused with the reason of its class; a differing dry trace makes collect exit non-zero after the evidence is written",
-     "disposition": "tested",
-     "evidence": "shared/tests/test_fullrun_dry.py::test_dry_refuses_every_by_design_scenario_with_the_reason_of_its_class PASSED (25 cases); ::test_a_differing_dry_trace_makes_collect_exit_non_zero_after_writing_the_evidence PASSED"
-    },
-    {
-     "behavior": "bare gh calls in diff.md are worded neutrally; the skill_path-not-a-file refusal, the missing flow/autonomy guard and every by-design refusal (one layout each) are held by tests",
-     "disposition": "tested",
-     "evidence": "shared/tests/test_fullrun_dry.py::test_build_refuses_a_definition_whose_skill_path_is_not_a_file_in_the_tree PASSED; ::test_dry_refuses_a_run_without_a_flow_or_autonomy_setting PASSED; shared/tests/test_fullrun_harness.py equality fixtures PASSED"
+     "evidence": "plugins/shipwright-grade/tests/golden/test_scenarios.py PASSED; plugins/shipwright-grade/tests/golden/test_promises_meta.py::test_every_criterion_has_one_entry_anchored_to_its_current_text PASSED"
     }
    ],
    "counts": {
-    "testable": 8,
-    "tested": 8,
+    "testable": 6,
+    "tested": 6,
     "untestable": 0,
     "untested_testable": 0
    },
@@ -81,13 +70,8 @@
    }
   },
   "surface_verification": {
-   "surface": "cli",
-   "runner": "uv run pytest shared/tests/test_fullrun_dry.py shared/tests/test_fullrun_loader.py -q -p no:cacheprovider",
-   "exit_code": 0,
-   "tests_run": 79,
-   "evidence_path": ".shipwright/runs/iterate-2026-12-04-g10b-harness-generic-loader/surface_verification.log",
-   "timestamp": "2026-12-05T21:57:12.604Z",
-   "attempts": 1
+   "surface": "none",
+   "justification": "Plugin input resolver, skill text and tests only; no served surface, covered by the plugin test suite."
   }
  },
  "coverage": {
