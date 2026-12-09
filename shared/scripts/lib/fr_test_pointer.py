@@ -24,7 +24,7 @@ detection is out of scope: a rewrite that keeps the wording and swaps the token 
 all this recognises.
 
 Only a bare test name is supported: `path::Class::method` and parametrised ids
-(`name[a-b]`) name no declared test and so fail closed under the shape rule.
+(`name[a-b]`) name no declared test and so are reported as an unresolved pointer.
 
 Pure: no I/O. The caller supplies ``test_exists(path, name)``.
 """

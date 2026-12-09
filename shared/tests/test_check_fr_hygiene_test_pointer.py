@@ -155,3 +155,16 @@ def test_minted_ac_marker_does_not_block_a_correction(git_origin_repo, make_work
 def test_class_qualified_token_is_not_supported_and_fails_closed():
     t = "w `tests/test_a.py::TestX::test_a`"
     assert ptr.classify_correction(t, ["w `tests/test_a.py::test_b`"], {t}, lambda p, n: n == "test_a") == "unresolved"
+
+
+def test_well_formed_pointer_line_correcting_to_a_missing_test_still_fails(git_origin_repo, make_worktree):
+    """Wording that already has Given/When/Then must not dodge the target check."""
+    work, _o = git_origin_repo
+    old = "- (T) Given a user, when they reset, then a mail is sent — `tests/test_old.py::test_mail_link`\n"
+    _write(work, "tests/test_old.py", "def test_mail_link():\n    pass\n")
+    _seed_main(work, _clean_spec(extra_body=old))
+    wt = make_worktree(work, "ptr-gwt")
+    c = _commit(wt, _clean_spec(extra_body=old.replace("test_old.py", "test_gone.py")))
+    res = fh.check_fr_hygiene_on_touched_rows(wt, _RUN, c)
+    assert res.ok is False
+    assert "test_gone.py::test_mail_link" in res.detail

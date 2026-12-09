@@ -164,24 +164,30 @@ def _row_findings(
         base_criteria |= set(fr_criteria.criteria_for(base_text, head_row.id, strict=False))
     head_criteria = fr_criteria.criteria_for(head_text, head_row.id, strict=False)
     new_criteria = [c for c in head_criteria if c not in base_criteria]
-    malformed = [c for c in new_criteria if not fr_criterion_shape.is_well_formed_criterion(c)]
     # A `(T)` pointer line whose only change is its `path::name` token is a
     # correction (the test moved), not a new criterion: judged on format only
-    # (lib/fr_test_pointer.py). Everything else stays under the shape rule.
-    if malformed and test_exists is not None:
+    # (lib/fr_test_pointer.py). It is classified BEFORE the shape rule, so a
+    # correction onto a missing test fails whatever the line's wording.
+    # Everything else stays under the shape rule.
+    to_judge = new_criteria
+    if new_criteria and test_exists is not None:
         base_pointers: set[str] = set()
         for base_text in base_texts:
             base_pointers |= fr_test_pointer.pointer_criteria(base_text, head_row.id)
         head_pointers = fr_test_pointer.pointer_criteria(head_text, head_row.id)
-        still: list[str] = []
         lost = sorted(base_pointers - head_pointers)  # only a line that went away can be corrected
-        for c in malformed:
+        to_judge = []
+        for c in new_criteria:
             kind = fr_test_pointer.classify_correction(c, lost, head_pointers, test_exists)
             if kind == "unresolved":
-                findings.append(f"`(T)` pointer correction names a test that does not exist at HEAD: `{c.split(chr(96))[1] if chr(96) in c else c}`")
+                token = fr_test_pointer.split_token(c)
+                findings.append(
+                    "`(T)` pointer correction names a test that does not exist at HEAD: "
+                    f"`{token[1]}::{token[2]}`" if token else "`(T)` pointer correction unresolved",
+                )
             elif kind != "ok":
-                still.append(c)
-        malformed = still
+                to_judge.append(c)
+    malformed = [c for c in to_judge if not fr_criterion_shape.is_well_formed_criterion(c)]
     if malformed:
         findings.append(
             f"{len(malformed)} new criterion/criteria not in `(E) Given ... "

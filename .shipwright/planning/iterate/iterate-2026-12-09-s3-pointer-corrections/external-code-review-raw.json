@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "- **Category:** spec\n- **Severity:** medium\n- **File:line** \u2014 `shared/scripts/tools/verifiers/fr_hygiene.py:98`\n- **Finding:** The resolver scans a Git blob for test declarations using the backfill scanner and a filename heuristic. The specification requires the target to appear in the head manifest. A declaration in a file that passes the filename heuristic but is omitted from manifest discovery can therefore receive the format exception.\n- **Suggestion:** Resolve `path::name` against the head manifest and add a fixture where the declaration exists in the commit but is absent from the manifest.\n\n- **Category:** spec\n- **Severity:** medium\n- **File:line** \u2014 `shared/scripts/tools/verifiers/_fr_hygiene_touched.py:167`\n- **Finding:** Pointer validation runs only on criteria that fail the Given/When/Then check. A `(T)` line with Given/When/Then wording can change only its pointer to a nonexistent test and pass I7, contrary to the missing-target acceptance criterion.\n- **Suggestion:** Classify token-only corrections across all new criteria before checking the shape of the remaining criteria. Add a regression test with a well-formed `(T)` line whose replacement target is missing.\n\n- **Category:** test\n- **Severity:** medium\n- **File:line** \u2014 `shared/tests/test_check_fr_hygiene_test_pointer.py:77`\n- **Finding:** The unrelated-test case asserts only that the format check passes. It would still pass if the binding gate accepted the unrelated pointer, leaving the explicit S3 review amendment unverified.\n- **Suggestion:** Seed the original criterion\u2019s coverage link, then run both gates against the same head commit. Assert that I7 passes and that the binding gate rejects the change for the lost criterion coverage.\n\n**Overall assessment \u2014 ship-with-fixes.** The diff implements the basic format exception, but target resolution and validation order leave acceptance gaps. The shell command was blocked, so this assessment is based on the supplied diff.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "**Findings**\n\n- Category: bug\n  Severity: low\n  File: `shared/scripts/lib/fr_test_pointer.py` (module docstring, ~line 22) vs test `test_class_qualified_token_is_not_supported_and_fails_closed`\n  Finding: The docstring states `path::Class::method` tokens \"fail closed under the shape rule\" (i.e. return `None`), but the implementation happily matches them (`TOKEN_RE`'s name group `[^`]+?` permits `::`), and the test asserts the result is `\"unresolved\"`, not `None`. Both outcomes fail the gate, so behaviour is safe, but the documented contract and the enforced contract disagree \u2014 a future reader \"fixing\" the code to match the docstring would break the test, and vice versa.\n  Suggestion: Update the docstring to say class-qualified tokens are reported as an unresolved pointer (their own finding) rather than falling back to the shape rule, or make the name group reject `::` and adjust the test.\n\n- Category: bug\n  Severity: low\n  File: `shared/scripts/tools/verifiers/_fr_hygiene_touched.py` \u2014 the `unresolved` finding line (`c.split(chr(96))[1]`)\n  Finding: The finding extracts the first backticked span of the criterion as \"the token\". If the criterion contains another backticked word before the token (e.g. ``- (T) uses `cfg` \u2014 `tests/test_x.py::t` ``), the message names the wrong text. Cosmetic-to-diagnostic impact only; the gate still fails correctly.\n  Suggestion: Use the `path::name` from `split_token(new_text)` for the message instead of splitting on backticks.\n\n- Category: test\n  Severity: low\n  File: `shared/tests/test_check_fr_hygiene_test_pointer.py` \u2014 `test_unrelated_but_existing_test_passes_the_format_check`\n  Finding: The S3 review amendment says an existing-but-unrelated test must \"pass the format check and be rejected by the binding gate\"; this test only asserts the format half (`res.ok is True` on the hygiene check) and never demonstrates the binding-gate rejection. That half belongs to S1a, so this may be intentional, but the amendment's second clause is unverified anywhere in this diff.\n  Suggestion: Either note in the test that binding-gate rejection is covered by S1a's tests, or add a cross-check if S1a already landed.\n\n**Notes on things I checked and found sound**\n\n- Spec ACs: token-only change to an existing test passes (covered), missing test fails with a distinct finding (covered), other wording changes stay under the shape rule (covered), grammar of exactly-one-token defined and enforced (covered), only format excepted (covered by the \"unrelated test\" test). Doc update to `hooks-and-pipeline.md` is present as required by the Common section.\n- Security: `_safe_path` is checked *before* `test_exists` is invoked, blocking `..`, absolute paths, and drive letters/colons before `spec_text_at` reads a blob; traversal test confirms. The `_is_test_file` gate also keeps non-test files from resolving.\n- Consumption semantics in `classify_correction` (each lost base line explains at most one new line) is correct and exercised by the net-addition test.\n- `_row_findings`' new parameter defaults to `None`, so any other callers keep the old behaviour \u2014 no regression risk.\n- Tests run through real git and the real verifier entry point, not just the pure function, so a wiring bug would be caught; error paths (missing test, unsafe path, excluded file, whitespace/wording change, net addition) are all exercised.\n\nOverall: the implementation is faithful to the spec and fails closed in every edge I probed; the findings are documentation/diagnostic refinements, not behavioural defects. Ship-as-is.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-09-s3-pointer-corrections",
+    "at": "2026-12-09T09:34:46.730604+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}
