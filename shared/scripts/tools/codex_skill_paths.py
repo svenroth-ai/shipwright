@@ -15,11 +15,15 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-from codex_hook_merge import _rewrite_command
+from codex_hook_merge import _PLACEHOLDER, _rewrite_command
 
 PROSE_SUFFIXES = {".md"}
 # What ``uv run --project "${CLAUDE_PLUGIN_ROOT}/origin/<plugin>"`` reads there.
 PROJECT_FILES = ("pyproject.toml", "uv.lock")
+# Skills are flattened to ``<bundle>/skills/<name>/``, the same shape as in a plugin
+# (``<plugin>/skills/<name>/``), so a path into the skill tree is already right in the bundle.
+_SKILLS_PREFIX = f"{_PLACEHOLDER}/skills/"
+_SKILLS_SENTINEL = "\x00SHIPWRIGHT_SKILLS_ROOT\x00"
 
 
 def rewrite_skill_prose(skill_dir: Path, origin_plugin: str) -> None:
@@ -30,7 +34,8 @@ def rewrite_skill_prose(skill_dir: Path, origin_plugin: str) -> None:
         if not path.is_file() or path.suffix not in PROSE_SUFFIXES:
             continue
         text = path.read_bytes().decode("utf-8")
-        rewritten = _rewrite_command(text, origin_plugin)
+        rewritten = _rewrite_command(text.replace(_SKILLS_PREFIX, _SKILLS_SENTINEL), origin_plugin)
+        rewritten = rewritten.replace(_SKILLS_SENTINEL, _SKILLS_PREFIX)
         if rewritten != text:
             path.write_bytes(rewritten.encode("utf-8"))
 

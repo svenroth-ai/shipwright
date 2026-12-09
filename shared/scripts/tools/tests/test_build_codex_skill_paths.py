@@ -54,7 +54,7 @@ def test_fixture_skill_command_points_at_the_bundled_command(tmp_path):
     (skill / "references").mkdir()
     line = (
         f'uv run --project "{_VAR}" "{_VAR}/scripts/tools/tool.py" . '
-        f'&& uv run "{_VAR}/../../shared/scripts/hooks/shared_hook.py"\r\n'
+        f'&& uv run "{_VAR}/../../shared/scripts/hooks/shared_hook.py" "{_VAR}/skills/alpha/SKILL.md"\r\n'
     )
     (skill / "SKILL.md").write_bytes(("# alpha\r\n" + line).encode())
     (skill / "references" / "r.md").write_text(line, encoding="utf-8")
@@ -67,6 +67,7 @@ def test_fixture_skill_command_points_at_the_bundled_command(tmp_path):
         assert f'--project "{_VAR}/origin/shipwright-alpha"' in text
         assert f'"{_VAR}/origin/shipwright-alpha/scripts/tools/tool.py"' in text
         assert f'"{_VAR}/shared/scripts/hooks/shared_hook.py"' in text
+        assert f'"{_VAR}/skills/alpha/SKILL.md"' in text  # a path into the skill tree is already right
         for m in _PATH_RE.finditer(text):
             assert _resolve(out, m.group(1)).exists(), m.group(0)
     assert b"\r\n" in (out / "skills" / "alpha" / "SKILL.md").read_bytes()  # line endings kept
@@ -90,9 +91,8 @@ def test_every_skill_command_path_in_the_real_bundle_exists(real_bundle):
             assert not tail.startswith("/scripts") and not tail.startswith("/../"), (
                 f"{md.relative_to(real_bundle)}: {m.group(0)} still uses the source layout"
             )
-            if Path(tail).suffix:
-                assert _resolve(real_bundle, tail).is_file(), f"{md.relative_to(real_bundle)}: {m.group(0)}"
-                checked += 1
+            assert _resolve(real_bundle, tail).exists(), f"{md.relative_to(real_bundle)}: {m.group(0)}"
+            checked += 1
     assert checked > 0
 
 
@@ -131,7 +131,7 @@ def test_grade_skill_line_runs_from_the_bundle(real_bundle, tmp_path):
     shutil.copytree(real_bundle, bundle)
     proc = subprocess.run(
         [
-            "uv", "run", "--project", str(bundle / project.lstrip("/")),
+            "uv", "run", "--locked", "--project", str(bundle / project.lstrip("/")),
             str(bundle / script.lstrip("/")), ".", "--format", "json", "--no-clone",
         ],
         cwd=repo, capture_output=True, text=True, timeout=300,
