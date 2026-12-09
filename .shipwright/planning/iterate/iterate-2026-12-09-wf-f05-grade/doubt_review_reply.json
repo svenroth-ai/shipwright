@@ -1,0 +1,38 @@
+```json
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "irreversible operations (removal of two minted AC ids) + cross-plugin contract (spec promise ↔ grade plugin renderers ↔ promise lock)",
+  "doubts": [
+    {
+      "severity": "medium",
+      "lens": "hidden coupling & blast radius",
+      "claim_under_doubt": "F-05 is fixed: the two promises are now stated under FR-01.18 and protected",
+      "disproof_attempt": "F-05's stated defect (plan.md 'Reason') is that 'no test proved them and the conversion did not protect them'. After this change a test proves the new AC01 sentences, but it is plugins/shipwright-grade/tests/test_report_claims.py, which is outside tests/golden/, not in test_trace_freeze.REQUIRED and not in promise.lock.json. The locked AC01 promise tests (test_ac01_grading_leaves_every_file..., test_ac01_the_report_gives_a_grade...) do not assert the new sentences. So the conversion still does not protect them: a conversion step can delete or weaken test_report_claims.py, or change honest_ceiling_note wording, and no freeze or promise-lock check fails. The trace.json/promise_list.json note says this openly, so nothing is hidden. But the finding is half closed, not closed: 'proved' yes, 'protected' no. The constraint 'a new AC number would change promise.lock.json' applies just as much to adding a test to test_promise_report.py, so the gap is structural and stays open until the lock is rewritten with a recorded approval.",
+      "file": "plugins/shipwright-grade/tests/test_report_claims.py; plugins/shipwright-grade/tests/golden/promise_list.json (FR-01.18/AC01 note)",
+      "what_would_resolve_it": "Either mark the F-05 disposition in dfp-grade-FINDINGS.md as 'stated and tested, not yet protected by the promise lock' and open a follow-up for the next approved lock rewrite (move the check into test_promise_report.py), or argue why an unlocked test is enough for these sentences during the conversion"
+    },
+    {
+      "severity": "low",
+      "lens": "boundary & contract",
+      "claim_under_doubt": "FR-01.19/AC09 ('states exactly what was fetched') is already fully stated by FR-01.18/AC08 plus AC01",
+      "disproof_attempt": "AC08's last sentence says the report 'names everything the run sent off the machine', but the word 'exactly' is gone. In the text forms the receipt is shortened: render_terminal.py:68-71 and render_markdown.py:75-80 pass network_note through one_line(limit=120/140) and each enrichment through one_line(limit=200). Only HTML (html_report.py:211) and JSON show it in full. A long enrichment entry is therefore not exact in terminal and markdown output. Under AC08's 'names' wording this is acceptable, but the equivalence claim is slightly overstated.",
+      "file": ".shipwright/planning/01-adopted/spec.md (FR-01.18/AC08, lines 1818-1821)",
+      "what_would_resolve_it": "Accept 'names' as the intended strength (my reading: the receipt lists every call, it is not a byte-for-byte copy) and say so in the F-05 reasoning, or note the truncation as known in the AC08 promise_list note"
+    }
+  ],
+  "summary": "2 doubts (1 medium, 1 low), none blocking. Attacked along all four lenses. (1) Reversibility of the two removed ids: shipwright_ac_registry.json keeps 'FR-01.19': 10 and ac_identity.mint uses max(registry, existing), so AC09/AC10 cannot be minted again under FR-01.19. No test, covers marker, compliance artifact or event under .shipwright/compliance names FR-01.19/AC09 or AC10; only historical planning, ADR and review prose does. The AC-Move-Map does not apply (ac_move_map.real_moves needs the same AC number and a new FR), so the removal reads as an ordinary removal. That is the correct behaviour. (2) Gates: check_ac_coverage_ratchet accepts a shrinking baseline ('always welcome'), and the hand edit matches a sorted regeneration. promise.lock.json is keyed per test with AC ids resolved via the move map, so it is untouched. test_promises_meta re-hashes AC01 from the spec text, and promise_list.json plus trace.json carry the new hash. No golden.lock exists yet, so editing promise_list.json breaks no freeze. (3) Truth of the new AC01 sentence for every run: grade.py has exactly four formats; all four carry honest_ceiling_note unconditionally (terminal :77, markdown :87, html _disclaimer, json via asdict), including not-gradeable runs. ceiling_note_for returns the 'estimate from the outside' note for every non-authoritative mode, including the case where the records exist but cannot be read (test case 3). Error paths (exit 2/3) emit no report, so the sentence does not apply to them. I found no wording claiming the software works or is safe, and nothing claiming to replace a person's examination. The band labels ('Under full control.') are about control, not correctness. (4) Dropping 'recommends nothing' is justified: report_copy.py:159-181 ships a 'two next steps' call to action. No promise is silently lost: 'changes nothing' is already in AC01, the 'quoted as an argument' framing is context only, and 'exactly' is covered by doubt 2."
+}
+```
+
+Relevant paths:
+- C:\01_Development\shipwright\.worktrees\campaign-dfp-grade--Wf-F-05\plugins\shipwright-grade\tests\test_report_claims.py
+- C:\01_Development\shipwright\.worktrees\campaign-dfp-grade--Wf-F-05\plugins\shipwright-grade\tests\golden\promise_list.json
+- C:\01_Development\shipwright\.worktrees\campaign-dfp-grade--Wf-F-05\plugins\shipwright-grade\tests\golden\test_trace_freeze.py
+- C:\01_Development\shipwright\.worktrees\campaign-dfp-grade--Wf-F-05\plugins\shipwright-grade\scripts\lib\render_terminal.py
+- C:\01_Development\shipwright\.worktrees\campaign-dfp-grade--Wf-F-05\plugins\shipwright-grade\scripts\lib\render_markdown.py
+- C:\01_Development\shipwright\.worktrees\campaign-dfp-grade--Wf-F-05\plugins\shipwright-grade\scripts\lib\report_model.py
+- C:\01_Development\shipwright\.worktrees\campaign-dfp-grade--Wf-F-05\.shipwright\config\shipwright_ac_registry.json
+- C:\01_Development\shipwright\.worktrees\campaign-dfp-grade--Wf-F-05\.shipwright\planning\campaigns\dfp-grade-FINDINGS.md
+
+I did not run the tests. This review is read-only, so the statement that test_report_claims passes and the promise-meta hash matches rests on the implementer's run.

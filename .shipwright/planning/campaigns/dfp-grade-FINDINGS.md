@@ -42,7 +42,7 @@ Disposition: F-04: unit dfp-grade/Wf-F-04 (gate 1: the report names everything a
   - Effect: the campaign's scope is FR-01.18, so neither promise is on the promise list or protected during the conversion.
   - Severity: contradiction.
   - Proposed fix: move both back under FR-01.18 with new numbers (AC09 is taken) before promise tests are written, and add the two tests.
-Disposition: F-05: later (awaiting the gate answer)
+Disposition: F-05: unit dfp-grade/Wf-F-05 (gate 1: both promises are stated under FR-01.18, once each, in AC01 and AC08, and FR-01.19/AC09 and AC10 are removed)
 
 - **F-06: The same commit given as a web address can get different grades on different days or machines**
   - Today: a github.com address is enriched by default (`grade.py:108-109`). Change traceability, test health and security then depend on current CI runs and alerts, on whether `gh` is installed and logged in, and on rate limits.

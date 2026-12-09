@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-wf-f05-grade",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T01:12:39.837466+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T01:12:40.371364+00:00",
+      "disposition": "closed by reason_code diff-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-grade/tests/test_report_claims.py",
+          "line": 3,
+          "finding": "The module docstring says 'Both grading paths are run through the command' and then lists three cases: outside estimate, own records, and unreadable records.",
+          "suggestion": "Change it to 'Three cases are run through the command: ...', or drop the word 'Both'.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-grade/tests/test_report_claims.py",
+          "line": 240,
+          "finding": "The new case `events=\"not json\\n\"` covers only the malformed-routing fallback. test_authoritative.py:78-82 confirms it never reaches ingestion. Not exercised is the fallback where routing sees valid records and ingestion then declines, for example empty, stale or degenerate records (authoritative.py:122/146). That is the case the earlier brief called 'fallback from stale records'. It is safe by construction: the note is chosen only from effective_mode (report_model.py:98-102), and effective_mode becomes 'authoritative' only on successful ingestion (authoritative.py:128). test_authoritative.py:70-76 already pins that path to mode 'heuristic'. So this is not a defect, only optional extra pinning at the report level.",
+          "suggestion": "Optional: also add the valid-but-empty events case from test_authoritative.py:74 to _note(..., 'heuristic'). It costs one line. Otherwise leave it as it is.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T01:12:40.103147+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "c08e74cbc3be49c489d5fc735062bf4394ee8525",
+      "reviewer_notes": "All three earlier findings are resolved. (1) The notes in promise_list.json and in the campaign trace.json are now accurate and identical in both files: the test checks that every form carries the limits note, and the absence of 'safe' or 'replaces a person' claims is stated as a review criterion. (2) An unreadable-records case is added, and it asserts mode 'heuristic' plus 'estimate from the outside' across all four forms. (3) _TEXT_FORMS is now named explicitly, so the reliance on tuple order is gone. Unchanged since the first review and still consistent: the AC09 substance is covered by the last sentence of FR-01.18/AC08 (spec.md:1818-1821). Dropping 'recommends nothing' is correct because the HTML report links to the Masterclass and to /shipwright-adopt (report_copy.py:164-180). The AC coverage baseline only shrinks. Remaining references to FR-01.19/AC09 and AC10 are historical records only. The new risk_recheck.json is run metadata (small, no escalation). The .shipwri […truncated]"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "hidden coupling & blast radius",
+          "file": "plugins/shipwright-grade/tests/test_report_claims.py; plugins/shipwright-grade/tests/golden/promise_list.json (FR-01.18/AC01 note)",
+          "line": null,
+          "finding": "Claim under doubt: F-05 is fixed: the two promises are now stated under FR-01.18 and protected — F-05's stated defect (plan.md 'Reason') is that 'no test proved them and the conversion did not protect them'. After this change a test proves the new AC01 sentences, but it is plugins/shipwright-grade/tests/test_report_claims.py, which is outside tests/golden/, not in test_trace_freeze.REQUIRED and not in promise.lock.json. The locked AC01 promise tests (test_ac01_grading_leaves_every_file..., test_ac01_the_report_gives_a_grade...) do not assert the new sentences. So the conversion still does not protect them: a conversion step can delete or weaken test_report_claims.py, or change honest_ceiling_note wording, and no freeze or promise-lock check fails. The trace.json/promise_list.json note says this openly, so nothing is hidden. But the finding is half closed, not closed: 'proved' yes, 'protected' no. The constraint 'a new AC number would change promise.lock.json' applies just as much to adding a test to test_promise_report.py, so the gap is structural and stays open until the lock is rewritten with a recorded approval.",
+          "suggestion": "Either mark the F-05 disposition in dfp-grade-FINDINGS.md as 'stated and tested, not yet protected by the promise lock' and open a follow-up for the next approved lock rewrite (move the check into test_promise_report.py), or argue why an unlocked test is enough for these sentences during the conversion",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": ".shipwright/planning/01-adopted/spec.md (FR-01.18/AC08, lines 1818-1821)",
+          "line": null,
+          "finding": "Claim under doubt: FR-01.19/AC09 ('states exactly what was fetched') is already fully stated by FR-01.18/AC08 plus AC01 — AC08's last sentence says the report 'names everything the run sent off the machine', but the word 'exactly' is gone. In the text forms the receipt is shortened: render_terminal.py:68-71 and render_markdown.py:75-80 pass network_note through one_line(limit=120/140) and each enrichment through one_line(limit=200). Only HTML (html_report.py:211) and JSON show it in full. A long enrichment entry is therefore not exact in terminal and markdown output. Under AC08's 'names' wording this is acceptable, but the equivalence claim is slightly overstated.",
+          "suggestion": "Accept 'names' as the intended strength (my reading: the receipt lists every call, it is not a byte-for-byte copy) and say so in the F-05 reasoning, or note the truncation as known in the AC08 promise_list note",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T01:12:40.243541+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "c08e74cbc3be49c489d5fc735062bf4394ee8525"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T01:12:40.490507+00:00",
+      "disposition": "closed by reason_code diff-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T01:12:45.632947+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "c08e74cbc3be49c489d5fc735062bf4394ee8525"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T01:12:40.627426+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T01:12:40.764985+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

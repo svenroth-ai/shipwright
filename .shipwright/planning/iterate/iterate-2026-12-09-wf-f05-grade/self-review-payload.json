@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Both misfiled promises are stated once under FR-01.18 (AC01 and AC08), FR-01.19/AC09 and AC10 are removed, the F-05 disposition line is closed."},
+{"name":"Error Handling","verdict":"pass","note":"No runtime code changed; the unreadable-records fallback is covered by one of the three new test cases."},
+{"name":"Security Basics","verdict":"pass","note":"Spec text, tests and records only; no input handling, secret or network path changed."},
+{"name":"Test Quality","verdict":"pass","note":"test_report_claims runs the command in all four output forms and went red when the note was removed from the HTML or markdown renderer; what no test proves is named in the promise list note."},
+{"name":"Performance Basics","verdict":"pass","note":"Three small tests; no runtime change."},
+{"name":"Naming and Structure","verdict":"pass","note":"One new test file under the plugin test root, 52 lines; no lock file touched."},
+{"name":"Boundary / Affected Surface","verdict":"pass","note":"promise_list.json and its trace.json export carry the same sentence and hash (the export tool wrote it); report shape unchanged."}
+]}

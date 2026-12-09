@@ -1,0 +1,22 @@
+{
+  "section": "dfp-grade/Wf-F-05 (FR-01.18/AC01 absorbs FR-01.19/AC10; FR-01.19/AC09 and AC10 removed), re-review at c08e74cbc",
+  "review": [
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "plugins/shipwright-grade/tests/test_report_claims.py",
+      "line": 3,
+      "finding": "The module docstring says 'Both grading paths are run through the command' and then lists three cases: outside estimate, own records, and unreadable records.",
+      "suggestion": "Change it to 'Three cases are run through the command: ...', or drop the word 'Both'."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "plugins/shipwright-grade/tests/test_report_claims.py",
+      "line": 240,
+      "finding": "The new case `events=\"not json\\n\"` covers only the malformed-routing fallback. test_authoritative.py:78-82 confirms it never reaches ingestion. Not exercised is the fallback where routing sees valid records and ingestion then declines, for example empty, stale or degenerate records (authoritative.py:122/146). That is the case the earlier brief called 'fallback from stale records'. It is safe by construction: the note is chosen only from effective_mode (report_model.py:98-102), and effective_mode becomes 'authoritative' only on successful ingestion (authoritative.py:128). test_authoritative.py:70-76 already pins that path to mode 'heuristic'. So this is not a defect, only optional extra pinning at the report level.",
+      "suggestion": "Optional: also add the valid-but-empty events case from test_authoritative.py:74 to _note(..., 'heuristic'). It costs one line. Otherwise leave it as it is."
+    }
+  ],
+  "notes": "All three earlier findings are resolved. (1) The notes in promise_list.json and in the campaign trace.json are now accurate and identical in both files: the test checks that every form carries the limits note, and the absence of 'safe' or 'replaces a person' claims is stated as a review criterion. (2) An unreadable-records case is added, and it asserts mode 'heuristic' plus 'estimate from the outside' across all four forms. (3) _TEXT_FORMS is now named explicitly, so the reliance on tuple order is gone. Unchanged since the first review and still consistent: the AC09 substance is covered by the last sentence of FR-01.18/AC08 (spec.md:1818-1821). Dropping 'recommends nothing' is correct because the HTML report links to the Masterclass and to /shipwright-adopt (report_copy.py:164-180). The AC coverage baseline only shrinks. Remaining references to FR-01.19/AC09 and AC10 are historical records only. The new risk_recheck.json is run metadata (small, no escalation). The .shipwright/triage.jsonl line is the orchestrator's sweep, as stated, and was not reviewed as unit work. Architecture rules (profile shipwright-monorepo in .shipwright/agent_docs/conventions.md): no violation found. Some rule lines were truncated in my read and were checked by their ids only. The diff does not edit the block or the profile. I did not recompute the content_hash; the golden hash check in F0 is the proof. Not run: external LLM review and behavior_snapshot, because this is a read-only review with no reducibility finding. Verdict: no blocking findings."
+}

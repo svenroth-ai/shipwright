@@ -1,0 +1,30 @@
+```json
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "summary": "Re-review of c08e74cbc against origin/main: the whole change still meets the spec, and the edits since f377e94be add no divergence. The two misfiled grade promises are each stated once under FR-01.18. The 'what was fetched' promise stays in AC08 (spec.md:1818-1821). The 'claims only visible controls' promise is now in AC01 (spec.md:1772-1776). FR-01.19/AC09 and AC10 are removed, and the F-05 disposition line is closed (FINDINGS.md:45). No lock file, golden_trace.py or golden_lock.py is touched. The plugin's behaviour is unchanged. Code-reviewer may run."
+}
+```
+
+## What changed since the first review
+
+**1. `plugins/shipwright-grade/tests/test_report_claims.py`**
+- The four-form tuple is now a three-form `_TEXT_FORMS` (terminal, markdown, html). JSON is still covered, because `_note` reads `honest_ceiling_note` from the JSON output first. The claim "every form of the report" is still checked in all four forms.
+- New third test: a repository whose own records cannot be read (`_canonical_repo(..., events="not json\n")`) falls back to the heuristic mode and is still called "estimate from the outside". This checks AC01's "a grade made without the project's own records is also called an estimate" on the fallback path too. It is in scope, and `_canonical_repo` takes the `events` parameter (`tests/test_authoritative.py:39`).
+
+**2. The AC01 `note` in `promise_list.json` and `dfp-grade-t0/trace.json`**
+- The two files are identical and both cite F-05.
+- The note now separates two things:
+  - What `test_report_claims` checks: every form carries the limits note.
+  - What review judges, with no test: that no wording claims the software is safe or replaces a person's examination.
+- That split is accurate. The negative claims in AC01 cannot be proven by a test, and the note does not pretend otherwise.
+
+**3. `risk_recheck.json` is new.** It is a run artifact of the iterate and has no bearing on the spec.
+
+The first review's facts still hold. A new AC number would force a lock change (`test_promises_meta.py:58-71, 94-97`), while changing AC01's text does not (`shared/testkit/promise_lock.py:47-53`). Removing "recommends nothing" matches today's call to action (`scripts/lib/report_copy.py:159-176`). Taking FR-01.19/AC09 and AC10 out of the coverage baseline is still correct.
+
+## Still open from the first review (not rejected)
+
+- **The unrelated `.shipwright/triage.jsonl` line is still in the diff.** It is the automated card about PR #1277. It does not belong in this unit's commit.
+- **`dfp-grade-FINDINGS.md:161` is outdated.** It still says the two promises are "filed elsewhere (F-05)". It is in the T0 snapshot section; annotate it only if that section is meant to be kept current.
