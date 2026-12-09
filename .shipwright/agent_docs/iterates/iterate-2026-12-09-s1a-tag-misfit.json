@@ -1,7 +1,7 @@
 {
   "run_id": "iterate-2026-12-09-s1a-tag-misfit",
-  "date": "2026-12-09T10:43:37.136302Z",
-  "event_at": "2026-12-09T10:42:04.535606+00:00",
+  "date": "2026-12-09T14:16:31.231929Z",
+  "event_at": "2026-12-09T10:51:56.196462+00:00",
   "type": "change",
   "complexity": "medium",
   "prior_source": "default",
@@ -33,9 +33,9 @@
         "evidence": "test_tag_binding_lost_links.py::test_last_test_of_a_requirement_needs_the_deliberately_uncovered_record PASSED; test_tag_binding_lost_links_coverage.py::test_a_criterion_left_uncovered_is_seen_with_the_manifest_the_collector_really_builds PASSED; test_tag_binding_lost_links_gate.py::test_the_only_test_of_a_criterion_loses_it_with_the_real_collector PASSED"
       },
       {
-        "behavior": "the share threshold: equal passes, above needs the operator record, zero eligible and the floor of lost links",
+        "behavior": "the share threshold has no minimum count: equal passes, above needs the operator record (2 lost of 4 included), zero eligible is 0",
         "disposition": "tested",
-        "evidence": "test_tag_binding_lost_links.py::test_share_threshold_boundary_and_operator_record PASSED; test_share_with_no_eligible_link_is_zero PASSED; test_tag_binding_lost_links_coverage.py::test_share_floor_one_correction_in_a_small_repo_needs_no_operator_record PASSED"
+        "evidence": "test_tag_binding_lost_links.py::test_share_threshold_boundary_and_operator_record PASSED; test_share_with_no_eligible_link_is_zero PASSED; test_tag_binding_lost_links_coverage.py::test_share_has_no_minimum_count_two_lost_of_four_needs_the_operator_record PASSED; test_tag_binding_lost_links_gate.py::test_the_shipped_threshold_has_no_minimum_count_two_lost_of_four_needs_the_operator_record PASSED"
       },
       {
         "behavior": "a one-to-one move, a deleted test, an unchanged file, a retired requirement and an infra reclassification",
@@ -57,11 +57,16 @@
         "disposition": "untestable",
         "reason_code": "requires-manual-visual-judgment",
         "reason": "authenticity of a human decision; disclosed residual risk, printed as a warning in F11"
+      },
+      {
+        "behavior": "the F11 result lists every lost link (60 > 48) in the detail and in data.lost_links",
+        "disposition": "tested",
+        "evidence": "test_tag_binding_lost_links_gate.py::test_every_lost_link_is_listed_in_the_structured_result_beyond_48 PASSED"
       }
     ],
     "counts": {
-      "testable": 8,
-      "tested": 8,
+      "testable": 9,
+      "tested": 9,
       "untestable": 1,
       "untested_testable": 0
     }
@@ -70,9 +75,10 @@
     "surface": "cli",
     "runner": "uv run pytest shared/tests/test_tag_binding_lost_links_gate.py shared/tests/test_misfit_records_cli.py -q -p no:cacheprovider",
     "exit_code": 0,
-    "tests_run": 7,
+    "tests_run": 10,
     "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-test-binding-classes--S1a\\.shipwright\\runs\\iterate-2026-12-09-s1a-tag-misfit\\surface_verification.log",
-    "timestamp": "2026-12-09T09:59:06.782Z"
+    "timestamp": "2026-12-09T14:16:27.000Z",
+    "attempts": 1
   },
   "declared_removals": [],
   "exemptions": {
