@@ -1,5 +1,49 @@
-{"section": "dfp-grade/Wf-F-11 round 2", "review": [
- {"severity": "low", "category": "correctness", "file": "plugins/shipwright-grade/tests/test_contract_section_pinned.py", "line": 123, "finding": "The pin is stricter than the tests it protects for network_enrichments / left the machine: the shared test reads the whole file, the pin requires both inside the contract section. Defensible because AC01 says the section keeps it.", "suggestion": "Keep as intended and state it in the docstring, or check these two against the whole text"},
- {"severity": "low", "category": "architecture", "file": ".shipwright/planning/01-adopted/spec.md", "line": 1779, "finding": "The new AC01 sentence overlaps FR-01.15/AC07 (spec.md:1643-1646); the requirement now lives in two ACs. Follows the recorded gate-1 decision, not a defect.", "suggestion": "Be aware an edit to either can drift from the other"},
- {"severity": "low", "category": "readability", "file": "plugins/shipwright-grade/tests/test_contract_section_pinned.py", "line": 136, "finding": "No newline at end of file; W292 is not in the ruff select list so CI does not gate on it.", "suggestion": "cosmetic"}
-], "notes": "Verdict PASS. The full reply is stored verbatim in code_review_reply.txt; this file is its findings block in the reviewer's own schema, with the verdict line 'PASS (no blocking findings, three lows)'."}
+Code review of commit 8d7063f0c (finding F-11, the grade skill text's contract section). Verdict: PASS. Nothing blocks the commit. I found three low findings that can be fixed in passing, plus one item I could not check because I ran nothing.
+
+**What holds (checked against the files at that commit)**
+- **Markers match.** Every string the ten shared tests assert on the grade skill text is in `_MARKERS`, plus the `tempdir`/`throwaway` check. All of them sit inside `plugins/shipwright-grade/skills/grade/SKILL.md` lines 30-87, which is the `## ⚠️ Cross-repo contract` heading up to `## How the mode is resolved` at line 88. So the new test is green on today's text. "left the machine" is on line 50 and `--no-clone` on line 83.
+- **Test names match.** All ten `(class, test)` pairs in `_SHARED_TESTS` exist exactly as written in `shared/tests/test_cross_repo_contract_documented.py`. They are lines 56, 67, 75, 82, 88, 92, 97, 102, 136 and 142. All three source needles (the text the test searches for in the shared file) are present verbatim, at lines 23, 42 and 64.
+- **Repo root and Windows.** `parents[3]` resolves to the repo root. `read_text` converts Windows line endings (CRLF) to plain newlines, so the `"\n## "` section end works on Windows. Forward-slash paths are fine with `Path`.
+- **Tagging.** `pytestmark = covers("FR-01.18/AC01")` follows the plugin's convention. The file sits outside `golden/`, so it is not caught by the `test_promise_*` glob. That keeps it out of the promise-binding check and the promise lock. The lock's `lock_entry` reads only the AC-Move-Map from the spec, not the AC text, so the lock needs no rewrite.
+- **Sentences.** The spec.md AC01 addition, the `promise_list.json` sentence and the `trace.json` sentence say the same thing. `trace.json` mirrors `promise_list.json` exactly, including the hash and the note.
+- **Hash.** I did not compute the SHA-256, because I ran nothing. The new lines are continuation lines of the AC01 bullet, before `\n- (E) [AC02]`. So `_spec_acs()` in `plugins/shipwright-grade/tests/golden/test_promises_meta.py` lines 51-55 captures them, joins on whitespace and hashes. That is exactly the scheme you described. `test_every_criterion_has_one_entry_anchored_to_its_current_text` (line 58) checks it mechanically, so a wrong hash would show up as a red test, not a silent green. Confirm that test is green in F0.
+
+**Findings (all low, no blocker)**
+1. **False green, low.** The needle `"GRADE_CONTRACT = [GRADE_SKILL]"` only checks that the list is defined, not that it is used. If someone drops `GRADE_CONTRACT` from the parametrize list of `TestTheSkillPointsAtTheConsumer` (shared file line 46), that test stops reading the grade text while the pin stays green. The same holds for the two `TestGradeDocumentsTheCloneCost` tests: nothing checks their `_text(GRADE_SKILL)` reads. Fix: add `"[GRADE_CONTRACT, ADOPT_CONTRACT]"` and `"_text(GRADE_SKILL)"` as needles.
+2. **Possible false red or green, low.** `_section()` starts at the first occurrence of the bare words "Cross-repo contract". Today that is the heading on line 30; the later mention on line 124 comes after it. A future mention above the heading, for example in the intro, would move the section start up. Fix: anchor on the heading line, e.g. a regex `^## .*Cross-repo contract` with MULTILINE.
+3. **Readability, low.** The new test file has no newline at the end (the diff shows "\ No newline at end of file").
+
+**Judgement call, not a finding.** The pin checks only the section, while eight of the ten shared tests read the whole file. Moving, say, "left the machine" into the "Targets and what leaves the machine" section would turn the pin red while the shared tests stay green. This matches the stated intent (the section has to keep saying it), so I left it as a note.
+
+```json
+{
+  "section": "dfp-grade/Wf-F-11",
+  "review": [
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "plugins/shipwright-grade/tests/test_contract_section_pinned.py",
+      "line": 167,
+      "finding": "False green: the needle 'GRADE_CONTRACT = [GRADE_SKILL]' only checks that the list is defined. Dropping GRADE_CONTRACT from TestTheSkillPointsAtTheConsumer's parametrize list (shared/tests/test_cross_repo_contract_documented.py:46), or changing the two TestGradeDocumentsTheCloneCost tests to stop reading GRADE_SKILL, leaves the pin green while those tests no longer read the grade skill text.",
+      "suggestion": "Add the needles '[GRADE_CONTRACT, ADOPT_CONTRACT]' and '_text(GRADE_SKILL)' to the source check."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "plugins/shipwright-grade/tests/test_contract_section_pinned.py",
+      "line": 148,
+      "finding": "The section starts at the first occurrence of the bare words 'Cross-repo contract', not at the heading. Today that is the heading on SKILL.md line 30, but a future mention above it (e.g. in the intro) would move the section start up and make the marker check unreliable.",
+      "suggestion": "Locate the heading line itself, e.g. re.search(r'^## .*Cross-repo contract', text, re.M), and slice from its start."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "plugins/shipwright-grade/tests/test_contract_section_pinned.py",
+      "line": 169,
+      "finding": "The file has no newline at the end.",
+      "suggestion": "Add a trailing newline."
+    }
+  ],
+  "notes": "I ran nothing. The promise_list.json content_hash (06954ab2...) was not recomputed here; test_promises_meta.py::test_every_criterion_has_one_entry_anchored_to_its_current_text checks it mechanically (whitespace-joined AC text, sha256), so confirm it is green in F0. The architecture rules check was not run: I did not read .shipwright/agent_docs/conventions.md. Judgement call: the pin checks the section only (heading to next '## '), which is stricter than eight of the ten shared tests that read the whole file. This matches the spec intent and is not a finding. All 14 markers plus tempdir/throwaway sit in SKILL.md lines 30-87, and all ten (class, test) pairs and three source needles exist verbatim in the shared file. trace.json mirrors promise_list.json exactly."
+}
+```
