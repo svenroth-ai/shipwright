@@ -14,7 +14,7 @@ commits, files, bytes-per-file, log bytes).
 
 **A local folder is never checked out in place.** Its commit is checked out into a
 throwaway repository that borrows the folder's objects, so nothing is written to the
-folder. That checkout reads neither the folder's git configuration nor the user's or
+folder. That checkout reads neither the folder's git settings nor the user's or
 the system's, so no hook or filter command runs for the files being graded.
 
 **Untrusted-clone hardening.** A URL target is cloned by the same list-argument
@@ -24,8 +24,8 @@ clone is **scheme-allowlisted** (only `https://`, `git@host:owner/repo`, or
 single-branch + no-tags + no-submodule-recursion**, with the `ext` and `file` git
 transports disabled — so a hostile `.gitmodules` or `ext::` remote can neither
 execute a command nor read local files. The clone checks out under the user's own
-git configuration, so a filter the user has set up there can still be picked by the
+settings, so a filter the user has set up there can still be picked by the
 remote's attributes. Time- and size-caps bound a slow or huge
 remote; every commit is fetched, so a very long history (or a server that cannot
-filter) can exceed them and the run then stops as a failed clone. After the clone
-git is told not to fetch anything more.
+filter) can exceed them and the run then stops as a failed clone. Nothing more is
+fetched after the clone.
