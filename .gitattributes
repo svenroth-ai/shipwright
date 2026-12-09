@@ -46,3 +46,7 @@ plugins/shipwright-design/skills/design/kit/untitled-ui/examples/*.html linguist
 
 # The run-config pointer stub (R3): LF only, so a CRLF checkout cannot change what the pointer recogniser reads.
 shipwright_run_config.json text eol=lf
+
+# Shipwright append-log union merge driver (managed block — do not hand-edit).
+.shipwright/agent_docs/architecture.md merge=union
+.shipwright/agent_docs/conventions.md merge=union
