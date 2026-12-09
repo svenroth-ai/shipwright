@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-agent-docs-strike-fc",
+  "date": "2026-12-09",
+  "section": "Iterate — change: remove finished campaign pre-approvals",
+  "title": "Remove the agent-docs frozen-change pre-approvals",
+  "context": "The agent-docs campaign is finished, and its rows FC-1 to FC-3 carried a wildcard unit.",
+  "decision": "The three rows were removed from the campaign brief.",
+  "consequences": "No new approved delta can cite them; existing entries stay as they are.",
+  "rationale": "",
+  "rejected": "",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "finished-work",
+  "supersedes_none": true
+}

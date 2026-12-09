@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"The three FC rows and the two paragraphs under the table are replaced by one note; the heading stays."},
+{"name":"Error Handling","verdict":"pass","note":"With no rows left, a new delta citing FC-1 is refused by delta_problems with 'is not a row' (one-off call on the edited brief)."},
+{"name":"Security Basics","verdict":"pass","note":"Documentation only; it withdraws a standing pre-approval and adds no secret or code."},
+{"name":"Test Quality","verdict":"pass","note":"Verified by calling parse_frozen_changes and delta_problems on the edited brief; existing tests use their own fixture text, none reads this brief."},
+{"name":"Performance Basics","verdict":"n/a","note":"No code changed."},
+{"name":"Naming & Structure","verdict":"pass","note":"The parser matches table rows only, so no empty table header is needed."},
+{"name":"Affected Boundaries","verdict":"pass","note":"The brief is read by check_frozen_authority from the base commit and only for new deltas, so existing entries citing the rows are not re-checked."},
+{"name":"Test Hygiene Probe","verdict":"n/a","note":"No tests touched."}]}
