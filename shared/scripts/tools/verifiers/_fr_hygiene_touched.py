@@ -27,6 +27,7 @@ from lib import fr_criteria  # noqa: E402
 from lib import fr_criterion_shape  # noqa: E402
 from lib import fr_hygiene_detectors  # noqa: E402
 from lib import fr_table_reader  # noqa: E402
+from lib import fr_test_pointer  # noqa: E402
 
 
 def _row_map(
@@ -117,6 +118,7 @@ def _row_findings(
     head_row: fr_table_reader.FrTableRow,
     base_texts: list[str],
     head_text: str,
+    test_exists: fr_test_pointer.TestExists | None = None,
 ) -> list[str]:
     """Hygiene findings for one touched row — judged on the DELTA, not the
     whole row. A row can be "touched" by a Name/Description edit OR by a
@@ -163,6 +165,23 @@ def _row_findings(
     head_criteria = fr_criteria.criteria_for(head_text, head_row.id, strict=False)
     new_criteria = [c for c in head_criteria if c not in base_criteria]
     malformed = [c for c in new_criteria if not fr_criterion_shape.is_well_formed_criterion(c)]
+    # A `(T)` pointer line whose only change is its `path::name` token is a
+    # correction (the test moved), not a new criterion: judged on format only
+    # (lib/fr_test_pointer.py). Everything else stays under the shape rule.
+    if malformed and test_exists is not None:
+        base_pointers: set[str] = set()
+        for base_text in base_texts:
+            base_pointers |= fr_test_pointer.pointer_criteria(base_text, head_row.id)
+        head_pointers = fr_test_pointer.pointer_criteria(head_text, head_row.id)
+        still: list[str] = []
+        lost = sorted(base_pointers - head_pointers)  # only a line that went away can be corrected
+        for c in malformed:
+            kind = fr_test_pointer.classify_correction(c, lost, head_pointers, test_exists)
+            if kind == "unresolved":
+                findings.append(f"`(T)` pointer correction names a test that does not exist at HEAD: `{c.split(chr(96))[1] if chr(96) in c else c}`")
+            elif kind != "ok":
+                still.append(c)
+        malformed = still
     if malformed:
         findings.append(
             f"{len(malformed)} new criterion/criteria not in `(E) Given ... "

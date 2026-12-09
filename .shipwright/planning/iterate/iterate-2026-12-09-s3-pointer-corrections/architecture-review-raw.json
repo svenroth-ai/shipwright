@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** No new standing mechanism is needed \u2014 this is a narrow carve-out inside the existing criterion-shape check, and option A is the smallest thing that would do.\n\n2. **The smallest thing that would do** \u2014 Option A: mask the single backticked `path::name` token on a `(T)` line, require text equality outside the token, require the new token to resolve against the head manifest. Nothing else. A pure helper plus a branch in the existing check.\n\n3. **What it costs to keep** \u2014 A grammar definition for the `(T)` line (marker + one token) that future criterion-shape changes must reason about, and a documented exception to \"any changed text is a new criterion.\" That is a paragraph of spec, not a service, job, or credential.\n\n4. **What it forecloses** \u2014 Slightly harder to later tighten the shape rule for `(T)` lines specifically, since masked-token equality is now a sanctioned path. Minor.\n\n5. **Findings**\n\n- Category: proportionality\n- Severity: low\n- Finding: Option B (blanket exemption for all `(T)` lines) would be simpler code but would let reworded pointer lines escape the shape gate entirely; the masking rule is a small price to keep dishonest edits checked.\n- Suggestion: Take A as specified; no smaller honest alternative exists among the options. Option C pushes the cost onto every author who corrects a moved pointer, which is a recurring, larger total cost than the one branch A adds.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Option A belongs in the existing I7 check because correcting a test pointer should preserve the criterion\u2019s wording.  \nAccept the edit only when the pointer token is the only change and the replacement resolves in the head test manifest, with coverage validation still handled by the binding gate.  \nThe ongoing cost is keeping I7\u2019s pointer parser aligned with the test-reference grammar. What it forecloses: none identified.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-09-s3-pointer-corrections",
+    "at": "2026-12-09T09:31:05.902553+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

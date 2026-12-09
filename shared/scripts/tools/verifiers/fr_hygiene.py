@@ -80,12 +80,28 @@ from ._fr_hygiene_touched import (
     _touched_ids,
 )
 from ._layer_coverage_ac import spec_text_at
+from lib import fr_test_pointer  # noqa: E402
 from .common import CheckResult, Severity
 from .git_helpers import (
     _branch_base_commit,
     _run_git,
     git_context,
 )
+
+def _head_test_resolver(project_root: Path, commit: str):
+    """``(path, name) -> bool``: does the file at ``commit`` declare that test?
+    Reads the blob at the commit (a pointer may name a test added in the same
+    commit); an unreadable file is "does not exist", never a pass."""
+    cache: dict[str, set[str]] = {}
+
+    def exists(path: str, name: str) -> bool:
+        if path not in cache:
+            source = spec_text_at(project_root, commit, path)
+            cache[path] = set(fr_test_pointer.test_names_in(path, source or ""))
+        return name in cache[path]
+
+    return exists
+
 
 _NAME = "FR-row hygiene on touched rows (fr-authoring.md I1/I2/I7)"
 
@@ -221,6 +237,7 @@ def check_fr_hygiene_on_touched_rows(
         catalog_base_texts.append(cat_base_text)
         catalog_head_texts.append(cat_head_text)
 
+    test_exists = _head_test_resolver(project_root, commit)
     all_findings: list[str] = []
     for finding in _new_duplicate_id_findings(catalog_base_texts, catalog_head_texts):
         all_findings.append(f"FR catalogue: {finding}")
@@ -239,7 +256,7 @@ def check_fr_hygiene_on_touched_rows(
             if row is None:
                 continue
             base_row = base_rows.get(fr_id) or global_base_rows.get(fr_id)
-            hits = _row_findings(base_row, row, base_texts_list, head_text)
+            hits = _row_findings(base_row, row, base_texts_list, head_text, test_exists)
             if hits:
                 all_findings.append(f"{fr_id} ({path}): {'; '.join(hits)}")
 

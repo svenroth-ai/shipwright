@@ -480,6 +480,7 @@ this run itself wrote:
   per-FR digests (`fr_table_reader.read_fr_rows`,
   `_layer_coverage_ac.criteria_digests`/`spec_text_at`), not text hunks.
 - Fails closed on any git gap; a non-git context stands it down; a commit already in the trunk is an explicit skip.
+- One format exception (`shared/scripts/lib/fr_test_pointer.py`): a `(T)` pointer line (marker plus exactly one backticked `path::name` token) whose text equals a base line that is gone at HEAD, once the token is masked, passes I7 when the new token names a test in an eligible test file at HEAD (each lost line explains one new line). A token that does not resolve is its own finding; any other wording change needs Given/When/Then. Only the format is excepted: whether the test covers the requirement stays with the binding gate.
 - Detector vocabulary: `shared/scripts/lib/fr_hygiene_detectors.py` (Group I delegates via
   `load_shared_lib`; it lives in `shared/` because the F11 verifier must never import the compliance
   plugin's `scripts/audit`). Criterion-shape rule: `fr-authoring.md` §3b, checker
