@@ -116,19 +116,19 @@ def parse_git_log(raw: str) -> list[WorkEvent]:
 
 # Bound the log stdout so a hostile repo with multi-MB commit bodies cannot
 # buffer GBs into memory (subject+body of the newest N commits fits comfortably).
-_MAX_LOG_BYTES = 4_000_000
+MAX_LOG_BYTES = 4_000_000
 
 
 def collect_events(path: Path, *, max_commits: int) -> list[WorkEvent]:
     """Collect up to ``max_commits`` newest synthetic events (hardened git).
 
     Deterministic: ``git log`` yields newest-first; the cap truncates the tail,
-    not a random sample. Output is byte-bounded (``_MAX_LOG_BYTES``); a truncated
+    not a random sample. Output is byte-bounded (``MAX_LOG_BYTES``); a truncated
     final record is dropped by :func:`parse_git_log`.
     """
     cap = str(int(max_commits))
     _, meta = run_git(
         ["log", "--no-merges", f"--max-count={cap}", f"--format={_LOG_FORMAT}"],
-        path, max_bytes=_MAX_LOG_BYTES,
+        path, max_bytes=MAX_LOG_BYTES,
     )
     return parse_git_log(meta)

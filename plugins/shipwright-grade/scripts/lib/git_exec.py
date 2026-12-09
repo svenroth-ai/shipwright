@@ -1,6 +1,9 @@
 """git_exec — the single hardened, read-only git runner for the grader.
 
-Every git call in the grader goes through here (untrusted-repo threat model):
+Every git call the grader makes goes through here (untrusted-repo threat model); the compliance
+collector reused for a grade from the project's own records is handed this runner for its one
+``git log`` (``authoritative._hardened_git``, with the output cap below), and run on its own it
+starts git itself:
 
 - **list-arg, ``shell=False``** — never string-concatenated.
 - **named repository only** — inherited ``GIT_DIR``-style variables are dropped.
@@ -8,8 +11,7 @@ Every git call in the grader goes through here (untrusted-repo threat model):
   pager and hooks, and set ``safe.directory=*`` so grading a repo owned by
   another user does not fail on "dubious ownership". Read-only porcelain
   (``log``/``rev-parse``/``remote``) doesn't run hooks today, but this keeps the
-  hostile-input posture consistent and safe when index-touching/clone commands
-  arrive (G4).
+  hostile-input posture consistent and safe for the index-touching and clone commands it also runs.
 - **bounded output** — ``max_bytes`` reads at most N bytes then terminates the
   process, so a hostile repo with multi-MB commit bodies cannot buffer GBs.
 """
@@ -17,7 +19,9 @@ Every git call in the grader goes through here (untrusted-repo threat model):
 from __future__ import annotations
 
 import os
+import signal
 import subprocess
+import threading
 from pathlib import Path
 from typing import Callable
 
@@ -114,24 +118,59 @@ def remote_url(cwd: Path, remote: str = "origin") -> str:
     return out.strip() if rc == 0 else ""
 
 
+def _kill_tree(proc: subprocess.Popen) -> None:
+    """Kill ``proc`` and the processes it started (git on Windows is a launcher around the real git)."""
+    try:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True,
+                           stdin=subprocess.DEVNULL, timeout=10, check=False)
+        else:
+            os.killpg(proc.pid, signal.SIGKILL)
+    except (OSError, subprocess.SubprocessError):  # already gone
+        pass
+    try:
+        proc.kill()
+    except OSError:  # pragma: no cover - defensive
+        pass
+
+
 def _run_bounded(
     cmd: list[str], cwd: Path, *, timeout: int, max_bytes: int,
     env: dict[str, str] | None = None,
 ) -> tuple[int, str]:
+    popen_extra: dict = {"start_new_session": True} if os.name != "nt" else {}
     proc = subprocess.Popen(
         cmd, cwd=str(cwd), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-        stdin=subprocess.DEVNULL, env=env,
+        stdin=subprocess.DEVNULL, env=env, **popen_extra,
     )
+    # A walk that prints little (a history of merges under --no-merges) never reaches the byte cap,
+    # so the wall clock is enforced here: past ``timeout`` the child and what it started are killed
+    # and the read ends with what was read so far, as it does at the byte cap. ``finished`` (under
+    # the lock) keeps a late timer from killing a process that was already reaped.
+    lock = threading.Lock()
+    finished = False
+
+    def _expire() -> None:
+        with lock:
+            if not finished:
+                _kill_tree(proc)
+
+    timer = threading.Timer(timeout, _expire)
+    timer.daemon = True
+    timer.start()
     try:
         assert proc.stdout is not None
         raw = proc.stdout.read(max_bytes)
     finally:
-        if proc.stdout is not None:
-            proc.stdout.close()
-        proc.terminate()
-        try:
-            proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:  # pragma: no cover - defensive
-            proc.kill()
+        timer.cancel()
+        with lock:
+            finished = True
+            if proc.stdout is not None:
+                proc.stdout.close()
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:  # pragma: no cover - defensive
+                proc.kill()
     text = raw.decode("utf-8", errors="replace") if raw else ""
     return (0 if raw else 1), text

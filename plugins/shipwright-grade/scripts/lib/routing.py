@@ -6,11 +6,14 @@ records). Everything else is a **heuristic** synthetic projection from git
 history, stamped as such.
 
 The contract — and its behaviour for the partial / stale / malformed / mixed
-cases — is defined and tested NOW (GPT #5/#17). G1 always *grades* via the
-heuristic projector (``effective_mode == "heuristic"``); the ``detected_mode``
-records whether an authoritative source is present so the report can honestly
-say "authoritative source available — ingestion lands in G4" without claiming a
-grade it did not compute.
+cases — is defined and tested (GPT #5/#17). This module only *routes*:
+``decide_routing`` returns ``effective_mode == "heuristic"`` and its
+``detected_mode`` records whether an authoritative source is present. The caller
+(``grade_inputs_projector.grade_context`` over ``authoritative.try_authoritative_grade``)
+then reads the grade from the project's own records when the source is healthy, and
+the grade is an estimate from the outside only when that read does not happen (no
+healthy source, an event log over the size cap, records with nothing to grade, or a
+failed read).
 """
 
 from __future__ import annotations
@@ -62,7 +65,7 @@ class RoutingDecision:
     """The routing verdict for a target."""
 
     detected_mode: str    # what the target *could* support
-    effective_mode: str   # what the grader actually used (heuristic in G1)
+    effective_mode: str   # always heuristic here; the caller sets authoritative once it has read the records
     state: str            # one of the STATE_* constants
     reason: str
 
@@ -203,8 +206,9 @@ def _events_path(root: Path) -> Path | None:
     The canonical Shipwright log is the **root-level** ``shipwright_events.jsonl``
     (the per-tree, version-controlled artifact the compliance collector reads —
     ``collectors.change_history._resolve_events_path``). A ``.shipwright/events.jsonl``
-    is accepted as a fallback so routing and the authoritative ingestion agree on
-    what "has an event log" means. A symlink escaping the root is ignored.
+    is accepted here as a fallback, but the compliance reader that grades does not read
+    it (finding F-14), so routing and the ingestion differ for a log kept only there.
+    A symlink escaping the root is ignored.
     """
     drops = []
     for d in _EVENT_FOLDERS:
@@ -268,7 +272,7 @@ def _classify_shipwright(root: Path, head_sha: str | None = None) -> tuple[str, 
     return STATE_VALID, "healthy .shipwright/ event log + RTM"
 
 
-# States that would (in G4) support an authoritative read.
+# States that support an authoritative read.
 _AUTHORITATIVE_STATES = frozenset({STATE_VALID})
 
 

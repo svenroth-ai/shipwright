@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-wf-f15-grade",
+  "date": "2026-12-09",
+  "section": "Iterate - change: a name/name input is never fetched",
+  "title": "Only a web address written in full is fetched; the owner/repo shorthand is dropped",
+  "context": "Finding F-15: with the grade command run from the session folder, a mistyped relative path shaped name/name was read as a GitHub name, cloned and graded with enrichment on and no flag, so a stranger's project could be graded as the user's.",
+  "decision": "A name/name input that is no folder stops with an error saying the path does not exist where the command runs and that a web address must be written in full; only https, ssh and git@host: addresses are fetched. FR-01.18/AC01 names it and tests record every outgoing call.",
+  "consequences": "A user who typed owner/repo now gets an error and must write https://github.com/owner/repo. Scenario S3 shorthand ends with exit 2 and no call; S3 and S4 traces were re-recorded within the recorded operator permission.",
+  "rationale": "The operator decided at gate 1 that the shorthand is dropped: a flag-gated shorthand would add a permanent option for a case already given up, and an error is cheap and visible.",
+  "rejected": "Fetching name/name only with a flag (a standing option nobody asked for) and keeping the warning sentence in the skill text (the stranger's project would still be graded). Architecture review: both approve; plan review: GLM approve, GPT revise, taken in the tests (file, three address forms, incomplete address).",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

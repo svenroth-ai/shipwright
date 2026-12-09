@@ -1,0 +1,6 @@
+Goal: The Codex bundle builder rewrites the CLAUDE_PLUGIN_ROOT paths in bundled skill markdown to the bundle layout and ships each plugin's pyproject.toml and uv.lock, so a skill's own command line (dfp-grade F-18) runs as written.
+Reason: The bundle holds plugin scripts at origin/<plugin>/scripts, not at the paths skill prose carries; the grade skill line pointed at nothing in the Codex bundle.
+Reference: dfp-grade F-18
+Affected ACs: FR-01.21.AC07
+AC item: {"confirmed": false, "decided_by": "code", "files": ["shared/scripts/tools/build_codex_plugin.py", "shared/scripts/tools/codex_skill_paths.py"], "kind": "add", "new_text": "Given the Codex plugin bundle is built, when the command line that one of its skills tells the assistant to run is read, then every path that line names points at a file that exists in the bundle and the project definition that command runs under is shipped with it, so the command runs as written - shown by building the bundle and running the grade skill's own command from it against a small test repository.", "owner_fr": "FR-01.21"}
+AC decisions: [{"ac": "FR-01.21.new", "mode": "auto", "answer": "auto", "kind": "add", "answered_via": "none", "decided_by": "code", "confirmed": false}]

@@ -1,0 +1,11 @@
+{
+  "section": "S1a-tag-misfit",
+  "verdict": "pass",
+  "tag_misfit_lines": "no tag-misfit lines",
+  "review": [
+    {"severity": "medium", "category": "correctness", "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py", "line": 105, "finding": "A requirement listed in the FR table with a spec_path but no anchored section gets an empty criteria set; its base criteria that no head test carries count as retired and a lost last-test criterion is silent.", "suggestion": "Report whether any block anchored to the FR was found; raise ReadError or leave the FR out of spec_frs. Follow-up (not a core-path high)."},
+    {"severity": "low", "category": "readability", "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py", "line": 13, "finding": "Module docstring still describes the old share unit and move rule.", "suggestion": "Restate the share unit and live-criteria move rule."},
+    {"severity": "low", "category": "readability", "file": "shared/scripts/tools/verifiers/tag_binding_gate.py", "line": 199, "finding": "FAIL header says 'N test(s) name no requirement' for lost-link findings.", "suggestion": "Neutral header."},
+    {"severity": "low", "category": "architecture", "file": "shared/scripts/tools/verifiers/tag_binding_gate.py", "line": 43, "finding": "Imports private _commit_is_current across a module boundary.", "suggestion": "Expose a public name in a follow-up."}
+  ]
+}

@@ -1,0 +1,187 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-wf-f15-grade",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T10:13:22.729144+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "approach / risk",
+          "file": null,
+          "line": null,
+          "finding": "Confirm the FR/AC rewording is within the recorded disposition for F-15 before touching `promise_list.json` and the T0 trace hash; if not, STRICT-STOP per the brief.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Make resolution order explicit: (1) full-address prefixes → remote, (2) exists on disk → local, (3) otherwise → the new TargetError. Ensure trailing slashes and `./` prefixes normalize before the `name/name` shape check.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Grep for `normalize_url` and `github.com` in oracles/traces before assuming only S3/S4 change; re-record exactly the affected traces and confirm the checker's diff-based trace validation agrees.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Add an oracle assertion that the error names both the local-path failure and the full-address requirement, so the message can't drift to web-only guidance.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Before the final `conversion_wave.py check` run, verify each changed trace entry and the promise hash carry the `F-15` citation; the checker should catch it, but catching it manually avoids a redo cycle.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "over-production",
+          "file": null,
+          "line": null,
+          "finding": "Prefer extending the S3 oracle if it already captures outgoing-call records; only add the new golden file if S3 can't express the \"no gh, no clone\" assertion.",
+          "suggestion": null,
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-09T09:50:56.019498+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: approach / risk** — **Severity: medium** — Changing `FR-01.18/AC01` \"auto, unconfirmed\" may violate the brief's own rule that anything requiring another operator answer is a STRICT-STOP. An acceptance-criterion sentence is exactly the kind of thing gate answers cover; the brief says the recorded answers in `decisions.resolved.json` are the only source. If F-15's disposition doesn't already authorize rewording the FR, stop and ask rather than writing it \"auto.\"\n  **Suggestion:** Confirm the FR/AC rewording is within the recorded disposition for F-15 before touching `promise_list.json` and the T0 trace hash; if not, STRICT-STOP per the brief.\n\n- **Category: edge-case** — **Severity: medium** — `name/name` is a shape, not a protocol. A user with an existing *relative* two-segment path (e.g., `work/myapp`) must still be treated as local — the plan states this, but the key ambiguity is order of checks: `is_remote_target` must only fire when the path does *not* resolve locally. Also unhandled: what about `./work/myapp` or `work/myapp/` (trailing slash) — do these still pass the \"full address\" test or accidentally trip the shorthand error?\n  **Suggestion:** Make resolution order explicit: (1) full-address prefixes → remote, (2) exists on disk → local, (3) otherwise → the new TargetError. Ensure trailing slashes and `./` prefixes normalize before the `name/name` shape check.\n\n- **Category: risk** — **Severity: low** — `normalize_url` dropping shorthand expansion may affect other call sites than `clone.py` (e.g., cache keys, trace fields, or the golden oracle's recorded URLs). If any golden trace recorded the expanded `https://github.com/owner/repo` URL for a shorthand input, those oracles will now fail or silently need re-recording beyond S3/S4.\n  **Suggestion:** Grep for `normalize_url` and `github.com` in oracles/traces before assuming only S3/S4 change; re-record exactly the affected traces and confirm the checker's diff-based trac […truncated]\n\n[openai] 1. **Category** — edge-case  \n   **Severity** — medium  \n   **Finding** — The plan covers a missing relative path and an existing directory. An existing regular file at the same `name/name` shape could still take the wrong branch if the resolver checks only whether the path exists.  \n   **Suggestion** — Use the resolver’s directory check for local targets and preserve its local error for regular files. Add a case proving that a file at `work/myapp` triggers neither `gh` nor `git clone`.\n\n2. **Category** — risk  \n   **Severity** — medium  \n   **Finding** — The launcher test proves that one full address still fetches, while the resolver change affects three supported address forms. A regression in `ssh://` or `git@host:path` could pass the launcher test and the updated shorthand golden.  \n   **Suggestion** — Parameterize the existing resolver and clone tests across HTTPS, SSH URLs, and `git@host:path`. Include an incomplete address such as `git@host:` and verify that it fails without a fetch. Keep the launcher test focused on the no-fetch behavior and one successful full-address case.\n\n3. **Category** — dependency  \n   **Severity** — medium  \n   **Finding** — The mini-plan lists the sentence, hash, disposition, and golden changes but omits the required P21 `change` item, the `F-15` citations on every moved trace field or lock entry, and the checker run against the commit.  \n   **Suggestion** — Make those explicit completion steps. Confirm the campaign worktree and state path are available, then run the specified check after committing. If a refusal requires a correction, commit the correction before rerunning the checker.\n\nThe proposed resolver and clone changes address F-15 directly. The plan needs coverage for the affected address forms and explicit completion steps for the conversion gate. This review is based on the supplied plan because local workspace access was blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T11:05:33.891880+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "05cb77abcb67d4009703375cd49ac29152e79e55",
+      "reviewer_notes": "I found no correctness, security, readability, architecture or performance defects in the unit's own change (git diff origin/main...HEAD). I ignored files under plugins/shipwright-build because they came in with the merge from main.\n\nWhat I checked:\n- Code path. In C:\\01_Development\\shipwright\\.worktrees\\campaign-dfp-grade--Wf-F-15-a1\\plugins\\shipwright-grade\\scripts\\lib\\resolve_target.py, is_remote_target now returns bool(_URL_RE.match(raw)) only. open_target therefore sends a name/name to resolve_target, which raises TargetError with the hint (lines 109-115). That happens before any clone_git or gh call. In clone.py, normalize_url no longer expands a shorthand. Its TargetError import is still used and no leftover _SHORTHAND_RE reference exists anywhere in the plugin. A git+ssh:// or git:// input, or a bare git@host:, still counts as remote but normalize_url refuses it before any fetch. The new parametrized test in test_clone.py covers this.\n- Tests. All three layers chec […truncated]"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-grade/scripts/lib/resolve_target.py",
+          "line": null,
+          "finding": "Claim under doubt: only a web address written in full is fetched, and anything else stops with an error that tells the user how to write the address — The WebUI is the other side of this contract, in C:\\01_Development\\shipwright-webui\\server\\src\\core\\grade-target.ts. Its pattern at line 92, /^(?:www\\.)?(?:(?:github|gitlab)\\.com|bitbucket\\.org)\\/owner\\/repo/, accepts `github.com/owner/repo` (no scheme) as a valid remote. grade-runner.ts line 250 then passes that text to grade.py unchanged. In grade.py, _URL_RE does not match it and _NAME_SLASH_NAME_RE does not match it either (it has two slashes), so it ends with the generic `path does not exist: <abs path>` error and exit 2. Nothing is fetched, so the F-15 safety claim holds. But this input never gets the new hint that a web address must be written in full, and the SKILL.md rule (report the error and ask for the full address) only covers the name/name error. A user of the Command Center gets a remote the UI accepted, followed by a 'missing folder' failure with no explanation. The same gap existed before F-15 (the old shorthand regex did not match it either), so F-15 did not cause it. It sits on exactly the boundary F-15 redefines, though.",
+          "suggestion": "Either a written rebuttal that this is out of F-15's scope (a pre-existing WebUI and grader mismatch, no fetch happens, so no consent or privacy effect), with a follow-up named for the WebUI repo, or widen the hint so that a `host/owner/repo` with no folder also names the full-address rule.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T11:05:34.053830+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "05cb77abcb67d4009703375cd49ac29152e79e55"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": "openrouter",
+      "completed_at": "2026-12-09T10:13:22.417538+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "unstructured",
+      "raw_excerpt": "[glm] I reviewed the diff against the brief (fix F-15 per the resolved gate answer: shorthand never fetched, full address required, name/name with no folder errors).\n\n**Spec compliance.** The change matches the gate-1 disposition exactly: `is_remote_target` no longer treats `owner/repo` as remote, `normalize_url` no longer expands the shorthand, and `resolve_target` raises a TargetError naming the \"does not exist where the command runs\" / \"web address must be written in full\" wording that SKILL.md, the guide, and the spec sentence all now use consistently. The F-15 disposition line is closed citing the unit; the AC01 sentence, content_hash, and both trace copies (t0 and golden) are updated in lockstep and the note deltas cite F-15 with test names. Acceptance criteria appear satisfied.\n\n**Correctness / security.** Tightening the scheme allowlist only removes a previously-accepted form; the ssh/https paths and host-leading-`-` guard are unchanged. One subtle behavior now covered correctly and even tested: inputs matching `_URL_RE` but failing `normalize_url` (e.g. `git://`, bare `git@host:`) are classified remote and then refused before any fetch — `test_an_incomplete_or_unsupported_address_is_remote_but_refused_before_any_fetch` pins this.\n\n**Test quality.** Tests are behavioral, not smoke: the golden S3 oracle asserts exit 2, zero recorded calls, and both stderr phrases; the new `test_name_slash_name_not_fetched.py` judges from the run's full call record with an *offered* clone stand-in, so a fetch attempt would be visible rather than silently failing. The `test_usage_runs_in_project_folder` phrases match the new SKILL.md text exactly.\n\n**Regressions.** The only exporter of `_SHORTHAND_RE` visible is `clone.py`, which was updated in the same diff; `grade.py` help and docs were aligned. Nothing in the diff suggests an unseen caller of the shorthand expansion.\n\n**Edge cases.** A file (not directory) shaped `name/name` still stops locally with \"not a directory\"  […truncated]\n\n[openai] - **Category** spec\n- **Severity** high\n- **File:line** `.shipwright/planning/campaigns/dfp-grade-FINDINGS.md:121`\n- **Finding** The disposition assigns F-15 to `Wf-F-15`, but the diff omits the required P21 `change` item recorded at acceptance start. The trace notes cite F-15, but they do not supply that required record.\n- **Suggestion** Add the P21 `change` item for `Wf-F-15`, citing F-15 and enumerating its trace and lock deltas. Run the specified wave checker against the resulting commit.\n\n**Overall assessment: ship-with-fixes.** The implementation and regression tests address the shorthand fetch, but the required campaign record is missing and a passing wave check could not be verified.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T11:05:33.721458+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "05cb77abcb67d4009703375cd49ac29152e79e55"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T09:50:56.346402+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T09:50:56.942608+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

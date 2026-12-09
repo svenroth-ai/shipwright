@@ -1,0 +1,3 @@
+{"items": [{"kind": "add", "ac": "FR-01.11.AC148", "owner_fr": "FR-01.11",
+ "new_text": "Given a change takes away a link between a test and a requirement that test carried (a requirement name dropped, swapped for another, or the whole test deleted), when the change is finished, then finishing lists every lost link and fails unless the link moved to another test that keeps the same requirement and criteria covered, or the author recorded the loss for that one link and the code reviewer accepted it; a requirement or criterion left without any other test needs the operator's record, and so does a loss above a stated share of all links.",
+ "files": ["shared/scripts/tools/verifiers/_tag_binding_lost_links.py"]}]}

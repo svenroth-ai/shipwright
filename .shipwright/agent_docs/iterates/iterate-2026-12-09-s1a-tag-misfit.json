@@ -1,0 +1,99 @@
+{
+  "run_id": "iterate-2026-12-09-s1a-tag-misfit",
+  "date": "2026-12-09T14:16:31.231929Z",
+  "event_at": "2026-12-09T10:51:56.196462+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "default",
+  "branch": "iterate/campaign-test-binding-classes--S1a",
+  "spec": ".shipwright/planning/iterate/campaigns/test-binding-classes/sub-iterates/S1a-tag-misfit.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-09-s1a-tag-misfit",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "a dropped second tag is a lost link; with tag-misfit exemption and an accept verdict it passes",
+        "disposition": "tested",
+        "evidence": "test_tag_binding_lost_links.py::test_dropping_one_of_two_tags_without_record_is_a_lost_link PASSED; test_tag_misfit_with_exemption_and_accept_verdict_passes PASSED"
+      },
+      {
+        "behavior": "a swap of FR-A for FR-B reports exactly one lost link",
+        "disposition": "tested",
+        "evidence": "test_tag_binding_lost_links.py::test_swap_reports_exactly_one_lost_link_and_needs_misfit_or_move PASSED; test_tag_binding_lost_links_gate.py::test_swapping_the_requirement_is_one_lost_link PASSED"
+      },
+      {
+        "behavior": "a missing, refused, conflicting, stale or foreign verdict fails",
+        "disposition": "tested",
+        "evidence": "test_tag_binding_lost_links.py::test_tag_misfit_without_an_accepting_verdict_fails PASSED; test_verdict_bound_to_commit_and_source PASSED"
+      },
+      {
+        "behavior": "a requirement or criterion left without another test needs the operator record, at requirement and criterion level, with the collector's real manifest",
+        "disposition": "tested",
+        "evidence": "test_tag_binding_lost_links.py::test_last_test_of_a_requirement_needs_the_deliberately_uncovered_record PASSED; test_tag_binding_lost_links_coverage.py::test_a_criterion_left_uncovered_is_seen_with_the_manifest_the_collector_really_builds PASSED; test_tag_binding_lost_links_gate.py::test_the_only_test_of_a_criterion_loses_it_with_the_real_collector PASSED"
+      },
+      {
+        "behavior": "the share threshold has no minimum count: equal passes, above needs the operator record (2 lost of 4 included), zero eligible is 0",
+        "disposition": "tested",
+        "evidence": "test_tag_binding_lost_links.py::test_share_threshold_boundary_and_operator_record PASSED; test_share_with_no_eligible_link_is_zero PASSED; test_tag_binding_lost_links_coverage.py::test_share_has_no_minimum_count_two_lost_of_four_needs_the_operator_record PASSED; test_tag_binding_lost_links_gate.py::test_the_shipped_threshold_has_no_minimum_count_two_lost_of_four_needs_the_operator_record PASSED"
+      },
+      {
+        "behavior": "a one-to-one move, a deleted test, an unchanged file, a retired requirement and an infra reclassification",
+        "disposition": "tested",
+        "evidence": "test_tag_binding_lost_links.py::test_a_pure_move_is_not_a_lost_link_but_a_changed_body_is PASSED; test_a_move_is_one_to_one_two_identical_deleted_tests_cannot_share_one_replacement PASSED; test_tag_binding_lost_links_coverage.py::test_a_requirement_retired_the_standard_way_is_not_counted PASSED; test_tag_binding_infra_corrections.py PASSED"
+      },
+      {
+        "behavior": "recording CLI round trip into the gate reader, supersession report and refusals",
+        "disposition": "tested",
+        "evidence": "test_misfit_records_cli.py (3 tests) PASSED"
+      },
+      {
+        "behavior": "verdict alone carries a loss below the threshold; operator records are always printed",
+        "disposition": "tested",
+        "evidence": "test_tag_binding_lost_links_gate.py::test_the_verdict_alone_carries_a_loss_below_the_share_threshold PASSED; test_dropped_second_tag_fails_with_the_lost_link_line_and_passes_with_exemption_and_verdict PASSED"
+      },
+      {
+        "behavior": "an operator record cannot be told from the iterating agent by code",
+        "disposition": "untestable",
+        "reason_code": "requires-manual-visual-judgment",
+        "reason": "authenticity of a human decision; disclosed residual risk, printed as a warning in F11"
+      },
+      {
+        "behavior": "the F11 result lists every lost link (60 > 48) in the detail and in data.lost_links",
+        "disposition": "tested",
+        "evidence": "test_tag_binding_lost_links_gate.py::test_every_lost_link_is_listed_in_the_structured_result_beyond_48 PASSED"
+      },
+      {
+        "behavior": "an unreadable head spec fails closed; a retired criterion is no loss; a spec section ends at the next heading of its level; criterion tags count in the share denominator",
+        "disposition": "tested",
+        "evidence": "test_tag_binding_lost_links_coverage.py::test_an_unreadable_head_spec_fails_closed_instead_of_reading_as_no_criteria PASSED; test_a_retired_and_a_live_dropped_criterion_on_two_tests_list_only_the_live_one PASSED; test_the_spec_section_of_a_requirement_ends_at_the_next_heading_of_its_level_or_higher PASSED; test_several_criterion_drops_on_one_test_stay_under_the_share_when_criteria_are_in_the_denominator PASSED"
+      },
+      {
+        "behavior": "a bold-anchored or twice-named requirement in the head spec is read; an empty head spec and an untrustworthy marker fail closed; a lost link counts as 1 plus its live criterion tags in the share; a move keeps only the live criteria",
+        "disposition": "tested",
+        "evidence": "test_tag_binding_lost_links_coverage.py::test_a_bold_anchored_spec_still_shows_the_criterion_that_lost_its_last_test PASSED; test_a_spec_that_names_the_requirement_twice_pools_both_blocks PASSED; test_an_untrustworthy_marker_in_the_head_spec_fails_closed PASSED; test_an_empty_head_spec_fails_closed_instead_of_reading_as_no_criteria PASSED; test_two_deleted_tests_with_two_criteria_each_count_in_the_unit_of_the_denominator PASSED; test_a_move_keeps_only_the_criteria_still_alive_at_head PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 11,
+      "tested": 11,
+      "untestable": 1,
+      "untested_testable": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_tag_binding_lost_links_gate.py shared/tests/test_misfit_records_cli.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 11,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-test-binding-classes--S1a\\.shipwright\\runs\\iterate-2026-12-09-s1a-tag-misfit\\surface_verification.log",
+    "timestamp": "2026-12-09T14:16:27.000Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

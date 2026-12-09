@@ -109,7 +109,7 @@ Disposition: F-13: unit dfp-grade/Wf-F-13 (gate 1: the two optional questions ar
   - `scripts/lib/routing.py:8-13` still says the grade is always an estimate.
   - Severity: docs.
   - Proposed fix: correct the sentences when the instruction text is rewritten.
-Disposition: F-14: later (awaiting the gate answer)
+Disposition: F-14: unit dfp-grade/Wf-F-14 (gate 1: the sentences that no longer matched are corrected in the skill text, its safety reference, the command help and the two code headers, named in FR-01.18/AC01 and held by a test in the plugin, and the git runner and first-consent sentences had moved to the safety reference and were corrected there)
 
 - **F-15: A local path that does not exist where the tool runs is taken as a GitHub name, sent to github.com and graded without any flag**
   - Today: an input shaped `name/name` for which no folder exists counts as a GitHub shorthand (`scripts/lib/resolve_target.py:136`), is cloned from `https://github.com/<name>/<name>` (`scripts/lib/clone.py:74-75`) and, being a github.com target, is enriched with no flag (`scripts/tools/grade.py:108-109`). With F-12 (the tool runs from the plugin folder) a user's relative path such as `work/myapp` does not exist there. If a public repository of that name exists, a stranger's project is graded as the user's.
@@ -118,21 +118,21 @@ Disposition: F-14: later (awaiting the gate answer)
   - Expected: FR-01.18/AC08. AC01 also presumes that the report is about the repository the user meant.
   - Severity: ac-violation, the most serious entry of this file: no consent is given and the wrong repository can be graded.
   - Proposed fix: treat the shorthand as remote only when the user says so (a full address or a flag), or stop with an error when the input could be a local path.
-Disposition: F-15: later (awaiting the gate answer)
+Disposition: F-15: unit dfp-grade/Wf-F-15 (gate 1: the owner/repo shorthand is dropped, only a web address written in full is fetched, a name/name that is no folder stops with an error and fetches nothing, named in FR-01.18/AC01 and held by a test in the plugin)
 
 - **F-16: The behaviour table cannot show a change in consent behaviour**
   - Today: the definition (`conversion_definition.json`) has two table axes, target and GitHub enrichment. Neither says which consent flags were given or whether the repository is private, so no cell can differ when consent behaviour changes. Scenario S5 (private repository, second consent) has the same axis values as S1; consent appears in its title only, and no scenario covers a web address with the private flag alone (F-03). No test names any scenario yet.
   - Effect: a conversion could change what is sent without consent (F-01, F-03) and the approved table would still read the same.
   - Severity: gap.
   - Proposed fix: the operator chooses at the gate: promise tests alone carry FR-01.18/AC08 (they must record every outgoing call, see F-09), or the definition gets a consent axis before the conversion starts and the table is produced again.
-Disposition: F-16: later (awaiting the gate answer)
+Disposition: F-16: unit dfp-grade/Wf-F-16 (gate 1: the promise tests alone carry FR-01.18/AC08 and the definition was left unchanged, tests/test_consent_matrix.py records every outgoing call for each consent case and is named in FR-01.18/AC08, a consent axis for the table is left to the closing iterate)
 
 - **F-17: The safety text claims more than the code does in three places**
   - Today: `skills/grade/references/safety.md` says all `git` calls go through one hardened runner and repo-derived strings are stripped before printing. (a) In authoritative mode the reused compliance reader runs its own `git log` (`plugins/shipwright-compliance/scripts/lib/collectors/change_history.py`, `collect_git_history`): argument list and no shell, but without the hardening flags or the output cap. (b) `--format json` prints the report model without stripping (`scripts/tools/grade.py`, `json.dumps`). (c) It says every `gh` call is gated behind `--allow-network`, but a github.com web address or `owner/repo` target has enrichment on by default (`scripts/tools/grade.py`, `allow_network`); `SKILL.md` states that default, so the two texts also disagree with each other on (b) and (c).
   - Expected: text and code agree.
   - Severity: contradiction. The summary in `SKILL.md` states only what holds (unit Tw); the reference keeps the older wording.
   - Proposed fix: route that `git log` through a hardened call and decide whether JSON strings are stripped, or narrow the three sentences; change the reference and `SKILL.md` together.
-Disposition: F-17: later (found by unit Tw, not yet put to the operator)
+Disposition: F-17: unit dfp-grade/Wf-F-17 (gate 1: the compliance reader's git log now runs through the hardened runner with the output cap, the JSON form strips control characters from every string as the other forms do, and the consent sentence already said a typed github.com address counts; the safety reference and the skill text were changed together, named in FR-01.18/AC01 and held by a test in the plugin)
 
 - **F-18: In the Codex bundle the skill's own command line does not point at the command**
   - Today: `skills/grade/SKILL.md` calls `uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/grade.py"`. The bundle holds the command at `origin/shipwright-grade/scripts/tools/grade.py`, carries no `pyproject.toml` for the plugin, and `shared/scripts/tools/build_codex_plugin.py` states that it does not rewrite paths in skill prose.
@@ -140,7 +140,7 @@ Disposition: F-17: later (found by unit Tw, not yet put to the operator)
   - Expected: the Codex skill runs the grade as written.
   - Severity: gap. It is a property of the bundle builder and not specific to this plugin.
   - Proposed fix: rewrite skill paths in the bundle builder, or give the bundled skills a Codex-specific line; its own change.
-Disposition: F-18: later (found by unit Tz, not yet put to the operator)
+Disposition: F-18: unit dfp-grade/Wf-F-18 (gate 1: the bundle builder rewrites the plugin-root paths in every bundled skill the way it already does for hook commands and ships each plugin's project file and lock next to its scripts, so the skill's own command line runs as written in the Codex bundle; named in FR-01.21/AC07 and held by a test that runs the grade command from a built bundle)
 
 ## Proposed promise list (the acceptance criteria in scope, in plain words)
 
