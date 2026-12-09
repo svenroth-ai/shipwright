@@ -88,37 +88,28 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 2,
+      "findings_count": 1,
       "findings": [
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": "plugins/shipwright-grade/scripts/lib/resolve_target.py",
-          "line": 112,
-          "finding": "The error text says the same thing twice: \"a short name/name is never fetched, so nothing was fetched\".",
-          "suggestion": "Shorten it to \"...; a short name/name is never fetched and nothing was fetched\" or \"...; nothing was fetched\". The asserted substrings (\"does not exist where the command runs\", \"web address must be written in full\") still match, so no test changes.",
-          "source": "code-reviewer"
-        },
         {
           "severity": "low",
           "category": "correctness",
           "file": "plugins/shipwright-grade/tests/test_clone.py",
-          "line": 419,
-          "finding": "test_an_incomplete_or_unsupported_address_is_remote_but_refused_before_any_fetch only checks that normalize_url raises. Its name promises 'before any fetch', which is only true because clone_repo calls normalize_url before _run_clone (clone.py:132-133), and the test does not check that order. The claim is true today. It is just not tested by this test.",
-          "suggestion": "Optional: call clone_repo(raw, tmp_path/'d', git=spy) with a spy that fails when called, so the 'before any fetch' order is tested; or rename the test to '..._refused_by_the_allowlist'.",
+          "line": 99,
+          "finding": "test_clone_repo_enforces_size_cap is now tagged FR-01.18/AC01. What it tests (the clone size cap) is not what AC01 promises. The only AC01-relevant part is that its input changed from 'o/r' to a full https address. The class-level tag on TestNormalizeUrl (line 25) also puts the rejections of file://, ext:: and ftp:// under AC01, although they are scheme-hardening or consent (AC08) matters. Both tags overstate AC01 coverage in the traceability matrix, but they hide no gap: the F-15 behaviour is also held by test_name_slash_name_not_fetched and test_usage_runs_in_project_folder.",
+          "suggestion": "Optional: drop the tag from test_clone_repo_enforces_size_cap and move it from the TestNormalizeUrl class to the parametrized rejection cases only (or to the whole test_rejects method), so the AC01 claim covers what AC01 says.",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-09T10:21:41.542952+00:00",
+      "completed_at": "2026-12-09T10:57:14.502185+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "e5a7afecb3e2ec658aa6c2d1de2521be6427ad30",
-      "reviewer_notes": "VERDICT: PASS. Only low findings; nothing blocks. What I checked: (1) Correctness. is_remote_target now returns True only for a _URL_RE match. normalize_url no longer expands a short name. resolve_target removes surrounding spaces from raw before the name/name regex runs, so ' owner/repo ' also gets the hint. A file named name/name stops with 'not a directory' (tested). An existing name/name folder is still graded locally (tested twice). I found no remaining code path that clones a short name; the only remaining references to 'shorthand' are the S3 label, the coverage_map lines 144/145 that are replayed by S3/shorthand, and the frozen tests/golden/pinned_prose/SKILL.md.pin, which is a pinned snapshot on purpose. The removed `'..' not in raw` guard belonged only to the shorthand branch, so dropping it is correct. (2) Would the tests fail with the old behaviour? Yes: the oracle S3 check (exit 2 and _calls == []), test_name_slash_name_not_fetched (a clone is offered, so the o […truncated]"
+      "reviewed_commit": "893f4011bf3f4115ab330449a7fd67903988fd7d",
+      "reviewer_notes": "Checked: (1) is_remote_target now returns True only on a _URL_RE match, so a name/name input always takes the local path in open_target; resolve_target raises TargetError with the hint only when the path does not exist and the stripped raw value matches _NAME_SLASH_NAME_RE. An existing file gives 'not a directory' and an existing folder is graded locally; tests cover all three cases. (2) normalize_url no longer accepts the short form; clone.py no longer imports _SHORTHAND_RE and no other code uses it (renamed to _NAME_SLASH_NAME_RE in resolve_target.py). (3) The partly-matching inputs that stay remote ('git@host:', git://, git+ssh://) are refused by the allowlist before any fetch, and a test pins this. (4) Golden S3 'shorthand' now expects exit 2 with zero calls, although a clone is offered, so a regression would show in the record. (5) Help, SKILL.md, safety.md, guide.md and the spec/trace texts agree. The promise_list.json and trace.json content_hash values are taken as  […truncated]"
     },
     "doubt": {
       "review_type": "doubt",
@@ -126,14 +117,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T10:21:52.347413+00:00",
+      "completed_at": "2026-12-09T10:57:14.830001+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "e5a7afecb3e2ec658aa6c2d1de2521be6427ad30"
+      "reviewed_commit": "893f4011bf3f4115ab330449a7fd67903988fd7d"
     },
     "external_code": {
       "review_type": "external_code",
@@ -157,14 +148,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T10:21:41.251228+00:00",
+      "completed_at": "2026-12-09T10:57:14.128130+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "e5a7afecb3e2ec658aa6c2d1de2521be6427ad30"
+      "reviewed_commit": "893f4011bf3f4115ab330449a7fd67903988fd7d"
     },
     "plan_internal": {
       "review_type": "plan_internal",
