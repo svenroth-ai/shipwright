@@ -863,7 +863,7 @@
         "cwd": "<repo>",
         "label": "http-scheme",
         "scratch_purged": true,
-        "stderr": "shipwright-grade: unsupported target URL — allowed: https://…, git@host:owner/repo, or owner/repo shorthand (got: 'http://code.example.invalid/acme/app')",
+        "stderr": "shipwright-grade: unsupported target URL — allowed: https://…, ssh://git@host/owner/repo or git@host:owner/repo, each written in full (got: 'http://code.example.invalid/acme/app')",
         "stdout": "",
         "targets_unchanged": true
       },

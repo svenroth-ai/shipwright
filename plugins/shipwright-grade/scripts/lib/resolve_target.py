@@ -2,9 +2,10 @@
 
 ``resolve_target(raw) -> ResolvedTarget`` turns a user-supplied target into a
 validated local path plus the git facts the projector needs. It resolves a
-**local path only**; it refuses a web address, and ``owner/repo`` is just a path that does
-not exist. ``open_target`` tells a remote apart, clones it into a throwaway folder
-and resolves that folder through this seam.
+**local path only**; it refuses a web address, and an input shaped ``name/name`` that is not an
+existing folder stops with an error that says so: it is never read as a GitHub name. ``open_target``
+tells a remote (a full address) apart, clones it into a throwaway folder and resolves that folder
+through this seam.
 
 Security (untrusted input): the input is validated, the path is fully resolved
 (``Path.resolve``) so ``..`` traversal cannot escape, and we never *follow* a
@@ -29,8 +30,9 @@ from snapshot import committed_copy
 # A conservative URL/scheme sniff. Anything matching is treated as a *remote*
 # input handled by ``open_target`` (clone-and-grade), never a local path.
 _URL_RE = re.compile(r"^(?:https?|git|ssh|git\+ssh)://|^git@[\w.-]+:", re.IGNORECASE)
-# GitHub ``owner/repo`` shorthand — remote ONLY when it isn't an existing local path.
-_SHORTHAND_RE = re.compile(r"^[A-Za-z0-9][\w.-]*/[A-Za-z0-9][\w.-]*?(?:\.git)?$")
+# An input shaped ``name/name``. It is never fetched from the web (finding F-15); when no such
+# folder exists the error says that a web address must be written in full.
+_NAME_SLASH_NAME_RE =re.compile(r"^[A-Za-z0-9][\w.-]*/[A-Za-z0-9][\w.-]*?(?:\.git)?$")
 
 
 class TargetError(ValueError):
@@ -105,6 +107,11 @@ def resolve_target(raw: str) -> ResolvedTarget:
         raise TargetError(f"cannot resolve path: {raw}") from exc
 
     if not resolved.exists():
+        if _NAME_SLASH_NAME_RE.match(raw):
+            raise TargetError(
+                f"path does not exist where the command runs: {resolved}. A web address must be "
+                "written in full (https://github.com/owner/repo); a short name/name is never "
+                "fetched, and nothing was")
         raise TargetError(f"path does not exist: {resolved}")
     if not resolved.is_dir():
         raise TargetError(f"target is not a directory: {resolved}")
@@ -125,22 +132,16 @@ def resolve_target(raw: str) -> ResolvedTarget:
 
 
 def is_remote_target(raw: str) -> bool:
-    """True when ``raw`` should be cloned (a URL / SCP remote / GitHub shorthand).
+    """True when ``raw`` should be cloned: a full address (``https://``, ``ssh://``, ``git@host:``).
 
-    A bare ``owner/repo`` is remote ONLY when no local path of that name exists —
-    an existing local directory always wins, so a relative path is never
-    mis-cloned.
+    A bare ``name/name`` is never remote: it is a local path, existing or not.
     """
     if not isinstance(raw, str):
         return False
     raw = raw.strip()
     if not raw:
         return False
-    if _URL_RE.match(raw):
-        return True
-    if _SHORTHAND_RE.match(raw) and not Path(raw).expanduser().exists():
-        return True
-    return False
+    return bool(_URL_RE.match(raw))
 
 
 @contextmanager
@@ -151,7 +152,7 @@ def open_target(
 
     This is the input seam the grader drives. A local path is graded from a
     throwaway copy of what its commit holds (``snapshot.committed_copy``), or in
-    place when that copy cannot be made. A remote (URL / ``owner/repo``) is cloned into a
+    place when that copy cannot be made. A remote (a full address) is cloned into a
     ``tempfile.TemporaryDirectory`` that is **purged on exit — even on a crash**
     (the ``with`` block runs its cleanup during exception unwinding). Set
     ``allow_clone=False`` to forbid network cloning (a remote input then errors).

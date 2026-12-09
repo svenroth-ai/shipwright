@@ -28,8 +28,6 @@ class TestNormalizeUrl:
         ("https://gitlab.com/o/r.git", "https://gitlab.com/o/r.git"),
         ("git@github.com:o/r.git", "git@github.com:o/r.git"),
         ("ssh://git@github.com/o/r", "ssh://git@github.com/o/r"),
-        ("octocat/Hello-World", "https://github.com/octocat/Hello-World"),
-        ("octocat/Hello-World.git", "https://github.com/octocat/Hello-World.git"),
     ])
     def test_accepts_allowlisted(self, raw, expected):
         assert normalize_url(raw) == expected
@@ -40,6 +38,8 @@ class TestNormalizeUrl:
         "file:///etc/passwd",               # local file exfiltration
         "ext::sh -c 'id'",                  # arbitrary command transport (RCE)
         "ftp://host/x",
+        "octocat/Hello-World",              # name/name is no address (finding F-15)
+        "octocat/Hello-World.git",
         "../../../etc",                     # traversal shorthand
         "not a url at all",
         "",
@@ -104,7 +104,7 @@ class TestRealClone:
             (dest / "big").write_text("x" * 1000, encoding="utf-8")
         monkeypatch.setattr(clone, "_run_clone", fake_run)
         with pytest.raises(TargetError, match="size cap"):
-            clone_repo("o/r", tmp_path / "d", max_bytes=0)
+            clone_repo("https://github.com/o/r", tmp_path / "d", max_bytes=0)
 
 
 class TestIsRemoteTarget:
@@ -112,13 +112,25 @@ class TestIsRemoteTarget:
         assert is_remote_target("https://github.com/o/r") is True
         assert is_remote_target("git@github.com:o/r.git") is True
 
-    def test_shorthand_is_remote_when_no_local_path(self):
-        assert is_remote_target("octocat/Hello-World") is True
+    @pytest.mark.covers("FR-01.18/AC01")
+    @pytest.mark.parametrize("raw", [
+        "https://github.com/o/r", "ssh://git@github.com/o/r", "git@github.com:o/r.git"])
+    def test_each_full_address_form_is_remote_and_passes_the_allowlist(self, raw):
+        assert is_remote_target(raw) is True
+        assert normalize_url(raw) == raw
 
-    def test_existing_local_path_wins_over_shorthand(self, tmp_path: Path, monkeypatch):
+    @pytest.mark.covers("FR-01.18/AC01")
+    def test_an_incomplete_address_is_remote_but_refused_before_any_fetch(self):
+        assert is_remote_target("git@host:") is True
+        with pytest.raises(TargetError):
+            normalize_url("git@host:")
+
+    @pytest.mark.covers("FR-01.18/AC01")
+    def test_name_slash_name_is_never_remote(self, tmp_path: Path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        assert is_remote_target("octocat/Hello-World") is False  # no such folder: still not remote
         (tmp_path / "o").mkdir()
         (tmp_path / "o" / "r").mkdir()
-        monkeypatch.chdir(tmp_path)
         assert is_remote_target("o/r") is False  # a real local dir → not remote
 
     def test_absolute_local_path_is_not_remote(self, well_run_repo: Path):
