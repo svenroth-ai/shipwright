@@ -22,6 +22,7 @@ from clone import (
 from resolve_target import TargetError, is_remote_target, open_target
 
 
+@pytest.mark.covers("FR-01.18/AC01")
 class TestNormalizeUrl:
     @pytest.mark.parametrize("raw, expected", [
         ("https://github.com/o/r", "https://github.com/o/r"),
@@ -95,6 +96,7 @@ class TestRealClone:
         assert _dir_size_over(well_run_repo, 0) is True          # any content > 0
         assert _dir_size_over(well_run_repo, 10**12) is False    # under a huge cap
 
+    @pytest.mark.covers("FR-01.18/AC01")
     def test_clone_repo_enforces_size_cap(self, tmp_path: Path, monkeypatch):
         # A valid URL passes normalize_url; a fake clone drops >0 bytes; the
         # 0-byte cap then trips the guard (the real wiring, no network).
