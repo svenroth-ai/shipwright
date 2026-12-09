@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-dfp-grade-closing-a",
+  "date": "2026-12-09",
+  "section": "Iterate - change: close the open points of the dfp-grade final report",
+  "title": "Close the dfp-grade final report: findings lines, after_wave measurement, guide",
+  "context": "conversion_wave.py final for dfp-grade exited 1: the F-17 and F-18 disposition lines were malformed (a semicolon inside the note reads as a value separator), savings.json had no after_wave record, and the guide still described the grade skill as it was before F-15 to F-18.",
+  "decision": "Replaced the two semicolons by commas, recorded after_wave measured like Tz (tests 641 JUnit cases, test_seconds 120.492 JUnit time, prompt_lines 294 = SKILL.md plus two references, gates 5 weight entries, pins 0, orphans 0) and rewrote the /shipwright-grade guide entry plus one conversion-check sentence to match the skill.",
+  "consequences": "The final report can close. test_seconds comes from a WSL F0 run under parallel load, Tz recorded the Windows host (277.1 s), so the report's time change is not like for like; a repeat F0 gave 90.9 s, so the figure also varies by load.",
+  "rationale": "Data and prose only; the measurement method was reconstructed from the Tz ADR, the Tz F0 reports and conversion_closure.py.",
+  "rejected": "Measuring on the Windows host outside f0.py: heavy test runs must go through the F0 host pool.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "finished-work",
+  "supersedes_none": true
+}
