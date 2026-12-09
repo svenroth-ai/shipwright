@@ -48,7 +48,7 @@
       "status": "passing",
       "decision": "Keep as a promise: green on the unchanged plugin; the conversion must keep it green.",
       "oracle": "test",
-      "note": "That an enriched report says what it rests on is checked by test_enriched_grade_note (F-06), not by the locked promise tests. That uncommitted files do not count, that a fetched copy reads the same history and that the report names what stays with the machine is checked by test_same_commit_same_grade (F-07), not by the locked promise tests. That an old and a new event log side by side are decided by the events and not by file dates is checked by test_event_log_choice_by_content (F-08), not by the locked promise tests. The test is stricter than the same grade: it compares the whole report, so a field that varies per run or per folder fails it."
+      "note": "That an enriched report says what it rests on is checked by test_enriched_grade_note (F-06), not by the locked promise tests. That uncommitted files do not count, that a fetched copy reads the same history and that the report names what stays with the machine is checked by test_same_commit_same_grade (F-07), not by the locked promise tests. That an old and a new event log side by side are decided by the events and not by file dates is checked by test_event_log_choice (F-08), not by the locked promise tests. The test is stricter than the same grade: it compares the whole report, so a field that varies per run or per folder fails it."
     },
     {
       "id": "FR-01.18/AC03",

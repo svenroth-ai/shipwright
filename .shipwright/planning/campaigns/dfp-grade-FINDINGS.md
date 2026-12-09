@@ -65,7 +65,7 @@ Disposition: F-07: unit dfp-grade/Wf-F-07 (gate 1: a local folder is graded from
   - Expected: FR-01.18/AC02.
   - Severity: ac-violation.
   - Proposed fix: decide by event content, not by file time.
-Disposition: F-08: later (awaiting the gate answer)
+Disposition: F-08: unit dfp-grade/Wf-F-08 (gate 1: the old and the newer event log are told apart by the newest recorded event, never by file dates, named in FR-01.18/AC02)
 
 - **F-09: The tests for the consent and same-grade promises pass while those promises are broken**
   - Today: the FR-01.18/AC08 tests check only the resulting setting; their stand-in `gh` accepts any call (`tests/test_network_policy.py:13-53`). The FR-01.18/AC02 test grades one local folder twice in one process without network (`tests/test_projector_fixtures.py:217-221`).
