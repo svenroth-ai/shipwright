@@ -216,3 +216,14 @@ def test_an_uncommitted_tree_is_reported_with_a_warning(tmp_path, capsys):
     (root / "tests" / "test_a.py").write_text(_OLD + _MARKED + "\n# edited\n", encoding="utf-8")
     assert _report(root)["classed_tests"] == {"infra": [PROBE]}
     assert "uncommitted changes" in capsys.readouterr().err
+
+
+def test_a_test_in_an_unchanged_file_cannot_take_the_origin_of_a_deleted_tagged_test(tmp_path):
+    """Identical bodies in two files: deleting the tagged one must not make the untouched classed test a 'moved' stand-in."""
+    tagged = '\n\nimport pytest\n\n\n@pytest.mark.covers("FR-02.01")\ndef test_probe():\n    assert True\n'
+    base = {**_py_base(), **_catalog("tests/test_a.py"), **_baseline(PROBE), "tests/test_a.py": _OLD + _MARKED,
+            "tests/test_old.py": tagged}
+    root, head = _repo(tmp_path, base, {"tests/test_old.py": None})
+    result = check_classed_set_ratchet(root, RUN, head)
+    assert result.data["classed"] == [PROBE] and result.ok, result.detail
+    assert _report(root)["classed_tests"] == {"infra": [PROBE]}

@@ -153,3 +153,11 @@ def test_a_duplicated_move_record_is_read_once():
 def test_a_whitespace_only_or_mistyped_baseline_is_refused(text):
     baseline, problems = parse_baseline(text)
     assert baseline is None and problems
+
+
+def test_a_move_whose_source_still_exists_is_not_a_rename():
+    move = (A, B, "renamed")
+    problems, _ = judge({B: "tooling"}, _b({A: "tooling"}), _b({B: "tooling"}, moves=[move]),
+                        still_there=lambda test: test == A)
+    assert any("still exists at head" in p for p in problems)
+    assert judge({B: "tooling"}, _b({A: "tooling"}), _b({B: "tooling"}, moves=[move]), still_there=lambda _t: False)[0] == []

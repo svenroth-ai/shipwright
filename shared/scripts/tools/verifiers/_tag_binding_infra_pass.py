@@ -171,7 +171,9 @@ def classify(
                                  head_units.get(test), head_catalog, res.warnings)
         if not declared:
             continue
-        origin = test if test in base_units else _claim_origin(vanished, digests(test, "head") or (), name)
+        # only a test of a changed file can be a moved one: a test in an untouched file cannot take a deleted test's origin
+        origin = test if test in base_units else (
+            _claim_origin(vanished, digests(test, "head") or (), name) if path in changed else None)
         if why is None and origin is not None:
             why = _correction(test, origin, catalog, base_units, live, res.warnings)
         if why is None:

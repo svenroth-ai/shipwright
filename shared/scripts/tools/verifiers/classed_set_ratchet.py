@@ -30,6 +30,7 @@ from ._layer_coverage_ac import spec_text_at  # noqa: E402
 from ._layer_coverage_regen import _merge_base, regenerate_base_head  # noqa: E402
 from ._tag_binding_catalog import CatalogError  # noqa: E402
 from ._tag_binding_class_set import class_set, digest_reader, load_catalogs  # noqa: E402
+from ._tag_binding_core import manifest_tagged_ids  # noqa: E402
 from .common import CheckResult, Severity  # noqa: E402
 from .git_helpers import git_context  # noqa: E402
 from .tag_binding_gate import TagGateResult, _changed_paths  # noqa: E402
@@ -88,8 +89,10 @@ def check_classed_set_ratchet(project_root: Path, run_id: str, commit_hash: str 
         return TagGateResult(CHECK_NAME, True, "no declared-class test and no recorded set" + _refused_note(result),
                              data={"classed": [], "problems": [], "refused": [[t, w] for t, w in result.bad]})
     digests = digest_reader(read)
+    head_ids = set(head.get("untagged_tests") or []) | manifest_tagged_ids(head)
     problems, warnings = judge(result.classed, before, after, lambda old, new: bool(
-        set(digests(old, "base") or ()) & set(digests(new, "head") or ())))
+        set(digests(old, "base") or ()) & set(digests(new, "head") or ())),
+        lambda test: test in head_ids)
     data = {"classed": sorted(result.classed), "problems": list(problems), "refused": [[t, w] for t, w in result.bad]}
     summary = (f"{len(result.classed)} classed test(s) at head, {len(before.classed)} recorded at the merge-base"
                + _refused_note(result))

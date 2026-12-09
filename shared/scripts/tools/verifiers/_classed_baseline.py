@@ -84,7 +84,8 @@ def parse_baseline(text: str | None, where: str = BASELINE_PATH) -> tuple[Baseli
 
 
 def judge(honoured: dict[str, str], base: Baseline, head: Baseline,
-          same_body: Callable[[str, str], bool] | None = None) -> tuple[list[str], list[str]]:
+          same_body: Callable[[str, str], bool] | None = None,
+          still_there: Callable[[str], bool] | None = None) -> tuple[list[str], list[str]]:
     """``(problems, warnings)``; no problem = the recorded set follows the honoured set with a reason per change.
     ``same_body(old id, new id)`` (the check passes the gate's body digests) makes a ``move`` verifiable: a move is
     one-to-one and keeps the test's normalised body, so an unrelated replacement cannot ride under the label."""
@@ -107,6 +108,9 @@ def judge(honoured: dict[str, str], base: Baseline, head: Baseline,
                  for f, t in sorted(claimed) if f not in once or t not in once]
     problems += [f"move {f} -> {t}: the test body differs, so it is not a rename - retire and class in separate changes"
                  for f, t in sorted(claimed) if f in once and t in once and same_body is not None and not same_body(f, t)]
+    problems += [f"move {f} -> {t}: {f} still exists at head, so it is not a rename - retire it with a reason"
+                 for f, t in sorted(claimed) if still_there is not None and still_there(f)]
+    claimed = [(f, t) for f, t in claimed if not (still_there is not None and still_there(f))]
     moves = {(f, t) for f, t in claimed if f in once and t in once and (same_body is None or same_body(f, t))
              and base.classed[f][0] == head.classed[t][0]}
     moved_from, moved_to = {f for f, _ in moves}, {t for _, t in moves}

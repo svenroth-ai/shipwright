@@ -35,8 +35,6 @@ def _at_rest(root: Path, head: str) -> bool:
     refs = ["origin/main", "origin/master", "main", "master"]
     rc, sym, _ = _run_git(root, "rev-parse", "--abbrev-ref", "origin/HEAD")
     refs += [sym.strip()] if rc == 0 and sym.strip().startswith("origin/") else []
-    rc, up, _ = _run_git(root, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}")
-    refs += [up.strip()] if rc == 0 and up.strip() and up.strip() != "@{u}" else []
     return any(_run_git(root, "rev-parse", "--verify", "-q", ref)[1].strip() == head for ref in refs)
 
 
@@ -87,7 +85,7 @@ def tree_class_report(project_root: Path | str, manifest: dict) -> ClassSet:
                                      "branch either: no test is classed"])
         base_manifest, digests = built[0], digest_reader(read)
     result = class_set(read, manifest, catalogs, vocab, base=base_manifest, changed=changed, digests=digests)
-    if result.classed and _run_git(root, "status", "--porcelain", "--untracked-files=no")[1].strip():
+    if result.classed and _run_git(root, "status", "--porcelain")[1].strip():
         result.warnings.append("the tree has uncommitted changes: they are judged without their diff (F11 judges "
                                "the commit)")
     return result
