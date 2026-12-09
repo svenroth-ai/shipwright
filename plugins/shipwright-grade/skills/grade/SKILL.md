@@ -114,7 +114,7 @@ render the report); no step of it is done by hand:
 uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/grade.py" <path-or-url> [--format <format>] [--allow-network] [--allow-network-private] [--no-clone]
 ```
 
-The script is called by its plugin path, so the command runs in the folder the session is in, the project to grade, and not in the plugin folder. Always give the target: `.` is that project, a relative path is read from that folder, and an absolute path or an address also works. A GitHub repository is fetched only from a web address written in full, `https://github.com/owner/repo`; the short form `owner/repo` is not accepted. An input shaped `name/name` for which no such folder exists stops with an error that says the path does not exist where the command runs and that a web address must be written in full, and nothing is fetched.
+The script is called by its plugin path, so the command runs in the folder the session is in, the project to grade, and not in the plugin folder. Always give the target: `.` is that project, a relative path is read from that folder, and an absolute path or an address also works. A GitHub repository is fetched only from an address written in full, `https://github.com/owner/repo` or an ssh form; the short form `owner/repo` is not accepted. An input shaped `name/name` for which no such folder exists stops with an error that says the path does not exist where the command runs and that a web address must be written in full, and nothing is fetched.
 
 Exit codes: `0` report printed; `2` wrong arguments, or the target cannot be used
 (missing path, not a git repository, address refused, clone failed or too large);

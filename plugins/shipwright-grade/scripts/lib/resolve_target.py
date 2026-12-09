@@ -111,7 +111,7 @@ def resolve_target(raw: str) -> ResolvedTarget:
             raise TargetError(
                 f"path does not exist where the command runs: {resolved}. A web address must be "
                 "written in full (https://github.com/owner/repo); a short name/name is never "
-                "fetched, and nothing was")
+                "fetched, so nothing was fetched")
         raise TargetError(f"path does not exist: {resolved}")
     if not resolved.is_dir():
         raise TargetError(f"target is not a directory: {resolved}")

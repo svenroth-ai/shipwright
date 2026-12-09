@@ -286,7 +286,7 @@
         "cwd": "<repo>",
         "label": "shorthand",
         "scratch_purged": true,
-        "stderr": "shipwright-grade: path does not exist where the command runs: <repo>/example/app. A web address must be written in full (https://github.com/owner/repo); a short name/name is never fetched, and nothing was",
+        "stderr": "shipwright-grade: path does not exist where the command runs: <repo>/example/app. A web address must be written in full (https://github.com/owner/repo); a short name/name is never fetched, so nothing was fetched",
         "stdout": "",
         "targets_unchanged": true
       },

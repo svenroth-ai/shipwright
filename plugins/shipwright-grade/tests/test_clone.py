@@ -120,10 +120,11 @@ class TestIsRemoteTarget:
         assert normalize_url(raw) == raw
 
     @pytest.mark.covers("FR-01.18/AC01")
-    def test_an_incomplete_address_is_remote_but_refused_before_any_fetch(self):
-        assert is_remote_target("git@host:") is True
+    @pytest.mark.parametrize("raw", ["git@host:", "git://github.com/o/r", "git+ssh://git@github.com/o/r"])
+    def test_an_incomplete_or_unsupported_address_is_remote_but_refused_before_any_fetch(self, raw):
+        assert is_remote_target(raw) is True
         with pytest.raises(TargetError):
-            normalize_url("git@host:")
+            normalize_url(raw)
 
     @pytest.mark.covers("FR-01.18/AC01")
     def test_name_slash_name_is_never_remote(self, tmp_path: Path, monkeypatch):

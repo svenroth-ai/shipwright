@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import pytest
 
-from . import world
-from .promise_support import PUBLIC_URL, Bench
+from golden import world
+from golden.promise_support import PUBLIC_URL, Bench
 
 pytestmark = pytest.mark.covers("FR-01.18/AC01")
 
