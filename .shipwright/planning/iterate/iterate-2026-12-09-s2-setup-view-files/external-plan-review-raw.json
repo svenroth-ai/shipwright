@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- **Category: edge-case** \u2014 **Severity: medium** \u2014 The parametrized cases (both / handoff / inbox / none) test *committed* `.gitignore` coverage, but the most interesting failure mode named in the amendment \u2014 a *self-healed, uncommitted* `.gitignore` block, or coverage via a local exclude (`~/.gitignore_global`, `.git/info/exclude`) \u2014 is not a case. These are exactly the mutations the amendment worries about. Add cases: an uncommitted `.gitignore` that covers the views must stage nothing, and coverage via `.git/info/exclude` must stage nothing.\n\n- **Category: approach** \u2014 **Severity: medium** \u2014 The acceptance criterion says \"exactly these two removals are staged,\" but the mini-plan asserts only that the staged set *among the two views* equals the covered set. That would pass even if setup also staged deletions of unrelated files. Assert the full staged \"D\" path set (or at least that no other paths are staged) in the both-views case, matching the criterion's \"exactly.\"\n\n- **Category: edge-case** \u2014 **Severity: low** \u2014 Missing case: one or both view files not present on disk (fresh clone, or a repo that never had them). The sweep should stage nothing and not crash. If current code handles it, the pin should cover it; if it doesn't, that's a latent bug worth knowing before the WebUI-side W6 change lands.\n\n- **Category: risk** \u2014 **Severity: low** \u2014 The red-before claim (\"green on main, red under mutation\") is only as good as the mutation run. The amendment's phrasing is conditional \u2014 red on main *if* main stages under other conditions. The mini-plan should state the concrete evidence that main's `lib/local_views.py` (160-189) truly gates only on the committed `.gitignore` (e.g., quote the check or point to the mutation types tried: local exclude, self-healed block, blanket). Without that, \"green on main\" is asserted, not shown. The mutation list in the plan is a good start; just record the result.\n\n- **Category: edge-case** \u2014 **Severity: low** \u2014 Parametrized cases should use a throwaway repo in a temp dir with the *committed* `.gitignore` actually committed (not just present in the worktree), since that's the discriminating condition. Also confirm `run_canon_and_outbox_sweeps` is invoked with the same arguments the real iterate setup uses \u2014 a pinning test that drives a differently-configured entry point pins the wrong thing.\n\n- **Category: dependency** \u2014 **Severity: low** \u2014 Confirm docs: the plan says no F11-read config changes, so no `hooks-and-pipeline.md` edit \u2014 correct, since this is test-only. No other units depend on S2's test; the WebUI-side fix (W6) is explicitly out of scope and correctly not referenced as a prerequisite. Good.\n\n- **Security** \u2014 None. Test-only change; the main practical hazard is test isolation (git global config leaking into the temp repo \u2014 set `GIT_CONFIG_GLOBAL=/dev/null` or equivalent so a developer's global excludes can't make the test environment-dependent).\n\n## Overall assessment\n\nSound, well-scoped pinning test with the right red-before strategy and correct deferral of the WebUI side. The two gaps worth closing before writing it: restore the \"exactly\" assertion from the acceptance criterion, and add the uncommitted-gitignore / local-exclude cases that the review amendment specifically called out.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Approach | High**  \n   **Finding:** The mini-plan expects the pinning test to pass on `main`, while the S2 review amendment requires it to fail there. A mutation run demonstrates that the test can catch a regression, but it does not establish the discrepancy on `main`.  \n   **Suggestion:** Check the canonical plan and run the acceptance test against `main`. If it passes, reconcile the red-before requirement with the test-only scope before implementation. If it fails, identify the setup behavior that must change and resolve that scope conflict explicitly.\n\n2. **Edge-case | Medium**  \n   **Finding:** Filtering staged changes to deletions of the two views can hide unrelated staged changes. The assertion could pass in the no-ignore case even if setup stages a different file, violating the requirement that nothing be staged.  \n   **Suggestion:** Start with a clean index and compare the complete staged status against the expected deletions. Check that both view files remain on disk in every case.\n\n3. **Risk | Medium**  \n   **Finding:** The four committed-ignore cases do not explicitly exercise a conflict between committed rules and effective local ignore rules. A regression that consults `.git/info/exclude` could pass all four cases if the fixture leaves it empty.  \n   **Suggestion:** Add a case where the committed `.gitignore` covers neither view but a local exclude covers one. Make sure both views are tracked at the starting commit so the empty staged result cannot pass merely because Git had nothing to remove.\n\n4. **Dependency | Medium**  \n   **Finding:** The mini-plan calls for pytest and Ruff but omits how the added test will pass the binding gate. If it needs a `covers_none(\"infra\")` marker, a catalog entry added in the same change cannot authorize it.  \n   **Suggestion:** Check the existing module\u2019s bindings and merge-base catalog eligibility, then verify the added test through the applicable binding gate.\n\nA real-repository test through the setup entry point is proportionate, and the proposed test-only change raises no specific security concern. Workspace access was blocked, so this review relies on the supplied excerpts. Resolve the red-before conflict and tighten the fixture and index assertions before proceeding.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-09-s2-setup-view-files",
+    "at": "2026-12-09T09:29:16.647715+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

@@ -1,0 +1,1 @@
+Goal: Pin that iterate worktree setup stages exactly the local view files the committed .gitignore covers | Reason: Decision 6c-6 stays; the sibling WebUI self-test is stale and fixed there, so this side only needs a guard against silent drift | Reference: campaign test-binding-classes unit S2
