@@ -134,160 +134,111 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 7,
+      "findings_count": 6,
       "findings": [
         {
           "severity": "medium",
           "category": "correctness",
-          "file": "shared/scripts/tools/verifiers/tag_binding_gate.py",
-          "line": 174,
-          "finding": "A merge-base catalog naming a refused class makes every later run fail with cannot enforce and no change can repair it.",
-          "suggestion": "Raise only for the head catalog; drop refused classes from the base catalog with a warning. DISPOSITION: accepted-and-fixed (parse_catalog strict flag, repair test).",
+          "file": "plugins/shipwright-changelog/pyproject.toml",
+          "line": 27,
+          "finding": "Two frozen pyproject.toml files still cite the deleted catalog path. Disposition: not changed, these are frozen golden-trace files and editing them turns F0 red; recorded as a named follow-up.",
+          "suggestion": "Update with the next golden-trace refresh.",
           "source": "code-reviewer"
         },
         {
           "severity": "medium",
-          "category": "architecture",
-          "file": "plugins/shipwright-changelog/pyproject.toml",
-          "line": 27,
-          "finding": "Marker help text still names the old catalog in the changelog and grade pyproject files and in 16 test-file comments.",
-          "suggestion": "Update them. DISPOSITION: rejected-with-reason (the two pyproject files and golden files are frozen by the golden-trace freeze; F0 went red when they changed; reported as not-done).",
+          "category": "readability",
+          "file": "shared/tests/test_golden_trace.py",
+          "line": 12,
+          "finding": "16 catalogued test files carry a comment naming the deleted list. Disposition: comment-only, frozen files, follow-up.",
+          "suggestion": "Point the comments at the new catalog in a separate comment-only change.",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "correctness",
-          "file": "shared/scripts/tools/verifiers/_tag_binding_ts.py",
-          "line": 222,
-          "finding": "Multi-line template literal and one-line describe cases attach a marker.",
-          "suggestion": "Document as known limits. DISPOSITION: accepted-and-fixed (documented in hooks-and-pipeline.md).",
+          "file": "docs/hooks-and-pipeline.md",
+          "line": 2913,
+          "finding": "Marker-grammar bullet says 'in a listed file' although the gate refuses a malformed marker in any file.",
+          "suggestion": "Follow-up wording fix.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_infra_pass.py",
+          "line": 93,
+          "finding": "getattr(catalog, 'allowed', {}) fallback is reachable only from tests; the gate always passes a Catalog.",
+          "suggestion": "Type as Catalog | None in a follow-up.",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "readability",
-          "file": "shared/scripts/tools/verifiers/_tag_binding_ts.py",
-          "line": 229,
-          "finding": "Dead path parameter, always-true condition, repeated split.",
-          "suggestion": "Remove. DISPOSITION: accepted-and-fixed.",
+          "file": "shared/scripts/lib/test_class_marks.py",
+          "line": 140,
+          "finding": "Rule engine can not produce a finding before the earlier contradiction check; it is kept as the evaluability contract.",
+          "suggestion": "One-line comment.",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "readability",
           "file": "shared/scripts/tools/verifiers/_tag_binding_catalog.py",
-          "line": 66,
-          "finding": "Docstring says every evaluable class for legacy entries.",
-          "suggestion": "Reword. DISPOSITION: accepted-and-fixed.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/scripts/tools/verifiers/tag_binding_gate.py",
-          "line": 190,
-          "finding": "Docs say any head entry without a file warns; code warns only for added entries.",
-          "suggestion": "Narrow the docs. DISPOSITION: accepted-and-fixed.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/scripts/tools/verifiers/tag_binding_gate.py",
-          "line": 179,
-          "finding": "Malformed head catalog only warns.",
-          "suggestion": "Limit the docs claim. DISPOSITION: accepted-and-fixed (docs say a malformed head catalog only warns).",
+          "line": 42,
+          "finding": "Four blank lines.",
+          "suggestion": "Two.",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-09T18:05:58.226927+00:00",
+      "completed_at": "2026-12-09T18:34:56.406026+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "model_tier": "opus",
-      "verdict": "pass",
-      "reviewed_commit": "8918a04429a330f70f68cd52cdbf0ae62fc09be3"
+      "model_tier": "opus"
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 7,
+      "findings_count": 3,
       "findings": [
         {
-          "severity": "medium",
-          "category": "boundary & contract",
-          "file": "-",
+          "severity": "low",
+          "category": "reversibility",
+          "file": "shared/scripts/tools/verifiers/tag_binding_gate.py:187-193",
           "line": null,
-          "finding": "Claim under doubt: same-change entry grants nothing — _merge_base can resolve to the PR's own pushed tip via @{u} when origin/HEAD is unset (older weakness of every diff gate). DISPOSITION: rejected-with-reason - shared by all diff gates, not changed in this unit; disclosed as an accepted residual in docs/hooks-and-pipeline.md.",
-          "suggestion": "see DISPOSITION",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "boundary & contract",
-          "file": "-",
-          "line": null,
-          "finding": "Claim under doubt: catalog widening is shown to the operator — The widening warning could be cut by the 12-warning listing. DISPOSITION: accepted-and-fixed (listed first; test with 15 stray markers).",
-          "suggestion": "see DISPOSITION",
+          "finding": "Claim under doubt: no future file approves itself — a stale catalog entry for a deleted file approves a re-created file at the same path",
+          "suggestion": "Rebuttal: the earlier merge that put the entry into the catalog is the review point; a re-created file at an approved path is a detection gap, not a bypass, and the lost-link pass of S1a and review of the path stay in force. Ghost-entry warning noted as a follow-up.",
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
-          "category": "boundary & contract",
-          "file": "-",
+          "category": "boundary",
+          "file": "shared/scripts/tools/verifiers/tag_binding_gate.py:172",
           "line": null,
-          "finding": "Claim under doubt: - — Legacy migration fallback is generic. DISPOSITION: rejected-with-reason - the binding amendment specifies the generic rule; disclosed as a residual.",
-          "suggestion": "see DISPOSITION",
+          "finding": "Claim under doubt: in-flight branches stay green — a branch based on the pre-S1b tree runs the new gate from the cache and goes red",
+          "suggestion": "Optional: cache sync right after merge and merge main into open branches; fails closed and is temporary.",
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
-          "category": "boundary & contract",
-          "file": "-",
+          "category": "boundary",
+          "file": "_tag_binding_catalog.py",
           "line": null,
-          "finding": "Claim under doubt: - — One marker on a line that starts several tests classed all of them. DISPOSITION: accepted-and-fixed (refused as bad-infra-class).",
-          "suggestion": "see DISPOSITION",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "boundary & contract",
-          "file": "-",
-          "line": null,
-          "finding": "Claim under doubt: - — Comment/template openers confuse the marker scan. DISPOSITION: accepted-and-fixed (code tail before the comment, text after an opening backtick dropped).",
-          "suggestion": "see DISPOSITION",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "boundary & contract",
-          "file": "-",
-          "line": null,
-          "finding": "Claim under doubt: - — Traceability must read the pass result, not raw ClassMarks. DISPOSITION: accepted-and-fixed (documented contract for S1c).",
-          "suggestion": "see DISPOSITION",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "boundary & contract",
-          "file": "-",
-          "line": null,
-          "finding": "Claim under doubt: - — _refuse_quiet_loss exemption trusted a base marker that was ignored. DISPOSITION: accepted-and-fixed (requires the file in the merge-base catalog).",
-          "suggestion": "see DISPOSITION",
+          "finding": "Claim under doubt: a malformed head catalog is rejected — it only warns and can reach main",
+          "suggestion": "Already disclosed; fails closed and is repairable.",
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-09T18:11:26.064395+00:00",
+      "completed_at": "2026-12-09T18:34:56.538825+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "model_tier": "opus",
-      "verdict": "pass",
-      "reviewed_commit": "6c3b56fdb514988ee1b716183d76cc686f830f86"
+      "model_tier": "opus"
     },
     "external_code": {
       "review_type": "external_code",
@@ -411,14 +362,12 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T18:01:35.378522+00:00",
+      "completed_at": "2026-12-09T18:34:56.286073+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "model_tier": "opus",
-      "verdict": "pass",
-      "reviewed_commit": "8918a04429a330f70f68cd52cdbf0ae62fc09be3"
+      "model_tier": "opus"
     },
     "plan_internal": {
       "review_type": "plan_internal",
