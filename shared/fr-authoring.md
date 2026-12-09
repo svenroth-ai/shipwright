@@ -179,6 +179,20 @@ the intended order (criteria first, tests derived from them).
 afterward, including what is prevented or rejected. Dropping the `then` clause
 leaves an action with no stated guarantee — not yet a criterion.
 
+**One exception: a `(T)` test-pointer line.** A bullet that opens with the marker
+`(T)` and carries exactly ONE backticked `path::name` token (for example
+``- (T) the reset mail carries a signed link — `tests/test_reset.py::test_mail_link` ``)
+points at the test that covers a requirement and has no `Given`/`when`/`then`
+shape. When its test moves, rewriting only that token is a correction, not a new
+criterion: it passes `I7` when the rest of the line is unchanged and the new token
+names a module-level test function (Python) or `it`/`test` title (TS/JS) in a test
+file that exists at HEAD, outside pruned directories (`node_modules`, `build`,
+`dist`, `.venv`, ...). A token that names no such test is its own finding, and any
+other wording change needs `Given`/`when`/`then`. Only the format is excepted:
+whether the test really covers the requirement is a separate gate's question. A
+file-only pointer without `::name` is not covered and still needs
+`Given`/`when`/`then`. Rules and limits: `shared/scripts/lib/fr_test_pointer.py`.
+
 `TBD` remains a legitimate placeholder for a criterion not yet written — this
 section governs the shape of a criterion once one is written, not whether one
 must exist yet. §7's `I8` is the visibility signal for a `TBD` that has sat
@@ -450,7 +464,7 @@ document.
 | `I4` | the same FR ID used twice in one split, or reuse of a retired number | fails the audit |
 | `I5` | a `Basis` value outside the §4a vocabulary, or a blank cell in a table that declares the column | fails the audit |
 | `I6` | an FR with no acceptance criteria at all (§3a) | advisory |
-| `I7` | a criterion that exists but is not in the §3b `Given`/`when`/`then` shape | advisory |
+| `I7` | a criterion that exists but is not in the §3b `Given`/`when`/`then` shape (a `(T)` test-pointer line whose only change is its token is excepted, §3b) | advisory |
 | `I8` | a `/shipwright-adopt` `TBD` acceptance-criteria placeholder that has survived 90+ days, read from `git blame` | advisory |
 | `I9` | a requirement whose recorded changes never co-occur with a decision-drop / ADR run_id ("Rewritability", REQ3.04c mechanism M7) | advisory, never blocking |
 | `I10` | an FR whose criteria fall into two or more groups sharing no test, file or wording — it can still be split (§3c); listed biggest first, with the evidence | advisory, never blocking |

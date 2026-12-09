@@ -119,6 +119,7 @@ def _row_findings(
     base_texts: list[str],
     head_text: str,
     test_exists: fr_test_pointer.TestExists | None = None,
+    head_texts: list[str] | None = None,
 ) -> list[str]:
     """Hygiene findings for one touched row — judged on the DELTA, not the
     whole row. A row can be "touched" by a Name/Description edit OR by a
@@ -147,6 +148,12 @@ def _row_findings(
       purely because they used to live in a different file (doubt review,
       high). A genuinely new FR's id simply does not appear in any of
       ``base_texts``, so it naturally yields ``[]`` without a special case.
+
+    ``head_texts`` (every touched spec's HEAD text) lets the ``(T)`` pointer
+    correction pool its HEAD pointers the same way ``base_texts`` pools the base
+    ones: a base pointer line that still stands in ANOTHER touched spec at HEAD is
+    not lost, so a new line sharing its wording is a net addition, not a correction.
+    ``None`` means the judged file's ``head_text`` alone.
     """
     findings: list[str] = []
     name_changed = base_row is None or base_row.name != head_row.name
@@ -174,16 +181,21 @@ def _row_findings(
         base_pointers: set[str] = set()
         for base_text in base_texts:
             base_pointers |= fr_test_pointer.pointer_criteria(base_text, head_row.id)
-        head_pointers = fr_test_pointer.pointer_criteria(head_text, head_row.id)
+        head_pointers: set[str] = set()
+        for pooled_head in (head_texts if head_texts is not None else [head_text]):
+            head_pointers |= fr_test_pointer.pointer_criteria(pooled_head, head_row.id)
         lost = sorted(base_pointers - head_pointers)  # only a line that went away can be corrected
         to_judge = []
         for c in new_criteria:
             kind = fr_test_pointer.classify_correction(c, lost, head_pointers, test_exists)
             if kind == "unresolved":
                 _, path, name = fr_test_pointer.split_token(c)  # "unresolved" implies a token
-                findings.append(
-                    f"`(T)` pointer correction names a test that does not exist at HEAD: `{path}::{name}`",
-                )
+                if path in getattr(test_exists, "unreadable", ()):
+                    findings.append(f"could not read {path} at HEAD (git failure, not an absent file)")
+                else:
+                    findings.append(
+                        f"`(T)` pointer correction names a test that does not exist at HEAD: `{path}::{name}`",
+                    )
             elif kind != "ok":
                 to_judge.append(c)
     malformed = [c for c in to_judge if not fr_criterion_shape.is_well_formed_criterion(c)]

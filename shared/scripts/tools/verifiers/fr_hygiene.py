@@ -80,7 +80,6 @@ from ._fr_hygiene_touched import (
     _touched_ids,
 )
 from ._layer_coverage_ac import spec_text_at
-from lib import fr_test_pointer  # noqa: E402
 from .common import CheckResult, Severity
 from .git_helpers import (
     _branch_base_commit,
@@ -88,18 +87,27 @@ from .git_helpers import (
     git_context,
 )
 
-def _head_test_resolver(project_root: Path, commit: str):
+# Absolute lib import: needs the `lib` path the relative imports above put on sys.path.
+from lib import fr_test_pointer  # noqa: E402
+
+
+def _head_test_resolver(project_root: Path, commit: str) -> fr_test_pointer.TestExists:
     """``(path, name) -> bool``: does the file at ``commit`` declare that test?
     Reads the blob at the commit (a pointer may name a test added in the same
-    commit); an unreadable file is "does not exist", never a pass."""
+    commit); an unreadable file is "does not exist", never a pass — and its path is
+    recorded in ``exists.unreadable`` so the finding can say "could not read"."""
     cache: dict[str, set[str]] = {}
+    unreadable: set[str] = set()
 
     def exists(path: str, name: str) -> bool:
         if path not in cache:
             source = spec_text_at(project_root, commit, path)
+            if source is None:
+                unreadable.add(path)
             cache[path] = set(fr_test_pointer.test_names_in(path, source or ""))
         return name in cache[path]
 
+    exists.unreadable = unreadable  # type: ignore[attr-defined]
     return exists
 
 
@@ -203,6 +211,7 @@ def check_fr_hygiene_on_touched_rows(
     for base_text, _head_text in text_by_path.values():
         global_base_rows.update(_row_map(base_text))
     base_texts_list = [base_text for base_text, _ in text_by_path.values()]
+    head_texts_list = [head for _, head in text_by_path.values()]
 
     # Duplicate-id detection pools EVERY catalogue spec.md, not just touched
     # ones (Tier-3 PR review round 3, PR #679) — a new row colliding with an
@@ -256,7 +265,7 @@ def check_fr_hygiene_on_touched_rows(
             if row is None:
                 continue
             base_row = base_rows.get(fr_id) or global_base_rows.get(fr_id)
-            hits = _row_findings(base_row, row, base_texts_list, head_text, test_exists)
+            hits = _row_findings(base_row, row, base_texts_list, head_text, test_exists, head_texts_list)
             if hits:
                 all_findings.append(f"{fr_id} ({path}): {'; '.join(hits)}")
 

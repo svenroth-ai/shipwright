@@ -25,6 +25,22 @@ all this recognises.
 
 Only a bare test name is supported: `path::Class::method` and parametrised ids
 (`name[a-b]`) name no declared test and so are reported as an unresolved pointer.
+A Python token resolves only to a MODULE-LEVEL ``test*`` function (a class method or
+a nested helper of that name does not count); TS/JS resolves to an ``it``/``test``
+title. A file under a directory the collector prunes (``node_modules``, ``build``,
+``dist``, ``.venv``, ...) never resolves.
+
+Accepted limits, by design:
+
+* Resolution is name-in-blob: the named function must be declared in the file at the
+  head, nothing more (no collection, no run).
+* Data fixtures: the collector's ``traceability.exclude_dirs`` (e.g. ``fixtures``) is
+  project configuration read inside the compliance plugin; importing it here would be
+  a cross-plugin import, so a test-shaped file under such a directory still resolves.
+* The token grammar takes ANY single backticked ``x::y`` span as the token, so a code
+  span like ``std::fs::read`` inside a pointer line is a token and can be replaced.
+* A file-only pointer without ``::name`` (as in real consumer specs) is not a token:
+  it is not covered by this exception and still needs Given/When/Then.
 
 Pure: no I/O. The caller supplies ``test_exists(path, name)``.
 """
@@ -87,8 +103,12 @@ def _safe_path(path: str) -> bool:
 
 
 def _is_test_file(path: str) -> bool:
-    """The same eligibility rule the collector's discovery applies to a file name."""
-    low = path.replace("\\", "/").rsplit("/", 1)[-1].lower()
+    """The collector's eligibility rule: a test-shaped file name outside the pruned
+    directories (the same set ``backfill_scan.iter_test_files`` skips)."""
+    *dirs, base = path.replace("\\", "/").split("/")
+    if any(d in backfill_scan._PRUNE_DIRS for d in dirs):
+        return False
+    low = base.lower()
     return (
         low.startswith("test_") or low.endswith("_test.py") or ".test." in low or ".spec." in low
     )
@@ -97,11 +117,17 @@ def _is_test_file(path: str) -> bool:
 def test_names_in(path: str, source: str) -> list[str]:
     """Every test name declared in one eligible test file, from the ONE extraction
     the backfill scan uses (pytest ``test*`` functions; the ``it``/``test`` title for
-    TS/JS) — so a pointer resolves exactly as a tag would, with no second copy."""
+    TS/JS) — so a pointer resolves as a tag would, with no second copy. Python names
+    are kept only at module level (indent 0): a method or nested helper is no
+    bare-token target."""
     if not _is_test_file(path):
         return []
+    py = path.lower().endswith(backfill_scan._PY_SUFFIXES)
     try:
-        return [name for name, _line, _indent in backfill_scan._enumerate(path, source)]
+        return [
+            name for name, _line, indent in backfill_scan._enumerate(path, source)
+            if not py or indent == 0
+        ]
     except (ValueError, RecursionError, MemoryError):
         return []  # un-parseable source (NUL byte, absurd nesting): no tests, fail closed
 
@@ -125,14 +151,15 @@ def classify_correction(
     if test_exists is None or new_text not in head_pointers:
         return None
     new = split_token(new_text)
-    if new is None or not _safe_path(new[1]):
+    if new is None:
         return None
     masked, path, name = new
     for base_text in base_candidates:
         base = split_token(base_text)
         if base is not None and base[0] == masked:
             base_candidates.remove(base_text)
-            return "ok" if test_exists(path, name) else "unresolved"
+            # An unsafe path (traversal, absolute) is a token change that never resolves.
+            return "ok" if _safe_path(path) and test_exists(path, name) else "unresolved"
     return None
 
 
