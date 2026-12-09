@@ -121,7 +121,7 @@ def _retire(titles: dict[str, str], retire: dict[str, str]) -> list[str]:
     out = ["", "### 6a. Proposed for retirement: strike instead of convert", "",
            "Each row below is something the plugin carries that may protect no promise. **take along** strikes it in a unit that runs before the conversion, " +
            "with its evidence, so the traces, promise tests and locks describe the smaller plugin (a test that only protected it goes with it). " +
-           "**later** keeps it and converts it as it is (the default); **no** keeps it on purpose. The reason is one of: " + "; ".join(f"({k}) {v}" for k, v in RETIRE_REASONS.items()) + ". " +
+           "**later** keeps it and converts it as it is; **no** keeps it on purpose. The reason is one of: " + "; ".join(f"({k}) {v}" for k, v in RETIRE_REASONS.items()) + ". " +
            "None of these may be a guard on an irreversible or outward action, a security check, something a confirmed intent element needs, or a required CI check: " +
            "if one is, answer **no**. Anything a scenario, a block of code to be moved, a planned test seam, an approved promise or a gate row of section 7 depends on stays: answer **later** or **no**.", "", "| Id | What would be struck | Reason | Your answer |", "|---|---|---|---|"]
     return out + [f"| {i} | {titles.get(i, i).replace('|', '/')} | ({r}) {RETIRE_REASONS[r]} | take along / later / no (answer every row; later is the safe answer) |" for i, r in retire.items()]
@@ -174,7 +174,7 @@ def _questions(cov: dict) -> list[str]:
             f"| promise_list | Go on with the {len(cov.get('acs', {}))} promises of section 2. |",
             "| l3_budget | The model and the number of runs of section 8 are approved. |",
             "| canary | The trial in a private throwaway repository may leave the machine. |",
-            "| golden_edits | Optional, and **no** stops nothing. A unit may adapt the recorded golden files when a fix deliberately changes the plugin's behaviour (never the lock files, `approved_deltas.json`, `panel_authorization.json` or the freeze test). Without a yes, such a unit is refused and the change is made by you in your own iterate. Your answer is recorded in `decisions.resolved.json` under `approvals`. |",
+            "| golden_edits | Optional, and **no** stops nothing. A unit may adapt the recorded golden files when a fix deliberately changes the plugin's behaviour (never the lock files, `approved_deltas.json`, `panel_authorization.json` or the freeze test). Without a yes, the runner is told not to change them and to leave that change to you in your own iterate. Your answer is recorded in `decisions.resolved.json` under `approvals`. |",
             "", "You may add free text under \"expectations\": anything you expect of the plugin that is not in the lists above.", ""]
 
 

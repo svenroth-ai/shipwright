@@ -114,7 +114,7 @@ def _ac_problems(obs: dict) -> list[dict]:
     scope = set(obs.get("scope_frs") or [])
     for rec in _items(obs, "ac_records"):
         kind, ac = rec.get("kind"), str(rec.get("ac"))
-        wave = all(_WAVE_UNIT.match(str(u)) or _RETIRE_UNIT.match(str(u)) for u in (rec.get("unit", obs.get("unit")), obs.get("unit")))   # the record's unit AND the checked unit must be a wave unit or a retire unit (Rt-F-nn, before Ts/T1): only these write the ac-at-start change/remove item (P21)
+        wave = all(_WAVE_UNIT.match(str(u)) or _RETIRE_UNIT.match(str(u)) for u in (rec.get("unit", obs.get("unit")), obs.get("unit"))) and (rec.get("unit", obs.get("unit")) == obs.get("unit") or not _RETIRE_UNIT.match(str(obs.get("unit"))))   # a retire unit records only under its own id; the record's unit AND the checked unit must be a wave unit or a retire unit (Rt-F-nn, before Ts/T1): only these write the ac-at-start change/remove item (P21)
         allowed = {"unchanged", "change", "remove"} if wave else {"unchanged"}
         if kind == "exempt":
             if ac not in listed:

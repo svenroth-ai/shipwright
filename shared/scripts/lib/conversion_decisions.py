@@ -137,7 +137,9 @@ def validate(data: object, plugin: str, finding_ids: list[str], rows: list[dict]
         errs.append(f"unknown top-level field(s): {', '.join(extra)}")
     if "expectations" in data and not isinstance(data["expectations"], str):
         errs.append("expectations must be text")
-    if sorted(data.get("retire") or []) != sorted(retire_ids or []):
+    if not isinstance(data.get("retire", []), list) or not all(isinstance(x, str) for x in data.get("retire", [])):
+        errs.append("retire must be a list of F-nn ids (start from a fresh template)")
+    elif sorted(data.get("retire") or []) != sorted(retire_ids or []):
         errs.append(f"retire is {data.get('retire')!r} but the findings file marks {sorted(retire_ids or [])!r} as severity retire (start from a fresh template)")
     ap = data.get("approvals")
     if not isinstance(ap, dict):
@@ -146,7 +148,7 @@ def validate(data: object, plugin: str, finding_ids: list[str], rows: list[dict]
     for key in APPROVALS:
         if ap.get(key) not in ("yes", "no"):
             errs.append(f"approval {key}: answer yes or no, got {ap.get(key)!r}")
-    errs += [f"approval {k}: answer yes or no, got {ap[k]!r}" for k in OPTIONAL_APPROVALS if k in ap and ap[k] not in ("yes", "no")]
+    errs += [f"approval {k}: answer yes or no, got {ap[k]!r}" for k in OPTIONAL_APPROVALS if ap.get(k) is not None and ap[k] not in ("yes", "no")]   # unanswered (null) reads as no
     errs += [f"approval {k}: not asked at gate 1" for k in sorted(set(ap) - set(APPROVALS) - set(OPTIONAL_APPROVALS))]
     fnd = data.get("findings")
     if not isinstance(fnd, dict):

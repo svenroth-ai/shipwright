@@ -79,10 +79,10 @@ def _resume_problem(record: dict, campaign_dir: Path, definition: dict, slug: st
         return f"{COPY} no longer hashes as recorded"
     try:   # everything the record says about the answers is re-derived from the hashed copy, so an edited record cannot add or change a unit
         data = json.loads(copy.decode("utf-8-sig"))
-        derived = (resolve(data), data.get("expectations", ""), data["t0_fingerprint"], all(data["approvals"].get(k) == "yes" for k in APPROVALS))
+        derived = (resolve(data), data.get("expectations", ""), data["t0_fingerprint"], all(data["approvals"].get(k) == "yes" for k in APPROVALS), data["approvals"].get("golden_edits") == "yes")
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
         return f"{COPY} cannot be read back as answers ({type(exc).__name__}: {exc})"
-    if derived != (record["resolved"], record["expectations"], record.get("check_code"), True):
+    if derived != (record["resolved"], record["expectations"], record.get("check_code"), True, record["approvals"].get("golden_edits") == "yes"):
         return f"the answers in {RECORD} are not what {COPY} says (or an approval there is not yes)"
     if built != record.get("units"):
         return f"the units in {RECORD} are not what its recorded answers and T0's inventory build"

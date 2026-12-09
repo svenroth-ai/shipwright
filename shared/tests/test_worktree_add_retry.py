@@ -28,7 +28,7 @@ def repo(tmp_path):
     return r
 
 
-def _wire(monkeypatch, real, fail_first, leave):
+def _wire(monkeypatch, real, fail_first, leave, exc=None):
     """A run_git that kills the first ``worktree add`` as a timeout after ``leave()`` made the half-made state."""
     calls = {"add": 0}
 
@@ -37,7 +37,7 @@ def _wire(monkeypatch, real, fail_first, leave):
             calls["add"] += 1
             if calls["add"] <= fail_first:
                 leave(args)
-                raise GitError("git worktree timed out after 15s (process killed; a stale .git/index.lock may need clearing)")
+                raise exc or GitError("git worktree timed out after 15s (process killed; a stale .git/index.lock may need clearing)")
         return real(args, cwd=cwd, check=check)
     monkeypatch.setattr(wa, "run_git", fake)
     return calls
@@ -104,3 +104,13 @@ def test_a_half_made_worktree_that_git_left_locked_is_cleaned_with_its_branch_on
     listing = subprocess.run(["git", "-C", str(repo), "worktree", "list"], capture_output=True, text=True).stdout
     assert "locked" not in listing and not wt.exists()
     assert "iterate/locked" not in subprocess.run(["git", "-C", str(repo), "branch", "--list"], capture_output=True, text=True).stdout
+
+
+@pytest.mark.covers("FR-01.11/AC153")
+def test_the_real_timeout_shape_of_run_git_is_retried(repo, monkeypatch):
+    real = wa.run_git
+    wt = repo / ".worktrees" / "t"
+    calls = _wire(monkeypatch, real, 1, lambda args: (wt.mkdir(parents=True), _git(repo, "branch", "iterate/t")),
+                  exc=subprocess.TimeoutExpired(["git", "worktree", "add"], 15))   # lib.git_base.run_git re-raises TimeoutExpired, not GitError
+    wa.add_worktree(repo, wt, "iterate/t", "main")
+    assert calls["add"] == 2 and (wt / ".git").exists()

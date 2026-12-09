@@ -76,7 +76,7 @@ def section(facts: dict) -> tuple[list[str], list[str]]:
         problems += [f"after the removals no running test exercises {m}" for m in facts.get("lonely") or []]
     problems += [f"a test of the plugin is gone and no approved removal explains it: {t}" for t in facts.get("unexplained") or []]
     if facts.get("replaced"):
-        out += ["", "Tests that moved or were replaced during the conversion:", *[f"- `{t.rsplit(' (', 1)[0]}` ({t.rsplit(' (', 1)[1]}" for t in facts["replaced"]]]
+        out += ["", "Tests that moved, were replaced or were retired during the conversion (a retirement was approved at gate 1):", *[f"- `{t.rsplit(' (', 1)[0]}` ({t.rsplit(' (', 1)[1]}" for t in facts["replaced"]]]
     if facts.get("deltas"):
         out += ["", "## Changes of frozen files", "", "Each approved change with what approved it (lines marked EXCEPTION first):",
                 *[f"- {line}" for line in facts["deltas"]]]

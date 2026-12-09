@@ -113,7 +113,7 @@ def retire_findings(text: str) -> tuple[dict[str, str], list[str]]:
         marks = [m for line in lines if (m := _RETIRE.search(line))]
         if not marks:
             continue
-        if not re.fullmatch(r"F-\d+", fid):   # the retire unit is built per F-nn; a pilot-style id cannot be taken along
+        if not re.fullmatch(r"F-\d{2,4}", fid):   # the retire unit is built per F-nn; a pilot-style id cannot be taken along
             problems.append(f"{fid}: only a finding named F-nn can be of severity retire")
             continue
         reason = (marks[0].group(1) or "").strip().lower()

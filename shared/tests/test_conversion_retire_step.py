@@ -122,7 +122,20 @@ def test_the_optional_golden_edits_approval_defaults_to_denied_and_a_no_stops_no
     assert "golden_edits" in tpl["approvals"] and cd.OPTIONAL_APPROVALS == ("golden_edits",)
     answered = {**tpl, "approvals": dict.fromkeys(cd.APPROVALS, "yes")}
     assert cd.validate(answered, "shipwright-x", [], [], "fp") == []                # an answers file from before the question: valid, reads as no
+    answered["approvals"]["golden_edits"] = None                                    # the template leaves it empty: reads as no
+    assert cd.validate(answered, "shipwright-x", [], [], "fp") == []
     answered["approvals"]["golden_edits"] = "no"
     assert cd.validate(answered, "shipwright-x", [], [], "fp") == []
     answered["approvals"]["golden_edits"] = "maybe"
     assert any("golden_edits" in p for p in cd.validate(answered, "shipwright-x", [], [], "fp"))
+
+
+@pytest.mark.covers("FR-01.11/AC150")
+def test_a_retire_unit_records_only_under_its_own_id_and_a_bad_retire_list_is_named():
+    rec = {"unit": "Rt-F-02", "kind": "remove", "ac": "FR-01.11/AC1"}
+    ok = stops._ac_problems({"unit": "Rt-F-02", "scope_frs": ["FR-01.11"], "ac_records": [rec]})
+    other = stops._ac_problems({"unit": "Rt-F-03", "scope_frs": ["FR-01.11"], "ac_records": [rec]})
+    assert not any(p["condition"] == "ac_record_kind" for p in ok) and any(p["condition"] == "ac_record_kind" for p in other)
+    tpl = cd.template("shipwright-x", ["F-01"], [], "fp", ["F-01"])
+    tpl["retire"] = "F-01"
+    assert any("retire must be a list" in e for e in cd.validate(tpl, "shipwright-x", ["F-01"], [], "fp", ["F-01"]))
