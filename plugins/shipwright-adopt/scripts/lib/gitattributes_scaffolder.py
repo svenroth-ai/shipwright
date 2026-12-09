@@ -6,12 +6,15 @@ via a root ``.gitattributes`` declaring ``merge=union``. That protection lived
 only in the monorepo; without it every adopted repo falls back to git's default
 conflict behavior the moment two iterates append concurrently (WebUI proved it —
 #96–#100 hand-resolved exactly these files). This scaffolder lands the same
-driver at adopt time.
+driver at adopt time, plus ``merge=text`` for the two curated agent-docs (a same-sentence
+edit in two branches conflicts instead of being silently unioned). Unlike the iterate self-heal it reads
+the file text only, not ``git check-attr``: a glob rule with another driver in a repo being adopted is
+overridden by the exact ``merge=text`` line, and the next iterate cannot tell it apart.
 
 Unlike ``gitleaks_config_scaffolder`` (whole-file, **never-overwrite**), a target
 repo frequently **already has** a hand-rolled ``.gitattributes`` (line-ending
 rules, LFS, linguist overrides). So this scaffolder **merges** — it appends only
-the missing union lines under a managed marker and preserves every existing user
+the missing managed lines (union for the logs, text for the curated docs) under a managed marker and preserves every existing user
 entry bit-for-bit (idempotent: a second run is a no-op). The merge logic is the
 single source in ``shared/scripts/lib/gitattributes_union.py``, loaded by
 absolute file path to avoid the adopt-``lib`` / shared-``lib`` package-name
@@ -51,7 +54,11 @@ def scaffold_gitattributes(project_root: Path) -> ScaffoldResult:
     re-reading the filesystem.
     """
     target = project_root / GITATTRIBUTES_PATH
-    existing = target.read_text(encoding="utf-8") if target.exists() else None
+    if target.exists():
+        with target.open("r", encoding="utf-8", newline="") as fh:  # keep CRLF visible to merge_into
+            existing = fh.read()
+    else:
+        existing = None
 
     merged, changed = _UNION.merge_into(existing)  # type: ignore[attr-defined]
     if not changed:

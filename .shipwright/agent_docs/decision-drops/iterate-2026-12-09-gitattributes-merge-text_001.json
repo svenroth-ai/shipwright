@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-gitattributes-merge-text",
+  "date": "2026-12-09",
+  "section": "Iterate — change: curated agent docs merge as text",
+  "title": "Curated agent docs merge as text, not union",
+  "context": "Since agent-docs B4 nothing appends lines to architecture.md and conventions.md; merge=union only works in local merges and silently keeps both versions of a sentence edited in two branches.",
+  "decision": "The shipped attribute template declares merge=text for both docs; the self-heal appends a later merge=text line (checked with git check-attr, never over another driver) instead of re-adding union. The two JSONL logs keep union.",
+  "consequences": "A same-sentence edit in two branches now conflicts. Old projects need no more than the appended line, since their dated lists are closed. Sync the plugin cache right after the merge.",
+  "rationale": "Union had no job left and hid contradictory text; a later line wins in git, so appending keeps the never-clobber contract.",
+  "rejected": "Deleting the union lines in existing projects: rewrites user-owned lines and the self-heal would re-add them.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ".shipwright/planning/iterate/2026-12-09-gitattributes-merge-text-curated-docs.md",
+  "kind": "decision",
+  "supersedes_none": true
+}

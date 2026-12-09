@@ -1,0 +1,51 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-09-scan-skip-deleted-paths",
+    "date": "2026-12-09",
+    "unit": {
+      "status": "passed",
+      "passed": 7,
+      "skipped": 0,
+      "total": 7
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "n/a",
+      "reason_code": "trivial-auto"
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run pytest shared/tests/test_scan_test_hygiene_cli.py -q",
+      "exit_code": 0,
+      "tests_run": 7,
+      "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\scan-skip-deleted-paths\\.shipwright\\runs\\iterate-2026-12-09-scan-skip-deleted-paths\\surface_verification.log",
+      "timestamp": "2026-12-09T08:18:48.751Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-09-scan-skip-deleted-paths",
+    "commit": "3a08b4ddeeb90aaedd20e85da128b0a6b6ee9734",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

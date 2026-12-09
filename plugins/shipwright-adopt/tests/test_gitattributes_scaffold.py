@@ -60,15 +60,16 @@ def test_merges_into_existing_preserving_user_entries(tmp_project: Path) -> None
     assert UNION_EVENTS in text and UNION_TRIAGE in text
 
 
+@pytest.mark.covers("FR-01.11/AC147")
 def test_already_present_is_noop(tmp_project: Path) -> None:
     ga = tmp_project / ".gitattributes"
     # "already present" means EVERY fragment line — the JSONL logs AND the curated
-    # agent-docs (iterate-2026-06-12-union-curated-agent-docs); a file with only
-    # the JSONL pair is now incomplete and would be merged, not a no-op.
+    # agent-docs (merge=text, not union); a file with only the JSONL pair is
+    # incomplete and would be merged, not a no-op.
     pre = (
         f"*.png binary\n{UNION_EVENTS}\n{UNION_TRIAGE}\n"
-        ".shipwright/agent_docs/architecture.md merge=union\n"
-        ".shipwright/agent_docs/conventions.md merge=union\n"
+        ".shipwright/agent_docs/architecture.md merge=text\n"
+        ".shipwright/agent_docs/conventions.md merge=text\n"
         f"{EVIDENCE_NON_TEXT}\n"
     )
     ga.write_text(pre, encoding="utf-8")
