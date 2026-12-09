@@ -1,7 +1,7 @@
 {
   "run_id": "iterate-2026-12-08-c4-hooks-doc-shorten",
-  "date": "2026-12-08T22:56:20.882148Z",
-  "event_at": "2026-12-08T22:55:25.181536+00:00",
+  "date": "2026-12-09T00:44:00.113579Z",
+  "event_at": "2026-12-09T00:20:15.284180+00:00",
   "type": "change",
   "complexity": "medium",
   "prior_source": "history",
@@ -53,7 +53,12 @@
     "timestamp": "2026-12-08T22:54:41.074Z",
     "attempts": 1
   },
-  "declared_removals": [],
+  "declared_removals": [
+    {
+      "path": "docs/hooks-and-pipeline.md",
+      "reason": "Lines added by #1274 are reworded in the shortened first half, facts carried (capture_session_id marker, SessionStart wording, retired tool counter, implementation-span end signal, routing steps); only the dated sentence about the removed keyword routing is left out."
+    }
+  ],
   "exemptions": {
     "count": 0,
     "items": []
