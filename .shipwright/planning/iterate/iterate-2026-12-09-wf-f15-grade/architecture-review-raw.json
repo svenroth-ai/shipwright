@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** No new standing mechanism is needed \u2014 this is behaviour removal from the existing target resolver, and that is the right shape.\n\n2. **The smallest thing that would do.** Option A: make the resolver reject a `name/name` input that is not a local folder, accept only full addresses (`https://`, `ssh://`, `git@host:`), and align the skill text/help wording. No flag, no config, no new state.\n\n3. **What it costs to keep.** Essentially none beyond the resolver itself, which already exists; the only obligation is keeping the docs/help honest if the resolver's accepted-address list ever changes.\n\n4. **What it forecloses.** `none identified` \u2014 nothing permanent is added; if anything, it slightly enlarges the future surface (a maintainer wanting shorthand back would need a deliberate change, which is a feature here).\n\n5. **Findings.**\n\n- Category: proportionality\n- Severity: low\n- Finding: Option B (flag-gated shorthand) would add a standing flag, a documented branch and an explanation burden to serve a convenience that already failed a gate-1 decision; the failure mode it guards against (grading a stranger's project as the user's own) is cheaply prevented by an error message.\n- Suggestion: Take option A as proposed; reject B for adding a permanent knob for a case the operator already dropped.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Choose A because requiring an explicit remote address prevents a mistyped local path from silently grading someone else\u2019s repository.\n\nThe smallest change is to make the existing resolver report a missing-path error for an unresolved `name/name` and keep cloning for explicit remote addresses.\n\nThe ongoing cost is keeping the resolver, clone address check, and help aligned. This forecloses bare `owner/repo` shorthand for remote grading.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-09-wf-f15-grade",
+    "at": "2026-12-09T09:49:42.621881+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

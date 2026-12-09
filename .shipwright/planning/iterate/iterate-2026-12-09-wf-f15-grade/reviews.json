@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-wf-f15-grade",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "approach / risk",
+          "file": null,
+          "line": null,
+          "finding": "Confirm the FR/AC rewording is within the recorded disposition for F-15 before touching `promise_list.json` and the T0 trace hash; if not, STRICT-STOP per the brief.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Make resolution order explicit: (1) full-address prefixes → remote, (2) exists on disk → local, (3) otherwise → the new TargetError. Ensure trailing slashes and `./` prefixes normalize before the `name/name` shape check.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Grep for `normalize_url` and `github.com` in oracles/traces before assuming only S3/S4 change; re-record exactly the affected traces and confirm the checker's diff-based trace validation agrees.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Add an oracle assertion that the error names both the local-path failure and the full-address requirement, so the message can't drift to web-only guidance.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Before the final `conversion_wave.py check` run, verify each changed trace entry and the promise hash carry the `F-15` citation; the checker should catch it, but catching it manually avoids a redo cycle.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "over-production",
+          "file": null,
+          "line": null,
+          "finding": "Prefer extending the S3 oracle if it already captures outgoing-call records; only add the new golden file if S3 can't express the \"no gh, no clone\" assertion.",
+          "suggestion": null,
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-09T09:50:56.019498+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: approach / risk** — **Severity: medium** — Changing `FR-01.18/AC01` \"auto, unconfirmed\" may violate the brief's own rule that anything requiring another operator answer is a STRICT-STOP. An acceptance-criterion sentence is exactly the kind of thing gate answers cover; the brief says the recorded answers in `decisions.resolved.json` are the only source. If F-15's disposition doesn't already authorize rewording the FR, stop and ask rather than writing it \"auto.\"\n  **Suggestion:** Confirm the FR/AC rewording is within the recorded disposition for F-15 before touching `promise_list.json` and the T0 trace hash; if not, STRICT-STOP per the brief.\n\n- **Category: edge-case** — **Severity: medium** — `name/name` is a shape, not a protocol. A user with an existing *relative* two-segment path (e.g., `work/myapp`) must still be treated as local — the plan states this, but the key ambiguity is order of checks: `is_remote_target` must only fire when the path does *not* resolve locally. Also unhandled: what about `./work/myapp` or `work/myapp/` (trailing slash) — do these still pass the \"full address\" test or accidentally trip the shorthand error?\n  **Suggestion:** Make resolution order explicit: (1) full-address prefixes → remote, (2) exists on disk → local, (3) otherwise → the new TargetError. Ensure trailing slashes and `./` prefixes normalize before the `name/name` shape check.\n\n- **Category: risk** — **Severity: low** — `normalize_url` dropping shorthand expansion may affect other call sites than `clone.py` (e.g., cache keys, trace fields, or the golden oracle's recorded URLs). If any golden trace recorded the expanded `https://github.com/owner/repo` URL for a shorthand input, those oracles will now fail or silently need re-recording beyond S3/S4.\n  **Suggestion:** Grep for `normalize_url` and `github.com` in oracles/traces before assuming only S3/S4 change; re-record exactly the affected traces and confirm the checker's diff-based trac […truncated]\n\n[openai] 1. **Category** — edge-case  \n   **Severity** — medium  \n   **Finding** — The plan covers a missing relative path and an existing directory. An existing regular file at the same `name/name` shape could still take the wrong branch if the resolver checks only whether the path exists.  \n   **Suggestion** — Use the resolver’s directory check for local targets and preserve its local error for regular files. Add a case proving that a file at `work/myapp` triggers neither `gh` nor `git clone`.\n\n2. **Category** — risk  \n   **Severity** — medium  \n   **Finding** — The launcher test proves that one full address still fetches, while the resolver change affects three supported address forms. A regression in `ssh://` or `git@host:path` could pass the launcher test and the updated shorthand golden.  \n   **Suggestion** — Parameterize the existing resolver and clone tests across HTTPS, SSH URLs, and `git@host:path`. Include an incomplete address such as `git@host:` and verify that it fails without a fetch. Keep the launcher test focused on the no-fetch behavior and one successful full-address case.\n\n3. **Category** — dependency  \n   **Severity** — medium  \n   **Finding** — The mini-plan lists the sentence, hash, disposition, and golden changes but omits the required P21 `change` item, the `F-15` citations on every moved trace field or lock entry, and the checker run against the commit.  \n   **Suggestion** — Make those explicit completion steps. Confirm the campaign worktree and state path are available, then run the specified check after committing. If a refusal requires a correction, commit the correction before rerunning the checker.\n\nThe proposed resolver and clone changes address F-15 directly. The plan needs coverage for the affected address forms and explicit completion steps for the conversion gate. This review is based on the supplied plan because local workspace access was blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T09:50:56.346402+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T09:50:56.942608+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}
