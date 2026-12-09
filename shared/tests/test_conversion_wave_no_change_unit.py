@@ -53,7 +53,8 @@ def test_a_unit_that_only_writes_its_disposition_line_passes_without_an_item():
 
 @pytest.mark.parametrize("extra", [{"moves": [{"scenario": "p::t", "field": None}]}, {"moves": [{"scenario": "REQUIRED:x.py", "field": None}]},
                                    {"deltas": [{"scenario": "s", "field": "f", "cites": ["F-01"]}]}, {"removals": [{"row": None, "files": ["a.py"]}]},
-                                   {"gone": ["e-ci"]}, {"deltas_dropped": [{"scenario": "s", "field": "f"}]}, {"required_dropped": ["a.py"]}])
+                                   {"gone": ["e-ci"]}, {"deltas_dropped": [{"scenario": "s", "field": "f"}]}, {"required_dropped": ["a.py"]},
+                                   {"required_touched": ["shared/testkit/promise_hash.py"]}])   # a harness file edited in place, in a plugin with no freeze lock yet
 def test_a_unit_that_touches_something_an_item_authorizes_is_still_refused_without_one(extra):
     out = wave.check(change(ac_items=[], **extra), ctx())
     assert any(NO_ITEM in r for r in out["refusals"]), out
@@ -81,3 +82,16 @@ def test_the_command_passes_a_unit_whose_commit_only_closes_its_disposition_line
     rc, out, err = run(repo, "check", "--unit", "Wf-F-01", "--base", base)
     verdict = json.loads(out)
     assert rc == 0 and verdict["refusals"] == [], (err, verdict)
+
+
+def test_the_collector_reports_a_required_harness_file_edited_in_place_in_a_plugin_without_a_freeze_lock(tmp_path):
+    g = "plugins/acme/tests/golden"
+    (tmp_path / g).mkdir(parents=True)
+    (tmp_path / g / "test_trace_freeze.py").write_text('REQUIRED = ("h.py",)\n', encoding="utf-8")   # no golden.lock.json yet
+    (tmp_path / "h.py").write_text("x\n", encoding="utf-8")
+    git(tmp_path, "init", "-q")
+    base = commit(tmp_path, "base")
+    (tmp_path / "h.py").write_text("y\n", encoding="utf-8")
+    got = collect.collect(tmp_path, base, commit(tmp_path), "Wf-F-01", g)
+    assert got["moves"] == [] and got["required_touched"] == ["h.py"]
+    assert wave.check(change(ac_items=[], **{k: got[k] for k in ("required_touched",)}), ctx())["ok"] is False

@@ -193,7 +193,7 @@ def _findings_problems(lines: list, own: str, rel: str | None) -> list[str]:
 
 def _nothing_to_authorize(change: dict, moves: list, deltas: list, dropped: list, export: str | None = None, golden: str | None = None) -> bool:
     """The unit removes and moves nothing an ac-at-start item could authorize (no lock, trace, ``REQUIRED``, delta, gate change, refreshed promise export or any file in the golden folder, such as the promise list or a promise test edited in place): it needs no item."""
-    return not (change.get("removals") or change.get("gone") or moves or deltas or dropped or change.get("required_dropped") or any(p == export or (golden and p.startswith(golden + "/")) for p in change.get("touched") or []))
+    return not (change.get("removals") or change.get("gone") or moves or deltas or dropped or change.get("required_dropped") or change.get("required_touched") or any(p == export or (golden and p.startswith(golden + "/")) for p in change.get("touched") or []))
 
 
 def check(change: dict, ctx: dict) -> dict:
