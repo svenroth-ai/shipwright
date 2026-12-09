@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT / "shared" / "scripts" / "tools"))
 
 from lib import conversion_wave as wave  # noqa: E402
 from lib import conversion_wave_collect as collect  # noqa: E402
-from shared.tests.test_conversion_wave import change, ctx  # noqa: E402
+from shared.tests.test_conversion_wave import change, ctx, refused  # noqa: E402
 from shared.tests.test_conversion_wave_cli import commit, git, make_repo, run  # noqa: E402
 
 pytestmark = pytest.mark.covers("FR-01.11/AC145")
@@ -32,6 +32,16 @@ def test_a_finding_fix_that_changes_nothing_a_lock_or_item_covers_passes_without
 def test_an_empty_gate_unit_is_still_refused_without_an_item(unit):   # an empty keep+promise unit wrote no promise; an empty removal unit removed nothing
     out = wave.check(change(unit, ac_items=[]), ctx())
     assert any(NO_ITEM in r for r in out["refusals"]), out
+
+
+def test_a_finding_fix_that_refreshes_the_promise_export_needs_the_item():   # a changed criterion shows up only as a refreshed export, never as a lock move
+    export = ".shipwright/planning/campaigns/dfp-acme-t0/export/acme.json"
+    refused(change(ac_items=[], touched=[export]), ctx(fresh_export=export), NO_ITEM)
+    assert wave.check(change(ac_items=[{"kind": "change", "ac": "FR-09.01/AC01"}], touched=[export]), ctx(fresh_export=export))["ok"] is True
+
+
+def test_an_empty_finding_fix_passes_check_but_the_finding_stays_open_at_closure():   # the closure check, not this checker, keeps an unfinished finding open
+    assert wave.check(change(ac_items=[]), ctx())["ok"] is True
 
 def test_a_unit_that_only_writes_its_disposition_line_passes_without_an_item():
     out = wave.check(change(ac_items=[], touched=[FINDINGS], findings_lines=["-Disposition: F-01: open", "+Disposition: F-01: unit Wf-F-01"]), ctx())
