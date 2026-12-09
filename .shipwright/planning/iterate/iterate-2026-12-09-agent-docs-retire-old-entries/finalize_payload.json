@@ -2,10 +2,10 @@
   "run_id": "iterate-2026-12-09-agent-docs-retire-old-entries",
   "decision": {
     "section": "Iterate \u2014 change: retire old decision log entries",
-    "title": "Retire 56 old log entries that record finished work",
-    "context": "56 old entries recorded finished work (file splits, baselines, wrap-ups, upkeep, clarifications) and still held a line in the in-force index.",
+    "title": "Retire 55 old log entries that record finished work",
+    "context": "55 old entries recorded finished work (file splits, baselines, wrap-ups, upkeep, clarifications) and still held a line in the in-force index.",
     "decision": "Each was cut to a stub and marked deprecated by the maintainer tool from a reviewed plan; the cut text stays in git history.",
-    "consequences": "The in-force index drops from 741 to 685 rows and from 65,413 to 59,804 bytes; the stubs keep number, date, run id and links.",
+    "consequences": "The in-force index drops from 741 to 686 rows and from 65,413 to 59,865 bytes; the stubs keep number, date, run id and links.",
     "supersedes": "none",
     "kind": "finished-work",
     "architecture_impact": "none"
@@ -13,7 +13,7 @@
   "changelog": [
     {
       "category": "Changed",
-      "bullet": "56 old decision log entries that record finished work are cut to stubs and no longer take a line in the in-force decision index."
+      "bullet": "55 old decision log entries that only recorded finished work are shortened to a short note (number, date, links) and no longer appear in the list of decisions in force; their full text stays in git history."
     }
   ],
   "iterate_entry": {
@@ -28,7 +28,7 @@
       "status": "complete",
       "behaviors": [
         {
-          "behavior": "every entry of the log is still listed in the in-force or the replaced index after the 56 stubs",
+          "behavior": "every entry of the log is still listed in the in-force or the replaced index after the 55 stubs",
           "disposition": "tested",
           "evidence": "shared/tests/test_decision_log_index_producers.py::test_every_entry_in_this_repo_is_listed PASSED"
         },
@@ -54,7 +54,10 @@
       "count": 0,
       "items": []
     },
-    "risk_flags": []
+    "risk_flags": [],
+    "known_gaps": [
+      "The Details links in the ADR-331 and ADR-602 stubs point at files that no longer exist; they were dead before this run and are copied verbatim."
+    ]
   },
   "finalize": {
     "reason": "iterate: retire old decision log entries (agent-docs)",
@@ -64,8 +67,8 @@
       "spec_impact_justification": "Data classification of old decision log entries by the maintainer tool; no product behaviour or requirement text changes.",
       "spec_impact_reason_code": "docs-only",
       "change_type": "docs",
-      "none_reason": "Cuts 56 decision log entries that record finished work to stubs and marks them deprecated",
-      "description": "Retire 56 old decision log entries that record finished work",
+      "none_reason": "Cuts 55 decision log entries that record finished work to stubs and marks them deprecated",
+      "description": "Retire 55 old decision log entries that record finished work",
       "summary": "Finished work in old decision records no longer takes a line in the list of decisions in force."
     }
   }
