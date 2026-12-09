@@ -43,8 +43,9 @@ _TRANSPORT_GUARD = [
 # The projector grades from git HISTORY (``collect_events`` caps at 500 commits),
 # so a ``--depth 1`` fetch would starve requirement/change traceability to a
 # single event and mis-grade every real repo. Fetch the newest N commits ending
-# at the pinned SHA — matching ``repo_context.Caps.max_commits`` — so the cold
-# grade equals what a full local clone would produce.
+# at the pinned SHA. This is a depth cut: unlike the product's clone (all commits,
+# no old trees), it can read a shorter history where there are many merges, and the
+# report then says that the copy holds only part of the history.
 _HISTORY_DEPTH = 500
 
 

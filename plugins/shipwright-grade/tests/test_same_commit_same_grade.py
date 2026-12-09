@@ -18,6 +18,7 @@ import pytest
 import snapshot
 from clone import _run_clone
 from conftest import _API_PY, _base_env, _git, build_repo, require_git
+from git_exec import run_git
 from grade import run
 from repo_context import Caps
 from synthetic_projection import collect_events
@@ -97,6 +98,49 @@ def test_a_fetched_copy_reads_the_same_history_as_the_folder_it_was_fetched_from
     window = [e.sha for e in collect_events(source, max_commits=Caps().max_commits)]
     assert len(window) == Caps().max_commits
     assert [e.sha for e in collect_events(dest, max_commits=Caps().max_commits)] == window
+
+
+def test_reading_a_fetched_copy_never_fetches_an_old_tree(tmp_path: Path):
+    source = build_repo(tmp_path / "source", [
+        {"subject": "feat: a", "files": {"a.py": "x = 1\n"}},
+        {"subject": "feat: b", "files": {"a.py": "x = 2\n"}}])
+    _git(["config", "uploadpack.allowFilter", "true"], source)
+    _run_clone(source.as_uri(), tmp_path / "copy", allow_local=True)
+    first = subprocess.run(["git", "-C", str(source), "rev-list", "--max-parents=0", "HEAD"],
+                           check=True, capture_output=True, text=True).stdout.strip()
+    assert run_git(["cat-file", "-p", first], tmp_path / "copy")[0] == 0
+    assert run_git(["ls-tree", first], tmp_path / "copy")[0] != 0
+
+
+def test_a_dirty_lockfile_does_not_count(tmp_path: Path, capsys):
+    lock = {"lockfileVersion": 3, "packages": {"node_modules/left": {"version": "1.0.0", "license": "MIT"}}}
+    work = build_repo(tmp_path / "work" / "project", [{"subject": "feat: a", "files": {
+        "a.js": "x = 1\n", "package.json": json.dumps({"dependencies": {"left": "^1", "right": "^2"}}),
+        "package-lock.json": json.dumps(lock)}}])
+    before = _report(capsys, work)
+    lock["packages"]["node_modules/left"]["license"] = "GPL-3.0"
+    lock["packages"]["node_modules/right"] = {"version": "2.0.0", "license": "GPL-3.0"}
+    (work / "package-lock.json").write_text(json.dumps(lock), encoding="utf-8")
+    assert _report(capsys, work) == before
+
+
+def test_an_installed_package_completes_what_the_lockfile_leaves_open(tmp_path: Path, capsys):
+    work = build_repo(tmp_path / "work" / "project", [{"subject": "feat: a", "files": {
+        "a.js": "x = 1\n", "web/package.json": json.dumps({"dependencies": {"left": "^1"}}),
+        ".gitignore": "node_modules/\n"}}])
+    installed = work / "web" / "node_modules" / "left"
+    installed.mkdir(parents=True)
+    (installed / "package.json").write_text('{"version": "1.2.0", "license": "GPL-3.0"}', encoding="utf-8")
+    assert "1 copyleft" in _dimension(_report(capsys, work), "dependency_hygiene")["detail"]
+
+
+def test_a_folder_the_commit_does_not_hold_is_graded_as_it_lies(well_run_repo: Path, tmp_path: Path, capsys):
+    new = _copy(well_run_repo, tmp_path) / "not_committed"
+    new.mkdir()
+    (new / "app.py").write_text("x = 1\n", encoding="utf-8")
+    report = _report(capsys, new)
+    assert _FOLDER in report["honest_ceiling_note"]
+    assert _dimension(report, "maintainability")["score"] is not None
 
 
 def test_uncommitted_and_untracked_files_do_not_count(well_run_repo: Path, tmp_path: Path, capsys):

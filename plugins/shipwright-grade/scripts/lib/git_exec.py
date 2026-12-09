@@ -36,6 +36,7 @@ _HARDENING = [
 _REPOSITORY_POINTERS = frozenset({
     "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_NAMESPACE",
     "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_SHALLOW_FILE", "GIT_GRAFT_FILE", "GIT_REPLACE_REF_BASE",
 })
 
 
@@ -78,6 +79,10 @@ def run_git(
     """
     cmd = ["git", *_HARDENING, *args]
     env = _noninteractive_env()
+    # A fetched copy lacks old trees: no later read may fetch them unasked. The
+    # clone itself has to, to check out its one commit.
+    if "clone" not in args:
+        env["GIT_NO_LAZY_FETCH"] = "1"
     try:
         if max_bytes is None:
             result = subprocess.run(

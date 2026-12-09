@@ -15,14 +15,13 @@ install"), never a fabricated low score. No network, no package-manager exec.
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
 from reuse_bridge import (
     load_collect_dependencies,
-    load_installed_license,
+    load_installed_overlay,
     load_license_classifier,
 )
 
@@ -49,35 +48,18 @@ def _na(detail: str, excluded: int = 0) -> DependencySignal:
         deps_copyleft=0, detail=detail, excluded_not_installed=excluded)
 
 
-_NAME_SEPARATORS = re.compile(r"[-_.]+")
-
-
-def _package(dep: Any) -> tuple[str, str]:
-    name = dep.name.lower()
-    return dep.ecosystem, name if dep.ecosystem == "npm" else _NAME_SEPARATORS.sub("-", name)
-
-
 def committed_dependencies(
     committed: Path, installed: Path, collect: Callable[[Path], list[Any]],
-    lookup: Callable[[Path, Any], str] | None = None,
 ) -> list[Any]:
-    """The dependencies ``committed`` declares, read with the packages installed in ``installed``.
+    """The dependencies ``committed`` declares, completed by the packages ``installed`` holds.
 
-    Which packages count comes from the commit; their licences can only come from what this
-    machine has installed (the report says so). A folder that matches its commit reads as is.
+    Declarations and lockfiles come from the commit; what they leave open can only come
+    from what this machine has installed (the report says so).
     """
     declared = list(collect(committed))
     if installed == committed:
         return declared
-    wanted = {_package(d) for d in declared}
-    here = [d for d in collect(installed) if _package(d) in wanted]
-    found = {_package(d) for d in here}
-    rest = [d for d in declared if _package(d) not in found]
-    # A package the folder no longer declares can still be installed there.
-    lookup = lookup or load_installed_license()
-    for dep in rest:
-        dep.license = lookup(installed, dep)
-    return here + rest
+    return load_installed_overlay()(committed, installed, declared)
 
 
 def compute_dependency_signal(

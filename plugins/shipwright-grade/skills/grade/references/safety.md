@@ -23,4 +23,6 @@ clone is **scheme-allowlisted** (only `https://`, `git@host:owner/repo`, or
 single-branch + no-tags + no-submodule-recursion**, with the `ext` and `file` git
 transports disabled — so a hostile `.gitmodules` or `ext::` remote can neither
 execute a command nor read local files. Time- and size-caps bound a slow or huge
-remote.
+remote; every commit is fetched, so a very long history (or a server that cannot
+filter) can exceed them and the run then stops as a failed clone. After the clone
+git is told not to fetch anything more.

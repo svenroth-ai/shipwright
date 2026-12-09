@@ -58,7 +58,8 @@ def _materialise(source: Path, tmp: Path) -> Path | None:
         # the commit can hold a link where the folder has a directory: never leave the copy
         if not graded.resolve().is_relative_to(top.resolve()):
             return None
-        graded.mkdir(parents=True, exist_ok=True)
+        if not graded.is_dir():  # the commit holds nothing of this folder
+            return None
     except (OSError, RuntimeError):  # RuntimeError: a link loop
         return None
     return graded
