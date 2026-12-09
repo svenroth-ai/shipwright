@@ -2,7 +2,7 @@
 name: grade
 description: >
   Grade any git repository against the Control Grade rubric (A–F), read-only
-  and deterministic. Projects a cold repo's git history + tests + configs into
+  and deterministic without GitHub enrichment. Projects a cold repo's git history + tests + configs into
   the same GradeInputs the compliance dashboard uses and reuses the shared
   scoring engine unchanged. Underivable dimensions render honest n/a and become
   the "what adopting Shipwright would light up" story.
@@ -182,7 +182,7 @@ These hold on every run. Hardening and caps in full:
 ## Interactive vs standalone
 
 - **Standalone** (`grade.py`, the `npx`/`uvx` seed): **never blocks**. It reads no
-  stdin, asks nothing, and grades deterministically. Without GitHub enrichment the
+  stdin, asks nothing, and adds no randomness of its own. Without GitHub enrichment the
   same repository snapshot yields the same grade. **An enriched grade rests on what
   GitHub answered at that moment** (CI runs, pull requests, alerts, `gh` login and
   rate limits), so another run can differ; its report says so.

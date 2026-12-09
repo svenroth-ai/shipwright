@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """grade.py — standalone CLI wrapper over the shipwright-grade core library.
 
-Deterministic and non-interactive: ``grade.py <path> [--format ...]``. This is a
+Non-interactive, and deterministic without GitHub enrichment:
+``grade.py <path> [--format ...]``. This is a
 *thin wrapper* — resolve → snapshot → project → grade → render — over the core
 library (the same core the ``/shipwright-grade`` plugin command drives and the
 eventual ``npx`` CLI will carve from).
