@@ -24,23 +24,11 @@ shipwright_events.jsonl merge=union
 # authority that dedups + validates the union'd log post-merge.
 .shipwright/triage.jsonl merge=union
 
-# architecture.md + conventions.md are CURATED agent-docs (NOT regenerated churn,
-# NOT in CHURN_ALLOWLIST). Parallel iterates each PREPEND a bullet to their
-# `## …Updates` / `## Learnings` sections, which collide at the same anchor — the
-# last piece of the auto-merge cascade the regenerate-at-merge resolver left
-# unsolved (iterate-2026-06-12-union-curated-agent-docs; PRs #207/#208/#210/#211).
-# `merge=union` keeps both prepended bullets in a LOCAL merge (not on GitHub's
-# server side, #978). Caveat: union is
-# line-based + silent — two iterates editing the SAME non-append line would merge
-# both silently; in practice ~all parallel edits are append-section prepends.
-# Escalate to per-run drop-files if that ever bites. See docs/hooks-and-pipeline.md.
-.shipwright/agent_docs/architecture.md merge=union
-.shipwright/agent_docs/conventions.md merge=union
-
-# This repository only (agent-docs B2-B4): both documents are edited prose now and nothing appends dated lines to
-# them (notes go to the doc inbox and neither holds a dated list), so two parallel edits
-# of one sentence, or an edit next to a removal, must conflict. The lines above stay on purpose: the iterate
-# self-heal (lib/gitattributes_selfheal) re-appends `merge=union` when no line declares it. The later line wins.
+# architecture.md + conventions.md are CURATED prose (NOT regenerated churn, NOT in
+# CHURN_ALLOWLIST). Since agent-docs B2-B4 nothing appends dated lines to them (notes go to the
+# doc inbox), so two parallel edits of one sentence, or an edit next to a removal, must conflict
+# rather than be silently unioned. The shipped template declares the same two lines
+# (shared/scripts/lib/gitattributes_union.py); the iterate self-heal leaves them as they are.
 .shipwright/agent_docs/architecture.md merge=text
 .shipwright/agent_docs/conventions.md merge=text
 

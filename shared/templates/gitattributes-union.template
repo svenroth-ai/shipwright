@@ -9,16 +9,13 @@
 # validates the union'd log. SSoT: shared/scripts/lib/gitattributes_union.py.
 shipwright_events.jsonl merge=union
 .shipwright/triage.jsonl merge=union
-# architecture.md + conventions.md are CURATED agent-docs (NOT regenerated churn):
-# parallel iterates each PREPEND a bullet to their `## …Updates` / `## Learnings`
-# sections, which collide at the same anchor. `merge=union` keeps both prepended
-# bullets in a local merge (not on GitHub's server side), so a local merge of
-# these curated docs does not cascade DIRTY / merge stale. Caveat: union is line-based + silent — two iterates editing the SAME
-# non-append line would merge both silently instead of conflicting; in practice
-# ~all parallel edits are append-section prepends. Escalate to per-run drop-files
-# if that ever bites. See docs/hooks-and-pipeline.md.
-.shipwright/agent_docs/architecture.md merge=union
-.shipwright/agent_docs/conventions.md merge=union
+# architecture.md + conventions.md are CURATED prose (NOT regenerated churn). Nothing appends
+# dated lines to them any more (notes go to the doc inbox), so they merge like any text file:
+# two branches editing the same sentence CONFLICT instead of `merge=union` silently keeping both
+# versions (and union only works in local merges anyway). A project whose .gitattributes still
+# says `merge=union` for them gets these lines appended by the self-heal (a later line wins).
+.shipwright/agent_docs/architecture.md merge=text
+.shipwright/agent_docs/conventions.md merge=text
 # Immutable per-run test evidence preserves the exact source byte buffer. Disable
 # Git text normalization so core.autocrlf cannot rewrite CRLF snapshots on add.
 /.shipwright/agent_docs/iterates/*.test-results.json -text -diff

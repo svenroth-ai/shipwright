@@ -302,7 +302,8 @@ The churn table above is the single source for `resolve_churn_conflicts.CHURN_AL
 - A branch older than the `.gitattributes` commit must merge it before `union` applies. The resolver
   validates the merged log regardless.
 - **Managed repos** get the attributes fragment (`shared/templates/gitattributes-union.template`,
-  source `shared/scripts/lib/gitattributes_union.py`): `merge=union` for the append logs and
+  source `shared/scripts/lib/gitattributes_union.py`): `merge=union` for the append logs,
+  `merge=text` for the two curated agent docs (below) and
   `-text -diff` for `iterates/*.test-results.json` (no EOL normalisation of that evidence).
   Scaffolded at adopt Step E.13c (idempotent merge into the root `.gitattributes`) and self-healed
   on the next iterate (`setup_iterate_worktree` → `self_heal_gitattributes`, one guarded `chore`
@@ -537,18 +538,22 @@ only, fail-closed on git/infra faults.
   the iterate spec's `## Architecture Review` / `## Internal Architecture Review` sections (plan:
   `plan.md`).
 
-### Curated agent docs use `merge=union` in managed repos
+### Curated agent docs use `merge=text` in managed repos
 
 - `.shipwright/agent_docs/architecture.md` and `conventions.md` are curated prose: not in
-  `CHURN_ALLOWLIST`, never regenerated.
-- `gitattributes_union.CURATED_DOC_UNION_PATHS` puts them on `merge=union`
-  (`ALL_UNION_PATHS = UNION_PATHS + CURATED_DOC_UNION_PATHS`; `UNION_PATHS` stays the two JSONL
-  logs), so parallel bullet prepends both survive a **local** merge (GitHub ignores it server-side)
-  and `integrate_main` does not block. Union is line-based and silent: two edits of the same
-  existing line are both kept.
-- **This repository overrides it** with later `merge=text` lines in `.gitattributes` (the union
-  lines stay, or the self-heal would append them again): its docs are edited prose and new notes go
-  to the doc inbox.
+  `CHURN_ALLOWLIST`, never regenerated. Since agent-docs B4 nothing appends dated lines to them
+  (notes go to the doc inbox; the `## …Updates` / `## Learnings` lists are closed).
+- `gitattributes_union.CURATED_DOC_TEXT_PATHS` declares them `merge=text` (git's normal three-way
+  merge) in the shipped template, so two branches editing one sentence **conflict**. The earlier
+  `merge=union` kept both versions silently, and it only works in local merges anyway (ADR-645).
+  `UNION_PATHS` stays the two JSONL logs, which keep `merge=union`.
+- **Existing projects:** the self-heal (`lib.gitattributes_selfheal`, run by `setup_iterate_worktree`)
+  appends a later `merge=text` line for a doc whose effective driver is absent or `union`; a later
+  line wins, so the old `merge=union` line stays and is harmless. It never touches a doc the
+  project set to another driver. An old dated list in such a project needs nothing more: no
+  Shipwright step appends to it, so nothing can collide there.
+- The heal reads the root `.gitattributes` (exact or `/`-anchored path; `-merge`, `binary` and any other driver count as the project's own choice) and asks `git check-attr merge`, so a glob rule or nested file that already gives a doc another driver is left alone. A rule in `.git/info/attributes` or a nested file that still resolves `union` after the heal can win; the heal does not fight it. A merge made from a checkout that still resolves `union` is not covered, and neither is a project that relies on `merge.default` for these two files (the explicit line overrides it). Until the plugin cache is synced, an old-cache session can re-add `union` for a project that holds only `merge=text` lines; the next new-cache heal appends `text` again (one extra commit per direction), so sync the cache right after the merge. A long-lived branch that still appends to an old dated list now gets a visible conflict, which is intended.
+- This repository's `.gitattributes` holds the same two `merge=text` lines.
 
 ### Main-tree triage drift reconcile (`reconcile_main_triage`)
 

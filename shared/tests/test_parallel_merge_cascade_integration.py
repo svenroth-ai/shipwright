@@ -1,15 +1,14 @@
 """END-TO-END parallel-merge cascade integration test
 (iterate-2026-06-12-cascade-integration-test).
 
-The auto-merge churn cascade had THREE artifact classes that conflict when
+The auto-merge churn cascade had TWO artifact classes that conflict when
 parallel iterate branches merge serially, each fixed by a different mechanism —
-proven INDIVIDUALLY by unit tests. This proves they all resolve TOGETHER, on real
-git, across N serially-drained branches, with NO conflict markers and NO stale:
+proven INDIVIDUALLY by unit tests. This proves they resolve TOGETHER, on real
+git, across N serially-drained branches, with NO conflict markers and NO stale,
+beside a curated agent-doc that merges as plain text (`merge=text`: edits in different
+places merge; a same-sentence edit blocks the drain, see test_curated_doc_conflict_blocks_drain):
 
-  - curated agent-docs (`architecture.md` `## …Updates` bullet-prepends) → `merge=union`
-    (iterate-2026-06-12-union-curated-agent-docs), honored at the git merge
-  - regenerated churn snapshots (`.shipwright/compliance/dashboard.md`) → the
-    `integrate_main` regenerate-at-merge resolver (iterate-2026-05-31)
+  - regenerated churn snapshots (`.shipwright/compliance/dashboard.md`) → regenerate-at-merge
   - append-log JSONL (`shipwright_events.jsonl`) → `merge=union`
 
 Two scenarios, both via the REAL `integrate_main.integrate` (the engine behind
@@ -44,13 +43,14 @@ from test_integrate_main import _git, _set_repo_identity, _write  # noqa: E402
 from lib import gitattributes_union as gu  # noqa: E402
 from tools import integrate_main, integrate_merge  # noqa: E402
 
-pytestmark = pytest.mark.scenario("SCN-07")
+pytestmark = [pytest.mark.scenario("SCN-07"), pytest.mark.covers("FR-01.11/AC147")]
 
 _ARCH = ".shipwright/agent_docs/architecture.md"
 _DASH = ".shipwright/compliance/dashboard.md"
 _CI_SEC = ".shipwright/compliance/ci-security.json"
-_ARCH_BASE = "# Architecture\n\n## Architecture Updates\n\n- **base** (2026-06-01): base entry\n"
-_ANCHOR = "## Architecture Updates\n\n"
+_KEYS = ("aaaa", "bbbb", "cccc", "s1", "s2", "s3")
+# One section per branch, separated by base lines: each branch edits its OWN place.
+_ARCH_BASE = "# Architecture\n\n" + "".join(f"## Section {k}\n\n- base {k}\n\n" for k in _KEYS)
 
 _CAMP_MD = ".shipwright/planning/iterate/campaigns/demo/campaign.md"
 _CAMP_MD3 = (
@@ -72,11 +72,13 @@ def _status3(states: dict) -> str:
     return f'{{"campaign": "demo", "status": "active", "sub_iterates": [{subs}]}}\n'
 
 
-def _prepend_arch(root: Path, bullet: str) -> None:
+def _edit_arch(root: Path, key: str, bullet: str) -> None:
+    """Add ``bullet`` under the branch's own section of the curated doc."""
     p = root / _ARCH
     text = p.read_text(encoding="utf-8")
-    assert _ANCHOR in text
-    p.write_text(text.replace(_ANCHOR, _ANCHOR + bullet + "\n", 1), encoding="utf-8")
+    head = f"## Section {key}\n\n"
+    assert head in text
+    p.write_text(text.replace(head, head + bullet + "\n", 1), encoding="utf-8")
 
 
 def _append(path: Path, line: str) -> None:
@@ -100,8 +102,7 @@ def _fake_regen(project_root, run_id, **kw):
 def test_three_concurrent_iterates_drain_without_cascade(git_origin_repo, make_worktree, monkeypatch):
     work, _origin = git_origin_repo
     _set_repo_identity(work)
-    # Seed main with the REAL union fragment (curated docs + JSONL), a curated
-    # architecture.md, a churn dashboard, and an events log.
+    # Seed main with the REAL attribute fragment, a curated architecture.md, a churn dashboard and an events log.
     _write(work, ".gitattributes", gu.merge_into(None)[0])
     _write(work, _ARCH, _ARCH_BASE)
     _write(work, _DASH, "base dashboard\n")
@@ -116,7 +117,7 @@ def test_three_concurrent_iterates_drain_without_cascade(git_origin_repo, make_w
     worktrees = []
     for tag in tags:
         wt = make_worktree(work, f"iter-{tag}")
-        _prepend_arch(wt, f"- **iterate-{tag}** (2026-06-12): {tag} change")
+        _edit_arch(wt, tag, f"- **iterate-{tag}** (2026-06-12): {tag} change")
         # F5a/F5b regenerate the churn MD differently in every worktree — but since
         # iterate-2026-07-27-derived-snapshots-off-branch F6 does NOT stage it, so it
         # stays dirty and never enters the branch. That is the whole point: the class
@@ -146,15 +147,14 @@ def test_three_concurrent_iterates_drain_without_cascade(git_origin_repo, make_w
             assert "restored-derived" in result["steps"], (tag, result)
         _git(wt, "push", "origin", "HEAD:main")
 
-    # Final origin/main: ALL curated bullets survived (union), no markers, JSONL
-    # union'd — the cascade is fully resolved.
+    # Final origin/main: all curated bullets survived (different places merge as text), no markers.
     _git(work, "fetch", "origin", "main")
     arch = _show(work, "origin/main:" + _ARCH)
     assert "<<<<<<<" not in arch
     for tag in tags:
         assert f"iterate-{tag}" in arch, tag
-    assert "base entry" in arch
-    assert arch.count("## Architecture Updates") == 1
+    assert "base aaaa" in arch
+    assert arch.count("## Section aaaa") == 1
     # The churn snapshot is resolved by ABSENCE: three iterates each rewrote it
     # locally and NONE reached main, so it still reads exactly as seeded. Under the
     # old regenerate-at-merge contract this was the class that produced the
@@ -170,11 +170,11 @@ def test_campaign_three_subiterates_drain_without_cascade(git_origin_repo, make_
     # A 3-sub campaign drained S1->S2->S3 serially via integrate_main. Each merge
     # textually conflicts on the single-line status.json, which the resolver
     # glob-admits + re-projects from the UNION'd event log (campaign S3,
-    # never-downgrade), while the curated architecture.md unions and the churn
-    # dashboard regenerates — three artifact classes, one drain, no cascade.
+    # never-downgrade), while the curated architecture.md merges as text (each sub edits its
+    # own section) and the churn dashboard regenerates — one drain, no cascade.
     work, _origin = git_origin_repo
     _set_repo_identity(work)
-    _write(work, ".gitattributes", gu.merge_into(None)[0])  # union: events/triage + curated docs
+    _write(work, ".gitattributes", gu.merge_into(None)[0])  # union: events/triage; text: curated docs
     _write(work, _CAMP_MD, _CAMP_MD3)
     _write(work, _CAMP_STATUS, _status3({}))
     _write(work, _ARCH, _ARCH_BASE)
@@ -190,7 +190,7 @@ def test_campaign_three_subiterates_drain_without_cascade(git_origin_repo, make_
         adr = f"iterate-{sid.lower()}"
         _write(wt, _CAMP_STATUS, _status3({sid: "complete"}))
         _append(wt / "shipwright_events.jsonl", _event(sid, adr=adr))
-        _prepend_arch(wt, f"- **{adr}** (2026-06-12): {sid} done")
+        _edit_arch(wt, sid.lower(), f"- **{adr}** (2026-06-12): {sid} done")
         _git(wt, "commit", "-am", f"{sid} complete")
         if i:
             result = integrate_main.integrate(wt, adr, do_fetch=True)
@@ -202,7 +202,7 @@ def test_campaign_three_subiterates_drain_without_cascade(git_origin_repo, make_
     status = json.loads(_show(work, "origin/main:" + _CAMP_STATUS))
     by_id = {s["id"]: s["status"] for s in status["sub_iterates"]}
     assert by_id == {"S1": "complete", "S2": "complete", "S3": "complete"}, by_id
-    # Curated architecture.md unioned all three sub bullets, no markers.
+    # Curated architecture.md kept all three sub bullets, no markers.
     arch = _show(work, "origin/main:" + _ARCH)
     assert "<<<<<<<" not in arch
     for sid in subs:
@@ -225,7 +225,7 @@ def test_ci_security_json_conflict_resolves_through_cascade(git_origin_repo, mak
     Pre-fix `classify()` marked the `.json` blocking and `integrate` returned
     `{"status": "blocked"}` (hit merging #374). This pins `status == "ok"` across a
     serial drain, as a FOURTH artifact class alongside a regenerated MD, curated
-    arch (union) + events (union) — proving the allowlist member composes on real
+    arch (text) + events (union) — proving the allowlist member composes on real
     git. The regen stub mirrors production: it regenerates the MD but leaves
     `ci-security.json` untouched (``refresh_ci_security`` is fail-soft), so the
     mainline ``--theirs`` placeholder must stand — no conflict markers, no abort.
@@ -257,7 +257,7 @@ def test_ci_security_json_conflict_resolves_through_cascade(git_origin_repo, mak
     worktrees = []
     for n, tag in enumerate(tags, start=1):
         wt = make_worktree(work, f"cisec-{tag}")
-        _prepend_arch(wt, f"- **iterate-{tag}** (2026-07-15): {tag} change")
+        _edit_arch(wt, tag, f"- **iterate-{tag}** (2026-07-15): {tag} change")
         _write(wt, _DASH, f"{tag} dashboard\n")
         _write(wt, _CI_SEC, _ci_sec(n))  # each edits the summary differently → textual conflict
         _append(wt / "shipwright_events.jsonl",

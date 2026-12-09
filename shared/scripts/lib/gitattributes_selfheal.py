@@ -1,5 +1,5 @@
-"""Guarded git commit-path that backfills the union ``.gitattributes`` lines into
-a managed repo — split out of ``gitattributes_union`` (which stays the pure,
+"""Guarded git commit-path that backfills the managed ``.gitattributes`` rules (union for
+the logs, text for the curated docs) into a managed repo — split out of ``gitattributes_union`` (which stays the pure,
 file-path-loadable merge-logic SSoT) so each module stays within the bloat limit.
 
 ``self_heal_gitattributes`` is the commit-path sibling of the pure
@@ -22,6 +22,7 @@ from pathlib import Path
 from lib.atomic_write import durable_atomic_write  # noqa: E402
 from lib.ci_env import ci_active  # noqa: E402
 from lib.gitattributes_union import (  # noqa: E402  (pure merge-logic SSoT)
+    CURATED_DOC_TEXT_PATHS,
     GITATTRIBUTES_PATH,
     UNION_PATHS,
     merge_into,
@@ -79,12 +80,27 @@ def _restore_gitattributes(ga_path: Path, original: str | None, unstage) -> None
             _atomic_write(ga_path, original)
 
 
+def _resolved_merge_drivers(git) -> dict[str, str | None] | None:
+    """What git itself resolves as ``merge`` for the curated docs (globs, nested attribute
+    files and ``.git/info/attributes`` included); ``None`` when the probe fails, so the caller
+    falls back to the text check alone."""
+    probe = git("check-attr", "merge", "--", *CURATED_DOC_TEXT_PATHS)
+    if probe.returncode != 0:
+        return None
+    out: dict[str, str | None] = {}
+    for line in probe.stdout.splitlines():
+        path, sep, rest = line.partition(": merge: ")
+        if sep:
+            out[path.strip()] = rest.strip()
+    return out
+
+
 def self_heal_gitattributes(
     project_root: Path | str,
     *,
     allow_ci: bool = False,
 ) -> HealResult:
-    """Backfill the union ``.gitattributes`` lines into ``project_root`` as one
+    """Backfill the managed ``.gitattributes`` rules (union, text, exact bytes) into ``project_root`` as one
     ``chore`` commit on the current branch.
 
     Acts ONLY on a Shipwright-managed repo (tracks at least one append-log
@@ -147,8 +163,14 @@ def self_heal_gitattributes(
     # --- compute the merge --------------------------------------------------
     ga_path = repo_root / GITATTRIBUTES_PATH
     # errors="replace": a non-UTF-8 file must not raise UnicodeDecodeError (uncaught by setup.main) — fail-soft, congruent with gitignore_selfheal.
-    existing = ga_path.read_text("utf-8", errors="replace") if ga_path.exists() else None
-    merged, changed = merge_into(existing)
+    # newline="": read the raw bytes' EOLs, so merge_into sees CRLF and appends in the file's own style.
+    if ga_path.exists():
+        with ga_path.open("r", encoding="utf-8", errors="replace", newline="") as fh:
+            existing = fh.read()
+    else:
+        existing = None
+    resolved = _resolved_merge_drivers(_git)
+    merged, changed = merge_into(existing, resolved)
     if not changed:
         return HealResult("no_change")
 
@@ -157,7 +179,7 @@ def self_heal_gitattributes(
     if _git("diff", "--cached", "--quiet").returncode != 0:
         return HealResult("skipped", "staged_changes")
 
-    added = missing_managed_paths(existing)
+    added = missing_managed_paths(existing, resolved)
     _atomic_write(ga_path, merged)
     subject = "chore: scaffold append-log union merge driver into .gitattributes"
 

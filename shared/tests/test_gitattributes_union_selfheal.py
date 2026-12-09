@@ -15,14 +15,18 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # shared/tests (helper)
 sys.path.insert(0, str(REPO_ROOT / "shared" / "scripts"))  # shared/scripts — wins
 
 import _reconcile_helpers as h  # noqa: E402  (git() + set_identity)
 from lib import gitattributes_selfheal as gsh  # noqa: E402  (the commit-path under test)
-from lib import gitattributes_union as gu  # noqa: E402  (ALL_UNION_PATHS / missing_union_paths)
+from lib import gitattributes_union as gu  # noqa: E402  (ALL_MANAGED_PATHS / missing_*_paths)
 from lib.churn_merge import EVENTS_LOG  # noqa: E402
+
+pytestmark = pytest.mark.covers("FR-01.11/AC147")
 
 _SETUP_SCRIPT = REPO_ROOT / "shared" / "scripts" / "tools" / "setup_iterate_worktree.py"
 _CHORE_SUBJECT = "chore: scaffold append-log union merge driver into .gitattributes"
@@ -58,6 +62,9 @@ def test_self_heal_commits_when_union_missing(git_origin_repo):
     ga = (work / ".gitattributes").read_text(encoding="utf-8")
     assert gu.missing_union_paths(ga) == []
     assert gu.missing_managed_paths(ga) == []
+    # the curated docs get merge=text from the start, never merge=union
+    for doc in gu.CURATED_DOC_TEXT_PATHS:
+        assert f"{doc} merge=text" in ga and f"{doc} merge=union" not in ga
     # the file was committed, not left dirty/staged
     assert h.git(work, "status", "--porcelain").stdout.strip() == ""
 
