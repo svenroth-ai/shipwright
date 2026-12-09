@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-build-hook-test-retry",
+  "date": "2026-12-09",
+  "section": "Iterate — bug: command hook coarse check",
+  "title": "The hook's coarse check reads a large command whole",
+  "context": "The coarse fallback of the command hook piped the command into a quiet grep under pipefail. For a large command grep stopped at its first match, the writer got SIGPIPE and the check passed the command, at random. A 93 KB prose fence in the campaign instructions showed it as a flaky red in the hook-text test.",
+  "decision": "The checks read the command through a here-string, so the verdict does not depend on timing; the test sends only the one known prose fence past the real hook.",
+  "consequences": "A large command with a force-push to main or a database drop is now stopped every time when the precise guard cannot decide. A residual path is left open: a here-string of a large value needs a writable temp directory.",
+  "rationale": "The acceptance criterion says the coarse fallback errs towards stopping; passing at random broke it.",
+  "rejected": "Repeating the hook run in the test: it would hide the over-block and leave the fail-open in place.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}
