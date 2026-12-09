@@ -8,11 +8,16 @@ Two rules, both born of the same hole: a record could close every type
 and never even looked at trivial. That is a change nobody reviewed, written down
 as if it were a decision.
 
-1. **``self`` is completed, always.** The Self-Review is the one pass the
-   iterate SKILL runs unconditionally (Step 7), so a record without it is not a
-   record of a lighter process — it is a record of none. Held to the same
-   evidence bar as a completed code review (:func:`carries_evidence`): a bare
-   ``--status completed`` with ``--from`` omitted is the shape nobody earned.
+1. **``self`` is completed at trivial and small.** There the Self-Review is
+   the only review (SKILL.md Step 7), so a record without it is not a record of
+   a lighter process — it is a record of none. Held to the same evidence bar as
+   a completed code review (:func:`carries_evidence`): a bare ``--status
+   completed`` with ``--from`` omitted is the shape nobody earned. At medium and
+   large no Self-Review is required: ``self`` may close ``not_applicable`` with
+   ``independent-review-follows``, but only when an evidenced ``code`` or
+   ``external_code`` pass is on the record (or the campaign delegation of
+   :func:`delegated_while_unavailable` applies) — the code names a review, so
+   the review has to exist. An unknown complexity gets the stricter rule.
 2. **Every pass that did not run says why in the closed vocabulary.** A
    ``not_run`` / ``not_applicable`` row carries a ``reason_code`` from
    ``lib.reason_codes`` (``review_not_run``). At trivial the one default code is
@@ -43,7 +48,7 @@ What this does NOT prove, stated so nobody reads more into a green result:
 
 from __future__ import annotations
 
-from lib.reason_codes import TRIVIAL_AUTO
+from lib.reason_codes import INDEPENDENT_REVIEW_FOLLOWS, TRIVIAL_AUTO
 from lib.review_record import (  # noqa: E402
     RECORDABLE_TYPES,
     STATUS_COMPLETED,
@@ -51,9 +56,10 @@ from lib.review_record import (  # noqa: E402
     STATUS_NOT_RUN,
     entry_for,
 )
+from lib.review_unavailable import delegated_while_unavailable  # noqa: E402
 
 from .common import CheckResult
-from .review_record_floor import CHECK_NAME, carries_evidence
+from .review_record_floor import CHECK_NAME, FLOORED_COMPLEXITIES, carries_evidence
 
 __all__ = ["reason_codes_closed", "self_review_recorded"]
 
@@ -61,10 +67,33 @@ _CLOSED = frozenset({STATUS_NOT_RUN, STATUS_NOT_APPLICABLE})
 _TOOL = "shared/scripts/tools/record_review_pass.py"
 
 
-def self_review_recorded(record: dict, run_id: str) -> CheckResult | None:
-    """``self`` must be ``completed`` with evidence, at every complexity."""
+def _independent_review_on_record(record: dict, run_entry: dict | None) -> bool:
+    # The delegation counts as the code floor counts it: campaign 3f-bis completes
+    # ``code`` with evidence before any merge, or stops the campaign.
+    for review_type in ("code", "external_code"):
+        row = entry_for(record, review_type)
+        if row.get("status") == STATUS_COMPLETED and carries_evidence(row):
+            return True
+    return delegated_while_unavailable(record, run_entry)
+
+
+def self_review_recorded(
+    record: dict, run_id: str, complexity: str = "", run_entry: dict | None = None,
+) -> CheckResult | None:
+    """``self`` is ``completed`` with evidence; medium+ may close it as not applicable."""
     entry = entry_for(record, "self")
     status = str(entry.get("status", ""))
+    independent_ok = complexity in FLOORED_COMPLEXITIES
+    if (independent_ok and status == STATUS_NOT_APPLICABLE
+            and entry.get("reason_code") == INDEPENDENT_REVIEW_FOLLOWS):
+        if _independent_review_on_record(record, run_entry):
+            return None
+        return CheckResult(
+            CHECK_NAME, False,
+            f"`self` is closed {INDEPENDENT_REVIEW_FOLLOWS!r}, but neither `code` nor "
+            "`external_code` is completed with evidence — the review that code "
+            "names did not happen. Run and record one of them.",
+        )
     how = (f"`uv run {_TOOL} record --run-id {run_id} --review-type self --status "
            "completed --from self-review --payload-file .shipwright/planning/iterate/"
            f"{run_id}/self-review-payload.json`")
@@ -80,11 +109,13 @@ def self_review_recorded(record: dict, run_id: str) -> CheckResult | None:
         )
     return CheckResult(
         CHECK_NAME, False,
-        f"`self` is {status!r} — the Self-Review is the one pass that runs at EVERY "
-        "complexity (SKILL.md Step 7), so a record without it describes a change "
+        f"`self` is {status!r} — at trivial and small the Self-Review is the only "
+        "review (SKILL.md Step 7), so a record without it describes a change "
         "nobody reviewed, however carefully the other types were closed. Walk the "
         f"checklist and record it: {how}"
-        + (" --force" if status in _CLOSED else ""),
+        + (" --force" if status in _CLOSED else "")
+        + (f". At {complexity} it may instead close `--status not_applicable "
+           f"--reason-code {INDEPENDENT_REVIEW_FOLLOWS}`" if independent_ok else ""),
     )
 
 
@@ -93,6 +124,7 @@ def reason_codes_closed(record: dict, complexity: str, run_id: str) -> CheckResu
     trivial = complexity == "trivial"
     missing: list[str] = []
     misplaced: list[str] = []
+    foreign: list[str] = []
     for review_type in RECORDABLE_TYPES:
         entry = entry_for(record, review_type)
         if entry.get("status") not in _CLOSED:
@@ -102,6 +134,13 @@ def reason_codes_closed(record: dict, complexity: str, run_id: str) -> CheckResu
             missing.append(review_type)
         elif code == TRIVIAL_AUTO and not trivial:
             misplaced.append(review_type)
+        elif code == INDEPENDENT_REVIEW_FOLLOWS and review_type != "self":
+            foreign.append(review_type)
+    if foreign:
+        return CheckResult(
+            CHECK_NAME, False,
+            f"{INDEPENDENT_REVIEW_FOLLOWS!r} closes `self` only, not: {', '.join(foreign)}.",
+        )
     if not missing and not misplaced:
         return None
 

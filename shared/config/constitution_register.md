@@ -25,7 +25,7 @@
 | `parameterized-queries` | prompt-only (judgement) | - |  |
 | `validate-at-boundaries` | prompt-only (judgement) | - |  |
 | `new-commit-after-hook-fail` | prompt-only (mechanisable) | - |  |
-| `self-review-before-commit` | validator | `shared/scripts/tools/verifiers/review_record_check.py` | Iterate only; checked at F11 after the commit, build and run are ungated. |
+| `self-review-before-commit` | validator | `shared/scripts/tools/verifiers/review_record_check.py` | Iterate only, trivial and small; checked at F11 after the commit, build and run are ungated. |
 | `review-in-stages` | validator | `shared/scripts/tools/verifiers/review_record_check.py` | Iterate only; F11 checks the stage order and the code-review floor after the commit. |
 | `browser-verify-frontend` | prompt-only (mechanisable) | - |  |
 | `log-deviations` | prompt-only (judgement) | - |  |

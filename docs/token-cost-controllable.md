@@ -131,7 +131,7 @@ The decision log and the event log are not what makes a session expensive.
 Cost tracks the *number* of exchanges times how much context each one
 carries — not the size of any one file on disk. A large decision log you never
 read in a given session costs nothing extra for that session; a short session
-with a huge tool-call count can cost more than a long one with a lean history.
+with a huge number of exchanges can cost more than a long one with a lean history.
 Don't spend a week trimming a log file expecting it to move your bill — it
 won't, unless it's actually being loaded.
 
@@ -169,9 +169,9 @@ for the complete command list:
 uv run shared/scripts/tools/context_cost_summary.py show \
   --project-root . --session-id <id>
 
-# The same checkpoint-recommendation heuristic build/run already use,
-# against measured cost instead of a raw tool-call count
-uv run shared/scripts/tools/estimate_context_pressure.py --source context-cost
+# Is this session getting full? A checkpoint recommendation from the
+# measured exchange count
+uv run shared/scripts/tools/estimate_context_pressure.py
 
 # Is checkpointing actually configured to fire, before it's needed?
 # --model/--effort are both optional -- add them for a precise answer,

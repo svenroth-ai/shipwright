@@ -1,0 +1,440 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-08-audit-hook-texts-mechanics",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T20:37:45.483471+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Stubbing `track_tool_calls.py` as a no-op protects sessions that already loaded the old `hooks.json`, but the mini-plan also removes the PostToolUse registration from the new `hooks.json`. Any session started before the deploy but still running will invoke the stub on every tool call — that's fine — but any process caching hook scripts or hook registration lists beyond the session (e.g., a daemon or the \"cache sync\" mentioned) may behave inconsistently between the two populations. The plan mentions the cache sync deletes removed files, but the stub is precisely the file you're not removing, so confirm the sync doesn't delete it anyway (heuristic on \"unregistered\" files).",
+          "suggestion": "Add an explicit check: cache-sync rules must whitelist/ignore the stub, and verify with one probe session that an old-hooks session and a new-hooks session both run cleanly side by side.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "F6 deletes the phase-detection machinery in `suggest_iterate.py` and routes completed/post-test pipelines \"straight to the iterate classifier.\" Sessions currently in progress under the old router semantics will get different suggestions mid-flight after deploy. More importantly, deleting `matches_phase`/`detect_phase_intent` means the in-progress mismatch warning's behavior must be fully covered by keyword routing — the plan says the warning \"goes with the keyword routing\" but doesn't say whether the warning itself survives or is dropped. F6's AC only says \"names no phase skill,\" which is compatible with either, but the mini-plan implies removal.",
+          "suggestion": "State explicitly whether the in-progress mismatch warning is kept (keyword-based) or removed; if kept, add a test that a mid-pipeline off-topic message still warns without naming a skill.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "F10 introduces `independent-review-follows` as a `self`-only, medium+-only reason code enforced in the closure verifier and the stop guard. But reviews.json may contain in-flight `self` rows created before the deploy under the old rules (mandatory). A verifier/stop guard that refuses that code at trivial/small is fine, but a backstop timing change could invalidate or stall sessions whose plans were built under old sizing. The plan mentions a \"timing backstop\" and \"session plan skip rule\" but not how a pre-existing open `self` row at, say, small size closes.",
+          "suggestion": "Define the transition rule for open `self` rows predating the change (e.g., grandparent them through, or allow closure with a legacy reason).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "F5 removes the `toolcall` source from `estimate_context_pressure.py` while keeping the script \"for FR-01.20 reporting.\" Any existing reports, dashboards, or tests that read tool-call-derived pressure numbers will see a schema/semantics change in the same diff — this is a consumer of a boundary not listed in Affected Boundaries.",
+          "suggestion": "Grep for consumers of the toolcall source/pressure output; update or note them in the boundary table.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "M1 hard-pins `effort: medium` in five reviewer definitions. If the harness supports per-size effort later this becomes a churn point, but as a single-line change to five files this is proportionate — no over-production here. The overall plan correctly rejects the reword-only alternative given the measured zero-compliance numbers.",
+          "suggestion": "None; this is fine as-is.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "F4 changes the file-size note to say \"not blocked, but the end-of-turn gate blocks a new crossing.\" Sessions that saw the old text may act on stale guidance mid-turn, but since the end-of-turn gate behavior is unchanged, only the text is stale — no action needed beyond awareness.",
+          "suggestion": "None — informational.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-08T20:37:26.502126+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n**Category: risk — Severity: medium**\n**Finding:** Stubbing `track_tool_calls.py` as a no-op protects sessions that already loaded the old `hooks.json`, but the mini-plan also removes the PostToolUse *registration* from the new `hooks.json`. Any session started before the deploy but still running will invoke the stub on every tool call — that's fine — but any process caching hook scripts or hook registration lists beyond the session (e.g., a daemon or the \"cache sync\" mentioned) may behave inconsistently between the two populations. The plan mentions the cache sync deletes removed files, but the stub is precisely the file you're *not* removing, so confirm the sync doesn't delete it anyway (heuristic on \"unregistered\" files).\n**Suggestion:** Add an explicit check: cache-sync rules must whitelist/ignore the stub, and verify with one probe session that an old-hooks session and a new-hooks session both run cleanly side by side.\n\n**Category: edge-case — Severity: medium**\n**Finding:** F6 deletes the phase-detection machinery in `suggest_iterate.py` and routes completed/post-test pipelines \"straight to the iterate classifier.\" Sessions currently *in progress* under the old router semantics will get different suggestions mid-flight after deploy. More importantly, deleting `matches_phase`/`detect_phase_intent` means the in-progress mismatch warning's behavior must be fully covered by keyword routing — the plan says the warning \"goes with the keyword routing\" but doesn't say whether the *warning itself* survives or is dropped. F6's AC only says \"names no phase skill,\" which is compatible with either, but the mini-plan implies removal.\n**Suggestion:** State explicitly whether the in-progress mismatch warning is kept (keyword-based) or removed; if kept, add a test that a mid-pipeline off-topic message still warns without naming a skill.\n\n**Category: risk — Severity: medium**\n**Finding:** F10 introduces `independent-review-follows` as a `self`-only, me […truncated]\n\n[openai] 1. **Dependency · high**  \n   **Finding.** F10 changes the accepted `reviews.json` state. The plan names the closure verifier and a stop-guard hint, but leaves `handoff_iterate` and the Mission view’s treatment of the new terminal state unverified. A medium or large run could pass closure and still appear incomplete at handoff or in the UI.  \n   **Suggestion.** Trace a `self` row closed `not_applicable` with `independent-review-follows` through the recorder, closure verifier, stop guard, handoff, and Mission view. Update any consumer that still requires a completed self-review, and verify that an outstanding independent review still blocks completion.\n\n2. **Edge-case · high**  \n   **Finding.** The new closure exception depends on workflow size. The plan does not specify which size the recorder and verifier trust or what happens when size is missing or invalid. That leaves a path for smaller runs to receive the medium-and-large exemption through inconsistent defaults.  \n   **Suggestion.** Use the persisted iterate size for both recording and verification. Allow the reason only for a `self` row on an explicitly medium or large run. Test rejection at trivial and small, with missing or invalid size, and on any other review type.\n\n3. **Risk · medium**  \n   **Finding.** The no-op tracker protects sessions with cached hook registrations. A session that already loaded the old build skill can also retain instructions to invoke `reset_tool_counter.py`. Deleting that file during cache sync could break the next reset in an active build.  \n   **Suggestion.** Check whether an already-started build can invoke the old reset after sync. If it can, retain a temporary no-op reset stub alongside the tracker stub and remove the reset invocation from the current workflow.\n\n4. **Approach · medium**  \n   **Finding.** F3 requires the root to identify the plugin that emitted each line. The plan names `capture_session_id.py` but leaves the source of that identity unspecified. A t […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 12,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "plugins/shipwright-iterate/agents/sub-iterate-runner.md",
+          "line": 196,
+          "finding": "Runner status table still allows only `completed` for self.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "plugins/shipwright-iterate/skills/iterate/references/F11.md",
+          "line": 239,
+          "finding": "F11 reference still states the old self rule.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "docs/guide.md",
+          "line": 2637,
+          "finding": "Guide still says self-review always runs; two more passages imply it at medium.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/hooks/mark_implementation_span.py",
+          "line": 23,
+          "finding": "Docstring, iterate-timings.md and SKILL.md Step 7 still name only the completed form.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-iterate/agents/sub-iterate-runner.md",
+          "line": 134,
+          "finding": "7-item checklist against the 8-point one.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-security/scripts/tools/review_record_tier.py",
+          "line": 37,
+          "finding": "Helper placed between constants; bare reason-code literal.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-iterate/skills/iterate/references/iteration-reviews.md",
+          "line": 28,
+          "finding": "Fallback command lost its line continuations.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-iterate/skills/iterate/references/F0.5.md",
+          "line": 191,
+          "finding": "Refers to Self-Review item 8 without the size limit.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/hooks/suggest_iterate.py",
+          "line": 6,
+          "finding": "Docstring still says phase-aware skill router.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/tests/test_review_record_closure.py",
+          "line": 5,
+          "finding": "Test docstrings state the retired rule.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": ".shipwright/planning/iterate/2026-12-08-audit-hook-texts-mechanics.md",
+          "line": 25,
+          "finding": "Spec Impact omits FR-01.10.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": ".shipwright/planning/01-adopted/spec.md",
+          "line": 1370,
+          "finding": "AC139 promises an unconditional block.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-08T20:44:14.841368+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "boundary-and-contract",
+          "file": "plugins/shipwright-iterate/agents/sub_iterate_runner_contract.schema.json",
+          "line": null,
+          "finding": "Claim under doubt: every consumer accepts the new medium+ self-review shape — The runner result schema still pins self_review.status to completed.",
+          "suggestion": "widen the enum and test a medium+ payload",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "concurrency-and-ordering",
+          "file": "shared/scripts/hooks/track_tool_calls.py",
+          "line": null,
+          "finding": "Claim under doubt: the no-op stub is invisible to old sessions — It exits without draining stdin; a large payload can break the pipe.",
+          "suggestion": "drain stdin and test a large payload",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden-coupling",
+          "file": "plugins/shipwright-security/scripts/tools/review_record_tier.py",
+          "line": null,
+          "finding": "Claim under doubt: the duplicated reason-code literal stays in step — No test compares the two.",
+          "suggestion": "text-level drift test",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-08T20:51:51.844214+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 9,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "spec |",
+          "file": "docs/hooks-and-pipeline.md (~line 3010, the `track_context_cost.py` Stop row)",
+          "line": null,
+          "finding": "The rewritten row still says “`estimate_context_pressure.py --source context-cost` (opt-in, default stays `toolcall`)”. After this diff `--source toolcall` is no longer a valid choice (argparse rejects it) and the default is `context-cost`. The audit's whole point (F5: what the harness says matches what it does) is contradicted by this surviving sentence.",
+          "suggestion": "Update that clause to “`estimate_context_pressure.py` (on demand, measured source only)”.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "shared/scripts/tools/estimate_context_pressure.py:113 (`--source` argparse definition)",
+          "line": null,
+          "finding": "source toolcall` now hard-errors with exit 2, while `--counter-file` was deliberately kept as a retired no-op for sessions that loaded old skill text. A session that loaded the old `estimate_context_pressure.py --source context-cost` usage is fine, but anything invoking the old default form explicitly (`--source toolcall`) crashes. The plan review only pinned `--counter-file` as the retired no-op, so this may be intentional — but a `choices=[\"toolcall\",\"context-cost\"]` with `toolcall` mapping to the \"retired\" result would be consistent.",
+          "suggestion": "Accept `toolcall` as a value and return the same `source: \"retired\"` no-checkpoint answer, or confirm no surviving caller can pass it.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "shared/scripts/lib/iterate_stop_guard.py:143-145",
+          "line": null,
+          "finding": "next_phase_hint` accepts `reason_code == \"independent-review-follows\"` on the `self` row regardless of complexity, so at trivial/small a wrongly closed row makes the guard claim the build is done. F11 catches it later, so this is only a misleading hint, not a gate bypass — but the tier/waiver code got the complexity pairing and the stop guard did not.",
+          "suggestion": "Pass complexity into `next_phase_hint` and accept the closure only at medium+, mirroring `self_review_recorded`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security |",
+          "file": "plugins/shipwright-security/scripts/tools/review_record_tier.py:36-44 (`_passed`)",
+          "line": null,
+          "finding": "The PR-review waiver accepts `self` = `not_applicable` + `independent-review-follows` without checking the run's complexity. A trivial/small record closed that way would waive external PR review even though F11 refuses that closure at those sizes. In practice F11 stops such a run before merge, so exposure requires a force-committed record — but the tier has the run_id and could read complexity like `review_record_closure` does.",
+          "suggestion": "Read the iterate entry's complexity and accept the closure only for `FLOORED_COMPLEXITIES`, matching the F11 rule.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test |",
+          "file": "shared/tests/test_review_record_self_by_size.py:100-103",
+          "line": null,
+          "finding": "The `next_phase_hint` test runs without writing an iterate entry, so it exercises the guard's own complexity-blind acceptance path (see the stop-guard finding) as passing — the test pins the loose behavior rather than the spec's size pairing.",
+          "suggestion": "Once the guard is complexity-aware, extend this test to assert the closure is rejected at trivial.  Everything else checks out against the spec: F3 (per-plugin root lines, tested for both layouts), F4 (nudge text rewritten and asserted), F5 (hook unregistered, counter/reset removed, stub exits clean, `--counter-file` no-op tested, `track_context_cost.py` stays), F6 (all phase patterns and the mismatch warning deleted, iterate hint preserved, router overlap tests rewritten to assert silence on phase words), F7 (banner is informational, German order/override text gone and asserted absent), F10 (skip logic + F11 closure with fail-closed unknown complexity, evidenced independent review required, code refused on other types and sizes, stop guard/timing hook/waiver updated), M1 (five agents pinned, frontmatter test). The `review_record_check` call correctly threads `complexity` and the run entry into the new closure signature.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "F11 can accept `independent-review-follows` without an evidenced independent code review. When neither `code` nor `external_code` is completed with evidence, the new predicate falls back to `delegated_while_unavailable`. Delegating a review leaves it outstanding, while the accepted plan requires the review to be on record before granting the exemption.",
+          "suggestion": "Require a completed, evidenced `code` or `external_code` row for this exemption. Add a negative F11 test for a campaign record with delegation but no completed independent pass.  - Category bug · Severity medium · `plugins/shipwright-iterate/skills/iterate/references/iteration-reviews.md:25",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The degraded path tells the agent to record `self` as `completed` after Step 7 has already closed it as `not_applicable`. Replacing that terminal row requires `--force`, which the fallback omits. If both independent routes are unavailable, following the instructions leaves the old row in place and F11 blocks the run.",
+          "suggestion": "Give the fallback an explicit `record --status completed --force` command with the self-review evidence arguments. Test the transition through the CLI after first writing the exemption.  - Category spec · Severity medium · `shared/scripts/hooks/capture_session_id.py:83",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "F3 still permits an ambiguous announcement. A shared bundle root with no `shipwright-` basename or parent emits a bare `SHIPWRIGHT_PLUGIN_ROOT=` line, and the new test explicitly requires that behavior. Skills updated to look for their own plugin label cannot use that line.",
+          "suggestion": "Supply the owning plugin identity from the hook registration where available, and suppress the plugin-root announcement when the path is bundle-wide and has no single owner. Test that bundle sessions receive no unlabeled plugin-root lines.  - Category bug · Severity medium · `shared/scripts/hooks/check_file_size.py:136",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The note says the Stop hook blocks the crossing whenever the file is absent from the baseline. The Stop hook passes silently when the baseline file itself is missing, and it does not enforce a subagent’s own marker at the parent’s Stop. The new test checks the wording alone, so it passes even when the advertised block cannot occur.",
+          "suggestion": "Qualify the note using the same baseline and session conditions as the Stop gate. Add a paired edit-and-Stop test for an enforced crossing and a crossing in a repository without a baseline.  Overall assessment: ship-with-fixes. The main changes are in place, but the self-review exemption can close before the required independent review exists, and the fallback and hook messages need to match the paths users actually encounter.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-08T20:40:35.381896+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: spec | Severity: low\n  File: docs/hooks-and-pipeline.md (~line 3010, the `track_context_cost.py` Stop row)\n  Finding: The rewritten row still says “`estimate_context_pressure.py --source context-cost` (opt-in, default stays `toolcall`)”. After this diff `--source toolcall` is no longer a valid choice (argparse rejects it) and the default is `context-cost`. The audit's whole point (F5: what the harness says matches what it does) is contradicted by this surviving sentence.\n  Suggestion: Update that clause to “`estimate_context_pressure.py` (on demand, measured source only)”.\n\n- Category: edge-case | Severity: low\n  File: shared/scripts/tools/estimate_context_pressure.py:113 (`--source` argparse definition)\n  Finding: `--source toolcall` now hard-errors with exit 2, while `--counter-file` was deliberately kept as a retired no-op for sessions that loaded old skill text. A session that loaded the old `estimate_context_pressure.py --source context-cost` usage is fine, but anything invoking the old *default* form explicitly (`--source toolcall`) crashes. The plan review only pinned `--counter-file` as the retired no-op, so this may be intentional — but a `choices=[\"toolcall\",\"context-cost\"]` with `toolcall` mapping to the \"retired\" result would be consistent.\n  Suggestion: Accept `toolcall` as a value and return the same `source: \"retired\"` no-checkpoint answer, or confirm no surviving caller can pass it.\n\n- Category: edge-case | Severity: low\n  File: shared/scripts/lib/iterate_stop_guard.py:143-145\n  Finding: `next_phase_hint` accepts `reason_code == \"independent-review-follows\"` on the `self` row regardless of complexity, so at trivial/small a wrongly closed row makes the guard claim the build is done. F11 catches it later, so this is only a misleading hint, not a gate bypass — but the tier/waiver code got the complexity pairing and the stop guard did not.\n  Suggestion: Pass complexity into `next_phase_hint` and accept the closure on […truncated]\n\n[openai] - **Category** spec · **Severity** high · `shared/scripts/tools/verifiers/review_record_closure.py:75`\n  - **Finding**: F11 can accept `independent-review-follows` without an evidenced independent code review. When neither `code` nor `external_code` is completed with evidence, the new predicate falls back to `delegated_while_unavailable`. Delegating a review leaves it outstanding, while the accepted plan requires the review to be on record before granting the exemption.\n  - **Suggestion**: Require a completed, evidenced `code` or `external_code` row for this exemption. Add a negative F11 test for a campaign record with delegation but no completed independent pass.\n\n- **Category** bug · **Severity** medium · `plugins/shipwright-iterate/skills/iterate/references/iteration-reviews.md:25`\n  - **Finding**: The degraded path tells the agent to record `self` as `completed` after Step 7 has already closed it as `not_applicable`. Replacing that terminal row requires `--force`, which the fallback omits. If both independent routes are unavailable, following the instructions leaves the old row in place and F11 blocks the run.\n  - **Suggestion**: Give the fallback an explicit `record --status completed --force` command with the self-review evidence arguments. Test the transition through the CLI after first writing the exemption.\n\n- **Category** spec · **Severity** medium · `shared/scripts/hooks/capture_session_id.py:83`\n  - **Finding**: F3 still permits an ambiguous announcement. A shared bundle root with no `shipwright-*` basename or parent emits a bare `SHIPWRIGHT_PLUGIN_ROOT=` line, and the new test explicitly requires that behavior. Skills updated to look for their own plugin label cannot use that line.\n  - **Suggestion**: Supply the owning plugin identity from the hook registration where available, and suppress the plugin-root announcement when the path is bundle-wide and has no single owner. Test that bundle sessions receive no unlabeled plugin-root lines.\n\n-  […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T20:39:29.954032+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.11.AC10",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/hooks/suggest_iterate.py:151",
+          "reason": "A completed pipeline routes to the iterate hint only; phase-keyword routing is removed.",
+          "weakens": true
+        },
+        {
+          "ac": "FR-01.20.AC05",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/tools/estimate_context_pressure.py:118",
+          "reason": "Counter unregistered and no-op; reset and pause deleted; on-demand estimate keeps the thresholds.",
+          "weakens": false
+        },
+        {
+          "ac": "item-3",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/hooks/capture_session_id.py:73",
+          "reason": "Each plugin's line is labelled; only a bundle root stays unlabelled.",
+          "weakens": null
+        },
+        {
+          "ac": "item-4",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/hooks/check_file_size.py:133",
+          "reason": "The note names the Stop block and the two ways to clear it.",
+          "weakens": null
+        },
+        {
+          "ac": "item-5",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/hooks/session_start_phase_quality.py:172",
+          "reason": "Information only.",
+          "weakens": null
+        },
+        {
+          "ac": "item-6",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/tools/verifiers/review_record_closure.py:79",
+          "reason": "Required at trivial/small; medium+ may close beside an evidenced independent review.",
+          "weakens": null
+        },
+        {
+          "ac": "item-7",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-build/agents/spec-reviewer.md:6",
+          "reason": "All five reviewers set effort: medium.",
+          "weakens": null
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T20:37:25.284318+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-08T20:37:25.780301+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

@@ -134,7 +134,7 @@ def test_u3_a_record_with_no_self_review_is_the_only_red_gate(tmp_path, complexi
     medium = complexity == "medium"  # keep the medium rows: only `self` may be broken
     write_review_record(root, complexity, self_status="not_run",
                         code_row=_DELEGATED if medium else None, external_row=_EXTERNAL if medium else None)
-    assert_only(run_gates(root, sha), "U3", "the Self-Review is the one pass that runs at EVERY")
+    assert_only(run_gates(root, sha), "U3", "`self` is 'not_run'")
 
 
 @pytest.mark.covers("FR-01.11")

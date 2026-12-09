@@ -3,6 +3,7 @@ name: doubt-reviewer
 description: Optional Stage-3 fresh-context adversarial reviewer, biased to DISPROVE. Runs AFTER code-reviewer passes, only for non-trivial touches (migrations, async/concurrency, cross-plugin imports, irreversible ops). Advisory — implementer must address each objection. Used by /shipwright-build Step 6.
 tools: Read, Grep, Glob
 model: inherit
+effort: medium
 ---
 
 # Doubt Reviewer — Stage 3 (fresh-context, disprove-biased, ADVISORY)

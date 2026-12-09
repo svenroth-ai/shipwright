@@ -146,7 +146,7 @@ Omit `--phase-task-id` if you were not handed one. Set `invocation_mode` from th
 
 The SessionStart hook injects `SHIPWRIGHT_PLUGIN_ROOT=<path>` into your context. Look for it now — it appears alongside `SHIPWRIGHT_SESSION_ID` in your context from session startup.
 
-**If `SHIPWRIGHT_PLUGIN_ROOT` is in your context**, use it directly as `plugin_root`. The setup script is at:
+**If a `SHIPWRIGHT_PLUGIN_ROOT` line marked `shipwright-project` is in your context** (every plugin injects its own), use that one as `plugin_root`. A bundle install injects one unmarked line instead: use that. The setup script is at:
 `<SHIPWRIGHT_PLUGIN_ROOT value>/scripts/checks/setup-session.py`
 
 **Only if `SHIPWRIGHT_PLUGIN_ROOT` is NOT in your context** (hook didn't run), fall back to search:

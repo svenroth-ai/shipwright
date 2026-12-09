@@ -196,9 +196,9 @@ Print the scope assessment with two options (see SKILL.md Section 8).
 
 ## External LLM Review Trigger
 
-**Self-review is mandatory for ALL complexity levels** (see
-[iteration-reviews.md](iteration-reviews.md) — "2x denken" protocol).
-External LLM review is layered on top for medium+ complexity.
+**Self-review is mandatory at trivial and small** (see
+[iteration-reviews.md](iteration-reviews.md) — "When Self-Review Runs").
+At medium+ external LLM review and the review cascade replace it.
 
 ### Trivial / small complexity
 
@@ -254,13 +254,11 @@ Mirrors `/shipwright-plan` Step 5 Branch A / B / C flow.
    mandatory sweep closes every still-`pending` type before F11, including
    this one — `not_run --reason-code unavailable` with a `--disposition`
    naming the same failure reason.
-   This pass is additive, layered alongside the mandatory self-review (line
-   189 above) and the external review below, not a trigger for either —
-   iterate's self-review runs unconditionally at every complexity regardless
-   of this pass's outcome, unlike `/shipwright-plan`'s Self-Review Fallback
-   (which runs only when nothing else reviewed the plan). A missed internal
-   pass here means one fewer independent review, not a gap the run is left
-   unreviewed by.
+   This pass is additive, layered alongside the external review below and the
+   Step 8 cascade, not a trigger for either — unlike `/shipwright-plan`'s
+   Self-Review Fallback (which runs only when nothing else reviewed the plan).
+   A missed internal pass here means one fewer independent review, not a gap the
+   run is left unreviewed by.
 
    **Triage every finding — one of three, always with a reason:**
    - **fix** — integrate into the mini-plan (and spec, if it names a spec
@@ -597,19 +595,18 @@ Mirrors `/shipwright-plan` Step 5 Branch A / B / C flow.
    >
    > **Option 1 (recommended):** Add a key to `.env.local` and say "ready" —
    > I'll re-check and run the review.
-   > **Option 2:** Skip external review. I'll rely on the mandatory
-   > self-review ("2x denken") already run in the previous step and log the
-   > opt-out in the iterate ADR.
+   > **Option 2:** Skip external review. The internal review subagents still
+   > check the change, and I'll log the opt-out in the iterate ADR.
    >
    > Which option?
 
    - Option 1 → re-check via `check-external-review-keys.py`, then Branch A.
-   - Option 2 → log opt-out (with user's reason) in the iterate ADR. Self-review
-     was already completed — no second pass required.
+   - Option 2 → log opt-out (with user's reason) in the iterate ADR. The Step 8
+     cascade then carries the code review.
 
 4. **Branch C — `user_disabled`:** config explicitly sets
-   `feedback_iterations: 0`. Print a notice and skip external review. Rely on
-   the mandatory self-review that already ran.
+   `feedback_iterations: 0`. Print a notice and skip external review; the
+   Step 8 cascade carries the code review.
 
 5. **Record the pass** (all branches) so downstream phases, compliance and the
    Mission view can see both the decision and what the review found:

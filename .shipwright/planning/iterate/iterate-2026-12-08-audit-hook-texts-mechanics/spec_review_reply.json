@@ -1,0 +1,11 @@
+{"stage":"spec-compliance","verdict":"PASS","spec_citations":[],
+"summary":"All seven audit points are present, faithful to the spec and in scope. Non-blocking notes: stale context-cost sentence in docs/hooks-and-pipeline.md; a '15+ tool calls' handoff heuristic remains as iterate prose.",
+"ac_verdicts":[
+{"ac":"FR-01.11.AC10","verdict":"matches","diff_location":"shared/scripts/hooks/suggest_iterate.py:151","reason":"A completed pipeline routes to the iterate hint only; phase-keyword routing is removed.","weakens":true},
+{"ac":"FR-01.20.AC05","verdict":"matches","diff_location":"shared/scripts/tools/estimate_context_pressure.py:118","reason":"Counter unregistered and no-op; reset and pause deleted; on-demand estimate keeps the thresholds.","weakens":false},
+{"ac":"item-3","verdict":"matches","diff_location":"shared/scripts/hooks/capture_session_id.py:73","reason":"Each plugin's line is labelled; only a bundle root stays unlabelled."},
+{"ac":"item-4","verdict":"matches","diff_location":"shared/scripts/hooks/check_file_size.py:133","reason":"The note names the Stop block and the two ways to clear it."},
+{"ac":"item-5","verdict":"matches","diff_location":"shared/scripts/hooks/session_start_phase_quality.py:172","reason":"Information only."},
+{"ac":"item-6","verdict":"matches","diff_location":"shared/scripts/tools/verifiers/review_record_closure.py:79","reason":"Required at trivial/small; medium+ may close beside an evidenced independent review."},
+{"ac":"item-7","verdict":"matches","diff_location":"plugins/shipwright-build/agents/spec-reviewer.md:6","reason":"All five reviewers set effort: medium."}
+]}

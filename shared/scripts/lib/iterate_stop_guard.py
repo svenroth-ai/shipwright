@@ -140,8 +140,10 @@ def next_phase_hint(worktree: Path, run_id: str, branch: str) -> str:
             reviews = rec.get("reviews") or {}
         except (OSError, ValueError):
             pass
-        if (reviews.get("self") or {}).get("status") != "completed":
-            return "Build and Step 7 self-review are not recorded yet: finish the TDD build, then Step 7."
+        self_row = reviews.get("self") or {}
+        if not (self_row.get("status") == "completed"
+                or self_row.get("reason_code") == "independent-review-follows"):
+            return "Build and Step 7 are not recorded yet: finish the TDD build, then Step 7 (self-review, or its `self` row at medium+)."
         pending = sorted(_safe(k, 24) for k, v in reviews.items()
                          if (v or {}).get("status") == "pending")
         if pending:

@@ -1,0 +1,5 @@
+{"stage":"doubt","gating":"advisory-must-address","doubts":[
+{"severity":"medium","lens":"boundary-and-contract","claim_under_doubt":"every consumer accepts the new medium+ self-review shape","disproof_attempt":"The runner result schema still pins self_review.status to completed.","file":"plugins/shipwright-iterate/agents/sub_iterate_runner_contract.schema.json","what_would_resolve_it":"widen the enum and test a medium+ payload"},
+{"severity":"low","lens":"concurrency-and-ordering","claim_under_doubt":"the no-op stub is invisible to old sessions","disproof_attempt":"It exits without draining stdin; a large payload can break the pipe.","file":"shared/scripts/hooks/track_tool_calls.py","what_would_resolve_it":"drain stdin and test a large payload"},
+{"severity":"low","lens":"hidden-coupling","claim_under_doubt":"the duplicated reason-code literal stays in step","disproof_attempt":"No test compares the two.","file":"plugins/shipwright-security/scripts/tools/review_record_tier.py","what_would_resolve_it":"text-level drift test"}
+]}

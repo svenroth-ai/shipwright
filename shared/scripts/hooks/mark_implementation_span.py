@@ -22,9 +22,9 @@ ARE deterministic:
   reliable proxy for "Build has begun".
 - end (+ start review/self_review): the first Bash or PowerShell call this run whose
   ``record_review_pass.py record`` invocation names ``--review-type self``
-  and ``--status completed`` — self-review is unconditionally mandatory
-  (Override Classes: "Never skippable"), so it is the one Step-7-entry
-  signal every run reliably makes.
+  and ``--status completed`` (trivial/small) or ``not_applicable`` with
+  ``independent-review-follows`` (medium+). Every run writes that row, so it
+  is the one Step-7-entry signal every run reliably makes.
 
 Best-effort, matching ``iterate_timing.py``'s own semantics: never raises,
 never blocks the tool call, and first-wins (skips once already recorded) so
@@ -113,7 +113,8 @@ def _has_event(events: list[dict], *, event: str, name: str) -> bool:
 
 def _matches_self_review_completion(command: str) -> bool:
     """True iff ``command`` is a ``record_review_pass.py record`` call naming
-    ``--review-type self`` and ``--status completed`` by VALUE, not by loose
+    ``--review-type self`` and either ``--status completed`` or (medium+, no
+    Self-Review) ``not_applicable`` + ``independent-review-follows``, by VALUE, not by loose
     substring (code review, trg-e6d1cc5e round 2): a prior substring check on
     raw ``"self"``/``"completed"`` false-positived on e.g. ``--status not_run
     --disposition "skipped, completed in prior session"``."""
@@ -135,8 +136,12 @@ def _matches_self_review_completion(command: str) -> bool:
                 return tok[len(prefix):]
         return None
 
-    return (_value_after("--review-type") == "self"
-            and _value_after("--status") == "completed")
+    if _value_after("--review-type") != "self":
+        return False
+    status = _value_after("--status")
+    return status == "completed" or (
+        status == "not_applicable"
+        and _value_after("--reason-code") == "independent-review-follows")
 
 
 def _start(worktree_root: Path, run_id: str, *, name: str, parent: str | None) -> bool:

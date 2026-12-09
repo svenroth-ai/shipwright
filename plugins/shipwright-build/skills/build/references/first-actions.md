@@ -46,7 +46,7 @@ Store the resolver's verdict as `invocation_mode` — `"pipeline"` | `"standalon
 
 The SessionStart hook injects `SHIPWRIGHT_PLUGIN_ROOT=<path>` into your context.
 
-**If `SHIPWRIGHT_PLUGIN_ROOT` is in your context**, use it directly.
+**If a `SHIPWRIGHT_PLUGIN_ROOT` line marked `shipwright-build` is in your context** (every plugin injects its own), use that one. A bundle install injects one unmarked line instead: use that.
 
 **Only if NOT in context**, fall back to search:
 

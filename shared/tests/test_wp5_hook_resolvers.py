@@ -13,11 +13,9 @@ Covers the resolver/guard fixes that several hooks shared:
 - **F8** ``check_drift`` content dedup key must be **repo-relative**, so the same
   logical drift recorded from main and from a worktree share one key (no false
   ``driftResolved`` auto-dismiss).
-- **F10** the toolcall-counter readers (``estimate_context_pressure`` /
-  ``reset_tool_counter``) must resolve the counter file via
-  ``resolve_project_root()`` — the same auto-descending resolver the producer
-  (``track_tool_calls``) uses — so producer + readers agree in an auto-descent
-  (subdirectory-project) layout.
+- **F10** the context-pressure reader (``estimate_context_pressure``) must
+  resolve its input via ``resolve_project_root()`` so producer and reader agree
+  in an auto-descent (subdirectory-project) layout.
 """
 
 from __future__ import annotations
@@ -197,7 +195,7 @@ class TestContentAnchorRepoRelative:
 
 
 # ---------------------------------------------------------------------------
-# F10 — counter readers resolve via resolve_project_root() (auto-descent)
+# F10 — the pressure reader resolves via resolve_project_root() (auto-descent)
 # ---------------------------------------------------------------------------
 
 _TOOLS = _SHARED_SCRIPTS / "tools"
@@ -220,61 +218,24 @@ def _make_subproject(workspace: Path, subdir: str) -> Path:
     return project
 
 
-class TestCounterReadersAutoDescent:
-    def test_estimate_reads_subproject_counter(self, tmp_path: Path):
-        # Producer (track_tool_calls) auto-descends and writes the count in the
-        # SUBDIR project. With os.environ/cwd the reader read the workspace root
-        # (counter never exists → 0). Aligned to resolve_project_root() it reads
-        # the same subdir.
+class TestPressureReaderAutoDescent:
+    @pytest.mark.covers("FR-01.20/AC05")
+    def test_estimate_reads_the_subproject_summary(self, tmp_path: Path):
+        # The Stop-hook producer writes into the SUBDIR project; the reader,
+        # run from the workspace root, must resolve the same one.
         project = _make_subproject(tmp_path, "webui")
-        counter = project / ".shipwright" / "toolcall_count"
-        counter.parent.mkdir(parents=True, exist_ok=True)
-        counter.write_text("130", encoding="utf-8")
-        # Run with cwd = workspace root, no SHIPWRIGHT_PROJECT_ROOT env.
+        summary = project / ".shipwright" / "compliance" / "context-cost" / "sess-wp5.json"
+        summary.parent.mkdir(parents=True, exist_ok=True)
+        summary.write_text(json.dumps({"calls": 130, "cost_usd": 1.0, "unpriced_calls": 0,
+                                       "cost_complete": True, "by_phase": {}}), encoding="utf-8")
         import os as _os
         env = {k: v for k, v in _os.environ.items() if k != "SHIPWRIGHT_PROJECT_ROOT"}
+        env["SHIPWRIGHT_SESSION_ID"] = "sess-wp5"
         res = _run_tool("estimate_context_pressure.py", ["--mode", "builder"], tmp_path, env)
         assert res.returncode == 0, res.stderr
         data = json.loads(res.stdout)
         assert data["tool_calls"] == 130
         assert data["recommend_checkpoint"] is True
-
-    def test_reset_writes_subproject_counter(self, tmp_path: Path):
-        project = _make_subproject(tmp_path, "service")
-        import os as _os
-        env = {k: v for k, v in _os.environ.items() if k != "SHIPWRIGHT_PROJECT_ROOT"}
-        res = _run_tool("reset_tool_counter.py", [], tmp_path, env)
-        assert res.returncode == 0, res.stderr
-        out = json.loads(res.stdout)
-        counter = project / ".shipwright" / "toolcall_count"
-        assert counter.exists()
-        assert counter.read_text(encoding="utf-8").strip() == "0"
-        assert str(counter) == out["counter_file"] or Path(out["counter_file"]) == counter
-
-    def test_explicit_counter_file_arg_wins(self, tmp_path: Path):
-        # An absolute --counter-file is honored verbatim (no resolver descent).
-        explicit = tmp_path / "custom_count"
-        explicit.write_text("5", encoding="utf-8")
-        res = _run_tool(
-            "estimate_context_pressure.py",
-            ["--counter-file", str(explicit), "--threshold", "3"],
-            tmp_path,
-        )
-        assert res.returncode == 0, res.stderr
-        data = json.loads(res.stdout)
-        assert data["tool_calls"] == 5
-        assert data["recommend_checkpoint"] is True
-
-    def test_env_var_root_wins(self, tmp_path: Path):
-        project = _make_subproject(tmp_path, "p")
-        counter = project / ".shipwright" / "toolcall_count"
-        counter.parent.mkdir(parents=True, exist_ok=True)
-        counter.write_text("42", encoding="utf-8")
-        import os as _os
-        env = {**_os.environ, "SHIPWRIGHT_PROJECT_ROOT": str(project)}
-        res = _run_tool("estimate_context_pressure.py", [], tmp_path, env)
-        assert res.returncode == 0, res.stderr
-        assert json.loads(res.stdout)["tool_calls"] == 42
 
 
 if __name__ == "__main__":

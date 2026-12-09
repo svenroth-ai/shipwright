@@ -70,20 +70,9 @@ App entry (`client/src/main.tsx` or equivalent) should mount two dev-only React 
 
 Both render `null` in production via `import.meta.env.DEV`, so copying them into prod builds is harmless. Brownfield projects with an existing `vite.config.ts` are handled by `/shipwright-adopt` (offer-only, no auto-overwrite).
 
-## Dashboard Update + Context Pressure Check
+## Dashboard Update
 
 ```bash
 uv run "{shared_root}/scripts/tools/update_build_dashboard.py" \
   --project-root "$(pwd)" --section "{section_name}" --step 4 --detail "Implementation complete (green phase)" --session-id "{SHIPWRIGHT_SESSION_ID}"
-
-uv run "{shared_root}/scripts/tools/estimate_context_pressure.py" \
-  --counter-file "$(pwd)/.shipwright/toolcall_count" --threshold 120
 ```
-
-If `recommend_checkpoint` is true AND section is not yet complete:
-
-1. Commit partial progress
-2. Generate session handoff
-3. Update dashboard with `--status paused`
-4. Tell user: "Context pressure detected. Open a new session (+) or /clear, then /shipwright-run to continue."
-5. **STOP** — do not continue to next step.

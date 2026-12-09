@@ -55,7 +55,7 @@ Reports written (both gitignored — transient):
 
 ### B. Discover Plugin Root
 
-The SessionStart hook injects `SHIPWRIGHT_PLUGIN_ROOT=<path>`. Use it directly.
+Each plugin's SessionStart hook injects its own `SHIPWRIGHT_PLUGIN_ROOT=<path>` line. Use the one marked `shipwright-compliance` (a bundle install has one unmarked line instead).
 
 ---
 

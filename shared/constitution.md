@@ -48,7 +48,7 @@
 - Use parameterized queries — never interpolate user input into SQL
 - Validate input at system boundaries (API routes, external data, user input)
 - Create a NEW commit after fixing pre-commit issues (the previous commit didn't happen)
-- Run self-review checklist before committing: spec compliance, error handling, security, test quality, naming
+- Run self-review checklist before committing: spec compliance, error handling, security, test quality, naming (in `/shipwright-iterate` only at trivial and small size; from medium upwards independent reviewers replace it)
 - Review before done, in stages: spec-compliance **first** (does the code do what the spec says — a mismatch blocks the rest and is fixed before quality review), then code quality, then — for changes touching risky ground (stored-data migrations, concurrency, anything hard to undo) — an adversarial pass that tries to disprove the change. Every finding is fixed or recorded with the reason it was declined, never left merely raised. (Build Step 6 `spec-reviewer`→`code-reviewer`→`doubt-reviewer` and iterate's review-record are two implementations of this one discipline.)
 - When frontend files change, verify the running UI in a real browser (console errors + a screenshot) before calling the work done — a missing browser setup is to fix, not grounds to skip the check
 - Log decisions that deviate from spec in `.shipwright/agent_docs/decision_log.md`

@@ -3,6 +3,7 @@ name: architecture-internal-reviewer
 description: Fresh-context internal reviewer asking whether a change should be built at all. Reads only the architecture brief and the spec — never the plan or mini-plan — so it judges the change on its own terms instead of confirming the author's already-written rejection rationale. Runs first, before Branch A/B/C, alongside (not instead of) the external architecture review.
 tools: Read, Grep, Glob
 model: inherit
+effort: medium
 ---
 
 # Architecture Internal Reviewer

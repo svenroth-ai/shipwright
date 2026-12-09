@@ -70,6 +70,20 @@ def _resolve_root() -> str:
         return os.getcwd()
 
 
+def _plugin_root_line(plugin_root: str) -> str:
+    """Every plugin's SessionStart emits its own root, so each line says whose it is.
+
+    The name is the ``shipwright-*`` folder: the root itself (repo layout) or its
+    parent (``<plugin>/<version>`` cache layout). A root with neither (a bundle
+    holding all plugins) is left unlabelled.
+    """
+    root = Path(plugin_root)
+    for name in (root.name, root.parent.name):
+        if name.startswith("shipwright-"):
+            return f"SHIPWRIGHT_PLUGIN_ROOT={plugin_root} (install folder of {name})"
+    return f"SHIPWRIGHT_PLUGIN_ROOT={plugin_root}"
+
+
 def main() -> int:
     try:
         payload = json.load(sys.stdin)
@@ -91,7 +105,7 @@ def main() -> int:
         context_parts.append(f"SHIPWRIGHT_SESSION_ID={session_id}")
 
     if plugin_root:
-        context_parts.append(f"SHIPWRIGHT_PLUGIN_ROOT={plugin_root}")
+        context_parts.append(_plugin_root_line(plugin_root))
 
     project_root = _resolve_root()
     context_parts.append(f"SHIPWRIGHT_PROJECT_ROOT={project_root}")

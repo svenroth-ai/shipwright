@@ -124,21 +124,21 @@ when none of its three arms hold. **Full body — read it first:**
 
 Always record the `plan` row (command in the reference); a call that cannot run is recorded `unavailable` with its capture and the run continues, loudly (reference → *Unavailable*); every other row is listed at Step 3.7.
 
-### Step 3.6: Self-Review (always, ADR-029 follow-up)
+### Step 3.6: Self-Review (trivial/small, ADR-029 follow-up)
 
-After Step 3.5 and before Step 3.7. Mirror of
-`references/iteration-reviews.md` Section "Self-Review Checklist".
-**Always runs**, independent of complexity — trivial changes hide trivial
-mistakes and small iterates accumulate.
+Mirror of `references/iteration-reviews.md` Section "Self-Review Checklist".
+Trivial and small only. **At medium+ skip it** (independent reviewers follow):
+record `self` `--status not_applicable --reason-code independent-review-follows`
+and set `reviews.self_review` to `{"status": "not_applicable"}`.
 
-**Procedure:** walk the canonical 7-item checklist from
+**Procedure:** walk the canonical checklist (items 1-7; item 8 runs at F0.5) from
 `references/iteration-reviews.md` — 1. Spec Compliance · 2. Error Handling ·
 3. Security Basics · 4. Test Quality · 5. Performance Basics · 6. Naming &
 Structure · 7. **Affected Boundaries** (ADR-024 — were producer/consumer of
 any changed serialized format identified, AND a real round-trip probe run?
 See `references/round-trip-tests.md`).
 
-Each item: pass/fail + one sentence. Fix every failure before Step 3.7, and
+Each item: pass/fail + one sentence. Fix every failure, then
 output the 7-item block in the iterate ADR's "Self-Review" section in that
 file's format. `reviews.self_review` records what fired. **Also record the
 `self` row** (`references/iteration-reviews.md` → "Recording each review
@@ -193,7 +193,7 @@ Cascade".
 
    | Review type | Actor | Status the RUNNER may write |
    |---|---|---|
-   | `self` (3.6) | runner | `completed` ONLY (with evidence) |
+   | `self` (3.6) | runner | trivial/small: `completed` (with evidence); medium+: `not_applicable --reason-code independent-review-follows` |
    | `plan` (3.5) | runner | `completed` / `not_run` + `--reason-code` |
    | `spec` (Stage 1), `code`, `doubt` | the runner for each pass whose subagent it spawned and read; else the orchestrator (3f-bis) | `completed` ONLY for a pass its own subagent returned (`--model-tier <review_tier> --verdict pass --reviewed-commit <HEAD at review>` -- what 3f-bis verifies); otherwise `not_run` + `--reason-code delegated-to-orchestrator` (rule optional) |
    | `external_code` | runner (item 2) | `completed` / `not_run` + `--reason-code` (rule optional; marker `skipped_*`) |

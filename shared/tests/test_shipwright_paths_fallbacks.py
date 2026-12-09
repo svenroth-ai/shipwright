@@ -113,7 +113,7 @@ def test_the_scan_sees_the_known_fallbacks():
     assert len(PAIRS) >= 10, PAIRS  # 11 `"<lit>" if _sp is None else _sp.rel(...)` sites at R1a, 10 since R1c-1 (check_file_size)
     for must in ("shared/scripts/hooks/suggest_iterate.py", "shared/scripts/hooks/session_start_using_shipwright.py",
                  "plugins/shipwright-run/scripts/hooks/master_stop_check.py",
-                 "shared/scripts/hooks/track_tool_calls.py", "shared/scripts/hooks/check_required_checks_hook.py"):
+                 "shared/scripts/hooks/check_required_checks_hook.py"):
         assert must in files, must
 
 

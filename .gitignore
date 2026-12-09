@@ -99,7 +99,7 @@ shipwright_events.jsonl.lock
 # Anchored to root since 2026-05-02 self-adoption to allow .shipwright/planning/.
 # legacy path - do not remove. Sub-Iterate F (2026-04-27).
 /planning/
-# Canonical tool-call counter is .shipwright/toolcall_count.
+# The tool-call counter is retired; old checkouts may still hold its files.
 # legacy path - do not remove. Renamed 2026-04-29 (drive-by, no migration).
 .shipwright_toolcall_count
 # Canonical compliance home is .shipwright/compliance/.

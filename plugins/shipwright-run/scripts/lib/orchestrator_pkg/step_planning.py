@@ -94,16 +94,6 @@ def get_next_step(project_root: Path) -> dict[str, Any]:
     }
 
 
-def _reset_tool_counter(project_root: Path) -> None:
-    """Reset tool call counter to zero (between-skill cleanup)."""
-    counter = project_root / ".shipwright" / "toolcall_count"
-    try:
-        counter.parent.mkdir(parents=True, exist_ok=True)
-        counter.write_text("0", encoding="utf-8")
-    except OSError:
-        pass
-
-
 def _run_compliance_update(project_root: Path, phase: str) -> dict[str, Any] | None:
     """Indirection so tests can patch ``orchestrator.run_compliance_update``.
 
@@ -248,7 +238,6 @@ def update_step(
                     _reset_v1_phase_tasks(config, {"plan", "build"})
                     config["status"] = "in_progress"
                     _record_compliance_result(config, step, compliance_result)
-                    _reset_tool_counter(project_root)
                     save_run_config(project_root, config)
                     return config
 

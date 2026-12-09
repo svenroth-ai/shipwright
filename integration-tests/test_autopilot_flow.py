@@ -4,9 +4,8 @@ Simulates the full autopilot lifecycle:
   1. Init config with sections
   2. Complete sections one by one
   3. Verify dashboard updates
-  4. Simulate context pressure → checkpoint
-  5. Resume detection after checkpoint
-  6. All sections complete → verify final state
+  4. Resume detection after a checkpoint
+  5. All sections complete → verify final state
 """
 
 import json
@@ -25,7 +24,6 @@ BUILD_PLUGIN = REPO_ROOT / "plugins" / "shipwright-build"
 
 ORCHESTRATOR = str(RUN_PLUGIN / "scripts" / "lib" / "orchestrator.py")
 DASHBOARD = str(SHARED_SCRIPTS / "tools" / "update_build_dashboard.py")
-PRESSURE = str(SHARED_SCRIPTS / "tools" / "estimate_context_pressure.py")
 UPDATE_STATE = str(BUILD_PLUGIN / "scripts" / "tools" / "update_section_state.py")
 
 
@@ -132,32 +130,6 @@ class TestAutopilotFlow:
         # Verify dashboard content
         dashboard = (autopilot_project / ".shipwright" / "agent_docs" / "build_dashboard.md").read_text(encoding="utf-8")
         assert "1/3" in dashboard
-
-    def test_context_pressure_triggers_checkpoint(self, autopilot_project):
-        """High tool call count triggers checkpoint recommendation."""
-        # Simulate 150 tool calls
-        counter = autopilot_project / ".shipwright" / "toolcall_count"
-        counter.parent.mkdir(parents=True, exist_ok=True)
-        counter.write_text("150", encoding="utf-8")
-
-        result = run_script_json(PRESSURE, [
-            "--counter-file", str(counter),
-            "--threshold", "120",
-        ])
-        assert result["recommend_checkpoint"] is True
-        assert result["tool_calls"] == 150
-
-    def test_no_pressure_below_threshold(self, autopilot_project):
-        """Low tool call count does not trigger checkpoint."""
-        counter = autopilot_project / ".shipwright" / "toolcall_count"
-        counter.parent.mkdir(parents=True, exist_ok=True)
-        counter.write_text("50", encoding="utf-8")
-
-        result = run_script_json(PRESSURE, [
-            "--counter-file", str(counter),
-            "--threshold", "120",
-        ])
-        assert result["recommend_checkpoint"] is False
 
     def test_full_autopilot_lifecycle(self, autopilot_project):
         """Simulate completing all 3 sections sequentially."""

@@ -32,6 +32,8 @@ if str(PLUGIN_LIB) not in sys.path:
 from pr_review_skip_safety import is_safe_to_skip_review  # noqa: E402
 
 INTERNAL_REVIEW_TYPES = ("self", "spec", "code", "doubt")
+#: Same value as shared/scripts/lib/reason_codes.INDEPENDENT_REVIEW_FOLLOWS.
+SELF_CLOSURE_CODE = "independent-review-follows"
 REVIEW_RECORD_RE = re.compile(r"^\.shipwright/planning/iterate/([A-Za-z0-9._-]+)/reviews\.json$")
 SENSITIVE_PATH_RE = re.compile(
     r"^(?:"
@@ -85,6 +87,16 @@ SENSITIVE_PATH_RE = re.compile(
 )
 
 
+def _passed(review_record: object, review_type: str) -> bool:
+    """``completed``; ``self`` may instead be the medium+ closure, which the three
+    independent passes checked beside it then have to carry."""
+    entry = entry_for(review_record, review_type)
+    if entry.get("status") == "completed":
+        return True
+    return (review_type == "self" and entry.get("status") == "not_applicable"
+            and entry.get("reason_code") == SELF_CLOSURE_CODE)
+
+
 def decide(changed_paths: list[str], labels: list[str], review_record: object | None, trusted_head_approval: bool = False) -> tuple[bool, str]:
     """Return ``(needs_review, reason)`` using only trusted waiver + evidence."""
     if "needs-review" in labels:
@@ -105,7 +117,7 @@ def decide(changed_paths: list[str], labels: list[str], review_record: object | 
     valid, error = validate_record(review_record, expected_run_id=matches[0].group(1))
     if not valid:
         return True, f"review evidence invalid: {error}"
-    if all(entry_for(review_record, review_type).get("status") == "completed" for review_type in INTERNAL_REVIEW_TYPES):
+    if all(_passed(review_record, review_type) for review_type in INTERNAL_REVIEW_TYPES):
         return False, "trusted waiver corroborated by completed internal reviews"
     return True, "review evidence lacks completed internal passes"
 

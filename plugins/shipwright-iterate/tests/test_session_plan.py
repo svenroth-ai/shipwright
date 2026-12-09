@@ -15,6 +15,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(
     0,
     str(Path(__file__).resolve().parent.parent / "scripts" / "lib"),
@@ -61,13 +63,15 @@ class TestBuildSessionPlan:
             assert set(sk) == {"id", "group", "reason"}
             assert sk["reason"]  # non-empty explanation
 
+    @pytest.mark.covers("FR-01.11/AC142")
     def test_medium_with_risk_plans_all_reviews(self):
         plan = build_session_plan(
             {"estimate": "medium", "risk_flags": ["touches_auth"]}, "r"
         )
         planned = _phase_ids(plan["phases"])
         assert {"external_plan_review", "code_review", "confidence_calibration",
-                "build", "self_review", "test", "finalize"} <= planned
+                "build", "test", "finalize"} <= planned
+        assert "self_review" in _phase_ids(plan["skips"])
 
     def test_trivial_no_risk_skips_reviews(self):
         plan = build_session_plan({"estimate": "trivial", "risk_flags": []}, "r")

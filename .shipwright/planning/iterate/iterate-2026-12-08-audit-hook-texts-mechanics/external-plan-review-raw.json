@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n**Category: risk \u2014 Severity: medium**\n**Finding:** Stubbing `track_tool_calls.py` as a no-op protects sessions that already loaded the old `hooks.json`, but the mini-plan also removes the PostToolUse *registration* from the new `hooks.json`. Any session started before the deploy but still running will invoke the stub on every tool call \u2014 that's fine \u2014 but any process caching hook scripts or hook registration lists beyond the session (e.g., a daemon or the \"cache sync\" mentioned) may behave inconsistently between the two populations. The plan mentions the cache sync deletes removed files, but the stub is precisely the file you're *not* removing, so confirm the sync doesn't delete it anyway (heuristic on \"unregistered\" files).\n**Suggestion:** Add an explicit check: cache-sync rules must whitelist/ignore the stub, and verify with one probe session that an old-hooks session and a new-hooks session both run cleanly side by side.\n\n**Category: edge-case \u2014 Severity: medium**\n**Finding:** F6 deletes the phase-detection machinery in `suggest_iterate.py` and routes completed/post-test pipelines \"straight to the iterate classifier.\" Sessions currently *in progress* under the old router semantics will get different suggestions mid-flight after deploy. More importantly, deleting `matches_phase`/`detect_phase_intent` means the in-progress mismatch warning's behavior must be fully covered by keyword routing \u2014 the plan says the warning \"goes with the keyword routing\" but doesn't say whether the *warning itself* survives or is dropped. F6's AC only says \"names no phase skill,\" which is compatible with either, but the mini-plan implies removal.\n**Suggestion:** State explicitly whether the in-progress mismatch warning is kept (keyword-based) or removed; if kept, add a test that a mid-pipeline off-topic message still warns without naming a skill.\n\n**Category: risk \u2014 Severity: medium**\n**Finding:** F10 introduces `independent-review-follows` as a `self`-only, medium+-only reason code enforced in the closure verifier *and* the stop guard. But reviews.json may contain in-flight `self` rows created before the deploy under the old rules (mandatory). A verifier/stop guard that refuses that code at trivial/small is fine, but a *backstop timing* change could invalidate or stall sessions whose plans were built under old sizing. The plan mentions a \"timing backstop\" and \"session plan skip rule\" but not how a pre-existing open `self` row at, say, small size closes.\n**Suggestion:** Define the transition rule for open `self` rows predating the change (e.g., grandparent them through, or allow closure with a legacy reason).\n\n**Category: dependency \u2014 Severity: low**\n**Finding:** F5 removes the `toolcall` source from `estimate_context_pressure.py` while keeping the script \"for FR-01.20 reporting.\" Any existing reports, dashboards, or tests that read tool-call-derived pressure numbers will see a schema/semantics change in the same diff \u2014 this is a consumer of a boundary not listed in Affected Boundaries.\n**Suggestion:** Grep for consumers of the toolcall source/pressure output; update or note them in the boundary table.\n\n**Category: approach \u2014 Severity: low**\n**Finding:** M1 hard-pins `effort: medium` in five reviewer definitions. If the harness supports per-size effort later this becomes a churn point, but as a single-line change to five files this is proportionate \u2014 no over-production here. The overall plan correctly rejects the reword-only alternative given the measured zero-compliance numbers.\n**Suggestion:** None; this is fine as-is.\n\n**Category: edge-case \u2014 Severity: low**\n**Finding:** F4 changes the file-size note to say \"not blocked, but the end-of-turn gate blocks a new crossing.\" Sessions that saw the old text may act on stale guidance mid-turn, but since the end-of-turn gate behavior is unchanged, only the text is stale \u2014 no action needed beyond awareness.\n**Suggestion:** None \u2014 informational.\n\n## Overall Assessment\n\nThe plan is sound, well-scoped, and the removal-vs-rewording decision is well-evidenced. The main gaps are transition semantics: the stub/cache-sync interaction, whether the in-progress mismatch warning survives F6, and how pre-existing open `self` rows close under the new reason-code rules \u2014 all resolvable with clarifications rather than redesign.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Dependency \u00b7 high**  \n   **Finding.** F10 changes the accepted `reviews.json` state. The plan names the closure verifier and a stop-guard hint, but leaves `handoff_iterate` and the Mission view\u2019s treatment of the new terminal state unverified. A medium or large run could pass closure and still appear incomplete at handoff or in the UI.  \n   **Suggestion.** Trace a `self` row closed `not_applicable` with `independent-review-follows` through the recorder, closure verifier, stop guard, handoff, and Mission view. Update any consumer that still requires a completed self-review, and verify that an outstanding independent review still blocks completion.\n\n2. **Edge-case \u00b7 high**  \n   **Finding.** The new closure exception depends on workflow size. The plan does not specify which size the recorder and verifier trust or what happens when size is missing or invalid. That leaves a path for smaller runs to receive the medium-and-large exemption through inconsistent defaults.  \n   **Suggestion.** Use the persisted iterate size for both recording and verification. Allow the reason only for a `self` row on an explicitly medium or large run. Test rejection at trivial and small, with missing or invalid size, and on any other review type.\n\n3. **Risk \u00b7 medium**  \n   **Finding.** The no-op tracker protects sessions with cached hook registrations. A session that already loaded the old build skill can also retain instructions to invoke `reset_tool_counter.py`. Deleting that file during cache sync could break the next reset in an active build.  \n   **Suggestion.** Check whether an already-started build can invoke the old reset after sync. If it can, retain a temporary no-op reset stub alongside the tracker stub and remove the reset invocation from the current workflow.\n\n4. **Approach \u00b7 medium**  \n   **Finding.** F3 requires the root to identify the plugin that emitted each line. The plan names `capture_session_id.py` but leaves the source of that identity unspecified. A test that runs one installed plugin at a time cannot catch two hooks attributing their output to the same root.  \n   **Suggestion.** Resolve the root from the invoking hook\u2019s plugin context. Test at least two installed plugins in the same session and assert that each emitted line points to its originating plugin.\n\n5. **Risk \u00b7 medium**  \n   **Finding.** Removing phase routing changes control flow for prompts that match both a removed phase pattern and an iterate intent. That overlap can change when the iterate hint fires even if its text stays identical.  \n   **Suggestion.** Add focused before-and-after cases for overlapping prompts in completed and post-test pipelines, plus an in-progress case. Verify that phase suggestions disappear and that the iterate hint follows the intended routing in each state.\n\nThe removals are sound and proportionate to the audit. Resolve the review-record compatibility and size enforcement first, then verify that live sessions and prompt routing behave as intended during the transition.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-08-audit-hook-texts-mechanics",
+    "at": "2026-12-08T19:50:58.051664+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}
