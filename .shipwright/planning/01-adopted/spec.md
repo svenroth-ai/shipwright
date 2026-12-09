@@ -1777,8 +1777,12 @@ A nested run uses its parent's grant.
   does not establish that the software behaves correctly, and a grade made
   without the project's own records is also called an estimate from the outside.
 - (E) [AC02] Given the same repository at the same point in its history, when it is
-  graded again, then the same grade comes out — the judgement is derived rather
-  than formed, so two people comparing notes are comparing the same thing.
+  graded twice and GitHub enrichment is on in neither run, then the same grade
+  comes out — the judgement is derived rather than formed, so two people
+  comparing notes are comparing the same thing. A grade made with GitHub
+  enrichment on rests on what GitHub answered at that moment, so another run, on
+  another day or another machine, can grade the same state differently, and every
+  form of that report says so.
 - (E) [AC03] Given a repository the framework already manages and one it does not, when
   both are graded, then both are measured against the same rubric by the same
   engine, so a grade taken from the outside and the framework's own dashboard

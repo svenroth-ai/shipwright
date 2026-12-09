@@ -72,7 +72,7 @@ def render_markdown(model: ReportModel, *, intent_note: str | None = None) -> st
         out.append("")
 
     if model.network_note:
-        out.append(f"**Network:** {one_line(model.network_note, limit=140)}")
+        out.append(f"**Network:** {one_line(model.network_note, limit=300)}")
         out.append("")
     if model.network_enrichments:
         out.append("**Sent off this machine:**")
