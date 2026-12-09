@@ -10,6 +10,7 @@ The builder rewrites those paths in skill markdown and ships the plugin's
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -111,12 +112,14 @@ def test_every_project_flag_in_the_real_bundle_names_a_project(real_bundle):
 
 @pytest.mark.covers("FR-01.21/AC07")
 @pytest.mark.skipif(shutil.which("uv") is None, reason="uv not installed")
+@pytest.mark.skipif(shutil.which("bash") is None, reason="bash not installed")
 def test_grade_skill_line_runs_from_the_bundle(real_bundle, tmp_path):
-    """The literal grade command of the bundled skill starts and grades a tiny repo."""
+    """The grade skill's own line, as written in the bundle (its quoting and variable kept),
+    run by a shell with the plugin root variable set to the bundle, starts and grades a tiny repo."""
     skill = (real_bundle / "skills" / "grade" / "SKILL.md").read_text(encoding="utf-8")
     line = next(ln for ln in skill.splitlines() if ln.startswith("uv run --project"))
-    project = re.search(r'--project "\$\{CLAUDE_PLUGIN_ROOT\}([^"]*)"', line).group(1)
-    script = re.search(r'"\$\{CLAUDE_PLUGIN_ROOT\}([^"]*grade\.py)"', line).group(1)
+    # Only the documented placeholders are filled in: the target and the output format.
+    command = line.split(" <path-or-url>")[0] + " . --format json --no-clone"
 
     repo = tmp_path / "tiny"
     repo.mkdir()
@@ -129,12 +132,9 @@ def test_grade_skill_line_runs_from_the_bundle(real_bundle, tmp_path):
     # The bundle is run in a copy so its tree stays as built (uv adds a .venv there).
     bundle = tmp_path / "bundle"
     shutil.copytree(real_bundle, bundle)
+    env = {**os.environ, "CLAUDE_PLUGIN_ROOT": bundle.as_posix()}
     proc = subprocess.run(
-        [
-            "uv", "run", "--locked", "--project", str(bundle / project.lstrip("/")),
-            str(bundle / script.lstrip("/")), ".", "--format", "json", "--no-clone",
-        ],
-        cwd=repo, capture_output=True, text=True, timeout=300,
+        ["bash", "-c", command], cwd=repo, env=env, capture_output=True, text=True, timeout=300,
     )
     assert proc.returncode == 0, proc.stderr[-800:]
     assert json.loads(proc.stdout)["mode"] == "heuristic"
