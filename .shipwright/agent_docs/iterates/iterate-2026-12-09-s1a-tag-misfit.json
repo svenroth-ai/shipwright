@@ -62,11 +62,16 @@
         "behavior": "the F11 result lists every lost link (60 > 48) in the detail and in data.lost_links",
         "disposition": "tested",
         "evidence": "test_tag_binding_lost_links_gate.py::test_every_lost_link_is_listed_in_the_structured_result_beyond_48 PASSED"
+      },
+      {
+        "behavior": "an unreadable head spec fails closed; a retired criterion is no loss; a spec section ends at the next heading of its level; criterion tags count in the share denominator",
+        "disposition": "tested",
+        "evidence": "test_tag_binding_lost_links_coverage.py::test_an_unreadable_head_spec_fails_closed_instead_of_reading_as_no_criteria PASSED; test_a_retired_and_a_live_dropped_criterion_on_two_tests_list_only_the_live_one PASSED; test_the_spec_section_of_a_requirement_ends_at_the_next_heading_of_its_level_or_higher PASSED; test_several_criterion_drops_on_one_test_stay_under_the_share_when_criteria_are_in_the_denominator PASSED"
       }
     ],
     "counts": {
-      "testable": 9,
-      "tested": 9,
+      "testable": 10,
+      "tested": 10,
       "untestable": 1,
       "untested_testable": 0
     }
@@ -75,7 +80,7 @@
     "surface": "cli",
     "runner": "uv run pytest shared/tests/test_tag_binding_lost_links_gate.py shared/tests/test_misfit_records_cli.py -q -p no:cacheprovider",
     "exit_code": 0,
-    "tests_run": 10,
+    "tests_run": 11,
     "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-test-binding-classes--S1a\\.shipwright\\runs\\iterate-2026-12-09-s1a-tag-misfit\\surface_verification.log",
     "timestamp": "2026-12-09T14:16:27.000Z",
     "attempts": 1
