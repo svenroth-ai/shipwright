@@ -1,6 +1,6 @@
 {
   "name": "shipwright-grade",
-  "description": "Grade any git repository against the Control Grade rubric — a read-only, deterministic cold-repo grader that reuses the same scoring engine as the compliance dashboard and certification. Underivable dimensions render honest n/a.",
+  "description": "Grade any git repository against the Control Grade rubric — a read-only cold-repo grader, deterministic without GitHub enrichment, that reuses the same scoring engine as the compliance dashboard and certification. Underivable dimensions render honest n/a.",
   "version": "0.38.0",
   "author": {
     "name": "Sven Roth",

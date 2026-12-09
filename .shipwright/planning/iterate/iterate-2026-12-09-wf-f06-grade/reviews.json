@@ -1,0 +1,234 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-wf-f06-grade",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T01:46:07.619587+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The plan deliberately keeps the machine-readable shape unchanged, but narrows the sameness criterion to \"enrichment off\" runs. A machine consumer reading only the structured output cannot tell whether a given run had enrichment on, so it cannot know whether the sameness guarantee applies or the new caveat does.",
+          "suggestion": "If enrichment state isn't already visible in the machine-readable output, expose it (existing field or flag) — otherwise the criterion narrowing is only documented, not checkable. If it is already visible, confirm explicitly in the plan and add a test asserting the pairing (enrichment flag ↔ caveat presence).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Raising the note-length cut in the two text renderers is a shared change: other notes that were previously truncated will now render longer, and any snapshot/golden tests on those renderers may churn beyond F-06's scope.",
+          "suggestion": "Compute the raise from the actual maximum (owner + repo + sentence) rather than an arbitrary bump, and audit which existing tests/documents will legitimately change so the diff stays attributable to F-06.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The sentence says \"a later run can differ,\" which is honest but time-fragile: re-recorded comparison runs freeze one host answer, so the re-recorded fixture now asserts exact wording plus host-dependent content that may drift again later, making the suite flaky against the real host.",
+          "suggestion": "Ensure the re-recorded runs pin mocked host responses or that the assertion targets only the caveat sentence, not the enriched data itself.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "Step 3 touches five documents (skill text, scoring reference, user guide, promise list, disposition line) plus the sameness criterion itself. Any of these that other findings cite (e.g., the sameness criterion is likely the shared anchor for other determinism findings) creates coupling.",
+          "suggestion": "Before editing, grep the campaign findings for other items citing the sameness criterion to make sure narrowing it here doesn't pre-empt or contradict a sibling unit's fix.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-09T01:46:07.838479+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review findings\n\n- **Category: edge-case — Severity: medium**\n  Finding: The plan deliberately keeps the machine-readable shape unchanged, but narrows the sameness criterion to \"enrichment off\" runs. A machine consumer reading only the structured output cannot tell whether a given run had enrichment on, so it cannot know whether the sameness guarantee applies or the new caveat does.\n  Suggestion: If enrichment state isn't already visible in the machine-readable output, expose it (existing field or flag) — otherwise the criterion narrowing is only documented, not checkable. If it *is* already visible, confirm explicitly in the plan and add a test asserting the pairing (enrichment flag ↔ caveat presence).\n\n- **Category: risk — Severity: low**\n  Finding: Raising the note-length cut in the two text renderers is a shared change: other notes that were previously truncated will now render longer, and any snapshot/golden tests on those renderers may churn beyond F-06's scope.\n  Suggestion: Compute the raise from the actual maximum (owner + repo + sentence) rather than an arbitrary bump, and audit which existing tests/documents will legitimately change so the diff stays attributable to F-06.\n\n- **Category: edge-case — Severity: low**\n  Finding: The sentence says \"a later run can differ,\" which is honest but time-fragile: re-recorded comparison runs freeze one host answer, so the re-recorded fixture now asserts exact wording plus host-dependent content that may drift again later, making the suite flaky against the real host.\n  Suggestion: Ensure the re-recorded runs pin mocked host responses or that the assertion targets only the caveat sentence, not the enriched data itself.\n\n- **Category: dependency — Severity: low**\n  Finding: Step 3 touches five documents (skill text, scoring reference, user guide, promise list, disposition line) plus the sameness criterion itself. Any of these that other findings cite (e.g., the sameness criterion is likely the shared anc […truncated]\n\n[openai] 1. **Category** dependency · **Severity** medium  \n   **Finding** The mini-plan covers the report and documentation changes but omits the P21 change item, the `F-06` citations on moved trace fields and lock entries, and the required check against the committed diff. These are explicit acceptance requirements.  \n   **Suggestion** Add those steps to the plan. Commit the unit, run the checker with the campaign worktree and state paths, and amend and rerun until it exits 0. Apply the specified strict stop if execution requires another operator decision.\n\n2. **Category** edge-case · **Severity** medium  \n   **Finding** Enrichment can be enabled even when authentication or rate limits leave the host response partial or unavailable. Saying the grade rests on what the host answered can overstate the evidence in those cases.  \n   **Suggestion** Preserve the existing network status and describe the grade as using host data where available, with results that may vary between runs. Cover enabled runs with full, partial, and failed enrichment in the report tests.\n\n3. **Category** approach · **Severity** low  \n   **Finding** Raising both renderer limits makes the required caveat depend on an assumed maximum length for the preceding network note. A long owner and repository name may be only one source of that length.  \n   **Suggestion** Keep the caveat inside the existing note field and reserve space for it when truncating the variable text. Verify the rendered caveat with an input that exceeds the display limit.\n\nThe approach addresses F-06 while preserving scoring and the report schema. This review is based on the supplied plan because workspace reads were blocked, so the exact renderer behavior and checker requirements beyond the brief remain unverified.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-grade/tests/test_enriched_grade_note.py",
+          "line": 19,
+          "finding": "The test imports the private helper `_canonical_repo` from another test module (test_authoritative). This ties the two test files together through a name marked internal.",
+          "suggestion": "Optional: move `_canonical_repo` into conftest.py as a fixture or public helper. Non-blocking.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T01:55:41.690294+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "a4d050e1c25c076741e982082af0ec90ae0f0208",
+      "reviewer_notes": "Scoring is unchanged. The sentence is added only on the enabled branch of resolve_network_policy (network_policy.py:166-169). The local-only, auto-disabled and authoritative paths do not carry it, and the tests check both cases. The longest possible note (39-char owner, 100-char repo, INTERNAL) is about 265 characters, so it fits the new 300 limit in the terminal and markdown renderers, and a test covers it. HTML and JSON are not truncated. FR-01.18/AC02, SKILL.md, how-it-grades.md, guide.md, plugin.json, marketplace.json, the promise list and the t0 trace are consistent with one another, and the trace and promise-list hashes match each other. The architecture-rules block in conventions.md was read and no rule is violated. The diff does not change the block or the profile. Profile id comparison and mechanism-path checks were not run (no --check run). No external LLM review was run."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "hidden coupling & blast radius",
+          "file": "C:\\01_Development\\shipwright\\.worktrees\\campaign-dfp-grade--Wf-F-06\\plugins\\shipwright-grade\\tests\\empirical\\calibration.py",
+          "line": null,
+          "finding": "Claim under doubt: every report of a run with GitHub enrichment on says the grade rests on what GitHub answered at that moment — The empirical replay fixtures still carry the old note: plugins/shipwright-grade/tests/empirical/fixtures/*.json (7 files, e.g. pallets_flask_...json:177 \"network enrichment enabled for pallets/flask (public)\"), and calibration.py:94 copies that note straight into the ReportModel. So the HTML gallery the workflow_dispatch launch gate uploads shows enriched grades (network_enabled true) without the new sentence. The recorded network_note is what is replayed; resolve_network_policy never runs. No band assertion breaks, so no test catches this. It does not affect real user runs.",
+          "suggestion": "Either re-record or patch the seven fixtures' network_note, or rebut it in writing: replayed calibration artifacts are not 'reports of a run', so AC02's 'every form of that report' does not cover them.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T01:56:27.547545+00:00",
+      "disposition": "Rebutted: the empirical fixtures are recordings of past runs replayed for grade-band calibration, not reports of a run, and re-recording needs live GitHub calls. First doubt round (on 51007cef3): the four unqualified 'deterministic' claims were fixed in a4d050e1c; over-long hand-written owner/repo names are left, no GitHub answer can enter such a run's score. External plan review: machine-readable pairing and failed-enrichment cases are tested; P21 item and checker are part of the run. External code review: its missing spec.md/FINDINGS points came from the planning folder being left out of the sent diff; the docstring typo was fixed.",
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "a4d050e1c25c076741e982082af0ec90ae0f0208"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "bug /",
+          "file": "plugins/shipwright-grade/scripts/lib/network_policy.py` (module docstring addition, line ~20)",
+          "line": null,
+          "finding": "The new docstring text reads \"…what GitHub\\nnswered at that moment\" — the leading \"a\" is missing (\"nswered\").",
+          "suggestion": "Fix the typo to \"answered\".",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec /",
+          "file": "whole diff (no changes shown for it)",
+          "line": null,
+          "finding": "The acceptance criteria require the disposition line for F-06 to be closed and every delta to cite `F-06`; neither the FINDINGS.md disposition nor the campaign trace/commit is present in the diff, and the conversion checker run is declared but not shown. This may exist in the commit, but it cannot be verified from what is here.",
+          "suggestion": "Confirm the commit closes F-06's disposition and that trace entries cite `F-06`; otherwise the acceptance criteria are unmet regardless of the code being correct.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec /",
+          "file": "plugins/shipwright-grade/tests/golden/promise_list.json` (FR-01.18/AC02 entry)",
+          "line": null,
+          "finding": "The promise sentence itself was rewritten to weaken the original AC02 (\"the same commit … gets the same grade\" → now conditional on enrichment). That may be the intended disposition of F-06, but it is a change to a locked promise's wording, and the `content_hash` is updated to match the new sentence — i.e. the promise was made to conform to the finding rather than the code conforming to the promise. Verify this rewording is sanctioned by the recorded gate-1 answers; if not, it is a STRICT-STOP per the brief.",
+          "suggestion": "Point to the decisions.resolved.json entry that authorizes rewording AC02, or keep the original sentence and record the enrichment caveat in the note only.  Test quality: the new tests are genuine behavioral tests — they exercise the real renderers in all four formats, verify the sentence survives the longest possible GitHub owner/repo name (the limit bump 120/140→300 is what makes that pass, and the test pins it), and the third test proves the score itself still varies between two `gh` answers on the same commit (the scoring-unchanged claim). The non-enrichment tests confirm no false positive. One caveat: `test_a_grade_from_the_repositorys_own_records_does_not_carry_it` relies on `--allow-network` being ignored in authoritative mode, which is pre-existing behavior not shown in the diff — if that assumption regresses the test still passes trivially because it only asserts absence.  No correctness, security, or regression issues in the changed renderers or policy note; the 300-char limits leave ~20 chars of headroom for the worst-case note length (max owner/repo + visibility + sentence ≈ 281 in terminal), which is tight but correct.  Overall: the code and tests are sound; the open questions are process-side (disposition closure, F-06 citations, and the authorized rewording of the AC02 promise sentence) plus one doc typo.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "plugins/shipwright-grade/tests/golden/promise_list.json",
+          "line": 35,
+          "finding": "The diff changes the locked AC02 sentence and its source hash, but leaves the cited acceptance criterion in `.shipwright/planning/01-adopted/spec.md` untouched. The lock now records a revised promise while the source still promises the same grade unconditionally.",
+          "suggestion": "Amend AC02 in the adopted spec through the P21 change item, cite F-06, and regenerate the lock from that source.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "plugins/shipwright-grade/tests/golden/promise_list.json",
+          "line": 52,
+          "finding": "The new lock note cites F-06 and its test, but the diff does not close the F-06 disposition in `.shipwright/planning/campaigns/dfp-grade-FINDINGS.md`. Closing that line is an explicit acceptance criterion.",
+          "suggestion": "Close the disposition with a reference to the P21 change and its test evidence, then run the conversion-wave checker against the resulting commit.  Ship-with-fixes. The report change and tests cover the intended runtime behavior, but the supplied diff leaves the source acceptance criterion and disposition incomplete. Workspace access was blocked, so I could not verify the checker result.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-09T01:51:27.847360+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] Findings:\n\n- Category: bug / Severity: low\n  File: `plugins/shipwright-grade/scripts/lib/network_policy.py` (module docstring addition, line ~20)\n  Finding: The new docstring text reads \"…what GitHub\\nnswered at that moment\" — the leading \"a\" is missing (\"nswered\").\n  Suggestion: Fix the typo to \"answered\".\n\n- Category: spec / Severity: medium\n  File: whole diff (no changes shown for it)\n  Finding: The acceptance criteria require the disposition line for F-06 to be closed and every delta to cite `F-06`; neither the FINDINGS.md disposition nor the campaign trace/commit is present in the diff, and the conversion checker run is declared but not shown. This may exist in the commit, but it cannot be verified from what is here.\n  Suggestion: Confirm the commit closes F-06's disposition and that trace entries cite `F-06`; otherwise the acceptance criteria are unmet regardless of the code being correct.\n\n- Category: spec / Severity: low\n  File: `plugins/shipwright-grade/tests/golden/promise_list.json` (FR-01.18/AC02 entry)\n  Finding: The promise sentence itself was rewritten to weaken the original AC02 (\"the same commit … gets the same grade\" → now conditional on enrichment). That may be the intended disposition of F-06, but it is a change to a locked promise's wording, and the `content_hash` is updated to match the new sentence — i.e. the promise was made to conform to the finding rather than the code conforming to the promise. Verify this rewording is sanctioned by the recorded gate-1 answers; if not, it is a STRICT-STOP per the brief.\n  Suggestion: Point to the decisions.resolved.json entry that authorizes rewording AC02, or keep the original sentence and record the enrichment caveat in the note only.\n\nTest quality: the new tests are genuine behavioral tests — they exercise the real renderers in all four formats, verify the sentence survives the longest possible GitHub owner/repo name (the limit bump 120/140→300 is what makes that pass, and the test pins it) […truncated]\n\n[openai] - **Category:** spec\n- **Severity:** high\n- **File:line:** `plugins/shipwright-grade/tests/golden/promise_list.json:35`\n- **Finding:** The diff changes the locked AC02 sentence and its source hash, but leaves the cited acceptance criterion in `.shipwright/planning/01-adopted/spec.md` untouched. The lock now records a revised promise while the source still promises the same grade unconditionally.\n- **Suggestion:** Amend AC02 in the adopted spec through the P21 change item, cite F-06, and regenerate the lock from that source.\n\n- **Category:** spec\n- **Severity:** medium\n- **File:line:** `plugins/shipwright-grade/tests/golden/promise_list.json:52`\n- **Finding:** The new lock note cites F-06 and its test, but the diff does not close the F-06 disposition in `.shipwright/planning/campaigns/dfp-grade-FINDINGS.md`. Closing that line is an explicit acceptance criterion.\n- **Suggestion:** Close the disposition with a reference to the P21 change and its test evidence, then run the conversion-wave checker against the resulting commit.\n\n**Ship-with-fixes.** The report change and tests cover the intended runtime behavior, but the supplied diff leaves the source acceptance criterion and disposition incomplete. Workspace access was blocked, so I could not verify the checker result.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T01:55:10.879282+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "a4d050e1c25c076741e982082af0ec90ae0f0208",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.18.AC02",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-grade/scripts/lib/network_policy.py:167",
+          "reason": "A grade without enrichment comes out the same, because the scoring did not change. An enriched grade's note now says it rests on what GitHub answered at that moment, and all four report forms show that note in full (terminal and markdown cut-off raised to 300; json and html show it unchanged).",
+          "weakens": true
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T01:46:08.093834+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T01:46:08.331594+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

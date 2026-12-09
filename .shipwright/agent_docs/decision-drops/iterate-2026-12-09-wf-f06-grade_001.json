@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-wf-f06-grade",
+  "date": "2026-12-09",
+  "section": "Iterate - change: what an enriched repository grade rests on",
+  "title": "An enriched grade is stated as time-bound, scoring stays",
+  "context": "A web address is enriched from GitHub by default, so one commit can grade differently on another day or machine (finding F-06), against FR-01.18/AC02.",
+  "decision": "Keep what is scored. The network note of a run with enrichment on says the grade rests on GitHub's answers at that moment; AC02 promises sameness only for runs without enrichment.",
+  "consequences": "The sameness promise is narrower than before and awaits the operator's confirmation. The sentence is checked by an unlocked test, not by the promise lock. The JSON report shape is unchanged.",
+  "rationale": "Scoring changes are outside a 1:1 conversion fix wave. One external architecture reviewer preferred a headline grade free of GitHub data; that stays open to the operator.",
+  "rejected": "Headline grade without GitHub data, shown beside it; enrichment off by default for web addresses; a new report field.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

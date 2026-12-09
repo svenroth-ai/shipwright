@@ -65,7 +65,7 @@ def render_terminal(model: ReportModel, *, intent_note: str | None = None) -> st
             lines.append(f"  - {one_line(reason, limit=120)}")
 
     if model.network_note:
-        lines.append(f"Network: {one_line(model.network_note, limit=120)}")
+        lines.append(f"Network: {one_line(model.network_note, limit=300)}")
     if model.network_enrichments:
         lines.append("Sent off this machine:")
         lines.extend(f"  - {one_line(e, limit=200)}" for e in model.network_enrichments)

@@ -17,6 +17,9 @@ The policy also holds the list of what the run sent off the machine, which the
 report stamps (FR-01.18/AC08): every ``gh`` request is named by
 :func:`recording_gh` at the moment it is made, answered or not, and the fetch of a
 web address by :meth:`NetworkPolicy.record_fetch`.
+
+The note of an enriched run also says that the grade rests on what GitHub
+answered at that moment (FR-01.18/AC02): CI runs, pull requests and alerts move.
 """
 
 from __future__ import annotations
@@ -162,4 +165,5 @@ def resolve_network_policy(
 
     return replace(
         asked, enabled=True, visibility=visibility,
-        note=f"network enrichment enabled for {owner}/{repo} ({visibility})")
+        note=(f"network enrichment enabled for {owner}/{repo} ({visibility}) — "
+              "the grade rests on what GitHub answered at this moment; a later run can differ"))

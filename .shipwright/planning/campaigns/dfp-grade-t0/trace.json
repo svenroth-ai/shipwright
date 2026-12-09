@@ -31,14 +31,14 @@
     },
     {
       "id": "FR-01.18/AC02",
-      "sentence": "The same commit graded again, or from a second clone, gets the same grade.",
+      "sentence": "The same commit graded again, or from a second clone, without GitHub enrichment gets the same grade. A grade made with enrichment says in its report that it rests on what GitHub answered at that moment.",
       "source": {
         "file": ".shipwright/planning/01-adopted/spec.md",
         "heading_path": [
           "FR-01.18 — /shipwright-grade",
           "AC02"
         ],
-        "content_hash": "2a8ea5dec8f673f320565d22967071e21c02d59a9c33b416af5f3f1a40a8a201"
+        "content_hash": "9416c8a7ba02d90d76d08f704f031018edee69e9e9af3935543b9b4defbe7f60"
       },
       "class": "mechanic",
       "check": {
@@ -48,7 +48,7 @@
       "status": "passing",
       "decision": "Keep as a promise: green on the unchanged plugin; the conversion must keep it green.",
       "oracle": "test",
-      "note": "Unproven: enrichment from the code host (F-06), installed packages, uncommitted files and history beyond the clone depth (F-07), an old and a new event log side by side (F-08). The test is stricter than the same grade: it compares the whole report, so a field that varies per run or per folder fails it."
+      "note": "That an enriched report says what it rests on is checked by test_enriched_grade_note (F-06), not by the locked promise tests. Unproven: installed packages, uncommitted files and history beyond the clone depth (F-07), an old and a new event log side by side (F-08). The test is stricter than the same grade: it compares the whole report, so a field that varies per run or per folder fails it."
     },
     {
       "id": "FR-01.18/AC03",

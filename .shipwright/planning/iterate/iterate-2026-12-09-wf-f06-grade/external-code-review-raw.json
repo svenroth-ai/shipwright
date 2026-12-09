@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "Findings:\n\n- Category: bug / Severity: low\n  File: `plugins/shipwright-grade/scripts/lib/network_policy.py` (module docstring addition, line ~20)\n  Finding: The new docstring text reads \"\u2026what GitHub\\nnswered at that moment\" \u2014 the leading \"a\" is missing (\"nswered\").\n  Suggestion: Fix the typo to \"answered\".\n\n- Category: spec / Severity: medium\n  File: whole diff (no changes shown for it)\n  Finding: The acceptance criteria require the disposition line for F-06 to be closed and every delta to cite `F-06`; neither the FINDINGS.md disposition nor the campaign trace/commit is present in the diff, and the conversion checker run is declared but not shown. This may exist in the commit, but it cannot be verified from what is here.\n  Suggestion: Confirm the commit closes F-06's disposition and that trace entries cite `F-06`; otherwise the acceptance criteria are unmet regardless of the code being correct.\n\n- Category: spec / Severity: low\n  File: `plugins/shipwright-grade/tests/golden/promise_list.json` (FR-01.18/AC02 entry)\n  Finding: The promise sentence itself was rewritten to weaken the original AC02 (\"the same commit \u2026 gets the same grade\" \u2192 now conditional on enrichment). That may be the intended disposition of F-06, but it is a change to a locked promise's wording, and the `content_hash` is updated to match the new sentence \u2014 i.e. the promise was made to conform to the finding rather than the code conforming to the promise. Verify this rewording is sanctioned by the recorded gate-1 answers; if not, it is a STRICT-STOP per the brief.\n  Suggestion: Point to the decisions.resolved.json entry that authorizes rewording AC02, or keep the original sentence and record the enrichment caveat in the note only.\n\nTest quality: the new tests are genuine behavioral tests \u2014 they exercise the real renderers in all four formats, verify the sentence survives the longest possible GitHub owner/repo name (the limit bump 120/140\u2192300 is what makes that pass, and the test pins it), and the third test proves the score itself still varies between two `gh` answers on the same commit (the scoring-unchanged claim). The non-enrichment tests confirm no false positive. One caveat: `test_a_grade_from_the_repositorys_own_records_does_not_carry_it` relies on `--allow-network` being ignored in authoritative mode, which is pre-existing behavior not shown in the diff \u2014 if that assumption regresses the test still passes trivially because it only asserts absence.\n\nNo correctness, security, or regression issues in the changed renderers or policy note; the 300-char limits leave ~20 chars of headroom for the worst-case note length (max owner/repo + visibility + sentence \u2248 281 in terminal), which is tight but correct.\n\nOverall: the code and tests are sound; the open questions are process-side (disposition closure, F-06 citations, and the authorized rewording of the AC02 promise sentence) plus one doc typo.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category:** spec\n- **Severity:** high\n- **File:line:** `plugins/shipwright-grade/tests/golden/promise_list.json:35`\n- **Finding:** The diff changes the locked AC02 sentence and its source hash, but leaves the cited acceptance criterion in `.shipwright/planning/01-adopted/spec.md` untouched. The lock now records a revised promise while the source still promises the same grade unconditionally.\n- **Suggestion:** Amend AC02 in the adopted spec through the P21 change item, cite F-06, and regenerate the lock from that source.\n\n- **Category:** spec\n- **Severity:** medium\n- **File:line:** `plugins/shipwright-grade/tests/golden/promise_list.json:52`\n- **Finding:** The new lock note cites F-06 and its test, but the diff does not close the F-06 disposition in `.shipwright/planning/campaigns/dfp-grade-FINDINGS.md`. Closing that line is an explicit acceptance criterion.\n- **Suggestion:** Close the disposition with a reference to the P21 change and its test evidence, then run the conversion-wave checker against the resulting commit.\n\n**Ship-with-fixes.** The report change and tests cover the intended runtime behavior, but the supplied diff leaves the source acceptance criterion and disposition incomplete. Workspace access was blocked, so I could not verify the checker result.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-09-wf-f06-grade",
+    "at": "2026-12-09T01:50:05.638600+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

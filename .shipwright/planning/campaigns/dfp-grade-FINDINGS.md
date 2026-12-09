@@ -49,7 +49,7 @@ Disposition: F-05: unit dfp-grade/Wf-F-05 (gate 1: both promises are stated unde
   - Expected: FR-01.18/AC02; `SKILL.md:202-203`, "always reproducible from the repository state alone".
   - Severity: ac-violation.
   - Proposed fix: say in report and criterion that an enriched grade rests on the code host at that moment, or keep the base grade free of enrichment.
-Disposition: F-06: later (awaiting the gate answer)
+Disposition: F-06: unit dfp-grade/Wf-F-06 (gate 1: scoring unchanged, an enriched grade says it rests on what GitHub answered at that moment, named in FR-01.18/AC02)
 
 - **F-07: A local checkout and a fresh clone of the same commit can get different grades**
   - Today: dependency hygiene is scored from installed packages (`.venv`, `node_modules`) and reads "not determinable" without them (`scripts/lib/dependency_signal.py:60-66`; npm lockfiles that carry licences are the exception). The file list is the working folder, uncommitted files included (`scripts/lib/repo_context.py:109-132`).

@@ -1,0 +1,66 @@
+{
+  "run_id": "iterate-2026-12-09-wf-f06-grade",
+  "date": "2026-12-09T02:12:54.319080Z",
+  "event_at": "2026-12-09T02:12:32.172703+00:00",
+  "type": "change",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/campaign-dfp-grade--Wf-F-06",
+  "spec": ".shipwright/planning/iterate/iterate-2026-12-09-wf-f06-grade/plan.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-09-wf-f06-grade",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "every form of an enriched report says the grade rests on what GitHub answered at that moment",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/test_enriched_grade_note.py::test_every_form_of_an_enriched_report_says_what_the_grade_rests_on PASSED (4 cases)"
+      },
+      {
+        "behavior": "the longest GitHub owner and repository name does not cut the sentence off in the two shortened forms",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/test_enriched_grade_note.py::test_the_longest_github_name_does_not_cut_the_sentence_off PASSED (2 cases)"
+      },
+      {
+        "behavior": "one commit is measured differently when GitHub answers differently and both reports say so",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/test_enriched_grade_note.py::test_the_same_commit_is_measured_differently_and_each_enriched_report_says_so PASSED"
+      },
+      {
+        "behavior": "a grade without enrichment does not carry the sentence",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/test_enriched_grade_note.py::test_a_grade_without_enrichment_does_not_carry_it PASSED (2 cases)"
+      },
+      {
+        "behavior": "a grade from the repository's own records does not carry the sentence",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/test_enriched_grade_note.py::test_a_grade_from_the_repositorys_own_records_does_not_carry_it PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 5,
+      "tested": 5,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --directory plugins/shipwright-grade --extra dev pytest tests/test_enriched_grade_note.py -v -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 10,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-dfp-grade--Wf-F-06\\.shipwright\\runs\\iterate-2026-12-09-wf-f06-grade\\surface_verification.log",
+    "timestamp": "2026-12-09T02:12:31.139Z",
+    "attempts": 1
+  },
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

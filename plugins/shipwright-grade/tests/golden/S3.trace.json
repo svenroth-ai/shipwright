@@ -254,7 +254,7 @@
             "code-scanning SARIF (example/app)",
             "commit-to-pull-request links (example/app)"
           ],
-          "network_note": "network enrichment enabled for example/app (public)",
+          "network_note": "network enrichment enabled for example/app (public) — the grade rests on what GitHub answered at this moment; a later run can differ",
           "reasons": [
             "Test health: 1/2 recent merged PRs ran a passing test check in CI (Scorecard CI-Tests)",
             "Requirement traceability: 1/2 FRs covered; 4/4 changes traced (FR-linked or classified no-FR)",
@@ -441,7 +441,7 @@
             "code-scanning SARIF (example/app)",
             "commit-to-pull-request links (example/app)"
           ],
-          "network_note": "network enrichment enabled for example/app (public)",
+          "network_note": "network enrichment enabled for example/app (public) — the grade rests on what GitHub answered at this moment; a later run can differ",
           "reasons": [
             "Test health: 1/2 recent merged PRs ran a passing test check in CI (Scorecard CI-Tests)",
             "Requirement traceability: 1/2 FRs covered; 4/4 changes traced (FR-linked or classified no-FR)",

@@ -30,8 +30,10 @@ Which target counts as which is in the skill under *How the mode is resolved*.
 
 ## Determinism and sampling
 
-The grade is **deterministic** for a given repository snapshot: nothing outside
-a footer depends on wall-clock time or randomness. For very large repos that
+Without GitHub enrichment the grade is **deterministic** for a given repository
+snapshot: nothing outside a footer depends on wall-clock time or randomness. With
+enrichment on it rests on what GitHub answered at that moment, so the same commit
+can grade differently on another day or machine, and the report says so. For very large repos that
 exceed the reused detectors' internal scan caps, feature inference is a
 *labelled sample* (the requirement-traceability provenance is stamped
 `sampled/truncated`) — so the sampling is surfaced, never hidden.

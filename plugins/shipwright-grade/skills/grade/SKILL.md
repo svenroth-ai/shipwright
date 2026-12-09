@@ -2,7 +2,7 @@
 name: grade
 description: >
   Grade any git repository against the Control Grade rubric (A–F), read-only
-  and deterministic. Projects a cold repo's git history + tests + configs into
+  and deterministic without GitHub enrichment. Projects a cold repo's git history + tests + configs into
   the same GradeInputs the compliance dashboard uses and reuses the shared
   scoring engine unchanged. Underivable dimensions render honest n/a and become
   the "what adopting Shipwright would light up" story.
@@ -182,16 +182,18 @@ These hold on every run. Hardening and caps in full:
 ## Interactive vs standalone
 
 - **Standalone** (`grade.py`, the `npx`/`uvx` seed): **never blocks**. It reads no
-  stdin, asks nothing, and grades deterministically — the same repository snapshot
-  always yields the same grade.
+  stdin, asks nothing, and adds no randomness of its own. Without GitHub enrichment the
+  same repository snapshot yields the same grade. **An enriched grade rests on what
+  GitHub answered at that moment** (CI runs, pull requests, alerts, `gh` login and
+  rate limits), so another run can differ; its report says so.
 - **Interactive** (`/shipwright-grade` inside Claude Code): MAY ask **at most two**
   clarifying *enrichment* questions when an answer would materially sharpen the
   report (e.g. "a suite is present but no CI results were found — grade it
   present-but-unverified, or do you have a CI run to point at?"). Answers are
   **provenance-stamped** and are *enrichments only*: they **never change the base
   deterministic grade** unless the user explicitly selects a **documented override
-  mode** (e.g. `--run-tests`, a future fast-follow). The base grade a reader sees
-  is always reproducible from the repository state alone.
+  mode** (e.g. `--run-tests`, a future fast-follow). A base grade made without
+  GitHub enrichment is reproducible from the repository state alone.
 
 ## References
 

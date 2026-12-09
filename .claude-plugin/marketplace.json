@@ -114,7 +114,7 @@
     },
     {
       "name": "shipwright-grade",
-      "description": "Grade any git repository against the Control Grade rubric (A–F) — a read-only, deterministic cold-repo grader that reuses the same scoring engine as the compliance dashboard. Grades a local path or clones a URL; underivable dimensions render honest n/a.",
+      "description": "Grade any git repository against the Control Grade rubric (A–F) — a read-only cold-repo grader, deterministic without GitHub enrichment, that reuses the same scoring engine as the compliance dashboard. Grades a local path or clones a URL; underivable dimensions render honest n/a.",
       "version": "0.38.0",
       "source": "./plugins/shipwright-grade",
       "category": "development",
