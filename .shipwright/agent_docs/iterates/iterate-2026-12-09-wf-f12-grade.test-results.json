@@ -1,0 +1,78 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-09-wf-f12-grade",
+    "date": "2026-12-09",
+    "unit": {
+      "status": "passed",
+      "passed": 32920,
+      "skipped": 96,
+      "total": 33016
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "skipped",
+      "passed": 0,
+      "total": 0,
+      "skipped": 0
+    },
+    "design_fidelity": {
+      "status": "skipped"
+    },
+    "smoke": {
+      "status": "skipped"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "the usage section starts the script by its plugin path with --project, bars a directory change, and says where it runs and what a relative path means",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_usage_runs_in_project_folder.py::test_usage_runs_in_project_folder PASSED"
+        },
+        {
+          "behavior": "a dot, a relative path and an existing owner/repo folder are graded from the folder the command runs in, and the folder wins over the shorthand",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_usage_runs_in_project_folder.py::test_dot_grades_the_folder_the_command_runs_in PASSED; ::test_a_relative_path_is_read_from_the_folder_the_command_runs_in PASSED; ::test_an_existing_name_slash_name_folder_wins_over_the_github_shorthand PASSED"
+        },
+        {
+          "behavior": "the AC01 hash in the promise list and the T0 export follow the spec text",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/golden/test_promises_meta.py::test_every_criterion_has_one_entry_anchored_to_its_current_text PASSED"
+        }
+      ],
+      "enumeration_basis": {
+        "covered_acs": 1,
+        "acs": 1
+      },
+      "counts": {
+        "tested": 3,
+        "testable": 3,
+        "untestable": 0,
+        "untested_testable": 0
+      }
+    },
+    "surface_verification": {
+      "surface": "none",
+      "justification": "Plugin skill text, requirement text and test change only; no served surface, covered by the plugin test suite."
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-09-24-r5b-merge-lane",
+    "commit": "032d1ebbf0ef9c99eb98f240c8f1110e981a32a5",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}
