@@ -1,0 +1,1 @@
+- (2026-12-09) A gate that reads a record the agent can also write is only as strong as the attestation of the row it is bound to (here the 3f-bis code review row; operator decision of 9 December 2026, no separate source check): say so in the ADR rather than claiming two-party control. (iterate-2026-12-09-s1a-tag-misfit)

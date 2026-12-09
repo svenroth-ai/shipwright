@@ -1,0 +1,95 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-09-wf-f14-grade",
+    "date": "2026-12-09",
+    "unit": {
+      "status": "passed",
+      "passed": 33148,
+      "skipped": 96,
+      "total": 33244
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "the grade command help and its header name remote targets and all four formats, and the skill text names the same formats and a web address in its first sentence",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_instruction_text_matches_code.py::test_the_help_and_the_header_name_remote_targets_and_all_four_formats PASSED; ::test_the_skill_text_names_the_same_formats_and_a_remote_in_its_first_sentence PASSED"
+        },
+        {
+          "behavior": "a github.com address typed as the target is the first consent for GitHub calls and a local path asks GitHub nothing without a flag",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_instruction_text_matches_code.py::test_a_github_address_is_graded_with_github_calls_and_no_flag_but_a_local_path_is_not PASSED"
+        },
+        {
+          "behavior": "a grade from the project's own records starts git outside the hardened runner only for git log",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_instruction_text_matches_code.py::test_a_grade_from_the_projects_own_records_starts_git_outside_the_hardened_runner PASSED"
+        },
+        {
+          "behavior": "each event log place the skill text names (root file, per-run drops, per-run archive) gives an authoritative grade",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_instruction_text_matches_code.py::test_every_event_log_place_the_skill_text_names_gives_an_authoritative_grade PASSED (3 cases)"
+        },
+        {
+          "behavior": "a log kept only as .shipwright/events.jsonl passes routing but is read without any event, graded on requirements only",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_instruction_text_matches_code.py::test_a_log_kept_only_in_dot_shipwright_passes_the_check_but_is_not_read_by_the_grader PASSED (2 cases)"
+        },
+        {
+          "behavior": "the two older matrix names still count, and the routing, resolve_target and how-it-grades wording matches the code",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_instruction_text_matches_code.py::test_the_two_older_matrix_names_still_count PASSED (2 cases); ::test_the_routing_header_no_longer_says_the_grade_is_always_an_estimate PASSED; ::test_the_other_headers_and_references_no_longer_say_what_the_code_stopped_doing PASSED"
+        },
+        {
+          "behavior": "the AC01 hash in the promise list and the T0 export follow the spec text",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/golden/test_promises_meta.py::test_every_criterion_has_one_entry_anchored_to_its_current_text PASSED"
+        }
+      ],
+      "counts": {
+        "testable": 7,
+        "tested": 7,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    },
+    "surface_verification": {
+      "surface": "none",
+      "justification": "Plugin skill text, headers, help and test change only; no served surface, covered by the plugin test suite."
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-09-wf-f14-grade",
+    "commit": "f085521a52dc04215abaa56f7fc0ccaf0bc504a5",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}

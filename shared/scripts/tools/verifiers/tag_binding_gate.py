@@ -28,7 +28,9 @@ no such event at all WARNs that the out-of-scope check did not run.
 
 from __future__ import annotations
 
+import json
 import sys
+from dataclasses import dataclass, field
 from pathlib import Path
 
 _SCRIPTS_ROOT = Path(__file__).resolve().parents[2]
@@ -37,6 +39,8 @@ if str(_SCRIPTS_ROOT) not in sys.path:
 
 from lib.exemption_record import entry_exemptions_error  # noqa: E402
 from lib.iterate_entry import find_entry_by_run_id  # noqa: E402
+from lib.misfit_records import parse_records  # noqa: E402
+from lib.review_attestation import _commit_is_current, record_rel  # noqa: E402
 
 from ._keystone_base_manifest import ReadError, require_manifest_shape  # noqa: E402
 from ._layer_coverage_ac import spec_text_at  # noqa: E402
@@ -46,23 +50,59 @@ from ._tag_binding_infra_pass import CATALOG_PATH, parse_catalog  # noqa: E402
 from .common import CheckResult, Severity, read_events_jsonl  # noqa: E402
 from .git_helpers import _run_git, git_context  # noqa: E402
 
+
+
+@dataclass
+class TagGateResult(CheckResult):
+    """A ``CheckResult`` with the structured part: ``data["lost_links"]`` lists EVERY lost link, never cut."""
+
+    data: dict = field(default_factory=dict)
+
+
 CHECK_NAME = "test tag binding (added/changed tests name their requirement)"
 _HOW = (
     "tag each test with the requirement it proves - pytest `@pytest.mark.covers(\"FR-XX.YY/ACnn\")` "
     "(on the function or its class), TS/JS `{ tag: ['@FR-XX.YY'] }` or `// @covers FR-XX.YY` - "
-    "or record a per-test exemption in the F5c entry (references/F5c.md, `exemptions`)"
+    "or record a per-test exemption in the F5c entry (references/F5c.md, `exemptions`); a tag that no longer fits "
+    "a test needs a `tag-misfit` exemption (scope `file::test::FR-xx.yy`) plus the code-reviewer's verdict "
+    "(tools/record_misfit_pass.py; the reviewer's answer, never your own)"
 )
 _INFRA_HOW = (
     "; a Python test of the test harness itself, in a file listed in shared/config/infra_test_paths.json, may "
     "instead carry `@pytest.mark.covers_none(\"tooling\")` (or \"infra\") - it then proves no requirement"
 )
 _MAX_LISTED = 12
+_CONVENTIONS = Path(__file__).resolve().parents[3] / "config" / "conventions.json"
 
 __all__ = ["CHECK_NAME", "check_test_tag_binding"]
 
 
 def _fail(detail: str) -> CheckResult:
     return CheckResult(CHECK_NAME, False, detail)
+
+
+def _share() -> float:
+    """``lost_link_share_max`` of ``tag_binding`` in ``shared/config/conventions.json`` (no minimum count)."""
+    try:
+        section = json.loads(_CONVENTIONS.read_text(encoding="utf-8"))["sections"]["tag_binding"]
+        value = section["lost_link_share_max"]
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise ReadError(f"{_CONVENTIONS} has no readable tag_binding section ({type(exc).__name__}: {exc})") from exc
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 1:
+        raise ReadError(f"tag_binding.lost_link_share_max must be a number from 0 to 1, got {value!r}")
+    return float(value)
+
+
+def _records(project_root: Path, run_id: str, commit_hash: str, read):
+    """The verdicts and operator records of the run's review file AT the commit under test."""
+    text = read(record_rel(run_id), "head")
+    if text is None:
+        raise ReadError("the run's review record could not be read at the commit under test")
+    try:
+        record = json.loads(text) if text.strip() else None
+    except ValueError as exc:
+        raise ReadError(f"the run's review record is not valid JSON ({exc})") from exc
+    return parse_records(record, lambda sha: _commit_is_current(project_root, sha, commit_hash))
 
 
 def _expected_frs(project_root: Path, run_id: str) -> set[str] | None:
@@ -130,7 +170,8 @@ def check_test_tag_binding(project_root: Path, run_id: str, commit_hash: str = "
         if catalog is None:
             return _fail(f"cannot enforce: {CATALOG_PATH} could not be read at the merge-base - run "
                          "`git cat-file -p <merge-base>:" + CATALOG_PATH + "` and fix what it reports")
-        verdict = evaluate(base, head, changed, read, exemptions, _expected_frs(project_root, run_id), catalog)
+        verdict = evaluate(base, head, changed, read, exemptions, _expected_frs(project_root, run_id), catalog,
+                           _records(project_root, run_id, commit_hash, read), _share())
         head_catalog = read(CATALOG_PATH, "head")
         if catalog_warning:
             verdict.warnings.append(catalog_warning)
@@ -150,13 +191,18 @@ def _result(v: TagVerdict, has_catalog: bool = False) -> CheckResult:
     summary = (f"{len(v.tagged_new)} newly tagged test(s), {len(v.moved)} moved; "
                f"exempted {len(v.exempted)} of {total} added/edited tests ({share}); "
                f"{len(v.infra)} infrastructure-classed")
+    if v.operator_seen:
+        summary += "; OPERATOR RECORDS honoured: " + ", ".join(v.operator_seen)
+    if v.lost:
+        summary += "; lost links:\n" + "\n".join(v.lost) + "\n"  # every one, never cut: the operator judges each line
+    data = {"lost_links": list(v.lost)}  # structured part of the result: ``file::test::FR-xx.yy``, all of them
     if v.findings:
         listed = "; ".join(f"{test} [{kind}: {why}]" for kind, test, why in v.findings[:_MAX_LISTED])
         more = f" (+{len(v.findings) - _MAX_LISTED} more)" if len(v.findings) > _MAX_LISTED else ""
         warned = f"; warnings: {'; '.join(v.warnings[:_MAX_LISTED])}" if v.warnings else ""
-        return _fail(f"{len(v.findings)} test(s) name no requirement: {listed}{more} -> {_HOW}"
-                     f"{_INFRA_HOW if has_catalog else ''}. {summary}{warned}")
-    if v.warnings:
-        return CheckResult(CHECK_NAME, False, f"{summary}; " + "; ".join(v.warnings[:_MAX_LISTED]),
-                           severity=Severity.WARNING.value, strict_exempt=True)
-    return CheckResult(CHECK_NAME, True, summary)
+        return TagGateResult(CHECK_NAME, False, f"{len(v.findings)} test(s) name no requirement: {listed}{more} -> {_HOW}"
+                           f"{_INFRA_HOW if has_catalog else ''}. {summary}{warned}", data=data)
+    if v.warnings or v.operator_seen:  # an honoured operator record is always shown, as a non-blocking warning
+        return TagGateResult(CHECK_NAME, False, f"{summary}; " + "; ".join(v.warnings[:_MAX_LISTED]),
+                           severity=Severity.WARNING.value, strict_exempt=True, data=data)
+    return TagGateResult(CHECK_NAME, True, summary, data=data)

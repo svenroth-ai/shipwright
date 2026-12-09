@@ -1,0 +1,242 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-grade-f17-safety-text",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T13:46:29.351800+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The spec says every git call runs under the hardened runner with an output cap, and the skill/help text also cover which GitHub (`gh`) calls are held to safeguards and by which consent (that was one of F-17's three gaps). The plan only mentions passing a capped `run_git` into the compliance reader and stripping JSON; `gh` calls and their consent story are not addressed in either the code changes or the doc changes.",
+          "suggestion": "Add an explicit item covering the `gh` call path — confirm it already runs under the runner with consent matching the text, and add a test for it, or state in the plan that it was verified as already compliant.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The 4 MB cap on the reader's git log has no defined failure behavior. If a repo's log exceeds the cap, is the output truncated, is the call failed, and does the grade then silently become \"estimate from the outside\" or produce wrong evidence? The AC's claim \"the repository is exactly as it was\" and evidence-truthfulness depend on this being deterministic and documented.",
+          "suggestion": "Specify cap-exceeded behavior (truncate vs. error vs. fall back to outside-estimate), and test it with a synthetic oversized log.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Applying `sanitize.strip_tree` to the whole JSON report could alter the published shape the Command Center consumes — the AC explicitly says the Command Center draws its screens from the report's published shape. If strip_tree mutates keys or normalizes structure (not just values), or if any non-repo-derived string legitimately contains control characters (e.g., formatting in report prose), consumers could break.",
+          "suggestion": "Confirm strip_tree touches string values only (or is applied selectively to repo-derived fields), and add a schema/shape-equality test comparing pre/post-strip JSON structure.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The AC says every form of the report strips control characters; the plan changes only the JSON path. If markdown/text forms were already stripping, fine — but the plan doesn't state that, and a test should pin it.",
+          "suggestion": "Add (or confirm existing) tests that the non-JSON forms strip repo-derived strings, so the AC sentence is held by tests for all forms.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "The optional `git_runner` parameter on compliance collectors is additive and low-risk, but if any other caller of the compliance reader exists (e.g., a compliance grading path), it will keep the uncapped default — meaning the safety text's \"every git call the grader makes\" claim holds only for the grade path, not the compliance path. Verify the text's scope matches which paths actually inject the runner.",
+          "suggestion": "Check whether the compliance tool's own entry point needs the same injection, or scope the doc sentence to the grade.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "Doc changes (SKILL.md, safety.md, git_exec header) plus promise_list.json hash update imply a documented ordering; if promise hashes are validated in CI, updating them in the same change is required (plan mentions it — just ensure the hash is regenerated after the final text, not before test-driven text tweaks).  Overall assessment: The approach is sound and appropriately small, but the plan is missing two things the AC explicitly claims: the `gh`-call consent coverage and defined cap-exceeded behavior, plus confirmation that strip_tree preserves the published report shape. Fix those gaps and this is approvable.  SHIPWRIGHT_VERDICT: revise",
+          "suggestion": null,
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-09T13:46:21.548374+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] **Findings**\n\n- **Category: approach — Severity: medium**\n  Finding: The spec says *every* git call runs under the hardened runner with an output cap, and the skill/help text also cover which GitHub (`gh`) calls are held to safeguards and by which consent (that was one of F-17's three gaps). The plan only mentions passing a capped `run_git` into the compliance reader and stripping JSON; `gh` calls and their consent story are not addressed in either the code changes or the doc changes.\n  Suggestion: Add an explicit item covering the `gh` call path — confirm it already runs under the runner with consent matching the text, and add a test for it, or state in the plan that it was verified as already compliant.\n\n- **Category: edge-case — Severity: medium**\n  Finding: The 4 MB cap on the reader's git log has no defined failure behavior. If a repo's log exceeds the cap, is the output truncated, is the call failed, and does the grade then silently become \"estimate from the outside\" or produce wrong evidence? The AC's claim \"the repository is exactly as it was\" and evidence-truthfulness depend on this being deterministic and documented.\n  Suggestion: Specify cap-exceeded behavior (truncate vs. error vs. fall back to outside-estimate), and test it with a synthetic oversized log.\n\n- **Category: risk — Severity: medium**\n  Finding: Applying `sanitize.strip_tree` to the whole JSON report could alter the *published shape* the Command Center consumes — the AC explicitly says the Command Center draws its screens from the report's published shape. If strip_tree mutates keys or normalizes structure (not just values), or if any non-repo-derived string legitimately contains control characters (e.g., formatting in report prose), consumers could break.\n  Suggestion: Confirm strip_tree touches string *values* only (or is applied selectively to repo-derived fields), and add a schema/shape-equality test comparing pre/post-strip JSON structure.\n\n- **Category: approach — Severity: […truncated]\n\n[openai] 1. **Category** security · **Severity** medium  \n   **Finding.** The plan does not specify the correction for GitHub CLI consent, even though it is one of F-17’s three discrepancies. A general documentation update and text test could leave the consent claim unsupported.  \n   **Suggestion.** Identify the condition that actually authorizes each `gh` call, describe it consistently in the skill, safety reference, and CLI help, and test that `gh` is skipped when that condition is absent.\n\n2. **Category** risk · **Severity** medium  \n   **Finding.** The 4 MB cap can affect grading for repositories with large histories. The plan does not say what the compliance reader does when the capped log is incomplete. If it parses that output as a complete history, the grade can silently rely on partial evidence.  \n   **Suggestion.** Use the hardened runner’s limit status to route incomplete history through the grader’s existing unavailable-evidence handling. Test both a complete log and a cap breach through the grade entry point, including how the report describes the affected evidence.\n\n3. **Category** edge-case · **Severity** medium  \n   **Finding.** The acceptance criterion covers every report format, but the proposed hostile-input test covers only JSON. A recursive strip also needs to account for any repository-derived mapping keys. If two keys become identical after stripping, a naïve rewrite can silently discard evidence.  \n   **Suggestion.** Run the same hostile fixture through every supported formatter and inspect decoded JSON values so escaping alone cannot pass the test. Preserve fixed schema keys, and if the report contains repository-derived keys, define and test collision handling. Keep the Command Center contract check focused on the published shape and types.\n\nReusing the hardened runner through an optional keyword argument is proportionate and preserves the default behavior for existing compliance callers. Make consent, capped-history handling, and cross […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T14:19:13.821824+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "19252c5993cccd85505eb4d6c58aea4a93caaf76",
+      "reviewer_notes": "Re-review covers only the delta since the last passed review: two @pytest.mark.covers(\"FR-01.18/AC01\") decorators on TestFailSafe.test_none_when_collect_all_raises and test_none_when_records_empty in C:\\01_Development\\shipwright\\.worktrees\\grade-f17-safety-text\\plugins\\shipwright-grade\\tests\\test_authoritative.py (lines 119 and 130). They match the marker style already used in the same file (line 57). The AC is a fair match: AC01 in .shipwright/planning/01-adopted/spec.md:1776 requires the report to say whether evidence came from the project's own records or was estimated from outside, and both tests check that a failed or empty records read falls back to the outside estimate (returns None). Assertions and behaviour are unchanged. Earlier lows (strip_tree key collision, run_git docstring, F-14 wording) are already dispositioned and not raised again. The architecture rules block in conventions.md was not re-checked for this decorator-only delta."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: an older compliance plugin cannot silently downgrade to unhardened git — authoritative.py:137 also accepts any collect_all that takes **kwargs. A compliance version whose collect_all takes **kwargs but does not pass git_runner on to collect_git_history would pass the check, and git would run unhardened without any message. No shipped version has that shape: collect_all never took **kwargs before this diff. So it is hypothetical. A second point: inspect.signature at line 136 sits outside both try blocks. If the loader ever returned a callable it cannot inspect, the ValueError or TypeError would escape as a crash, not as EngineUnavailableError. Today the loader returns a plain function, so this cannot happen now.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "concurrency & ordering",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: the time limit holds — Race: the timer fires after the read has returned but before the finally block sets finished. Result: the tree is killed while it is being terminated anyway, which is harmless. Killing a reused PID is not possible: on POSIX the unreaped leader keeps its pid/pgid reserved, and on Windows Popen holds the process handle. Lock contention: _expire holds the lock during taskkill, at most 10s, and the finally block waits for it, so the wait is bounded. Worst-case wall time is therefore timeout + 10s (taskkill) + 5s (wait), not timeout. If taskkill cannot be started, FileNotFoundError is an OSError, gets swallowed, and the fallback proc.kill() reaches only the launcher. Per the test's own premise the read then stays blocked with no limit. That depends on System32 being on PATH, which practically always holds.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling & blast radius",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: every git call of an authoritative grade is hardened and capped — Checked statically. collect_all makes exactly one git call (change_history). The modules build_grade_inputs imports (_control_block -> _diff_coverage_block, _latest_suite, _reconciliation, _traceability, ci_security, control_grade, sbom_render) do not import any of the six compliance modules that start git themselves (_rtm_links, _test_links_io.git_head, git_side_release, rtm_commit_distance, rtm_commit_scope, rtm_manifest_read). All of them use the attribute form subprocess.run, so the global spy in test_instruction_text_matches_code would see them. On the grade side, only git_exec and gh_bridge start processes. The claim holds today. The proof is a single canonical fixture plus a runtime spy, though. If a future import edge from _control_block reaches rtm_manifest_read and friends, the hole reopens, and the test catches it only if the fixture exercises that branch.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "reversibility / boundary & contract",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: refusing an older compliance plugin is better than the previous fallback — Before this diff, a mismatched install graded heuristically. Now it exits 3 ('engine unavailable') for every target whose routing says authoritative. The grade stops instead of falling back. The WebUI and anyone scripting the grader see a hard failure where they used to get a labelled estimate. This is intended and the message names the fix. The cost is that an untouched plugin-cache skew (see the cache-sync rule) now breaks own-repo grades outright.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: JSON output strips control characters — The only JSON emitter is grade.py:152, and it now goes through strip_tree, which recurses into dicts, lists and tuples. dataclasses.asdict yields only those types. json.dumps(ensure_ascii=False) already escaped C0, so the real gain is C1 (0x80-0x9f, which includes 8-bit CSI 0x9b) and bidi overrides, which are now removed. Residual: \\r survives (_CTRL_RE skips 0x0d), but JSON escapes it. LRM, RLM and ALM (U+200E, U+200F, U+061C) are outside the bidi set. That gap predates this diff and is the same in every format. Key collisions are known and accepted.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T14:19:13.945651+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "19252c5993cccd85505eb4d6c58aea4a93caaf76"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "plugins/shipwright-grade/scripts/lib/git_exec.py",
+          "line": 170,
+          "finding": "When stdout reaches the byte cap, the runner cancels the timer and terminates only the process it launched. On Windows, if that process is the Git launcher, the Git child can survive and continue walking history after the grader returns, even after its stdout pipe closes. The cap test uses a single process, so it misses this cleanup failure.",
+          "suggestion": "Apply process-tree cleanup on the byte-cap path as well as on timeout. Add a test where a child fills stdout and then stays alive, and verify that the child has exited when the runner returns.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "regression",
+          "file": "plugins/shipwright-grade/scripts/lib/authoritative.py",
+          "line": 140,
+          "finding": "An older installed compliance plugin now aborts grading for a repository routed to the authoritative reader. An unavailable reader still takes the existing fallback path. This makes a mixed-version installation unable to produce the report required by AC01, and the new test explicitly locks in the abort.",
+          "suggestion": "Detect the incompatible reader before invoking it, report the version mismatch, and use the existing fallback with the report explicitly labeled an outside estimate. Add a test that verifies both the report and that the older reader was never called.  Overall assessment: Ship-with-fixes. The diff routes the compliance log through the hardened runner and sanitizes JSON, but capped runs need process-tree cleanup and mixed-version installations need a safe reporting path.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-09T14:00:04.643119+00:00",
+      "disposition": "GLM approve, second reviewer revise. rejected-with-reason: process-tree cleanup on the byte-cap path is the existing behaviour of the bounded runner (outside F-17, noted as follow-up); falling back to an outside estimate on an older compliance reader is the silent downgrade the doubt review ruled out, the run stops with a message to update the plugins together. GLM lows accepted as noted.",
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] Overall this is a faithful implementation of F-17: the compliance reader's `git log` is routed through the grader's hardened runner with the byte cap, the JSON form strips control characters via `strip_tree`, the texts (SKILL.md, safety.md, git_exec docstring) were updated in step with the code, and each claim is held by a behavioral test (spying on `subprocess.run`/`Popen` and on `run_git` itself, comparing grade output before/after, checking the shape is unchanged after stripping). I could not find a correctness bug that would bite in production. A few low-severity observations:\n\n- Category: edge-case — Severity: low — `plugins/shipwright-grade/scripts/lib/git_exec.py` (`_kill_tree`) — On POSIX, `_expire` runs `os.killpg` while holding the lock, and on Windows it runs `taskkill` with `timeout=10` inside the lock; the main thread's `finally` must acquire that same lock, so a timer firing during teardown can stall the caller by up to ~10 s. Harmless but measurable.\n- Category: edge-case — Severity: low — `git_exec.py` (`_run_bounded`) — On Windows the kill-tree relies entirely on `taskkill /T` with `check=False` and swallowed output; if it fails, only the git launcher is killed and a grandchild holding the pipe can block the read past the timeout. POSIX is covered by `start_new_session`/`killpg`; the Windows path has no fallback. Low likelihood, but it is the one place the new timeout enforcement could silently not enforce.\n- Category: test — Severity: low — `test_change_history.py::test_an_injected_git_runner_...` — the injected runner calls `subprocess.run` without `timeout`, so it does not exercise the timeout plumbing of the real runner; the timeout behavior is only covered indirectly by the `_run_bounded` tests in the grade plugin. Acceptable, but a timeout-passing variant would close the gap.\n\nRegression risk looks handled: `collect_all`/`collect_git_history` keep their default behavior for existing compliance-plugin callers, the JSON shape is pre […truncated]\n\n[openai] - **Category:** bug\n- **Severity:** medium\n- **File:line:** `plugins/shipwright-grade/scripts/lib/git_exec.py:170`\n- **Finding:** When stdout reaches the byte cap, the runner cancels the timer and terminates only the process it launched. On Windows, if that process is the Git launcher, the Git child can survive and continue walking history after the grader returns, even after its stdout pipe closes. The cap test uses a single process, so it misses this cleanup failure.\n- **Suggestion:** Apply process-tree cleanup on the byte-cap path as well as on timeout. Add a test where a child fills stdout and then stays alive, and verify that the child has exited when the runner returns.\n\n- **Category:** regression\n- **Severity:** medium\n- **File:line:** `plugins/shipwright-grade/scripts/lib/authoritative.py:140`\n- **Finding:** An older installed compliance plugin now aborts grading for a repository routed to the authoritative reader. An unavailable reader still takes the existing fallback path. This makes a mixed-version installation unable to produce the report required by AC01, and the new test explicitly locks in the abort.\n- **Suggestion:** Detect the incompatible reader before invoking it, report the version mismatch, and use the existing fallback with the report explicitly labeled an outside estimate. Add a test that verifies both the report and that the older reader was never called.\n\n**Overall assessment:** Ship-with-fixes. The diff routes the compliance log through the hardened runner and sanitizes JSON, but capped runs need process-tree cleanup and mixed-version installations need a safe reporting path.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T14:19:20.415853+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "19252c5993cccd85505eb4d6c58aea4a93caaf76"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T13:46:21.694873+00:00",
+      "disposition": "small change: the internal arm runs at medium and above only",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T13:46:21.856308+00:00",
+      "disposition": "small change: the internal arm runs at medium and above only",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

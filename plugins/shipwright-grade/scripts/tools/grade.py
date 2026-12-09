@@ -2,13 +2,13 @@
 """grade.py — standalone CLI wrapper over the shipwright-grade core library.
 
 Non-interactive, and deterministic without GitHub enrichment:
-``grade.py <path> [--format ...]``. This is a
+``grade.py <path-or-url> [--format ...]``. This is a
 *thin wrapper* — resolve → snapshot → project → grade → render — over the core
 library (the same core the ``/shipwright-grade`` plugin command drives and the
 eventual ``npx`` CLI will carve from).
 
 Usage:
-    uv run scripts/tools/grade.py <path-to-repo> [--format terminal|markdown|json]
+    uv run scripts/tools/grade.py <path-or-url> [--format terminal|markdown|json|html]
 """
 
 from __future__ import annotations
@@ -36,6 +36,7 @@ from render_markdown import render_markdown  # noqa: E402
 from render_terminal import render_terminal  # noqa: E402
 from repo_context import RepoContext  # noqa: E402
 from resolve_target import TargetError, open_target  # noqa: E402
+from sanitize import strip_tree  # noqa: E402
 
 
 def _force_utf8_stdio() -> None:
@@ -57,9 +58,12 @@ def _force_utf8_stdio() -> None:
 def _parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="shipwright-grade",
-        description="Grade a local git repository against the Control Grade rubric.",
+        description="Grade a git repository, a local one or a remote, against the Control Grade rubric.",
     )
-    parser.add_argument("path", help="Path to a local git repository")
+    parser.add_argument(
+        "path", help="Path to a local git repository, or a remote to clone: an https:// "
+                     "address written in full, ssh://git@host/owner/repo, or git@host:owner/repo. "
+                     "A name/name that is no folder here is not fetched")
     parser.add_argument(
         "--format", choices=("terminal", "markdown", "json", "html"),
         default="terminal",
@@ -83,7 +87,7 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
     )
     parser.add_argument(
         "--no-clone", action="store_true",
-        help="Forbid cloning: a URL / owner/repo target then errors instead of "
+        help="Forbid cloning: a web address target then errors instead of "
              "being cloned. Local paths are unaffected.",
     )
     return parser.parse_args(argv)
@@ -111,7 +115,7 @@ def run(
                          clone_git=clone_git) as target:
             context = RepoContext(target)
             target_remote = remote_url(target.named_path)
-            # A github.com URL / owner-repo target is fetched from github.com
+            # A github.com address target is fetched from github.com
             # anyway — its identity is already sent there to clone it — so network
             # enrichment defaults ON for it; a typed github.com address is the
             # first consent (FR-01.18/AC08). A LOCAL path stays local-only by
@@ -144,7 +148,8 @@ def run(
         return 3
 
     if args.format == "json":
-        print(json.dumps(dataclasses.asdict(model), indent=2, ensure_ascii=False))
+        # repo-derived strings are control-stripped here as in every other form; the shape is untouched
+        print(json.dumps(strip_tree(dataclasses.asdict(model)), indent=2, ensure_ascii=False))
     elif args.format == "markdown":
         print(render_markdown(model, intent_note=intent))
     elif args.format == "html":

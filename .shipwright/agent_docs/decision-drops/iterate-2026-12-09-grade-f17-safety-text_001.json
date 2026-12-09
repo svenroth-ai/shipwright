@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-grade-f17-safety-text",
+  "date": "2026-12-09",
+  "section": "Iterate - bug: grade safety text matches the code",
+  "title": "Grade safety text made true: hardened reader git log, JSON stripped",
+  "context": "Finding F-17: the safety reference claimed every git call is hardened and capped and every output stripped; the reused compliance reader's git log was neither, and the JSON output was not stripped.",
+  "decision": "The compliance reader takes an optional git runner, the grade hands it its hardened runner with the log cap, the bounded runner enforces its time limit, strip_tree cleans the JSON, and the texts and FR-01.18/AC01 say so.",
+  "consequences": "An older compliance plugin stops the grade with a message instead of an unhardened git call. The unbounded branch of the git runner and the byte-cap path still kill only the launcher on Windows (follow-up, existing behaviour).",
+  "rationale": "A code fix keeps the strong text true, the change is additive and tested; narrowing the sentences would have left the real gaps.",
+  "rejected": "Narrowing the three sentences only. External code review (second reviewer revise): rejected-with-reason a fallback to an estimate on an older reader (a silent downgrade) and cap-path tree cleanup (existing behaviour).",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

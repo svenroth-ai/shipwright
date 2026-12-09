@@ -1,0 +1,24 @@
+{
+    "stage": "doubt",
+    "gating": "advisory-must-address",
+    "trigger": "irreversible operations / boundary: consent promise FR-01.18/AC08 (data leaving the machine)",
+    "doubts": [
+      {
+        "severity": "low",
+        "lens": "boundary & contract",
+        "claim_under_doubt": "(1) _names proves every extra call is about the graded repository, so a conversion that sends data about another repository fails the matrix",
+        "disproof_attempt": "_names accepts a call when the elements `owner=<owner>` and `repo=<name>` are both present (test_consent_matrix.py:38). For `gh api graphql`, the launcher logs the query text only as `query=<sha256:...>` (launcher.py:83-84), and its stand-in answers every graphql call with exit 0 (launcher.py:62-63, _graphql ignores owner/repo). So a conversion that keeps `-f owner=example -f repo=secret` but puts a different repository into the query text, for example `repository(owner:\"other\", name:\"x\")`, passes _names and _shape in the `both` and public rows. The matrix cannot see which repository a graphql query is about. This is not in the known list: the known blind spots are about the launcher missing calls, and here the call is recorded but its target is hashed. Damage is limited: the query hash sits in the frozen S-scenario traces, so a changed query should still show up there as a trace diff.",
+        "file": "plugins/shipwright-grade/tests/test_consent_matrix.py",
+        "what_would_resolve_it": "Either a one-line note in the _shape docstring that graphql is judged only by its owner=/repo= fields and the frozen query hash covers the query body, or have the matrix also compare each `query=<sha256:...>` against the set of hashes recorded in the frozen traces. Handing it to the closing iterate with the other launcher limits is fine."
+      },
+      {
+        "severity": "info",
+        "lens": "boundary & contract",
+        "claim_under_doubt": "(1) the switch from substring to path segments removed every false accept in _names",
+        "disproof_attempt": "test_consent_matrix.py:36 splits every element on '/' and joins all the pieces into one list before it looks for neighbouring pairs. So the last segment of one element and the first segment of the next element count as neighbours, and argv [..., '-R', 'other/example', 'secret', ...] would match example/secret. I could not build this from any argv grade produces today: -b is folded into `-b=<branch>` and every slug is a single element. So this is theory only. Every other parse ambiguity fails closed: `secret.git`, `secret?per_page=1` and `secret-fork` are all rejected, which is the correct direction and the purpose of the CodeQL fix.",
+        "file": "plugins/shipwright-grade/tests/test_consent_matrix.py",
+        "what_would_resolve_it": "Optional: zip the segments within each element only, e.g. any(... for element in argv for a, b in pairwise(element.split('/'))). Or rebut it as unreachable with today's argv shapes."
+      }
+    ],
+    "summary": "No high or medium doubt; 1 low doubt and 1 info note. How each claim held: (1) Not vacuous: _shape requires every recorded call to exit 0, so real gh, networked git, other programs, sockets (exit 98), unanswered gh calls (exit 99) and failed clones (exit 128) all fail the test. Every row with consent expects a call count above zero, so a broken log would turn those rows red. A private row without the second consent expects beyond == empty, so any extra gh call, including a default-branch query or a visibility query in another shape, fails it. On a company server or a local folder without a repository, any visibility question or data call fails, because named == [] and `repository and ...` is falsy. (2) Every row of the expected tuples matches grade.py:128-137 and network_policy.resolve_network_policy: a typed github.com address sets allow_network; owner_repo_from_remote returns None for a non-github.com host; on a local folder the private flag alone does nothing. The clone check is exact list membership against the record the launcher writes from args[:-1]. (3) Not checked: I had no git and could not diff 096bb0c8 against origin/main. I only confirmed that the new file sits outside tests/golden/ and only imports from golden.promise_support (the same pattern as test_name_slash_name_not_fetched.py), and that the F-16 disposition line is at dfp-grade-FINDINGS.md:128. Lenses attacked: boundary & contract (_names/_shape against the launcher's record format and the stand-in's answer coverage), hidden coupling (the frozen launcher, driver_replay and promise_support used through imports), and concurrency (each Bench has its own tmp world, and calls are cut out of the log with the before_calls offset, so they cannot bleed between tests). Reversibility does not apply because the change is test-only."
+  }

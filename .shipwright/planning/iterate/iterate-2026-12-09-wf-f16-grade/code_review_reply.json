@@ -1,0 +1,30 @@
+{
+    "section": "wf-f16",
+    "review": [
+      {
+        "severity": "low",
+        "category": "correctness",
+        "file": "plugins/shipwright-grade/tests/test_consent_matrix.py",
+        "line": 36,
+        "finding": "_names flattens the path segments of every argv element into one list before pairing them. That lets the last segment of one element pair with the first segment of the next. For example, a call ['gh', 'api', 'repos/other/example', 'secret'] counts as naming example/secret although no single argument names it. No current launcher answer produces such a call, so the 32 cases are not affected. It is still a looser match than the docstring promises ('neighbouring path segments').",
+        "suggestion": "Pair segments within each element only: `any(a == owner and b == name for element in argv for a, b in zip(element.split('/'), element.split('/')[1:]))`. Every real shape (`-R example/secret`, `repos/example/secret/...`) is a single element, so the expectations stay the same."
+      },
+      {
+        "severity": "low",
+        "category": "correctness",
+        "file": "plugins/shipwright-grade/tests/test_consent_matrix.py",
+        "line": 59,
+        "finding": "The 'beyond' check proves that a gh call names the consented owner/name. It does not prove which host the call goes to. A run that sent `gh api --hostname github.example.invalid repos/example/secret/...` would pass the github.com cases. The company-server case (repository=None) still catches every non-ask call, so F-01 stays covered there. This is a gap in what the matrix proves, not a false pass in today's cases.",
+        "suggestion": "Optional: also assert `not any(x == '--hostname' or x.startswith('--hostname=') for x in a)` for the calls in beyond. Alternatively, say in the docstring that the check is per repository and does not check the host."
+      },
+      {
+        "severity": "low",
+        "category": "readability",
+        "file": "plugins/shipwright-grade/tests/test_consent_matrix.py",
+        "line": 61,
+        "finding": "There is only one blank line between _shape and _run (PEP 8 E302). The docstrings on lines 34 and 42 are also well past the line length used elsewhere in the file. This is cosmetic, and the curated ruff ruleset may not gate it.",
+        "suggestion": "Add the second blank line before `def _run` and wrap the two long docstring lines."
+      }
+    ],
+    "notes": "Specific checks: (1) Vacuous passes. Every all(...) in _shape stays strict when its input is empty or None. address=None makes any clone fail (`address and ...`). repository=None empties `named`, so any visibility ask fails, and `repository and _names(...)` fails any other call. An empty `beyond` passes the all(...) checks trivially, but the expected tuple pins bool(beyond) and the test also asserts report.network_enabled. An empty-string repository is falsy, so it fails closed instead of passing. Line 58 requires at least one `gh api` call whenever `beyond` is non-empty. (2) No string-substring check on a URL-like value remains. `address in a`, `'clone' in a`, `f'owner={owner}' in argv` and `f'repo={name}' in argv` all test membership in a list of argv elements. `a[3] in named` tests membership in an explicit list. `url.split('/')[-2:]` splits the address and does not search it. (3) Every launcher record carries 'exit'. Unseamed calls, sockets and other programs are logged with 98, and an unanswered gh call with 99 (golden/launcher.py lines 26-27, 87-131), so the line 48 exit-0 assert rejects them before the call is classified. Local git is not logged; only networked git is (_networked_git), so 'beyond' holds only seam-answered gh calls. (4) An ask must match exactly `gh repo view <x> --json visibility`. A broader `gh repo view` falls into 'beyond', where it must come with a `gh api` call and name the repository. The FINDINGS.md change (line 128) only records the F-16 decision, and the FR-01.18/AC08 row names F-16. No findings at high or medium severity. Architecture rules: conventions.md was not read for this test-only diff, so no rule check was run. External LLM review was not run."
+  }

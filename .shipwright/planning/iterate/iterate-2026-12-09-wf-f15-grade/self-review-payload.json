@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"A name/name that is no folder stops with the named error and fetches nothing, full addresses still work, texts, AC01, promise list, T0 trace and the F-15 disposition are in line."},
+{"name":"Error Handling","verdict":"pass","note":"The stop is exit 2 with a message naming the missing path and the full-address rule; an incomplete address is refused before any fetch."},
+{"name":"Security Basics","verdict":"pass","note":"The change only removes a way to start a clone; the allowlist and hardening are untouched."},
+{"name":"Test Quality","verdict":"pass","note":"Spies and the launcher record every gh and git call; a fetch attempt would show because a matching clone is offered."},
+{"name":"Performance Basics","verdict":"pass","note":"No runtime cost; the new tests take seconds."},
+{"name":"Naming and Structure","verdict":"pass","note":"One new test file tagged FR-01.18/AC01, kept outside the golden folder whose file list is frozen."},
+{"name":"Boundary / Affected Surface","verdict":"pass","note":"Input seam only; the report shape is unchanged; golden S3 and S4 re-recorded for the deliberate change, promise list and T0 export carry the same sentence and hash."}
+]}

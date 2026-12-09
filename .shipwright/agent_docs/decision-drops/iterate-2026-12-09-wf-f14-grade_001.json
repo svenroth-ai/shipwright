@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-wf-f14-grade",
+  "date": "2026-12-09",
+  "section": "Iterate - change: grade texts say what the code does",
+  "title": "Grade skill text, safety reference and help corrected to match the code",
+  "context": "Finding F-14: sentences about the git runner, the first consent, local-path-only targets, the event log places and the always-an-estimate header no longer matched the code. Earlier units had already moved or fixed some of them.",
+  "decision": "The opening sentence, usage help, header, safety reference, SKILL authoritative bullet, git_exec and routing headers now say what the code does, FR-01.18/AC01 names it and a test runs each statement against the code.",
+  "consequences": "No behaviour changes. A log kept only as .shipwright/events.jsonl passes the healthy-records check but the compliance reader does not read it, so the grade is read without any event and only when requirements exist, otherwise it is an estimate; the text now says so and the mismatch is left for the operator.",
+  "rationale": "The text is what a model follows, so a false sentence is a defect. Running each statement against the code stops the same drift from coming back.",
+  "rejected": "Making the compliance reader read .shipwright/events.jsonl, because the unit changes no behaviour. External code review (GLM approve, second reviewer revise): rejected-with-reason that the P21 item and disposition were missing (they are in the records the reviewer did not see), rejected-with-reason a stronger events.jsonl test (the no-spec case already proves no event is read), and left the owner/repo wording of the resolve_target header as is.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

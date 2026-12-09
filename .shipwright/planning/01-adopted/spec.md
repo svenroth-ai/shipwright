@@ -1389,6 +1389,14 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-09-f0-wsl-triage-copyback)
 - (E) [AC147] Given a project managed with Shipwright, when two branches each edit the same sentence of the project's conventions or architecture document and are merged locally, then the merge reports a conflict instead of silently keeping both versions, in a new project from the start and in an older project after its next iterate has repaired the attribute rules, while the event log and the triage log still merge by keeping both sides' lines.
   (iterate-2026-12-09-gitattributes-merge-text)
+- (E) [AC148] Given a change takes away a link between a test and a requirement that test
+  carried (a requirement name dropped, swapped for another, or the whole test deleted), when
+  the change is finished, then finishing lists every lost link and fails unless the link
+  moved to another test that keeps the same requirement and criteria covered, or the author
+  recorded the loss for that one link and the code reviewer accepted it; a requirement or
+  criterion left without any other test needs the operator's record, and so does a loss
+  above a stated share of all links.
+  (iterate-2026-12-09-s1a-tag-misfit)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user
@@ -1790,9 +1798,20 @@ A nested run uses its parent's grant.
   The skill text starts the grading script by its path in the plugin and says that it
   runs in the folder the session is in, so that a single dot is the project to grade,
   a relative path is read from that folder, and two names joined by a slash with no
-  such folder there are taken as a GitHub shorthand.
+  such folder there stop the run with an error, because only a web address written in
+  full is fetched from the web.
   A session asks no optional questions, because the grading script has no input that
   takes the answer to one, and the skill text offers none.
+  What the skill text and the help of the grading command say matches what the grader
+  does: that a repository is named by a local folder or by a web address, which git and
+  GitHub calls are held to their safeguards and by which consent, where the project's
+  own records may be kept for a grade to be read from them, and when a grade is called
+  an estimate from the outside.
+  What those texts say about untrusted input holds too: every git call the grader makes,
+  the one of the reader it reuses for a grade from the project's own records included, runs
+  under the same safeguards, and the history it reads is capped in size, and every form of the report,
+  the machine-readable one too, leaves out the control characters of the strings it took
+  from the repository.
 - (E) [AC02] Given the same repository at the same point in its history, when it is
   graded twice and GitHub enrichment is on in neither run, then the same grade
   comes out — the judgement is derived rather than formed, so two people
@@ -1957,6 +1976,12 @@ A nested run uses its parent's grant.
   bundle's mandatory lifecycle step the way AC05 alone would still allow. A
   session whose first prompt did not arm it is never denied, regardless of
   what it calls first.
+- (E) [AC07] Given the Codex plugin bundle is built, when the command line that one of
+  its skills tells the assistant to run is read, then every path that line names
+  points at a file that exists in the bundle and the project definition that
+  command runs under is shipped with it, so the command runs as written - shown
+  by building the bundle and running the grade skill's own command from it
+  against a small test repository.
 
 <a id="fr-0122"></a>
 ### FR-01.22 — Operator reminders

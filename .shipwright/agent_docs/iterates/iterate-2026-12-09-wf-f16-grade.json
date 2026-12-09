@@ -1,0 +1,51 @@
+{
+  "run_id": "iterate-2026-12-09-wf-f16-grade",
+  "date": "2026-12-09T12:50:34.203275Z",
+  "event_at": "2026-12-09T12:49:27.864253+00:00",
+  "type": "change",
+  "complexity": "small",
+  "prior_source": "default",
+  "branch": "iterate/campaign-dfp-grade--Wf-F-16",
+  "spec": ".shipwright/planning/iterate/iterate-2026-12-09-wf-f16-grade/plan.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-09-wf-f16-grade",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "a local folder sends nothing without consent, one visibility question after the first consent, and data only for a public repository or after both consents",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/test_consent_matrix.py::test_local_folder_matrix PASSED"
+      },
+      {
+        "behavior": "a typed github.com address is the first consent: clone and one visibility question, data for a public repository, and for a private one only after the private flag",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/test_consent_matrix.py::test_github_web_address_matrix PASSED"
+      },
+      {
+        "behavior": "a company GitHub server gets one clone and no GitHub data for every flag set and visibility",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/test_consent_matrix.py::test_company_github_server_gets_no_github_data PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 3,
+      "untestable": 0,
+      "tested": 3,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "justification": "Plugin test and findings line only; no served surface, covered by the plugin test suite.",
+    "surface": "none"
+  },
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

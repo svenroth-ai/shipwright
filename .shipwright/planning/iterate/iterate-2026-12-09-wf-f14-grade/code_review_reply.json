@@ -1,0 +1,38 @@
+{
+    "section": "dfp-grade Wf-F-14 (instruction text and code headers match grader behaviour), merged head ab53206ea",
+    "review": [
+      {
+        "severity": "low",
+        "category": "architecture",
+        "file": "docs/guide.md",
+        "line": 2806,
+        "finding": "Rule 'A changed rule, term or behaviour is changed in every place that states it, in the same diff' (conventions.md, Rules > Documents and records). The /shipwright-grade row in Appendix B still says 'A repo with a healthy `.shipwright/` (event log + RTM) grades **authoritatively**'. This diff corrects that same statement in SKILL.md: a log kept only as `.shipwright/events.jsonl` passes the health check but is not read, so the grade is authoritative only when requirements exist. The row also says 'a URL / `owner/repo` defaults to network-on' without the github.com qualifier that SKILL.md and grade.py help now carry. Not wrong enough to mislead a reader badly, but it is the one remaining place that states the corrected sentence.",
+        "suggestion": "In the guide row, add the same `.shipwright/events.jsonl` caveat (or point to SKILL.md 'How the mode is resolved'), and write 'a github.com URL / `owner/repo`' for the network default. Alternatively, record in the iterate why the guide is out of this unit's scope."
+      },
+      {
+        "severity": "low",
+        "category": "readability",
+        "file": "plugins/shipwright-grade/tests/test_instruction_text_matches_code.py",
+        "line": 38,
+        "finding": "Catalog D (duplication): `_grade_parser` spies on `argparse.ArgumentParser.parse_args` the same way as `test_the_command_has_no_input_for_an_answer` in the Wf-F-13 file test_session_asks_no_optional_questions.py (lines 42-50). The two tests now read the same parser through two copies of the spy. What to remove: one copy, by moving `_grade_parser` into the plugin's tests/conftest.py and using it from both files. Estimated saving about 8 LOC. No assertion changes, so the tests stay green. The file also imports private helpers and a fixture (`_fake_clone`, `_gh`, `github_repo`) from another test module (test_sent_off_machine), which couples two test files.",
+        "suggestion": "Move `_grade_parser` (and `_fake_clone`/`_gh`/`github_repo` if they are reused more widely) into tests/conftest.py, then import or use them as fixtures from both test files. Not blocking."
+      },
+      {
+        "severity": "low",
+        "category": "readability",
+        "file": "plugins/shipwright-grade/tests/test_instruction_text_matches_code.py",
+        "line": 392,
+        "finding": "Three top-level definitions are separated by only one blank line: `def test_the_help_and_the_header...` after `_grade_parser`, `def test_the_two_older_matrix_names_still_count` after the parametrized test, and `_SPEC = ...` after `test_the_routing_header...`. The rest of the file uses two blank lines. This is cosmetic, and the curated ruff set probably does not gate it.",
+        "suggestion": "Use two blank lines between top-level definitions, as in the rest of the file."
+      },
+      {
+        "severity": "low",
+        "category": "correctness",
+        "file": "plugins/shipwright-grade/tests/test_instruction_text_matches_code.py",
+        "line": 418,
+        "finding": "The safety.md sentence 'none [no gh call] is made without the first consent' is checked by behaviour only for a local path with no flags and for a typed github.com address. No test covers the edge that most easily breaks it: a local path given only `--allow-network-private`. That must still make no gh call. Today network_policy.resolve_network_policy returns local-only when allow_network is False, so the sentence is true; only the test is missing.",
+        "suggestion": "Add one call `grade.run([str(github_repo), '--allow-network-private', '--format', 'json'], gh=_gh('PUBLIC', asked))` and assert `asked == []`."
+      }
+    ],
+    "notes": "Checked against the real files in C:\\01_Development\\shipwright\\.worktrees\\campaign-dfp-grade--Wf-F-14-a1. Every corrected sentence holds against the code. (1) git_exec header and safety.md: in plugins/shipwright-grade/scripts/lib, subprocess is used only by git_exec.py and gh_bridge.py. Clone, snapshot, resolve_target, repo_context and synthetic_projection all go through run_git. On the authoritative path, compliance collect_all -> change_history.py:48 starts `git log` with a list of arguments directly. The other direct git calls in compliance (_test_links_io.git_head, rtm_*, _rtm_links) are not reached from collect_all. (2) First consent: in grade.py:127-128, allow_network = --allow-network or (input_kind=='url' and a github.com remote); resolve_network_policy makes no gh call without it. The grade_inputs_projector docstring ('grade.py passes a resolved policy always') matches grade.py:129-137. (3) Event-log places: authoritative.py reads root shipwright_events.jsonl plus .shipwright/events/drops and archive; change_history does not read .shipwright/events.jsonl; _has_gradeable_records needs events or requirements. So the SKILL.md caveat is exact, and the test proves it both ways (with and without a spec). (4) routing header: decide_routing always returns effective_mode heuristic (routing.py:295). The four fallback reasons (no healthy source, over the cap, nothing gradeable, failed read) match try_authoritative_grade. (5) resolve_target header and docstring match: _URL_RE raises, and open_target clones. clone._SCP_RE accepts ssh://git@host/owner/repo, as the grade.py help and safety.md now say. (6) The grade.py usage line and the 4 formats match argparse. The new test is meaningful: each claim is held both by its text and by running the behaviour (a subprocess spy for the git runner, an authoritative vs heuristic grade for each log place and each matrix name, gh calls for the consents). Merge with Wf-F-13 is coherent. The SKILL.md Interactive bullet ('ask only when that target is unclear or the request needs a consent named under *Usage*') fits the consents Usage now describes. test_session_asks_no_optional_questions still holds: the options set is unchanged, grade.py has no 'stdin' or 'input(', and none of its banned phrases occur. promise_list.json and trace.json carry identical sentence, hash and note. Architecture rules block: one begin/end pair, readable. Rule ids were not compared with the profile, because .shipwright/profiles/shipwright-monorepo.json was not opened in this review (uncheckable here). The diff does not edit the block or the profile. Size: about 250 net lines, docs and tests only, no behaviour change in the code diff (docstrings and help strings only). No external LLM review was run from this agent."
+  }

@@ -20,7 +20,8 @@ gate's business. A finding is one of:
                          apart, so a tag on one would silently cover the other (siblings that
                          all carry the SAME tags only WARN - the shared id is then honest);
 * ``bad-exemption``      an exemption that is per-diff, or whose code does not fit;
-* ``bad-infra-class``    a ``covers_none`` declaration that cannot be honoured (``_tag_binding_infra_pass``).
+* ``bad-infra-class``    a ``covers_none`` declaration that cannot be honoured (``_tag_binding_infra_pass``);
+* ``lost-link*``, ``bad-misfit-record``  a lost link without a move or an accepted ``tag-misfit`` (``_tag_binding_lost_links``).
 
 Not findings: a legacy untagged test in a changed file that the identity layer cannot
 locate at EITHER side (a shape it does not parse) is treated as untouched; an untagged id
@@ -46,6 +47,7 @@ from typing import Callable
 
 from ._tag_binding_identity import body_digests, mechanically_renamed, sibling_tag_sets, would_collect
 from ._tag_binding_infra_pass import apply_infra
+from ._tag_binding_lost_links import apply_lost_links
 
 __all__ = ["TagVerdict", "evaluate", "manifest_tagged_ids"]
 
@@ -59,8 +61,8 @@ _EXEMPTABLE = frozenset({"untagged-added", "untagged-modified"})
 #: ``invalid_tags`` reason of a ``// @covers`` comment that reached no declaration (collector,
 #: ``_suite_tags``): a WARNING here, never a finding - the comment binds nothing, it is not a malformed tag.
 _UNBOUND_COVERS = "unbound-covers-comment"
-_MODIFIED_REMEDY = ("tag the test with the requirement it exercises, or, if no requirement describes "
-                    "this behaviour, mint or extend a requirement in this run")
+_MODIFIED_REMEDY = ("tag the test with the requirement it exercises, or, if none describes this behaviour, "
+                    "mint or extend a requirement in this run")
 
 
 @dataclass
@@ -72,6 +74,9 @@ class TagVerdict:
     moved: list[tuple[str, str]] = field(default_factory=list)          # (base id, head id)
     touched: set[str] = field(default_factory=set)                       # added or edited
     infra: set[str] = field(default_factory=set)                         # validated infrastructure-classed
+    infra_origins: set[str] = field(default_factory=set)                 # tagged base ids of reclassified or refused ones
+    operator_seen: list[str] = field(default_factory=list)               # honoured operator records, printed in the result
+    lost: list[str] = field(default_factory=list)                        # `<file>::<test>::FR-xx.yy`
 
 
 def _is_test_id(test_id: str) -> bool:
@@ -218,18 +223,19 @@ def evaluate(
     base: dict, head: dict, changed: set[str], read: Reader,
     exemptions: list[dict], expected_frs: set[str] | None,
     infra_paths: frozenset[str] | None = frozenset(),
-) -> TagVerdict:
+    records=None, share: float = 1.0) -> TagVerdict:
     v = TagVerdict()
     _flag(base, head, changed, read, v)
     _flag_tags(base, head, v)
     base_ids = {t for t in base.get("untagged_tests") or []} | manifest_tagged_ids(base)
     _touch(base_ids, head, changed, read, v)
     head_ids = set(head.get("untagged_tests") or []) | manifest_tagged_ids(head)
-    apply_infra(v, base, head, head_ids, changed, read, lambda t, side: _digests(read, t, side), infra_paths,
-                _is_test_id, _split)
+    digest = lambda t, side: _digests(read, t, side)  # noqa: E731
+    apply_infra(v, base, head, head_ids, changed, read, digest, infra_paths, _is_test_id, _split)
+    apply_lost_links(v, base, head, base_ids, changed, read, digest, _is_test_id, _split, exemptions, records, share)
     by_scope: dict[str, str] = {}
     for item in exemptions:
-        if item.get("kind") != "test_exemption":
+        if item.get("kind") != "test_exemption" or item.get("reason_code") == "tag-misfit":
             continue
         scope = str(item.get("scope", "")).replace("\\", "/")
         if not _SCOPE_RE.match(scope):

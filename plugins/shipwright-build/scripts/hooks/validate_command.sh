@@ -124,6 +124,9 @@ fi
 #    push, a force flag (-f cluster, --force, +refspec) and the word main/master
 #    anywhere in the string — so a broken guard produces a false alarm rather
 #    than a silent pass.
+#    The checks read the command through a here-string: `echo | grep -q` under
+#    pipefail fails the pipe (SIGPIPE) when grep stops at its first match before
+#    echo has written a large command, so the old form passed it at random.
 GUARD_RC=127
 if [ -n "$PYTHON" ] && [ -f "$GUARD_DIR/force_push_guard.py" ]; then
     GUARD_RC=0
@@ -131,9 +134,9 @@ if [ -n "$PYTHON" ] && [ -f "$GUARD_DIR/force_push_guard.py" ]; then
 fi
 if [ "$GUARD_RC" -ne 0 ] && [ "$GUARD_RC" -ne 3 ]; then
     GUARD_RC=0
-    if echo "$CHECKED" | grep -qE 'git\b.*\bpush\b' \
-       && echo "$CHECKED" | grep -qE '([[:space:]]-[A-Za-z]*f|--force|[[:space:]:]\+)' \
-       && echo "$CHECKED" | grep -qE '[[:space:]:+/](main|master)\b'; then
+    if grep -qE 'git\b.*\bpush\b' <<<"$CHECKED" \
+       && grep -qE '([[:space:]]-[A-Za-z]*f|--force|[[:space:]:]\+)' <<<"$CHECKED" \
+       && grep -qE '[[:space:]:+/](main|master)\b' <<<"$CHECKED"; then
         GUARD_RC=3
     fi
     echo "validate_command: force-push guard unavailable, used the coarse fallback check" >&2 || true
@@ -213,7 +216,7 @@ if [ "$BYPASS_RC" -eq 3 ]; then
 fi
 
 # 2. DROP DATABASE
-if echo "$CHECKED" | grep -qiE 'DROP\s+DATABASE'; then
+if grep -qiE 'DROP\s+DATABASE' <<<"$CHECKED"; then
     _block "BLOCKED: DROP DATABASE detected. This requires manual execution."
 fi
 

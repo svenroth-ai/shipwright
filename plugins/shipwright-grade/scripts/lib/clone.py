@@ -5,7 +5,7 @@ GitHub URL and get a report. Cloning an *untrusted* remote is the real attack
 surface, so every clone is:
 
 - **scheme-allowlisted** (:func:`normalize_url`) — only ``https://``, an ``ssh://``
-  / ``git@host:owner/repo`` SCP remote, or a ``owner/repo`` GitHub shorthand;
+  / ``git@host:owner/repo`` SCP remote (a full address; a bare ``owner/repo`` is not one);
   ``http://`` / ``git://`` / ``file://`` / ``ext::…`` / anything else is rejected;
 - **list-argument** (``shell=False`` via :mod:`git_exec`) with a ``--`` sentinel, so
   a hostile URL can never be parsed as a flag or injected into a shell;
@@ -33,7 +33,7 @@ import re
 from pathlib import Path
 
 from git_exec import GitRunner, run_git
-from resolve_target import _SHORTHAND_RE, TargetError  # shared owner/repo pattern
+from resolve_target import TargetError
 
 # Time + size caps (plan §6/§14 C). Deterministic bounds, not ad-hoc sampling.
 # The clone timeout is the network-fetch cap (distinct from the grader's own
@@ -52,8 +52,7 @@ MAX_CLONE_BYTES = 500_000_000  # 500 MB checkout ceiling (treeless keeps .git sm
 _HISTORY_FILTER = "--filter=tree:0"
 
 # Scheme allowlist. https:// and an ssh/git@ SCP remote are accepted verbatim; a
-# bare ``owner/repo`` (``_SHORTHAND_RE``, shared from resolve_target) is expanded
-# to a GitHub HTTPS URL. Everything else is rejected. The host MUST start with an
+# bare ``owner/repo`` is not an address and is rejected, like everything else. The host MUST start with an
 # alphanumeric — a leading '-' would let a host like ``-oProxyCommand=…`` be parsed
 # as an ssh option (CVE-2017-1000117 class), so we reject it at the allowlist
 # rather than relying on the installed git's own hostname guard.
@@ -71,11 +70,9 @@ def normalize_url(raw: str) -> str:
     raw = raw.strip()
     if _HTTPS_RE.match(raw) or _SCP_RE.match(raw):
         return raw
-    if _SHORTHAND_RE.match(raw) and ".." not in raw:
-        return f"https://github.com/{raw}"
     raise TargetError(
-        "unsupported target URL — allowed: https://…, git@host:owner/repo, "
-        f"or owner/repo shorthand (got: {raw!r})"
+        "unsupported target URL — allowed: https://…, ssh://git@host/owner/repo "
+        f"or git@host:owner/repo, each written in full (got: {raw!r})"
     )
 
 

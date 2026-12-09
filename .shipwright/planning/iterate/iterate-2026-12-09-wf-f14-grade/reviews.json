@@ -1,0 +1,273 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-wf-f14-grade",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T08:07:30.783322+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The change is documentation/text-only (skill text, reference, command help) but its acceptance criterion is \"Finding F-14 is fixed and its disposition line is closed,\" which requires the disposition line in `dfp-grade-FINDINGS.md` in the campaign worktree — a gitignored path the implementer doesn't own. The mini-plan does not mention updating or verifying the disposition line or where that close happens.",
+          "suggestion": "Explicitly include closing the F-14 disposition line (with `F-14` citation in the delta) and confirm whether the checker validates it or a separate operator step is needed.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The AC change appends a new sentence (\"What the skill text and the help of the grading command say matches what the grader does: ...\") that is a broad invariant. If the skill text is edited to \"match the code\" sentence-by-sentence with a test per sentence, any future drift re-breaks this AC; also, some of F-14's mismatches were \"already fixed by earlier units\" — editing those sentences again risks conflicting with (or duplicating) deltas from those earlier units.",
+          "suggestion": "Verify against the already-landed units' deltas before editing; keep edits strictly to the sentences F-14 still lists as open, citing `F-14` and the prior unit where a sentence was already corrected.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "The plan commits before running the checker, but the checker reads the commit — if the checker refuses, fixes require an amend/second commit. The plan says \"commit first\" and \"fix every refusal\" but not how fixes are committed.",
+          "suggestion": "Clarify whether re-run after fix should amend the same commit or add a follow-up; the checker's `--base origin/main` comparison may behave differently depending on commit structure.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "\"A test holds each sentence\" — the plan doesn't say where those tests live or how sentence-level assertions are written (exact-match tests on prose are brittle). No existing test harness for skill text is referenced.",
+          "suggestion": "If the plugin has an existing doc-assertion pattern (grep/contains checks), use it; avoid exact full-sentence equality assertions that break on harmless rewording.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The brief says anything needing another Gate-1 answer is a STRICT-STOP, and the AC decision is `confirmed: false` / `unconfirmed: true`. Proceeding on an unconfirmed auto-decided AC change is exactly the kind of thing the STRICT-STOP rule targets.",
+          "suggestion": "Confirm the operator has ratified the FR-01.18.AC01 rewording (or that the recorded answers cover it) before starting; otherwise STOP.  Overall: the change is a contained, prose-only correction with a clear scope and a machine-checked gate; the main risks are process ones — the unconfirmed AC decision, the disposition-line closure, and possible overlap with earlier units' already-fixed sentences.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-09T07:52:24.556460+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: approach** — **Severity: medium**\n  **Finding:** The change is documentation/text-only (skill text, reference, command help) but its acceptance criterion is \"Finding F-14 is fixed and its disposition line is closed,\" which requires the disposition line in `dfp-grade-FINDINGS.md` in the *campaign worktree* — a gitignored path the implementer doesn't own. The mini-plan does not mention updating or verifying the disposition line or where that close happens.\n  **Suggestion:** Explicitly include closing the F-14 disposition line (with `F-14` citation in the delta) and confirm whether the checker validates it or a separate operator step is needed.\n\n- **Category: edge-case** — **Severity: medium**\n  **Finding:** The AC change appends a new sentence (\"What the skill text and the help of the grading command say matches what the grader does: ...\") that is a broad invariant. If the skill text is edited to \"match the code\" sentence-by-sentence with a test per sentence, any future drift re-breaks this AC; also, some of F-14's mismatches were \"already fixed by earlier units\" — editing those sentences again risks conflicting with (or duplicating) deltas from those earlier units.\n  **Suggestion:** Verify against the already-landed units' deltas before editing; keep edits strictly to the sentences F-14 still lists as open, citing `F-14` and the prior unit where a sentence was already corrected.\n\n- **Category: risk** — **Severity: low**\n  **Finding:** The plan commits before running the checker, but the checker reads the commit — if the checker refuses, fixes require an amend/second commit. The plan says \"commit first\" and \"fix every refusal\" but not how fixes are committed.\n  **Suggestion:** Clarify whether re-run after fix should amend the same commit or add a follow-up; the checker's `--base origin/main` comparison may behave differently depending on commit structure.\n\n- **Category: dependency** — **Severity: low**\n  **Finding:** \"A test hol […truncated]\n\n[openai] 1. **Category** risk · **Severity** medium  \n   **Finding** The mini-plan omits the finding disposition, the `F-14` citations on affected trace and lock entries, and the post-commit checker run. The documentation and tests could pass while the conversion unit remains open.  \n   **Suggestion** Record the P21 AC change and the unit’s own deltas, close the disposition, and cite `F-14` on every moved trace field or lock entry. Commit before running the prescribed checker with the campaign worktree and state paths. If a refusal needs an operator decision, apply the stated strict stop.\n\n2. **Category** edge-case · **Severity** medium  \n   **Finding** The proposed AC refers broadly to a “web address” and leaves the runner exception, first-consent trigger, and estimate boundary implicit. A test could confirm that all three texts agree while they still misdescribe what happens for a particular target or evidence state.  \n   **Suggestion** Derive the wording from the target resolver, runner, and evidence-loading branches. Cover local-path precedence over `owner/repo`, the remote forms actually accepted, the exact call that bypasses the runner and how consent applies to it, the event-log locations actually searched, and the condition that produces an outside estimate.\n\n3. **Category** approach · **Severity** low  \n   **Finding** “A test holds each sentence” invites exact-prose assertions across the skill, reference, and help. That would make copy edits brittle while offering little protection against behavior drift.  \n   **Suggestion** Reuse existing behavior tests where they cover the relevant branches, and add focused assertions for the facts each surface promises. Leave earlier units’ wording and tests alone where they already cover the finding.\n\nA documentation-and-test change fits F-14. The plan needs explicit closeout steps and clearer behavioral boundaries before implementation. This review is based on the supplied specification and mini-plan because worksp […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "architecture",
+          "file": "docs/guide.md",
+          "line": 2806,
+          "finding": "Rule 'A changed rule, term or behaviour is changed in every place that states it, in the same diff' (conventions.md, Rules > Documents and records). The /shipwright-grade row in Appendix B still says 'A repo with a healthy `.shipwright/` (event log + RTM) grades **authoritatively**'. This diff corrects that same statement in SKILL.md: a log kept only as `.shipwright/events.jsonl` passes the health check but is not read, so the grade is authoritative only when requirements exist. The row also says 'a URL / `owner/repo` defaults to network-on' without the github.com qualifier that SKILL.md and grade.py help now carry. Not wrong enough to mislead a reader badly, but it is the one remaining place that states the corrected sentence.",
+          "suggestion": "In the guide row, add the same `.shipwright/events.jsonl` caveat (or point to SKILL.md 'How the mode is resolved'), and write 'a github.com URL / `owner/repo`' for the network default. Alternatively, record in the iterate why the guide is out of this unit's scope.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-grade/tests/test_instruction_text_matches_code.py",
+          "line": 38,
+          "finding": "Catalog D (duplication): `_grade_parser` spies on `argparse.ArgumentParser.parse_args` the same way as `test_the_command_has_no_input_for_an_answer` in the Wf-F-13 file test_session_asks_no_optional_questions.py (lines 42-50). The two tests now read the same parser through two copies of the spy. What to remove: one copy, by moving `_grade_parser` into the plugin's tests/conftest.py and using it from both files. Estimated saving about 8 LOC. No assertion changes, so the tests stay green. The file also imports private helpers and a fixture (`_fake_clone`, `_gh`, `github_repo`) from another test module (test_sent_off_machine), which couples two test files.",
+          "suggestion": "Move `_grade_parser` (and `_fake_clone`/`_gh`/`github_repo` if they are reused more widely) into tests/conftest.py, then import or use them as fixtures from both test files. Not blocking.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-grade/tests/test_instruction_text_matches_code.py",
+          "line": 392,
+          "finding": "Three top-level definitions are separated by only one blank line: `def test_the_help_and_the_header...` after `_grade_parser`, `def test_the_two_older_matrix_names_still_count` after the parametrized test, and `_SPEC = ...` after `test_the_routing_header...`. The rest of the file uses two blank lines. This is cosmetic, and the curated ruff set probably does not gate it.",
+          "suggestion": "Use two blank lines between top-level definitions, as in the rest of the file.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-grade/tests/test_instruction_text_matches_code.py",
+          "line": 418,
+          "finding": "The safety.md sentence 'none [no gh call] is made without the first consent' is checked by behaviour only for a local path with no flags and for a typed github.com address. No test covers the edge that most easily breaks it: a local path given only `--allow-network-private`. That must still make no gh call. Today network_policy.resolve_network_policy returns local-only when allow_network is False, so the sentence is true; only the test is missing.",
+          "suggestion": "Add one call `grade.run([str(github_repo), '--allow-network-private', '--format', 'json'], gh=_gh('PUBLIC', asked))` and assert `asked == []`.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T09:12:24.547835+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "transport": "agent",
+      "verdict": "pass",
+      "reviewed_commit": "ab53206ea59aaadc23fcd3c4d32bb4ead35ea39c",
+      "reviewer_notes": "Checked against the real files in C:\\01_Development\\shipwright\\.worktrees\\campaign-dfp-grade--Wf-F-14-a1. Every corrected sentence holds against the code. (1) git_exec header and safety.md: in plugins/shipwright-grade/scripts/lib, subprocess is used only by git_exec.py and gh_bridge.py. Clone, snapshot, resolve_target, repo_context and synthetic_projection all go through run_git. On the authoritative path, compliance collect_all -> change_history.py:48 starts `git log` with a list of arguments directly. The other direct git calls in compliance (_test_links_io.git_head, rtm_*, _rtm_links) are not reached from collect_all. (2) First consent: in grade.py:127-128, allow_network = --allow-network or (input_kind=='url' and a github.com remote); resolve_network_policy makes no gh call without it. The grade_inputs_projector docstring ('grade.py passes a resolved policy always') matches grade.py:129-137. (3) Event-log places: authoritative.py reads root shipwright_events.jsonl plus […truncated]"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-grade/skills/grade/references/safety.md",
+          "line": null,
+          "finding": "Claim under doubt: safety.md now states the full consent rule for gh calls: 'none is made without the first consent: `--allow-network`, or a github.com address typed as the target' — grade.py:127-128 enables enrichment when target.input_kind == 'url' and the remote is github.com. resolve_target.py:32/181 gives an `owner/repo` shorthand input_kind='url', so a bare `name/name` (including a mistyped relative path, F-15) triggers the gh visibility probe with no flag. The user never typed a github.com address. SKILL.md:137-138 and :156 name the shorthand ('URL / `owner/repo` target'), but the reference that claims to give the hardening 'in full' (safety.md:8-10) and how-it-grades.md:23 leave it out. Not false for a typed URL, but incomplete exactly on the F-15 case.",
+          "suggestion": "add 'or an `owner/repo` shorthand' to safety.md:9-10 and how-it-grades.md:23, or rebut by stating that 'github.com address' is meant to include the shorthand and that F-15 owns the mistyped-path case",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling & blast radius",
+          "file": "plugins/shipwright-grade/skills/grade/references/safety.md",
+          "line": null,
+          "finding": "Claim under doubt: the one git call outside the hardened runner is fully characterised as 'also with a list of arguments and no shell' — plugins/shipwright-compliance/scripts/lib/collectors/change_history.py:48-55 runs `git log` with the inherited environment. Unlike git_exec.run_git (git_exec.py:29-34, 58-91), it does not drop GIT_DIR/GIT_WORK_TREE, does not set GIT_ALLOW_PROTOCOL=none, safe.directory=* or the hooks/fsmonitor -c flags. The sentence is true as written, but a reader can take 'also' to mean the remaining safeguards hold too. An inherited GIT_DIR (grader started from a git hook) would point that git log at another repository. That behaviour existed before this unit and the unit does not change it, so only the wording is in question here.",
+          "suggestion": "say in one clause that the runner's other safeguards (dropped repository variables, no transport) do not apply to that call, or rebut: git log with this format reads commit objects only, so no fsmonitor, hook or fetch can be triggered, and the inherited GIT_DIR case is out of scope",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-grade/tests/test_instruction_text_matches_code.py",
+          "line": null,
+          "finding": "Claim under doubt: test_a_grade_from_the_projects_own_records_starts_git_outside_the_hardened_runner holds the 'only git log' claim — the spy patches subprocess.run only. A later compliance collector that calls subprocess.Popen directly would go unseen, and the test would stay green while the safety text became false. collect_all today reaches no other direct git call: _test_links_io.git_head (rev-parse) is called only from test_links.generate_file, not from collect_all. So this is a test-strength gap, not a current falsehood.",
+          "suggestion": "also spy subprocess.Popen, or accept the gap with a one-line note",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T09:12:24.838503+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "transport": "agent",
+      "verdict": "pass",
+      "reviewed_commit": "ab53206ea59aaadc23fcd3c4d32bb4ead35ea39c"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "line `.shipwright/planning/01-adopted/spec.md",
+          "line": 1792,
+          "finding": "The diff updates AC01 but omits the required P21 `change` item and leaves the F-14 disposition open. The `F-14` citation in the golden promise note records the reason for the change but does not provide those required records.",
+          "suggestion": "Add the P21 `change` item, close the F-14 disposition, and cite `F-14` on every trace field or lock entry moved by this unit.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line `plugins/shipwright-grade/scripts/lib/resolve_target.py",
+          "line": 5,
+          "finding": "The new docstring says `owner/repo` is a path that does not exist. An existing local Git repository at that relative path is a valid target. The adopted spec explicitly conditions GitHub shorthand on there being no such local folder.",
+          "suggestion": "Document that `resolve_target` treats `owner/repo` as a relative local path and that `open_target` interprets it as GitHub shorthand only when no such local folder exists.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "line `plugins/shipwright-grade/tests/test_instruction_text_matches_code.py",
+          "line": 176,
+          "finding": "The fallback test checks only the grade mode. With `spec.md` present, the grade can be authoritative whether the reader ignores `.shipwright/events.jsonl` or ingests its events. An implementation that reads that log only when requirements exist would pass both cases.",
+          "suggestion": "Put a distinctive event in the fallback log and assert that it contributes no event-derived evidence to the authoritative result when the spec is present.  Ship-with-fixes. Complete the required F-14 records and correct the documentation and test gaps. The supplied diff does not establish that the required conversion checker exited successfully.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-09T08:08:20.862877+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] I reviewed the diff against the brief (Wf-F-14, \"fix wave\" for finding F-14, disposition \"take along\", convert 1:1 — behaviour unchanged, only instruction text aligned with code and locked by tests).\n\n**Spec compliance**\n\n- The change is purely documentation (docstrings, help text, SKILL.md, safety/how-it-grades references, spec.md AC01 wording), a new test file, and an updated promise list. No behavioural code changes — consistent with \"findings are recorded, not fixed here\" and F-14 being a text-vs-code mismatch finding. ✓\n- The `.shipwright/events.jsonl` fallback mismatch is deliberately *documented as persisting* (routing accepts it, the compliance reader doesn't), and `test_a_log_kept_only_in_dot_shipwright_passes_the_check_but_is_not_read_by_the_grader` locks exactly that mismatch (asserting `heuristic` without a spec, `authoritative` with one). That is the correct disposition for a \"take along\" finding — the test would fail if someone either fixed or re-broke the mismatch without updating the text. ✓\n- The promise-list sentence, spec.md AC01, and the skill/help/safety texts all tell the same story (what can be graded, the one git call outside the hardened runner, the first consent, record locations, when a grade is an estimate), and the note cites F-14. ✓\n\n**Test quality**\n\n- `test_a_grade_from_the_projects_own_records_starts_git_outside_the_hardened_runner` genuinely runs the pipeline under a `subprocess.run` spy and distinguishes hardened calls by `core.fsmonitor=false` — it would catch both a regression to all-hardened and a new non-`git log` escapee.\n- `test_a_github_address_is_graded_with_github_calls_and_no_flag...` verifies the consent behaviour in both directions (local path makes no `gh` calls; a github.com URL does), not just the wording.\n- Minor weaknesses, not defects: several assertions are string-matching on documentation (that is the point of F-14, and each is paired with a behavioural check elsewhere in the file); `_SKILL.split(\"- […truncated]\n\n[openai] - **Category:** spec  \n  **Severity:** high  \n  **File:line** `.shipwright/planning/01-adopted/spec.md:1792`  \n  **Finding:** The diff updates AC01 but omits the required P21 `change` item and leaves the F-14 disposition open. The `F-14` citation in the golden promise note records the reason for the change but does not provide those required records.  \n  **Suggestion:** Add the P21 `change` item, close the F-14 disposition, and cite `F-14` on every trace field or lock entry moved by this unit.\n\n- **Category:** spec  \n  **Severity:** medium  \n  **File:line** `plugins/shipwright-grade/scripts/lib/resolve_target.py:5`  \n  **Finding:** The new docstring says `owner/repo` is a path that does not exist. An existing local Git repository at that relative path is a valid target. The adopted spec explicitly conditions GitHub shorthand on there being no such local folder.  \n  **Suggestion:** Document that `resolve_target` treats `owner/repo` as a relative local path and that `open_target` interprets it as GitHub shorthand only when no such local folder exists.\n\n- **Category:** test  \n  **Severity:** medium  \n  **File:line** `plugins/shipwright-grade/tests/test_instruction_text_matches_code.py:176`  \n  **Finding:** The fallback test checks only the grade mode. With `spec.md` present, the grade can be authoritative whether the reader ignores `.shipwright/events.jsonl` or ingests its events. An implementation that reads that log only when requirements exist would pass both cases.  \n  **Suggestion:** Put a distinctive event in the fallback log and assert that it contributes no event-derived evidence to the authoritative result when the spec is present.\n\n**Ship-with-fixes.** Complete the required F-14 records and correct the documentation and test gaps. The supplied diff does not establish that the required conversion checker exited successfully.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T09:08:48.466684+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "transport": "agent",
+      "verdict": "pass",
+      "reviewed_commit": "ab53206ea59aaadc23fcd3c4d32bb4ead35ea39c",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.18.AC01",
+          "verdict": "matches",
+          "diff_location": ".shipwright/planning/01-adopted/spec.md:1794",
+          "reason": "Wf-F-14's sentence is added next to Wf-F-13's unchanged sentence, the skill text, references, help and headers say what the code does, a new test pins each statement against real behaviour, and promise_list.json and trace.json match each other (sentence and hash); the hash itself was not recomputed in this review.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T08:07:41.418250+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T08:07:41.731871+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

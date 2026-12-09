@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "**Findings**\n\n- **Category: approach \u2014 Severity: medium**\n  Finding: The spec says *every* git call runs under the hardened runner with an output cap, and the skill/help text also cover which GitHub (`gh`) calls are held to safeguards and by which consent (that was one of F-17's three gaps). The plan only mentions passing a capped `run_git` into the compliance reader and stripping JSON; `gh` calls and their consent story are not addressed in either the code changes or the doc changes.\n  Suggestion: Add an explicit item covering the `gh` call path \u2014 confirm it already runs under the runner with consent matching the text, and add a test for it, or state in the plan that it was verified as already compliant.\n\n- **Category: edge-case \u2014 Severity: medium**\n  Finding: The 4 MB cap on the reader's git log has no defined failure behavior. If a repo's log exceeds the cap, is the output truncated, is the call failed, and does the grade then silently become \"estimate from the outside\" or produce wrong evidence? The AC's claim \"the repository is exactly as it was\" and evidence-truthfulness depend on this being deterministic and documented.\n  Suggestion: Specify cap-exceeded behavior (truncate vs. error vs. fall back to outside-estimate), and test it with a synthetic oversized log.\n\n- **Category: risk \u2014 Severity: medium**\n  Finding: Applying `sanitize.strip_tree` to the whole JSON report could alter the *published shape* the Command Center consumes \u2014 the AC explicitly says the Command Center draws its screens from the report's published shape. If strip_tree mutates keys or normalizes structure (not just values), or if any non-repo-derived string legitimately contains control characters (e.g., formatting in report prose), consumers could break.\n  Suggestion: Confirm strip_tree touches string *values* only (or is applied selectively to repo-derived fields), and add a schema/shape-equality test comparing pre/post-strip JSON structure.\n\n- **Category: approach \u2014 Severity: low**\n  Finding: The AC says every form of the report strips control characters; the plan changes only the JSON path. If markdown/text forms were already stripping, fine \u2014 but the plan doesn't state that, and a test should pin it.\n  Suggestion: Add (or confirm existing) tests that the non-JSON forms strip repo-derived strings, so the AC sentence is held by tests for all forms.\n\n- **Category: risk \u2014 Severity: low**\n  Finding: The optional `git_runner` parameter on compliance collectors is additive and low-risk, but if any *other* caller of the compliance reader exists (e.g., a compliance grading path), it will keep the uncapped default \u2014 meaning the safety text's \"every git call the grader makes\" claim holds only for the grade path, not the compliance path. Verify the text's scope matches which paths actually inject the runner.\n  Suggestion: Check whether the compliance tool's own entry point needs the same injection, or scope the doc sentence to the grade.\n\n- **Category: dependency \u2014 Severity: low**\n  Finding: Doc changes (SKILL.md, safety.md, git_exec header) plus promise_list.json hash update imply a documented ordering; if promise hashes are validated in CI, updating them in the same change is required (plan mentions it \u2014 just ensure the hash is regenerated *after* the final text, not before test-driven text tweaks).\n\n**Overall assessment:** The approach is sound and appropriately small, but the plan is missing two things the AC explicitly claims: the `gh`-call consent coverage and defined cap-exceeded behavior, plus confirmation that strip_tree preserves the published report shape. Fix those gaps and this is approvable.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** security \u00b7 **Severity** medium  \n   **Finding.** The plan does not specify the correction for GitHub CLI consent, even though it is one of F-17\u2019s three discrepancies. A general documentation update and text test could leave the consent claim unsupported.  \n   **Suggestion.** Identify the condition that actually authorizes each `gh` call, describe it consistently in the skill, safety reference, and CLI help, and test that `gh` is skipped when that condition is absent.\n\n2. **Category** risk \u00b7 **Severity** medium  \n   **Finding.** The 4 MB cap can affect grading for repositories with large histories. The plan does not say what the compliance reader does when the capped log is incomplete. If it parses that output as a complete history, the grade can silently rely on partial evidence.  \n   **Suggestion.** Use the hardened runner\u2019s limit status to route incomplete history through the grader\u2019s existing unavailable-evidence handling. Test both a complete log and a cap breach through the grade entry point, including how the report describes the affected evidence.\n\n3. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding.** The acceptance criterion covers every report format, but the proposed hostile-input test covers only JSON. A recursive strip also needs to account for any repository-derived mapping keys. If two keys become identical after stripping, a na\u00efve rewrite can silently discard evidence.  \n   **Suggestion.** Run the same hostile fixture through every supported formatter and inspect decoded JSON values so escaping alone cannot pass the test. Preserve fixed schema keys, and if the report contains repository-derived keys, define and test collision handling. Keep the Command Center contract check focused on the published shape and types.\n\nReusing the hardened runner through an optional keyword argument is proportionate and preserves the default behavior for existing compliance callers. Make consent, capped-history handling, and cross-format sanitization explicit before closing F-17.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-09-grade-f17-safety-text",
+    "at": "2026-12-09T13:42:04.602778+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

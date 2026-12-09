@@ -74,7 +74,8 @@ SCENARIOS: dict[str, Scenario] = {s.id: s for s in (
     )),
     Scenario("S3", _PUBLIC + ".git", _acs(1), (
         _remote("url", _PUBLIC, *_JSON),
-        _remote("shorthand", _PUBLIC, *_JSON, target="example/app"),
+        # F-15: a name/name that is no folder is not fetched; the offered clone must stay unused.
+        _remote("shorthand", _PUBLIC, *_JSON, target="example/app", exit=2),
         _remote("unreachable", _PUBLIC, *_JSON, clones=(), exit=2),
     )),
     Scenario("S4", _PUBLIC + ".git", _acs(1), (
