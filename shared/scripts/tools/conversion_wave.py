@@ -164,7 +164,7 @@ def cmd_check(a) -> int:
            "baseline": conversion_baseline.load_context(d, base_view, a.required_check or None), "probes": parse_json(head_view.read(f"{t0_rel}/probe_records.json"), "probe_records.json at HEAD"),
            "probes_base": parse_json(base_view.read(f"{t0_rel}/probe_records.json"), "probe_records.json at the branch point"),
            "fresh_export": fresh_export(repo_root, d["plugin"], base_view, head_view) if a.unit.startswith("Wf-") else None,   # only a finding fix has the exception, so no other unit depends on the lookup
-           "lock_tests": set(lock_json.get("promises", {})), "closure_ok": closed["ok"],
+           "lock_tests": set(lock_json.get("promises", {})), "closure_ok": closed["ok"], "golden_dir": golden,
            "tz_merged": any(u.get("id") == "Tz" and u.get("status") == "merged" for u in state.get("units", []))}
     known = {n for e in ctx["base_entries"] if e.get("kind") == "ci_job" for n in (e["name"], *e.get("aliases", []))}
     unknown = sorted(set(a.required_check) - known)

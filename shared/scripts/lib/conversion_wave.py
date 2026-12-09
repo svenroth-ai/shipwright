@@ -10,7 +10,7 @@ brief forbids; it only reports, it never edits. It refuses:
 * any moved trace field, lock entry or ``REQUIRED`` file, and any delta, that is not tied to the unit's own approved id: each wave unit writes its own
   deltas, and every delta cites that id in ``cites``;
 * a unit that changes something an item authorizes (a move, a delta, a removal, a gate gone, a shrunk ``REQUIRED`` set, a refreshed promise export: a changed criterion) without its own ac-at-start ``change`` / ``remove`` item
-  (P21: the item is what authorizes the lock change); a finding fix whose diff touches none of those, such as one that only writes its disposition line, needs no item (a promise test edited in place is held by the promise-lock test, not by this checker);
+  (P21: the item is what authorizes the lock change); a finding fix whose diff touches none of those, such as one that only writes its disposition line, needs no item (a file of the plugin's golden folder, such as its promise list or a promise test edited in place, or a refreshed promise export also needs it);
 * a removal that is not the unit's own approved row, of a hook (keep-only), of a gate shared with another plugin, of anything with an anchor (not weight),
   or of an enforcement-baseline gate without a replacing promise test and a probe record (``conversion_baseline``); a conditional row
   (``remove_if_tp_test``) whose test is missing, not promise-locked or without probe records is refused with ``fallback_later``;
@@ -191,9 +191,9 @@ def _findings_problems(lines: list, own: str, rel: str | None) -> list[str]:
     return [f"{rel or 'the findings file'}: a wave unit may change only the disposition line of its own id ({own}); changed: {str(x)[1:][:80]!r}" for x in lines if not own_line.match(str(x)[1:])]
 
 
-def _nothing_to_authorize(change: dict, moves: list, deltas: list, dropped: list, export: str | None = None) -> bool:
-    """The unit removes and moves nothing an ac-at-start item could authorize (no lock, trace, ``REQUIRED``, delta, gate change or refreshed promise export): it needs no item."""
-    return not (change.get("removals") or change.get("gone") or moves or deltas or dropped or change.get("required_dropped") or (export and export in (change.get("touched") or [])))
+def _nothing_to_authorize(change: dict, moves: list, deltas: list, dropped: list, export: str | None = None, golden: str | None = None) -> bool:
+    """The unit removes and moves nothing an ac-at-start item could authorize (no lock, trace, ``REQUIRED``, delta, gate change, refreshed promise export or any file in the golden folder, such as the promise list or a promise test edited in place): it needs no item."""
+    return not (change.get("removals") or change.get("gone") or moves or deltas or dropped or change.get("required_dropped") or any(p == export or (golden and p.startswith(golden + "/")) for p in change.get("touched") or []))
 
 
 def check(change: dict, ctx: dict) -> dict:
@@ -222,7 +222,7 @@ def check(change: dict, ctx: dict) -> dict:
     dropped = _dicts(change, "deltas_dropped")
     out += [f"delta for {d.get('scenario')}/{d.get('field')} does not cite {own}: each wave unit writes its own deltas citing its own id" for d in deltas if own not in (d.get("cites") or [])]
     out += [f"{m.get('scenario')} ({m.get('field') or 'any field'}) moved with no approved delta citing {own} (a frozen file's delta must also name its before and after hash)" for m in moves if not _tied(m, deltas, own)]
-    if _nothing_to_authorize(change, moves, deltas, dropped, ctx.get("fresh_export") if prefix == "Wf" else None) and (prefix == "Wf" or do == "remove_if_tp_test"):   # nothing a lock or an item covers changed (a finding whose tests already exist, a conditional row falling back to later): no item is needed; an empty keep+promise or removal unit is still refused
+    if _nothing_to_authorize(change, moves, deltas, dropped, ctx.get("fresh_export"), ctx.get("golden_dir")) and (prefix == "Wf" or do == "remove_if_tp_test"):   # nothing a lock or an item covers changed (a finding whose tests already exist, a conditional row falling back to later): no item is needed; an empty keep+promise or removal unit is still refused
         flags["fallback_later"] = do == "remove_if_tp_test"
     elif not [i for i in ac_items if i.get("kind") in ("change", "remove")]:
         out.append("no ac-at-start `change` or `remove` item in the diff (P21: the item authorizes the lock change)")

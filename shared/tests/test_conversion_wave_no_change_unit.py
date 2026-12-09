@@ -40,8 +40,11 @@ def test_a_finding_fix_that_refreshes_the_promise_export_needs_the_item():   # a
     assert wave.check(change(ac_items=[{"kind": "change", "ac": "FR-09.01/AC01"}], touched=[export]), ctx(fresh_export=export))["ok"] is True
 
 
-def test_an_empty_finding_fix_passes_check_but_the_finding_stays_open_at_closure():   # the closure check, not this checker, keeps an unfinished finding open
-    assert wave.check(change(ac_items=[]), ctx())["ok"] is True
+def test_a_finding_fix_that_touches_a_file_of_the_golden_folder_needs_the_item():   # the promise list or a promise test edited in place moves no lock entry
+    golden = "plugins/acme/tests/golden"
+    for path in (f"{golden}/promise_list.json", f"{golden}/test_promise_a.py"):
+        refused(change(ac_items=[], touched=[path]), ctx(golden_dir=golden), NO_ITEM)
+    assert wave.check(change(ac_items=[], touched=["plugins/acme/tests/golden_other/x.py", FINDINGS]), ctx(golden_dir=golden))["ok"] is True
 
 def test_a_unit_that_only_writes_its_disposition_line_passes_without_an_item():
     out = wave.check(change(ac_items=[], touched=[FINDINGS], findings_lines=["-Disposition: F-01: open", "+Disposition: F-01: unit Wf-F-01"]), ctx())
