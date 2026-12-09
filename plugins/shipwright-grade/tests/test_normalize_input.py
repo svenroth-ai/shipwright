@@ -74,13 +74,13 @@ class TestOpenTargetSanitisesInput:
         quoted = f'"{well_run_repo}"'
         with open_target(quoted, allow_clone=False) as target:
             assert isinstance(target, ResolvedTarget)
-            assert target.local_path == well_run_repo.resolve()
+            assert target.named_path == well_run_repo.resolve()
 
     def test_single_quoted_local_path_resolves(self, well_run_repo: Path):
         quoted = f"'{well_run_repo}'"
         with open_target(quoted, allow_clone=False) as target:
-            assert target.local_path == well_run_repo.resolve()
+            assert target.named_path == well_run_repo.resolve()
 
     def test_unquoted_local_path_still_resolves(self, well_run_repo: Path):
         with open_target(str(well_run_repo), allow_clone=False) as target:
-            assert target.local_path == well_run_repo.resolve()
+            assert target.named_path == well_run_repo.resolve()

@@ -2760,7 +2760,7 @@ A7 are Tier-1; A4, A5, A8 Tier-2.
 ### shipwright-grade
 
 > **Out-of-band, read-only; not in `PIPELINE_STEPS`; registers no hooks.** It reads nothing of this
-> project at startup: it inspects a **target** repository (local path or shallow-cloned URL), prints
+> project at startup: it inspects a **target** repository (the commit of a local path, or a cloned URL), prints
 > or writes a Control Grade report and writes no Shipwright artifact. It reuses compliance's
 > `compute_grade` and `collect_all`/`build_grade_inputs` (`engine_bridge` / `reuse_bridge`), so its
 > grade equals the dashboard grade.

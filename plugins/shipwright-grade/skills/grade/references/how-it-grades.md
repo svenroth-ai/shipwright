@@ -30,8 +30,13 @@ Which target counts as which is in the skill under *How the mode is resolved*.
 
 ## Determinism and sampling
 
-Without GitHub enrichment the grade is **deterministic** for a given repository
-snapshot: nothing outside a footer depends on wall-clock time or randomness. With
+Without GitHub enrichment the grade is **deterministic** for a given commit: only
+what the commit holds is graded (never uncommitted or untracked files), a clone and
+a local folder read the same history, and nothing outside a footer depends on
+wall-clock time or randomness. What stays with the machine is named in the report:
+dependency licences can come from installed packages, a shallow copy is graded from
+the history it holds, and a commit that cannot be checked out on its own leaves the
+folder graded as it lies. With
 enrichment on it rests on what GitHub answered at that moment, so the same commit
 can grade differently on another day or machine, and the report says so. For very large repos that
 exceed the reused detectors' internal scan caps, feature inference is a

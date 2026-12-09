@@ -74,7 +74,8 @@ class RepoContext:
 
     def __init__(self, target: ResolvedTarget, *, caps: Caps = DEFAULT_CAPS) -> None:
         self.target = target
-        self.root = target.local_path
+        self.root = target.local_path  # what is graded: the commit's files
+        self.installed_root = target.named_path  # where installed packages are
         self.caps = caps
 
         self.files, self.truncated_files = self._walk_files()

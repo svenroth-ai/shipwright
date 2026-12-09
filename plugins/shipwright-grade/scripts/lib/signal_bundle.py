@@ -118,7 +118,7 @@ def compute_signals(
         lambda: compute_size_signal(context),
         SizeSignal(False, None, 0, 0, "size proxy unavailable", False))
     dependency = _safe(
-        lambda: compute_dependency_signal(context.root),
+        lambda: compute_dependency_signal(context.root, installed_root=context.installed_root),
         DependencySignal(False, 0, 0, 0, "dependency scan unavailable", 0))
     test_health = _safe(
         lambda: compute_test_health_signal(

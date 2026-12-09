@@ -70,16 +70,14 @@ class TestRealClone:
         _run_clone(str(well_run_repo), dest, allow_local=True)
         assert (dest / ".git").is_dir()
         assert (dest / "app" / "api.py").is_file()      # working tree checked out
-        # (A network clone also writes .git/shallow for --depth 1; git skips the
-        # shallow file for a same-filesystem local clone, so we don't assert it.)
 
     def test_run_clone_rejects_unreachable(self, tmp_path: Path):
         with pytest.raises(TargetError, match="clone failed"):
             _run_clone(str(tmp_path / "nope"), tmp_path / "d", allow_local=True)
 
-    def test_run_clone_fetches_history_not_depth_one(self, tmp_path: Path, monkeypatch):
-        # A URL grade must fetch enough history for the projector (>= Caps.max_commits),
-        # not `--depth 1` (which starved events_total to 1 and mis-graded every URL).
+    def test_run_clone_fetches_the_whole_history(self, tmp_path: Path, monkeypatch):
+        # A URL grade must read the history a local folder's grade reads: every commit
+        # (without its files), never a `--depth` cut that counts merges as steps.
         captured: dict = {}
 
         def fake_run_git(args, *, cwd=None, timeout=None):
@@ -89,12 +87,8 @@ class TestRealClone:
         monkeypatch.setattr(clone, "run_git", fake_run_git)
         _run_clone("https://github.com/o/r", tmp_path / "d")
         args = captured["args"]
-        assert "1" not in args[args.index("--depth"):args.index("--depth") + 2]
-        depth = int(args[args.index("--depth") + 1])
-        # Couple to the source of truth: the clone must fetch at least the history
-        # window the projector reads, so a URL grade equals a local-clone grade.
-        from repo_context import Caps
-        assert depth >= Caps().max_commits
+        assert "--filter=tree:0" in args
+        assert not [a for a in args if a.startswith("--depth")]
 
     def test_dir_size_over_short_circuits(self, well_run_repo: Path):
         assert _dir_size_over(well_run_repo, 0) is True          # any content > 0
@@ -134,7 +128,7 @@ class TestOpenTarget:
     def test_local_path_resolves_without_cloning(self, well_run_repo: Path):
         with open_target(str(well_run_repo)) as target:
             assert target.is_git is True
-            assert target.local_path == well_run_repo.resolve()
+            assert target.named_path == well_run_repo.resolve()
 
     def test_remote_is_cloned_and_resolved(
         self, well_run_repo: Path, monkeypatch

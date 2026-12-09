@@ -49,7 +49,7 @@
     }
   ],
   "outward_commands": [
-    "git clone --depth 500 (remote targets only)",
+    "git clone --filter=tree:0 (remote targets only)",
     "gh repo view (with --allow-network, and by default for a github.com target given as a URL or owner/repo)",
     "gh api (only when enrichment is enabled)",
     "gh run list (only when enrichment is enabled)",

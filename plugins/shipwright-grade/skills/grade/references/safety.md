@@ -12,10 +12,14 @@ deterministically to the next tier or `n/a`, never a crash and never a false
 clean. Deterministic caps bound the grader's own traversal and git output (max
 commits, files, bytes-per-file, log bytes).
 
+**A local folder is never checked out in place.** Its commit is checked out into a
+throwaway repository that borrows the folder's objects, so nothing is written to the
+folder and its local git configuration (hooks, filter commands) does not apply.
+
 **Untrusted-clone hardening.** A URL target is cloned by the same list-argument
 runner into a `tempfile.TemporaryDirectory` purged on exit (even on a crash). The
 clone is **scheme-allowlisted** (only `https://`, `git@host:owner/repo`, or
-`owner/repo`; `http://`/`git://`/`file://`/`ext::…` are rejected), **shallow +
+`owner/repo`; `http://`/`git://`/`file://`/`ext::…` are rejected), **treeless +
 single-branch + no-tags + no-submodule-recursion**, with the `ext` and `file` git
 transports disabled — so a hostile `.gitmodules` or `ext::` remote can neither
 execute a command nor read local files. Time- and size-caps bound a slow or huge

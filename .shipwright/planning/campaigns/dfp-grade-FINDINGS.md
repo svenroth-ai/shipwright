@@ -57,7 +57,7 @@ Disposition: F-06: unit dfp-grade/Wf-F-06 (gate 1: scoring unchanged, an enriche
   - The history differs too: the grader clones with `--depth 500` (`scripts/lib/clone.py:52` and `:112`), which counts steps back from the newest commit, merges included, while the history it reads is `git log --no-merges --max-count=500` (`scripts/lib/synthetic_projection.py:131`). With many merges the two need not hold the same 500 commits. Offline probe scaled down to depth 5 on eight merged branches: the full repository listed `work 8` to `work 4`, the shallow clone listed `work 8, 7, 6, merge 4, work 5` (a merge at the cut counts as an ordinary commit).
   - Severity: ac-violation. Reading the code; no two-machine run was made.
   - Proposed fix: name the dependence in the report, or grade only what the commit holds.
-Disposition: F-07: later (awaiting the gate answer)
+Disposition: F-07: unit dfp-grade/Wf-F-07 (gate 1: a local folder is graded from what its commit holds, a fetched copy reads the same history, and the report names what stays with the machine; named in FR-01.18/AC02)
 
 - **F-08: A project with an old and a new event log is graded from its records or by estimate depending on file dates**
   - Today: `scripts/lib/routing.py:207-221` picks between the old single log and the newest per-run file by modification time. A fresh clone sets those times at checkout.

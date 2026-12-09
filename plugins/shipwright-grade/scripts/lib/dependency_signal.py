@@ -15,6 +15,7 @@ install"), never a fabricated low score. No network, no package-manager exec.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
@@ -40,9 +41,35 @@ def _na(detail: str, excluded: int = 0) -> DependencySignal:
         deps_copyleft=0, detail=detail, excluded_not_installed=excluded)
 
 
+_NAME_SEPARATORS = re.compile(r"[-_.]+")
+
+
+def _package(dep: Any) -> tuple[str, str]:
+    name = dep.name.lower()
+    return dep.ecosystem, name if dep.ecosystem == "npm" else _NAME_SEPARATORS.sub("-", name)
+
+
+def committed_dependencies(
+    committed: Path, installed: Path, collect: Callable[[Path], list[Any]],
+) -> list[Any]:
+    """The dependencies ``committed`` declares, read with the packages installed in ``installed``.
+
+    Which packages count comes from the commit; their licences can only come from what this
+    machine has installed (the report says so). A folder that matches its commit reads as is.
+    """
+    declared = list(collect(committed))
+    if installed == committed:
+        return declared
+    wanted = {_package(d) for d in declared}
+    here = [d for d in collect(installed) if _package(d) in wanted]
+    found = {_package(d) for d in here}
+    return here + [d for d in declared if _package(d) not in found]
+
+
 def compute_dependency_signal(
     root: Path,
     *,
+    installed_root: Path | None = None,
     collect: Callable[[Path], list[Any]] | None = None,
     classifier: tuple[Callable, Callable] | None = None,
 ) -> DependencySignal:
@@ -50,7 +77,7 @@ def compute_dependency_signal(
     collect = collect or load_collect_dependencies()
     classify, _is_copyleft = classifier or load_license_classifier()
     try:
-        deps = list(collect(root))
+        deps = committed_dependencies(root, installed_root or root, collect)
     except Exception:  # hostile/unsupported manifest → graceful n/a, never a crash
         return _na("dependency manifest could not be parsed")
 

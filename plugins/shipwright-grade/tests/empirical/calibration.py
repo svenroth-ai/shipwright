@@ -81,6 +81,7 @@ def grade_from_fixture(fixture: dict[str, Any]) -> ReportModel:
     ex = fixture["report_extras"]
     routing = _RoutingShim(**ex["routing"])
     return build_report_model(
+        caveats=tuple(ex.get("caveats", ())),
         grade_report=report,
         routing=routing,
         target_display=ex["target_display"],

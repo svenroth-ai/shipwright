@@ -32,14 +32,14 @@
     },
     {
       "id": "FR-01.18/AC02",
-      "sentence": "The same commit graded again, or from a second clone, without GitHub enrichment gets the same grade. A grade made with enrichment says in its report that it rests on what GitHub answered at that moment.",
+      "sentence": "The same commit graded again, in its own folder or from a second clone, without GitHub enrichment gets the same grade: only what the commit holds is graded and both read the same history. The report names what stays with the machine (installed packages, a shallow copy, a commit that cannot be set up on its own). A grade made with enrichment says in its report that it rests on what GitHub answered at that moment.",
       "source": {
         "file": ".shipwright/planning/01-adopted/spec.md",
         "heading_path": [
           "FR-01.18 — /shipwright-grade",
           "AC02"
         ],
-        "content_hash": "9416c8a7ba02d90d76d08f704f031018edee69e9e9af3935543b9b4defbe7f60"
+        "content_hash": "0b465aa547a0e2adb5ce14865df22459f013cef8da10c1ac93144c4aac784531"
       },
       "class": "mechanic",
       "check": {
@@ -49,7 +49,7 @@
       "status": "passing",
       "decision": "Keep as a promise: green on the unchanged plugin; the conversion must keep it green.",
       "oracle": "test",
-      "note": "That an enriched report says what it rests on is checked by test_enriched_grade_note (F-06), not by the locked promise tests. Unproven: installed packages, uncommitted files and history beyond the clone depth (F-07), an old and a new event log side by side (F-08). The test is stricter than the same grade: it compares the whole report, so a field that varies per run or per folder fails it."
+      "note": "That an enriched report says what it rests on is checked by test_enriched_grade_note (F-06), not by the locked promise tests. That uncommitted files do not count, that a fetched copy reads the same history and that the report names what stays with the machine is checked by test_same_commit_same_grade (F-07), not by the locked promise tests. Unproven: an old and a new event log side by side (F-08). The test is stricter than the same grade: it compares the whole report, so a field that varies per run or per folder fails it."
     },
     {
       "id": "FR-01.18/AC03",

@@ -31,7 +31,7 @@ from engine_bridge import Engine, load_engine
 from gh_bridge import GhRunner, run_gh
 from network_policy import NetworkPolicy, recording_gh
 from provenance_signal import provenance_event_count
-from report_model import ReportModel, build_report_model
+from report_model import ReportModel, build_report_model, machine_caveats
 from repo_context import RepoContext
 from routing import decide_routing
 from signal_bundle import SignalBundle, compute_signals
@@ -276,6 +276,10 @@ def grade_context_captured(
         "network_enabled": policy.enabled,
         "network_note": policy.note,
         "network_enrichments": list(policy.enrichments),
+        "caveats": list(machine_caveats(
+            content=context.target.content, shallow=context.target.is_shallow,
+            has_dependencies=bool(bundle.dependency.measurable
+                                  or bundle.dependency.excluded_not_installed))),
         "routing": {
             "effective_mode": routing.effective_mode,
             "state": routing.state,
@@ -295,6 +299,7 @@ def grade_context_captured(
         network_enabled=report_extras["network_enabled"],
         network_note=report_extras["network_note"],
         network_enrichments=tuple(report_extras["network_enrichments"]),
+        caveats=tuple(report_extras["caveats"]),
     )
     return GradeComputation(
         report=model, grade_inputs=inputs, report_extras=report_extras)
