@@ -106,27 +106,69 @@
     },
     "code": {
       "review_type": "code",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "readability",
+          "file": "shared/tests/test_check_fr_hygiene_test_pointer.py",
+          "line": 140,
+          "finding": "AC-marker test built git commits it never used",
+          "suggestion": "make it a unit test",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "readability",
+          "file": "shared/tests/test_check_fr_hygiene_test_pointer.py",
+          "line": 121,
+          "finding": "whitespace test name misleading",
+          "suggestion": "rename",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/lib/fr_test_pointer.py",
+          "line": 51,
+          "finding": "dead constants",
+          "suggestion": "delete",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": "shared/scripts/lib/fr_test_pointer.py",
+          "line": 106,
+          "finding": "ast.parse ValueError/RecursionError on hostile blob",
+          "suggestion": "fail closed",
+          "source": "code-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-09T09:44:54.269948+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "63ad74ff27e2cf337f1a1341d92dd40a001e36a7",
+      "reviewer_notes": "No blocking finding; mediums and lows fixed in the follow-up commit."
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "pending",
+      "status": "not_applicable",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
-      "disposition": null,
-      "recorded_by": null,
+      "completed_at": "2026-12-09T09:44:54.683573+00:00",
+      "disposition": "Stage 3 not applicable: no migration, concurrency, cross-plugin import or irreversible operation in this diff",
+      "recorded_by": "none",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
     },
     "external_code": {
       "review_type": "external_code",
