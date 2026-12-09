@@ -1,0 +1,7 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "irreversible operations (outgoing clone / gh calls to github.com) + cross-module contract (resolve_target <-> clone)",
+  "doubts": [],
+  "summary": "I tried to disprove the change along four lenses (boundary/contract, hidden coupling, reversibility, false-text/test-strength) and found no concrete failure. Details below."
+}

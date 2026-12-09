@@ -1,0 +1,22 @@
+{
+  "section": "iterate-2026-12-09-wf-f15-grade (finding F-15: name/name no longer read as a GitHub address)",
+  "review": [
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "plugins/shipwright-grade/scripts/lib/resolve_target.py",
+      "line": 112,
+      "finding": "The error text says the same thing twice: \"a short name/name is never fetched, so nothing was fetched\".",
+      "suggestion": "Shorten it to \"...; a short name/name is never fetched and nothing was fetched\" or \"...; nothing was fetched\". The asserted substrings (\"does not exist where the command runs\", \"web address must be written in full\") still match, so no test changes."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "plugins/shipwright-grade/tests/test_clone.py",
+      "line": 419,
+      "finding": "test_an_incomplete_or_unsupported_address_is_remote_but_refused_before_any_fetch only checks that normalize_url raises. Its name promises 'before any fetch', which is only true because clone_repo calls normalize_url before _run_clone (clone.py:132-133), and the test does not check that order. The claim is true today. It is just not tested by this test.",
+      "suggestion": "Optional: call clone_repo(raw, tmp_path/'d', git=spy) with a spy that fails when called, so the 'before any fetch' order is tested; or rename the test to '..._refused_by_the_allowlist'."
+    }
+  ],
+  "notes": "VERDICT: PASS. Only low findings; nothing blocks. What I checked: (1) Correctness. is_remote_target now returns True only for a _URL_RE match. normalize_url no longer expands a short name. resolve_target removes surrounding spaces from raw before the name/name regex runs, so ' owner/repo ' also gets the hint. A file named name/name stops with 'not a directory' (tested). An existing name/name folder is still graded locally (tested twice). I found no remaining code path that clones a short name; the only remaining references to 'shorthand' are the S3 label, the coverage_map lines 144/145 that are replayed by S3/shorthand, and the frozen tests/golden/pinned_prose/SKILL.md.pin, which is a pinned snapshot on purpose. The removed `'..' not in raw` guard belonged only to the shorthand branch, so dropping it is correct. (2) Would the tests fail with the old behaviour? Yes: the oracle S3 check (exit 2 and _calls == []), test_name_slash_name_not_fetched (a clone is offered, so the old code would have cloned and exited 0), test_a_name_slash_name_with_no_folder_stops_and_nothing_is_fetched (the spies raise), test_name_slash_name_is_never_remote, the normalize_url rejection cases, and the sharpened help assertion ('is not fetched' plus 'or owner/repo' not in path_help). test_a_full_address_is_still_fetched and the parametrized full-address test guard against the opposite mistake. (3) Security. Strictly narrower than before: the input that could fetch something is gone, and the new SKILL.md sentence tells the agent not to build a URL from a refused name, which closes the gap where an agent could do the fetch itself. (4) Docs are consistent: guide.md, SKILL.md, safety.md, the help text, the clone.py/resolve_target.py docstrings, spec.md AC01 and the matching hashes in promise_list.json and trace.json. I did not recompute the hash; I assume test_trace_freeze or the promise-list checks verify it. The S3/S4 traces and run records were left out of the diff and not reviewed. Accepted as stated: conversion_definition.json line 53 frozen, and the hint only for the exact name/name shape. Architecture rules: the block in .shipwright/agent_docs/conventions.md (profile shipwright-monorepo) was read; no violation. The new SKILL.md sentence states the error and what the agent should do (a judgement step) and does not restate script logic beyond the error text, which is already pinned by test_usage_runs_in_project_folder. I did not compare rule ids with the profile because some rule lines were cut off in my read (marked as uncheckable, not a finding). No external LLM review was run. Size: about 150 net lines of code and tests plus wording changes in docs, all about one concern."
+}

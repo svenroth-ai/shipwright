@@ -88,58 +88,52 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 3,
+      "findings_count": 2,
       "findings": [
         {
           "severity": "low",
-          "category": "correctness",
-          "file": "plugins/shipwright-grade/scripts/lib/resolve_target.py",
-          "line": 110,
-          "finding": "The hint 'a web address must be written in full' only appears when the raw input matches _NAME_SLASH_NAME_RE exactly. Close variants such as 'work/myapp/' (trailing slash), './work/myapp', 'octocat/Hello-World/' or a Windows 'work\\myapp' fall through to the plain 'path does not exist: ...' error. This is safe because none of them is fetched (is_remote_target is now only _URL_RE). The only gap is the user message: someone who meant owner/repo and added a trailing slash gets no hint that a full address is required.",
-          "suggestion": "Optional: match the hint against raw.rstrip('/\\\\') with a leading './' removed, or show the 'written in full' sentence for every non-existent relative path with exactly one separator. Otherwise leave it as it is.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "architecture",
-          "file": "plugins/shipwright-grade/conversion_definition.json",
-          "line": 53,
-          "finding": "Conventions rule 'A changed rule, term or behaviour is changed in every place that states it, in the same diff' (conventions.md, Documents and records). outward_commands still says 'gh repo view (... by default for a github.com target given as a URL or owner/repo)'. That wording describes the removed shorthand. The same entry already says 'git clone --depth 500', which the code no longer does (treeless clone). The file therefore looks like the frozen definition approved at gate 1, and editing it would break the approval binding (conversion_gate1 / conversion_report render outward_commands).",
-          "suggestion": "If the file is frozen, leave it unchanged and record in the F-15 disposition or decision drop that the approved definition keeps the old wording on purpose. If it is not frozen, change 'URL or owner/repo' to 'web address written in full'.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
           "category": "readability",
-          "file": "plugins/shipwright-grade/tests/golden/coverage_map.json",
-          "line": 35,
-          "finding": "Lines 144-145 of the pinned prose (SKILL.md.pin: 'grade.py octocat/Hello-World   # GitHub owner/repo shorthand') are still mapped as 'replayed' by S3/shorthand. That scenario now shows the opposite outcome (exit 2, no call). The pin is a frozen baseline, so the map stays mechanically valid, but someone reading it would conclude the pinned example still works.",
-          "suggestion": "Optional: add a 'note' on lines 144/145 such as 'replayed with the F-15 outcome: stops, nothing fetched', as other entries in this map already do.",
+          "file": "plugins/shipwright-grade/scripts/lib/resolve_target.py",
+          "line": 112,
+          "finding": "The error text says the same thing twice: \"a short name/name is never fetched, so nothing was fetched\".",
+          "suggestion": "Shorten it to \"...; a short name/name is never fetched and nothing was fetched\" or \"...; nothing was fetched\". The asserted substrings (\"does not exist where the command runs\", \"web address must be written in full\") still match, so no test changes.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-grade/tests/test_clone.py",
+          "line": 419,
+          "finding": "test_an_incomplete_or_unsupported_address_is_remote_but_refused_before_any_fetch only checks that normalize_url raises. Its name promises 'before any fetch', which is only true because clone_repo calls normalize_url before _run_clone (clone.py:132-133), and the test does not check that order. The claim is true today. It is just not tested by this test.",
+          "suggestion": "Optional: call clone_repo(raw, tmp_path/'d', git=spy) with a spy that fails when called, so the 'before any fetch' order is tested; or rename the test to '..._refused_by_the_allowlist'.",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-09T10:16:40.312245+00:00",
+      "completed_at": "2026-12-09T10:21:41.542952+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "50622f267df928c77e1e97851aad52a3eb6b70c5",
-      "reviewer_notes": "Callers of the old behaviour: _SHORTHAND_RE has no remaining importer (clone.py was the only one and is updated). is_remote_target and normalize_url callers are open_target, clone_repo and the tests, and all are consistent. A remaining grep hit for 'owner/repo' in test_instruction_text_matches_code.py:57 is still satisfied by the new SKILL text ('never a bare `owner/repo`'). The SKILL.md.pin hits are the frozen baseline. Security: nothing can start a clone any more without _URL_RE matching. Every _URL_RE match still goes through normalize_url, and clone_repo calls it before _run_clone. 'git://', 'git+ssh://' and the bare 'git@host:' are classified remote and then refused, and the new test_clone parametrization holds this. Flag-like input cannot match the name/name regex (it must start with an alphanumeric character), and the clone path keeps its '--' sentinel. A name/name that resolves outside the folder is only resolved locally and never fetched. An existing file gives 'n […truncated]"
+      "reviewed_commit": "e5a7afecb3e2ec658aa6c2d1de2521be6427ad30",
+      "reviewer_notes": "VERDICT: PASS. Only low findings; nothing blocks. What I checked: (1) Correctness. is_remote_target now returns True only for a _URL_RE match. normalize_url no longer expands a short name. resolve_target removes surrounding spaces from raw before the name/name regex runs, so ' owner/repo ' also gets the hint. A file named name/name stops with 'not a directory' (tested). An existing name/name folder is still graded locally (tested twice). I found no remaining code path that clones a short name; the only remaining references to 'shorthand' are the S3 label, the coverage_map lines 144/145 that are replayed by S3/shorthand, and the frozen tests/golden/pinned_prose/SKILL.md.pin, which is a pinned snapshot on purpose. The removed `'..' not in raw` guard belonged only to the shorthand branch, so dropping it is correct. (2) Would the tests fail with the old behaviour? Yes: the oracle S3 check (exit 2 and _calls == []), test_name_slash_name_not_fetched (a clone is offered, so the o […truncated]"
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "pending",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-09T10:21:52.347413+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "e5a7afecb3e2ec658aa6c2d1de2521be6427ad30"
     },
     "external_code": {
       "review_type": "external_code",
@@ -163,14 +157,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T10:15:09.138883+00:00",
+      "completed_at": "2026-12-09T10:21:41.251228+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "50622f267df928c77e1e97851aad52a3eb6b70c5"
+      "reviewed_commit": "e5a7afecb3e2ec658aa6c2d1de2521be6427ad30"
     },
     "plan_internal": {
       "review_type": "plan_internal",
