@@ -1387,6 +1387,8 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-09-conversion-wave-no-change-unit)
 - (E) [AC146] Given a local test run of this repository is certified in its Linux mirror and files a follow-up card in the tracked triage log there, when the run's results are copied back to the Windows working tree, then that card is appended to the triage log in the working tree, so it ships with the change, and entries already in the log are neither replaced nor duplicated.
   (iterate-2026-12-09-f0-wsl-triage-copyback)
+- (E) [AC147] Given a project managed with Shipwright, when two branches each edit the same sentence of the project's conventions or architecture document and are merged locally, then the merge reports a conflict instead of silently keeping both versions, in a new project from the start and in an older project after its next iterate has repaired the attribute rules, while the event log and the triage log still merge by keeping both sides' lines.
+  (iterate-2026-12-09-gitattributes-merge-text)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user
