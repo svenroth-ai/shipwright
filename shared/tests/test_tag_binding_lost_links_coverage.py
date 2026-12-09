@@ -105,3 +105,94 @@ def test_several_criterion_drops_on_one_test_stay_under_the_share_when_criteria_
     v = _run(base, head, src, src, ex, acc, share=0.1)  # 2 lost of 3 links + 22 criterion links = 8% <= 10%
     assert v.lost == sorted(lines) and v.findings == []
     assert _kinds(_run(base, head, src, src, ex, acc, share=0.07)) == [("lost-link-share", "change")]
+
+
+_BOLD_SPEC = ("### Acceptance Criteria\n\n**FR-01.01: Log in**\n- [ ] (E) [AC01] Given a user, then x.\n"
+              "- [ ] (E) [AC02] Given y, then z.\n\n**FR-01.02: Other**\n- [ ] (E) [AC01] Given q, then r.\n\n"
+              "## AC-Move-Map\n\n| [AC07] | moved |\n")
+
+
+def _evaluate_with_spec(base, head, spec, exemptions=(), records=None, share=1.0):
+    head_m = _spec_manifest(*head)
+    files = {F: _src("one", "two", "three"), "spec.md": spec}
+    return evaluate(_links(*base), head_m, {F}, lambda p, s: files.get(p, ""), list(exemptions), set(), frozenset(),
+                    records, share)
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+def test_a_bold_anchored_spec_still_shows_the_criterion_that_lost_its_last_test():
+    """The /shipwright-project template writes `**FR-xx.yy: Name**` labels, not headings."""
+    from tools.verifiers._tag_binding_lost_links import _spec_criteria
+
+    assert _spec_criteria(_BOLD_SPEC, "FR-01.01") == {"AC01", "AC02"}  # not AC07 of the move map, not FR-01.02's AC01
+    v = _evaluate_with_spec([(T1, "FR-01.01/AC01"), (T1, "FR-01.01"), (T2, "FR-01.01")],
+                            [(T1, "FR-01.01"), (T2, "FR-01.01")], _BOLD_SPEC)
+    assert ("lost-link-uncovered", "FR-01.01/AC01") in _kinds(v)
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+def test_a_spec_that_names_the_requirement_twice_pools_both_blocks():
+    from tools.verifiers._tag_binding_lost_links import _spec_criteria
+
+    spec = ("### FR-01.01 — Log in\n\n- (E) [AC01] Given a user, then x.\n\n"
+            "**FR-01.01: Log in (addendum)**\n- [ ] (E) [AC02] Given y, then z.\n")
+    assert _spec_criteria(spec, "FR-01.01") == {"AC01", "AC02"}
+    v = _evaluate_with_spec([(T1, "FR-01.01/AC02"), (T1, "FR-01.01"), (T2, "FR-01.01")],
+                            [(T1, "FR-01.01"), (T2, "FR-01.01")], spec)
+    assert ("lost-link-uncovered", "FR-01.01/AC02") in _kinds(v)
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+def test_an_untrustworthy_marker_in_the_head_spec_fails_closed():
+    from tools.verifiers._keystone_base_manifest import ReadError
+    from tools.verifiers._tag_binding_lost_links import _spec_criteria
+
+    with pytest.raises(ReadError):
+        _spec_criteria("### FR-01.01 — x\n\n- [AC7] not canonical.\n", "FR-01.01")
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+def test_an_empty_head_spec_fails_closed_instead_of_reading_as_no_criteria():
+    from tools.verifiers._keystone_base_manifest import ReadError
+
+    with pytest.raises(ReadError):
+        _evaluate_with_spec([(T1, "FR-01.01/AC01"), (T2, "FR-01.01")], [(T1, "FR-01.01"), (T2, "FR-01.01")], "")
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+def test_two_deleted_tests_with_two_criteria_each_count_in_the_unit_of_the_denominator():
+    """20 tests, each FR-01.01 + AC01 + AC02 = 60 links. Two tests deleted = 2 x (1 pair + 2 criteria) = 6 lost = 10.0%."""
+    names = [f"t{n:02d}" for n in range(20)]
+    ids = [f"{F}::test_{n}" for n in names]
+    units = ("FR-01.01", "FR-01.01/AC01", "FR-01.01/AC02")
+    base = [(t, u) for t in ids for u in units]
+    head = [(t, u) for t in ids[2:] for u in units]
+    src = _src(*names)
+    head_src = _src(*names[2:])
+    exemptions = [_misfit(t, u) for t in ids[:2] for u in units[:1]]
+    acc = _records([(f"{t}::{units[0]}", "accept") for t in ids[:2]])
+    at = _run(base, head, src, head_src, exemptions, acc, share=0.10)  # equal share passes
+    assert ("lost-link-share", "change") not in _kinds(at)
+    over = _run(base, head, src, head_src, exemptions, acc, share=0.09)
+    assert ("lost-link-share", "change") in _kinds(over)
+    msg = next(w for k, _t, w in over.findings if k == "lost-link-share")
+    assert msg.startswith("6 of 60 merge-base links are lost")
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+def test_a_move_keeps_only_the_criteria_still_alive_at_head():
+    """AC09 is retired at head: the renamed test need not carry it, the same way a dropped AC09 is no loss."""
+    spec = "### FR-01.01 — Log in\n\n- (E) [AC01] Given a user, then x.\n"
+    new = f"{F}::test_uno"
+    moved_src = _src("one", "two").replace("def test_one", "def test_uno")
+    v = _evaluate_with_spec_src([(T1, "FR-01.01/AC09"), (T1, "FR-01.01"), (T2, "FR-01.01")],
+                               [(new, "FR-01.01"), (T2, "FR-01.01")], spec, moved_src)
+    assert v.lost == []
+
+
+def _evaluate_with_spec_src(base, head, spec, head_src):
+    head_m = _spec_manifest(*head)
+    base_files = {F: _src("one", "two"), "spec.md": spec}
+    head_files = {F: head_src, "spec.md": spec}
+    return evaluate(_links(*base), head_m, {F}, lambda p, s: (base_files if s == "base" else head_files).get(p, ""),
+                    [], set(), frozenset(), None, 1.0)

@@ -28,11 +28,20 @@ Coverage is checked at requirement level and at criterion level. Pure: no git, n
 
 from __future__ import annotations
 
-import re
+import sys
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Callable
 
-from ._keystone_base_manifest import ReadError
+# ADR-045: this module's own bootstrap (same four lines as ``_keystone_criteria``), never the package ``__init__``'s side effect
+_SHARED_SCRIPTS = Path(__file__).resolve().parents[2]
+if str(_SHARED_SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(_SHARED_SCRIPTS))
+
+from lib import fr_criteria  # noqa: E402
+from lib._ac_markers import AcIdentityError, parse_marker  # noqa: E402
+
+from ._keystone_base_manifest import ReadError  # noqa: E402
 from ._tag_binding_infra_pass import uncovered, units_by_test
 
 __all__ = ["apply_lost_links", "lost_link_lines", "pairs"]
@@ -55,15 +64,25 @@ def pairs(manifest: dict, is_test_id: Callable[[str], bool]) -> dict[Pair, froze
 
 
 def _spec_criteria(text: str, fr: str) -> set[str]:
-    """The criterion ids ``[ACnn]`` written under ``### <fr>`` in a spec file (a criterion with no test is in no manifest)."""
-    start = re.search(rf"^(#{{2,4}})\s*{re.escape(fr)}\b", text, re.M)
-    if not start:
-        return set()
-    # the section ends at the next requirement heading or at a heading of the same or a higher level
-    # (``## AC-Move-Map``, ``## Provenance``), never at the end of the file
-    end = re.search(rf"^(?:#{{1,{len(start.group(1))}}}\s|#{{2,4}}\s*FR-)", text[start.end():], re.M)
-    section = text[start.end():start.end() + end.start()] if end else text[start.end():]
-    return set(re.findall(r"\[(AC\d+)\]", section))
+    """The criterion ids ``[ACnn]`` a spec writes for ``fr`` (a criterion with no test is in no manifest).
+
+    Reads the shape ``/shipwright-project`` writes: a heading at any level OR a bold ``**FR-xx.yy: Name**`` label, a
+    block ending at the next heading of its level or higher (``## AC-Move-Map``, ``## Provenance``), every block of a
+    requirement named twice pooled. Raises ``ReadError`` on a marker that cannot be trusted (fail closed)."""
+    target = fr_criteria.normalise_fr_id(fr)
+    found: set[str] = set()
+    try:
+        for anchored, block in fr_criteria.iter_anchored_blocks(text):
+            if anchored != target:
+                continue
+            # strict=False: a criterion below a sub-heading of the block is still the requirement's (over-firing is the safe side)
+            for crit in fr_criteria.block_criteria(block, strict=False, strip_ac_marker=False):
+                num, _rest = parse_marker(crit, fr_id=fr)
+                if num is not None:
+                    found.add(f"AC{num:02d}")
+    except AcIdentityError as exc:
+        raise ReadError(f"the acceptance-criteria markers of {fr} are not trustworthy: {exc}") from exc
+    return found
 
 
 def _live_units(head: dict, read) -> set[str]:
@@ -77,16 +96,18 @@ def _live_units(head: dict, read) -> set[str]:
         crits = set(node.get("acs") or {})
         if node.get("spec_path"):
             spec = read(str(node["spec_path"]), "head")
-            if spec is None:  # unreadable is not "no criteria": fail closed (the gate turns a ReadError into FAIL)
-                raise ReadError(f"the head spec {node['spec_path']} could not be read, so the live criteria are unknown")
+            if spec is None or not spec.strip():  # absent or empty is not "no criteria": fail closed (the gate turns a ReadError into FAIL)
+                raise ReadError(f"the head spec {node['spec_path']} is absent or empty, so the live criteria are unknown")
             crits |= _spec_criteria(spec, fr)
         units |= {fr, *(f"{fr}/{ac}" for ac in crits)}
     return units
 
 
 def _moved(lost: Pair, crits: frozenset[str], head_pairs: dict[Pair, frozenset[str]], base_ids: set[str],
-           digests: Callable[[str, str], "tuple | None"], claimed: set[Pair]) -> bool:
-    """One lost link pairs with ONE distinct head link, and a head link pays for one move only."""
+           digests: Callable[[str, str], "tuple | None"], claimed: set[Pair], retired: set[str]) -> bool:
+    """One lost link pairs with ONE distinct head link, and a head link pays for one move only. A criterion the head
+    spec no longer writes (``retired``) need not be kept: it is no loss, as in the criterion-drop rule."""
+    crits = crits - retired
     before = set(digests(lost[0], "base") or ())
     if not before:
         return False
@@ -109,25 +130,34 @@ def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set
     """Fold the lost-link verdict into ``v`` (a ``TagVerdict``): findings, warnings and ``v.lost``."""
     base_pairs, head_pairs = pairs(base, is_test_id), pairs(head, is_test_id)
     live = _live_units(head, read)
+    # retired = a base criterion of a requirement whose head spec was read and no longer writes it (no spec path: unknown, kept)
+    spec_frs = {str(k).split("::")[-1] for k, n in (head.get("requirements") or {}).items()
+                if isinstance(n, dict) and n.get("spec_path")}
+    retired = {u for crits in base_pairs.values() for u in crits if u.split("/", 1)[0] in spec_frs and u not in live}
     skip = v.infra | v.infra_origins
     claimed: set[Pair] = set()
     lost: list[tuple[str, str]] = []
     infra_lost: list[tuple[str, str]] = []  # judged by the infra pass; reported and counted, never a finding here
     crit_loss: list[tuple[str, str]] = []  # (test, criterion unit) dropped while the requirement link stays
     carried: dict[Pair, frozenset[str]] = {}
+    weight = 0  # numerator: a lost pair is 1 plus the live criterion tags it carried (the denominator's unit)
     for (test, fr), crits in sorted(base_pairs.items()):
         if split(test)[0] not in changed:
             continue
         if test in skip and (test, fr) not in head_pairs:
             infra_lost.append((test, fr))
+            weight += 1 + len(crits & live)
             continue
         if (test, fr) in head_pairs:
-            crit_loss += [(test, u) for u in sorted(crits - head_pairs[(test, fr)]) if u in live]  # a retired one is no loss
+            dropped = [u for u in sorted(crits - head_pairs[(test, fr)]) if u in live]  # a retired one is no loss
+            crit_loss += [(test, u) for u in dropped]
+            weight += len(dropped)  # a criterion drop of a kept pair is 1 each
             continue
-        if fr not in live or _moved((test, fr), crits, head_pairs, base_ids, digests, claimed):
+        if fr not in live or _moved((test, fr), crits, head_pairs, base_ids, digests, claimed, retired):
             continue
         lost.append((test, fr))
         carried[(test, fr)] = crits
+        weight += 1 + len(crits & live)
     lines = lost_link_lines(lost)
     crit_lines = [f"{t}::{u}" for t, u in crit_loss]  # a dropped criterion tag is a lost link of its own
     v.lost = sorted(lines + lost_link_lines(infra_lost) + crit_lines)
@@ -161,9 +191,10 @@ def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set
     v.findings = [f for f in v.findings if not (f[0] == "tag-removed" and f[1] in done)]
     _coverage(v, [p for p in lost if p not in muted], carried, crit_loss, head_pairs, live, records)
     # ONE unit: a link is a (test, requirement) pair OR a (test, criterion) tag. Denominator = every eligible merge-base
-    # pair of a real test plus every criterion tag those pairs carried; numerator = every lost line (counted BEFORE any approval)
+    # pair of a real test plus every criterion tag those pairs carried; numerator = every lost pair with the live criterion
+    # tags it carried (deleted, swapped and reclassified tests included) plus every criterion drop (counted BEFORE any approval)
     eligible = len(base_pairs) + sum(len(c) for c in base_pairs.values())
-    count = len(v.lost)
+    count = weight
     if count and eligible and count / eligible > share_max and (_SHARE, "change") not in records.operator:
         v.findings.append(("lost-link-share", "change", f"{count} of {eligible} merge-base links are lost "
                            f"({100 * count / eligible:.1f}% > {100 * share_max:.1f}%): the operator must record "
