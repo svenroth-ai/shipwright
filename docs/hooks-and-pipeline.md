@@ -2763,7 +2763,7 @@ A7 are Tier-1; A4, A5, A8 Tier-2.
 > project at startup: it inspects a **target** repository (the commit of a local path, or a cloned URL), prints
 > or writes a Control Grade report and writes no Shipwright artifact. It reuses compliance's
 > `compute_grade` and `collect_all`/`build_grade_inputs` (`engine_bridge` / `reuse_bridge`), so its
-> grade equals the dashboard grade of the committed state.
+> grade equals the dashboard grade of the committed state (files git ignores count only on the dashboard).
 >
 > **External consumer:** the Command Center WebUI renders `grade.py --format json` (`ReportModel`)
 > and adopt's `.shipwright/adopt/snapshot.json`. Both are versioned contracts (`schema_version`

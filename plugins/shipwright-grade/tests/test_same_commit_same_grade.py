@@ -1,7 +1,4 @@
-"""A folder and a fresh clone of one commit are graded the same (FR-01.18/AC02, finding F-07).
-
-Only what the commit holds is graded and both read the same history. What stays with the machine
-(installed packages, a shallow copy, a commit that cannot be set up on its own) is said in the report."""
+"""A folder and a fresh clone of one commit are graded the same (FR-01.18/AC02, finding F-07)."""
 
 from __future__ import annotations
 
@@ -26,8 +23,7 @@ from test_authoritative import _canonical_repo
 pytestmark = pytest.mark.covers("FR-01.18/AC02")
 
 _FORMATS = ["terminal", "markdown", "json", "html"]
-# one dependency per line: the shared collector does not read a one-line list
-_DEPENDENCIES = '[project]\nname = "p"\ndependencies = [\n    "fastapi",\n]\n'
+_DEPENDENCIES = '[project]\nname = "p"\ndependencies = [\n    "fastapi",\n]\n'  # the collector skips a one-line list
 _COMMITTED = "Only what the commit holds was graded"
 _LICENCES = "licences can come from the packages installed on this machine"
 _PARTIAL = "holds only part of the history"
@@ -122,14 +118,18 @@ def test_a_dirty_lockfile_does_not_count(tmp_path: Path, capsys):
     assert _report(capsys, work) == before
 
 
-def test_an_installed_package_completes_what_the_lockfile_leaves_open(tmp_path: Path, capsys):
+def test_each_workspace_is_completed_from_its_own_installed_packages(tmp_path: Path, capsys):
+    manifest = json.dumps({"dependencies": {"left": "*"}})
     work = build_repo(tmp_path / "work" / "project", [{"subject": "feat: a", "files": {
-        "a.js": "x = 1\n", "web/package.json": json.dumps({"dependencies": {"left": "^1"}}),
+        "a.js": "x = 1\n", "web/package.json": manifest, "api/package.json": manifest,
         ".gitignore": "node_modules/\n"}}])
-    installed = work / "web" / "node_modules" / "left"
-    installed.mkdir(parents=True)
-    (installed / "package.json").write_text('{"version": "1.2.0", "license": "GPL-3.0"}', encoding="utf-8")
-    assert "1 copyleft" in _dimension(_report(capsys, work), "dependency_hygiene")["detail"]
+    for folder, licence in (("web", "MIT"), ("api", "GPL-3.0")):
+        installed = work / folder / "node_modules" / "left"
+        installed.mkdir(parents=True)
+        meta = json.dumps({"version": f"{len(licence)}.0.0", "license": licence})
+        (installed / "package.json").write_text(meta, encoding="utf-8")
+    detail = _dimension(_report(capsys, work), "dependency_hygiene")["detail"]
+    assert "/2 inspected" in detail and "1 copyleft" in detail
 
 
 def test_a_folder_the_commit_does_not_hold_is_graded_as_it_lies(well_run_repo: Path, tmp_path: Path, capsys):

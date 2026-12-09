@@ -21,7 +21,6 @@ from typing import Any, Callable
 
 from reuse_bridge import (
     load_collect_dependencies,
-    load_installed_overlay,
     load_license_classifier,
 )
 
@@ -49,17 +48,16 @@ def _na(detail: str, excluded: int = 0) -> DependencySignal:
 
 
 def committed_dependencies(
-    committed: Path, installed: Path, collect: Callable[[Path], list[Any]],
+    committed: Path, installed: Path, collect: Callable[..., list[Any]],
 ) -> list[Any]:
     """The dependencies ``committed`` declares, completed by the packages ``installed`` holds.
 
     Declarations and lockfiles come from the commit; what they leave open can only come
     from what this machine has installed (the report says so).
     """
-    declared = list(collect(committed))
     if installed == committed:
-        return declared
-    return load_installed_overlay()(committed, installed, declared)
+        return list(collect(committed))
+    return list(collect(committed, installed))
 
 
 def compute_dependency_signal(

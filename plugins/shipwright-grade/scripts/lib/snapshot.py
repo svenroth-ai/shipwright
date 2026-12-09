@@ -72,4 +72,8 @@ def _materialise(source: Path, tmp: Path) -> Path | None:
 def committed_copy(source: Path) -> Iterator[Path | None]:
     """Yield a copy of what ``source``'s commit holds, purged on exit; ``None`` if it cannot be made."""
     with tempfile.TemporaryDirectory(prefix="shipwright-grade-", ignore_cleanup_errors=True) as tmp:
-        yield _materialise(source, Path(tmp).resolve())
+        try:
+            yield _materialise(source, Path(tmp).resolve())
+        finally:
+            if os.name == "nt":  # checked out with long paths: only this form deletes them
+                shutil.rmtree("\\\\?\\" + tmp, ignore_errors=True)

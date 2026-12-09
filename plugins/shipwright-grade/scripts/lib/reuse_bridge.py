@@ -19,7 +19,6 @@ already documents). Bare grader modules are never imported as ``scripts.lib.*``.
 
 from __future__ import annotations
 
-import json
 import os
 import sys
 from pathlib import Path
@@ -80,60 +79,6 @@ def load_license_classifier() -> tuple[Callable, Callable]:
         from scripts.lib.sbom_render import _classify, is_copyleft  # type: ignore
         return (_classify, is_copyleft)
     return _cached("license_classifier", _factory)
-
-
-def load_installed_overlay() -> Callable[[Path, Path, list[Any]], list[Any]]:
-    """``(committed, installed, rows) -> rows``: fill what the commit leaves open.
-
-    Only installed packages are read from ``installed``, never its manifests or
-    lockfiles, with the SBOM collectors' own readers and merge. A row names no
-    manifest: where two npm folders install one package differently, the first counts.
-    """
-    def _factory():
-        _ensure_compliance_on_path()
-        from scripts.lib.collectors._dep_merge import merge_dependencies  # type: ignore
-        from scripts.lib.collectors._license_const import NOT_INSTALLED, UNKNOWN_LICENSE  # type: ignore
-        from scripts.lib.collectors._npm_license import _installed_package_json  # type: ignore
-        from scripts.lib.collectors._venv_scan import (  # type: ignore
-            detect_python_license_across,
-            iter_all_site_packages,
-        )
-        from scripts.lib.collectors.sbom import _find_manifests  # type: ignore
-
-        def npm_package(folders: list[Path], name: str) -> dict | None:
-            for folder in folders:
-                path = _installed_package_json(folder, name)
-                if path is not None and path.is_file():
-                    try:
-                        data = json.loads(path.read_text(encoding="utf-8"))
-                    except (OSError, ValueError):
-                        data = None
-                    return data if isinstance(data, dict) else {}
-            return None
-
-        def overlay(committed: Path, installed: Path, rows: list[Any]) -> list[Any]:
-            site_packages = iter_all_site_packages(installed)
-            folders = [installed / p.parent.relative_to(committed)
-                       for p in _find_manifests(committed)["npm"]]
-            for dep in rows:
-                if dep.ecosystem != "npm":
-                    if dep.license == NOT_INSTALLED:
-                        dep.license = detect_python_license_across(dep.name, site_packages)
-                    continue
-                package = npm_package(folders, dep.name)
-                if package is None:
-                    continue
-                version = package.get("version")
-                if dep.declared and isinstance(version, str) and version.strip():
-                    dep.version, dep.declared = version, False
-                if dep.license == NOT_INSTALLED:
-                    found = package.get("license")
-                    found = found.get("type") if isinstance(found, dict) else found
-                    ok = isinstance(found, str) and found.strip()
-                    dep.license = found if ok else UNKNOWN_LICENSE
-            return merge_dependencies(rows)[0]
-        return overlay
-    return _cached("installed_overlay", _factory)
 
 
 def load_security_grade() -> tuple[Callable, Callable]:

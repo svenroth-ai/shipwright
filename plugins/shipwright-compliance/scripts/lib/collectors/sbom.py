@@ -69,7 +69,7 @@ def _find_manifests(project_root: Path, max_depth: int = 3) -> dict[str, list[Pa
 
 
 def _collect_dependency_rows(
-    project_root: Path,
+    project_root: Path, installed_root: Path | None = None,
 ) -> tuple[list[DependencyInfo], int, bool]:
     """Build the deduplicated SBOM dependency inventory + render metadata.
 
@@ -79,6 +79,9 @@ def _collect_dependency_rows(
     e.g. ``openai>=2.30.0`` + ``openai>=1.0.0`` -> ``2.30.0``). Python
     **licenses** resolve across ALL venvs (a stale manifest-local venv no longer
     drops a row to ``-``). npm is unchanged. No network, no subprocess.
+
+    ``installed_root``: read installed packages (``node_modules``, ``.venv``) from this copy of
+    the project; manifests and lockfiles still come from ``project_root``.
 
     Returns ``(rows, merged_count, lock_used)``: ``merged_count`` drives the
     ``(deduplicated)`` summary annotation; ``lock_used`` the
@@ -100,12 +103,13 @@ def _collect_dependency_rows(
             continue
         if not isinstance(pkg, dict):
             continue
+        modules_dir = installed_root / manifest_dir.relative_to(project_root) if installed_root else None
         for section, dep_type in (("dependencies", "runtime"), ("devDependencies", "dev")):
             block = pkg.get(section)
             if not isinstance(block, dict):
                 continue
             for name, version in block.items():
-                installed = detect_npm_version(manifest_dir, name)
+                installed = detect_npm_version(manifest_dir, name, modules_dir)
                 resolved = installed or str(version)
                 key = (name, resolved, dep_type)
                 if key in seen_npm:
@@ -114,11 +118,11 @@ def _collect_dependency_rows(
                 seen_npm.add(key)
                 deps.append(DependencyInfo(
                     name=name, version=resolved, dep_type=dep_type,
-                    license=detect_npm_license(manifest_dir, name), ecosystem="npm", declared=not installed))
+                    license=detect_npm_license(manifest_dir, name, modules_dir), ecosystem="npm", declared=not installed))
 
     # python — version from sibling uv.lock; license across all venvs; dedup by
     # (canonical_name, installed_version, dep_type).
-    all_site_packages = iter_all_site_packages(project_root)
+    all_site_packages = iter_all_site_packages(installed_root or project_root)
     # Per-manifest lock versions + a project-wide UNION fallback. Version
     # resolution must be as robust as the (global) license scan: if one
     # manifest's uv.lock is missing/stale, a sibling lock's resolved version
@@ -156,13 +160,15 @@ def _collect_dependency_rows(
     return deps, merged + folded, lock_used
 
 
-def collect_dependencies(project_root: Path) -> list[DependencyInfo]:
+def collect_dependencies(
+    project_root: Path, installed_root: Path | None = None,
+) -> list[DependencyInfo]:
     """Deduplicated SBOM dependency inventory (versions resolved from the
     lockfile, licenses from package metadata). See ``_collect_dependency_rows``
     for the version/dedup/license semantics; ``collect_all`` reads the
     merged-count + lock-used metadata via that function directly.
     """
-    rows, _merged, _lock = _collect_dependency_rows(project_root)
+    rows, _merged, _lock = _collect_dependency_rows(project_root, installed_root)
     return rows
 
 

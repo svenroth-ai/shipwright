@@ -105,7 +105,8 @@ def ceiling_note_for(effective_mode: str) -> str:
 # What a grade rests on besides the engine, appended to the ceiling note so every
 # form of the report carries it without a new wire field (finding F-07).
 _COMMITTED_CAVEAT = (
-    "Only what the commit holds was graded: uncommitted and untracked files do not count.")
+    "Only what the commit holds was graded: uncommitted and untracked files, submodule "
+    "contents and large-file content do not count.")
 _FOLDER_CAVEAT = (
     "No commit could be set up on its own, so the files of this folder were graded "
     "as they lie, uncommitted ones included.")

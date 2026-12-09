@@ -40,6 +40,10 @@ _REPOSITORY_POINTERS = frozenset({
 })
 
 
+#: Configuration handed down through the environment (``git -c`` of a parent).
+_INJECTED_CONFIG = ("GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT", "GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_")
+
+
 def _noninteractive_env() -> dict[str, str]:
     """Env that makes every git call strictly non-interactive.
 
@@ -87,6 +91,8 @@ def run_git(
     # For a checkout of untrusted files: no filter the machine's configuration
     # names can be picked by them.
     if own_config_only:
+        for key in [k for k in env if k.startswith(_INJECTED_CONFIG)]:
+            del env[key]
         env["GIT_CONFIG_NOSYSTEM"] = "1"
         env["GIT_CONFIG_GLOBAL"] = os.devnull
     try:

@@ -71,7 +71,9 @@ def _read_npm_lockfile_licenses(manifest_dir: Path) -> dict[str, str]:
     return result
 
 
-def detect_npm_version(manifest_dir: Path, package_name: str) -> str | None:
+def detect_npm_version(
+    manifest_dir: Path, package_name: str, modules_dir: Path | None = None,
+) -> str | None:
     """The installed version of a JS package (lockfile entry, then ``node_modules``), else ``None``.
 
     ``package.json`` only holds a declared range (``^5.6.0``); two ranges that install the same
@@ -86,7 +88,7 @@ def detect_npm_version(manifest_dir: Path, package_name: str) -> str | None:
             entry = None
         if isinstance(entry, dict) and isinstance(entry.get("version"), str) and entry["version"].strip():
             return entry["version"]
-    pkg_json = _installed_package_json(manifest_dir, package_name)
+    pkg_json = _installed_package_json(modules_dir or manifest_dir, package_name)
     if pkg_json is None:
         return None
     try:
@@ -97,7 +99,9 @@ def detect_npm_version(manifest_dir: Path, package_name: str) -> str | None:
     return version if isinstance(version, str) and version.strip() else None
 
 
-def detect_npm_license(manifest_dir: Path, package_name: str) -> str:
+def detect_npm_license(
+    manifest_dir: Path, package_name: str, modules_dir: Path | None = None,
+) -> str:
     """Resolve a JS package license — lockfile-first, node_modules fallback.
 
     Phase 0f: prefer package-lock.json (centralized + works without `npm
@@ -111,7 +115,7 @@ def detect_npm_license(manifest_dir: Path, package_name: str) -> str:
     lockfile_licenses = _read_npm_lockfile_licenses(manifest_dir)
     if package_name in lockfile_licenses:
         return lockfile_licenses[package_name]
-    pkg_json = _installed_package_json(manifest_dir, package_name)
+    pkg_json = _installed_package_json(modules_dir or manifest_dir, package_name)
     if pkg_json is not None and pkg_json.exists():
         # Installed on disk → resolved. Missing/garbage license is Fall 2.
         try:

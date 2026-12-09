@@ -7,7 +7,7 @@ Which target counts as which is in the skill under *How the mode is resolved*.
 - **Authoritative** — graded from the target's **own** records: the same
   `collect_all` → `build_grade_inputs` → `compute_grade` path the compliance
   dashboard uses. A grader-grade of a Shipwright project therefore **equals its
-  dashboard grade of the committed state by construction**.
+  dashboard grade of the committed state by construction** (a dashboard that also reads files git ignores, such as a coverage report, can differ).
 - **Heuristic** — graded by the cold-repo projection from git history + structure,
   and labelled *heuristic*. Staleness is detected when the newest recorded work
   commit is not the working-tree HEAD; a commit-less (worktree-model) log is never
