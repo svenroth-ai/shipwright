@@ -264,7 +264,7 @@ def test_the_question_tool_refuses_a_question_the_recorder_would_never_verify(tm
     assert "refused" in capsys.readouterr().err
 
 
-def test_the_real_capabilities_fit_at_most_two_questions_in_english_and_at_most_two_dialogs_in_german():
+def test_the_real_capabilities_fit_one_question_in_english_and_at_most_two_dialogs_in_german():
     """U2b Done-when (amended 2026-12-02, 2026-12-09 for CAP-10): English at most two questions (display limit), German one dialog of at most 4."""
     doc = parse_intent((REPO / ic.INTENT_REL).read_text(encoding="utf-8"))
     de = json.loads((REPO / ".shipwright/planning/intent.de.json").read_text(encoding="utf-8"))
