@@ -23,11 +23,15 @@ NO_ITEM = "no ac-at-start"
 FINDINGS = ".shipwright/planning/campaigns/dfp-acme-FINDINGS.md"
 
 
-@pytest.mark.parametrize("unit", ["Wf-F-01", "Ww-W-07"])
-def test_a_unit_that_changes_nothing_a_lock_or_item_covers_passes_without_an_item(unit):
-    out = wave.check(change(unit, ac_items=[]), ctx())
+def test_a_finding_fix_that_changes_nothing_a_lock_or_item_covers_passes_without_an_item():
+    out = wave.check(change("Wf-F-01", ac_items=[]), ctx())
     assert out["ok"] is True and out["refusals"] == [] and out["fallback_later"] is False, out
 
+
+@pytest.mark.parametrize("unit", ["Ww-W-01", "Ww-W-07"])
+def test_an_empty_gate_unit_is_still_refused_without_an_item(unit):   # an empty keep+promise unit wrote no promise; an empty removal unit removed nothing
+    out = wave.check(change(unit, ac_items=[]), ctx())
+    assert any(NO_ITEM in r for r in out["refusals"]), out
 
 def test_a_unit_that_only_writes_its_disposition_line_passes_without_an_item():
     out = wave.check(change(ac_items=[], touched=[FINDINGS], findings_lines=["-Disposition: F-01: open", "+Disposition: F-01: unit Wf-F-01"]), ctx())
