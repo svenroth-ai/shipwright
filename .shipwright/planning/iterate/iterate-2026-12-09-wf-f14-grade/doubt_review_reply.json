@@ -1,32 +1,32 @@
-{
-  "stage": "doubt",
-  "gating": "advisory-must-address",
-  "trigger": "cross-plugin imports (grade reuses compliance collectors); security/consent text",
-  "doubts": [
-    {
-      "severity": "low",
-      "lens": "boundary & contract",
-      "claim_under_doubt": "safety.md and how-it-grades.md state exactly which input counts as the first consent",
-      "disproof_attempt": "grade.py:127-128 grants the consent for any input_kind == 'url' with a github.com remote. That includes the bare owner/repo shorthand, which clone.py:74-75 expands to https://github.com/owner/repo, and git@github.com:o/r. safety.md:9-10 and how-it-grades.md:23 say only 'a github.com address typed as the target'. A reader of the safety reference ('what a run can send') would not take 'work/myapp' to be a github.com address, yet it is exactly the F-15 case that sends a stranger's name to GitHub with no flag. SKILL.md:138-139 and 157 do say 'URL / owner/repo', so the shorter wording appears only in the two references.",
-      "file": "plugins/shipwright-grade/skills/grade/references/safety.md",
-      "what_would_resolve_it": "add 'or an owner/repo shorthand' to the consent sentence in safety.md:9-10 and how-it-grades.md:23. Or rebut: the shorthand counts as a github.com address and F-15 owns that risk."
-    },
-    {
-      "severity": "low",
-      "lens": "hidden coupling",
-      "claim_under_doubt": "the test proves 'one call is outside that runner'",
-      "disproof_attempt": "test_a_grade_from_the_projects_own_records_starts_git_outside_the_hardened_runner spies only on subprocess.run, and only along the _canonical_repo fixture path. A future collect_all branch (for example one reaching _test_links_io.git_head) or a subprocess.Popen call would make the sentence false without failing the test. Today the claim holds statically (checked above), so this is test strength, not a false text.",
-      "file": "plugins/shipwright-grade/tests/test_instruction_text_matches_code.py",
-      "what_would_resolve_it": "accept it as a behavioural sample. Optionally also spy on subprocess.Popen and assert that no 'git' argv bypasses the runner."
-    },
-    {
-      "severity": "low",
-      "lens": "boundary & contract",
-      "claim_under_doubt": "the help text is consistent with the new <path-or-url> wording",
-      "disproof_attempt": "the --format help still says 'grade.py <path> --format html > report.html' (grade.py:70). The positional argument is still named 'path', so argparse usage prints 'path' while the header says <path-or-url>. This is cosmetic and not false: a URL works there too.",
-      "file": "plugins/shipwright-grade/scripts/tools/grade.py",
-      "what_would_resolve_it": "optional: change it to <path-or-url> and add metavar='path-or-url'. Changing the metavar does not change the parsed dest."
-    }
-  ],
-  "summary": "Attempted to disprove along boundary/contract (consent and git-runner sentences against network_policy, grade.py and the compliance collector's subprocess surface), hidden coupling (everything collect_all reaches, the shared events_read, the adopt detectors), reversibility/behaviour (diff is docstrings/help/markdown/tests only; no behaviour change) and test strength. No false statement found; 3 low doubts: the consent wording leaves out the owner/repo shorthand in the two references, one runner-exception test proves a single path only, and a stale '<path>' in the --format help."
-}
+  {
+    "stage": "doubt",
+    "gating": "advisory-must-address",
+    "trigger": "cross-plugin boundary (the text now describes the shipwright-compliance collector's git call) + outward GitHub calls (consent wording)",
+    "doubts": [
+      {
+        "severity": "low",
+        "lens": "boundary & contract",
+        "claim_under_doubt": "safety.md now states the full consent rule for gh calls: 'none is made without the first consent: `--allow-network`, or a github.com address typed as the target'",
+        "disproof_attempt": "grade.py:127-128 enables enrichment when target.input_kind == 'url' and the remote is github.com. resolve_target.py:32/181 gives an `owner/repo` shorthand input_kind='url', so a bare `name/name` (including a mistyped relative path, F-15) triggers the gh visibility probe with no flag. The user never typed a github.com address. SKILL.md:137-138 and :156 name the shorthand ('URL / `owner/repo` target'), but the reference that claims to give the hardening 'in full' (safety.md:8-10) and how-it-grades.md:23 leave it out. Not false for a typed URL, but incomplete exactly on the F-15 case.",
+        "file": "plugins/shipwright-grade/skills/grade/references/safety.md",
+        "what_would_resolve_it": "add 'or an `owner/repo` shorthand' to safety.md:9-10 and how-it-grades.md:23, or rebut by stating that 'github.com address' is meant to include the shorthand and that F-15 owns the mistyped-path case"
+      },
+      {
+        "severity": "low",
+        "lens": "hidden coupling & blast radius",
+        "claim_under_doubt": "the one git call outside the hardened runner is fully characterised as 'also with a list of arguments and no shell'",
+        "disproof_attempt": "plugins/shipwright-compliance/scripts/lib/collectors/change_history.py:48-55 runs `git log` with the inherited environment. Unlike git_exec.run_git (git_exec.py:29-34, 58-91), it does not drop GIT_DIR/GIT_WORK_TREE, does not set GIT_ALLOW_PROTOCOL=none, safe.directory=* or the hooks/fsmonitor -c flags. The sentence is true as written, but a reader can take 'also' to mean the remaining safeguards hold too. An inherited GIT_DIR (grader started from a git hook) would point that git log at another repository. That behaviour existed before this unit and the unit does not change it, so only the wording is in question here.",
+        "file": "plugins/shipwright-grade/skills/grade/references/safety.md",
+        "what_would_resolve_it": "say in one clause that the runner's other safeguards (dropped repository variables, no transport) do not apply to that call, or rebut: git log with this format reads commit objects only, so no fsmonitor, hook or fetch can be triggered, and the inherited GIT_DIR case is out of scope"
+      },
+      {
+        "severity": "low",
+        "lens": "boundary & contract",
+        "claim_under_doubt": "test_a_grade_from_the_projects_own_records_starts_git_outside_the_hardened_runner holds the 'only git log' claim",
+        "disproof_attempt": "the spy patches subprocess.run only. A later compliance collector that calls subprocess.Popen directly would go unseen, and the test would stay green while the safety text became false. collect_all today reaches no other direct git call: _test_links_io.git_head (rev-parse) is called only from test_links.generate_file, not from collect_all. So this is a test-strength gap, not a current falsehood.",
+        "file": "plugins/shipwright-grade/tests/test_instruction_text_matches_code.py",
+        "what_would_resolve_it": "also spy subprocess.Popen, or accept the gap with a one-line note"
+      }
+    ],
+    "summary": "3 low doubts, none blocking. Disprove attempts that found nothing: (1) every corrected sentence was checked against the code: routing header vs grade_inputs_projector.py:257-262 and authoritative.py:105-152 (size cap, nothing to grade, any exception); event log places vs routing._EVENT_FOLDERS, the shipwright_paths 'events' spec (still shipwright_events.jsonl) and authoritative._eventlog_over_cap; the .shipwright/events.jsonl claim vs _has_gradeable_records (events or requirements); argparse help vs clone._SCP_RE (ssh:// accepted); resolve_target docstring vs open_target; network_policy early return without the first consent. (2) Hidden behaviour change: none found. grade.py changes only the description and help strings; the other code files change only docstrings and comments. (3) Merge slip: none found. The Wf-F-13 sentence is still in spec AC01 (context line), in the promise note and in SKILL.md:197-198. trace.json and promise_list.json carry identical sentence, hash and note. The content_hash itself is guarded by test_promises_meta.py:64; I could not compute it here (no shell tool), so its correctness depends on that test running green. (4) Vacuous test: none found. Each text assertion is paired with a behaviour assertion (authoritative vs heuristic mode, gh calls asked or not, git argv inspection), and the with_spec=False case proves the .shipwright/events.jsonl log is not read. Side note: tests/golden/pinned_prose/SKILL.md.pin:207 still holds the old 'All `git` calls' sentence. That matches the frozen citation-baseline convention (no re-pin) and is not a slip. I did not run the test suite."
+  }
