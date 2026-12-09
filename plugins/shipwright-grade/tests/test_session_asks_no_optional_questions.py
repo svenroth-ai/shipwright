@@ -7,6 +7,7 @@ questions and the promise of stamped answers and of an override mode, and says s
 
 from __future__ import annotations
 
+import argparse
 import inspect
 from pathlib import Path
 
@@ -37,6 +38,18 @@ def test_no_optional_question_or_answer_stamp_is_offered_anywhere_in_the_skill_t
         assert gone not in flat, f"the skill text still offers an optional question or its answer stamp: {gone!r}"
 
 
-def test_the_command_has_no_input_for_an_answer():
-    options = inspect.getsource(grade)
-    assert "--run-tests" not in options and "--answer" not in options, "an option for an answer now exists: the questions can come back"
+def test_the_command_has_no_input_for_an_answer(monkeypatch):
+    seen = []
+    real = argparse.ArgumentParser.parse_args
+
+    def record(self, *args, **kwargs):
+        seen.append(self)
+        return real(self, *args, **kwargs)
+
+    monkeypatch.setattr(argparse.ArgumentParser, "parse_args", record)
+    grade._parse_args(["."])
+    options = {flag for action in seen[0]._actions for flag in action.option_strings}
+    assert options == {"-h", "--help", "--format", "--allow-network", "--allow-network-private", "--no-clone"}, (
+        "the command has a new input: decide whether a session may ask a question for it, then change this test")
+    source = inspect.getsource(grade)
+    assert "stdin" not in source and "input(" not in source, "the command now reads input: the questions can come back"

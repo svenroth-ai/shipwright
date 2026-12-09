@@ -191,8 +191,8 @@ These hold on every run. Hardening and caps in full:
   rate limits), so another run can differ; its report says so.
 - **Interactive** (`/shipwright-grade` inside Claude Code): asks **no optional
   questions**. The script has no input that takes an answer, so a question would
-  change nothing in the report. Run it once with the target the user gave, and
-  ask only what is needed to find that target or to give the consents named under
+  change nothing in the report. Run it with the target the user gave, and ask
+  only when that target is unclear or the request needs a consent named under
   *Usage*. A base grade made without GitHub enrichment is reproducible from the
   commit, apart from what its report names.
 
