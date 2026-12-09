@@ -31,30 +31,33 @@ def _calls(result):
 
 
 def _names(argv, repository):
-    """The call is about the repository: its owner/name, or its owner= and repo= fields."""
-    joined = " ".join(argv)
-    return any(name in joined or (f"owner={name.split('/')[0]}" in argv and f"repo={name.split('/')[-1]}" in argv)
-               for name in repository if "/" in name and not name.startswith("github.com"))
+    """The call is about the repository: owner and name as neighbouring path segments, or its owner= and repo= fields."""
+    owner, name = repository.split("/")
+    segments = [part for element in argv for part in element.split("/")]
+    on_a_path = any(a == owner and b == name for a, b in zip(segments, segments[1:]))
+    return on_a_path or (f"owner={owner}" in argv and f"repo={name}" in argv)
+
 
 def _shape(result, address, repository):
     """(clones made, visibility questions asked, whether anything else was sent: any call beyond those two counts as GitHub data).
 
-    Every call must have gone through the launcher's seam and been answered (exit 0), be a ``gh``
-    or ``git`` call, and name the typed address or the repository it is about."""
+    ``address`` is what was typed (None for a local folder), ``repository`` the owner/name the calls may be
+    about (None when nothing may be asked or fetched). Every call must have gone through the launcher's
+    seam and been answered (exit 0), be a ``gh`` or ``git`` call, and name the typed address or the repository."""
     records = result.output["calls"]
     assert all(call["exit"] == 0 for call in records), records
     argvs = [call["argv"] for call in records]
     clones = [a for a in argvs if a[0] == "git" and "clone" in a]
     asks = [a for a in argvs if a[:3] == ["gh", "repo", "view"] and a[4:] == ["--json", "visibility"]]
     beyond = [a for a in argvs if a not in clones and a not in asks]
-    assert all(address in a for a in clones), clones
-    assert all(a[3] in repository for a in asks), asks
+    named = [repository, f"github.com/{repository}", address] if repository else []
+    assert all(address and address in a for a in clones), clones
+    assert all(a[3] in named for a in asks), asks
     assert all(a[0] == "gh" for a in beyond), beyond
     # data was sent: at least one gh api call (beyond may also hold gh repo view for the default branch)
     assert not beyond or any(a[:2] == ["gh", "api"] for a in beyond), beyond
-    assert all(_names(a, repository) for a in beyond), beyond
+    assert all(repository and _names(a, repository) for a in beyond), beyond
     return len(clones), len(asks), bool(beyond)
-
 
 def _run(bench, target, flags, visibility, clone):
     result = bench.grade(target, "--format", "json", *FLAGS[flags], gh=visibility,
@@ -75,7 +78,7 @@ def test_local_folder_matrix(flags, visibility, tmp_path):
         "net": (0, 1, not private),
         "both": (0, 1, True),
     }[flags]
-    assert _shape(result, "", ("example/secret", "github.com/example/secret")) == expected, (flags, visibility, _calls(result))
+    assert _shape(result, None, "example/secret") == expected, (flags, visibility, _calls(result))
     assert result.output["report"]["network_enabled"] == expected[2]
 
 
@@ -90,8 +93,8 @@ def test_github_web_address_matrix(url, flags, visibility, tmp_path):
     private = visibility == "private"
     private_consent = flags in ("private-alone", "both")
     expected = (1, 1, (not private) or private_consent)
-    name = url.removeprefix("https://github.com/")
-    assert _shape(result, url, (name, url)) == expected, (url, flags, visibility, _calls(result))
+    name = "/".join(url.split("/")[-2:])
+    assert _shape(result, url, name) == expected, (url, flags, visibility, _calls(result))
     assert result.output["report"]["network_enabled"] == expected[2]
 
 
@@ -100,5 +103,5 @@ def test_github_web_address_matrix(url, flags, visibility, tmp_path):
 def test_company_github_server_gets_no_github_data(flags, visibility, tmp_path):
     bench = Bench(tmp_path / "world", PRIVATE_URL + ".git")
     result = _run(bench, COMPANY_URL, flags, visibility, COMPANY_URL)
-    assert _shape(result, COMPANY_URL, ()) == (1, 0, False), (flags, visibility, _calls(result))
+    assert _shape(result, COMPANY_URL, None) == (1, 0, False), (flags, visibility, _calls(result))
     assert not result.output["report"]["network_enabled"]
