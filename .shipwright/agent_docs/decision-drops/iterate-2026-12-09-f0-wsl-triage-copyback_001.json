@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-f0-wsl-triage-copyback",
+  "date": "2026-12-09",
+  "section": "Iterate — bug: WSL F0 loses triage cards",
+  "title": "WSL copy-back returns cards filed into the tracked triage log",
+  "context": "The WSL F0 copy-back returned only untracked files, so a card the suite run appended to the tracked triage log in the mirror never reached the Windows tree, while F0 reported it as committed with the run.",
+  "decision": "The copy-back script now reads the lines added to the tracked triage log in the mirror and appends the unseen ones to the Windows log.",
+  "consequences": "A card filed during a WSL F0 run ships with the PR. Existing entries are never replaced or duplicated; a rewritten line would arrive as a second line with the same id.",
+  "rationale": "The log is append-only, so appending lines is the one safe merge.",
+  "rejected": "Copying the whole file back: it would overwrite entries filed on Windows meanwhile.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

@@ -5,7 +5,9 @@ Provenance rules (an old or foreign run must never pass for this one):
   this run's command AND its manifest names this run id; the copied manifest is parsed strictly again
   on Windows (run id must match);
 - a suite repo that copied no evidence dir is an ERROR, never a silent green;
-- an existing Windows file is never overwritten (reported instead).
+- an existing Windows file is never overwritten (reported instead), with one exception: cards a suite
+  run filed into the TRACKED ``.shipwright/triage.jsonl`` (git lists no tracked file as "other") are
+  appended back, line by line, skipping lines the Windows file already holds.
 Entries come back as ``main:<rel>`` (under the main root) or ``wt:<rel>`` (under the worktree).
 """
 from __future__ import annotations
@@ -18,7 +20,20 @@ from pathlib import Path
 from f0_wsl_io import BASE, MARKERS, ROOTDIR, wpath, wsl
 
 
+TRIAGE_REL = ".shipwright/triage.jsonl"
 REWRITE_SUFFIXES = {".json", ".xml", ".info", ".lcov"}  # manifests, vitest/playwright/cobertura, lcov
+
+
+def append_triage(path: Path, lines: list[str]) -> bool:
+    """Append the cards the WSL run filed; a line the file already holds is skipped. True if any was added."""
+    have = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+    new = [x for x in dict.fromkeys(lines) if x.strip() and x not in have]
+    if not new:
+        return False
+    sep = "" if not have or path.read_bytes().endswith(b"\n") else "\n"
+    with path.open("a", encoding="utf-8", newline="\n") as fh:
+        fh.write(sep + "\n".join(new) + "\n")
+    return True
 
 
 def copy_back(name: str, run_id: str, token: str, main_root: Path, repo: Path, suite: bool, skip: tuple[str, ...] = ()) -> tuple[list[str], list[str]]:
@@ -42,6 +57,7 @@ while IFS= read -r -d '' f; do
   if [ -e {dst_wt}/"$f" ]; then echo "ERR exists on Windows: $f"; err=1; continue; fi
   mkdir -p {dst_wt}/"$(dirname "$f")" && cp -a -- "$f" {dst_wt}/"$f" && echo "MOVED wt:$f" || {{ echo "ERR copy $f"; err=1; }}
 done < "$MARK.lst"
+git --no-pager diff --no-color --no-ext-diff -U0 HEAD -- {TRIAGE_REL} | grep -a '^+[^+]' | sed 's/^+/TRIAGE /' || true
 rm -f "$MARK" "$MARK.lst"; exit $err
 """
     r = wsl(script)
@@ -49,6 +65,11 @@ rm -f "$MARK" "$MARK.lst"; exit $err
     errors = [x[4:] for x in r.stdout.splitlines() if x.startswith("ERR ")]
     if r.returncode and not errors:
         errors.append(r.stderr.strip() or "copy-back failed")
+    try:
+        if append_triage(repo / TRIAGE_REL, [x[7:] for x in r.stdout.splitlines() if x.startswith("TRIAGE ")]):
+            moved.append(f"wt:{TRIAGE_REL}")
+    except OSError as exc:
+        errors.append(f"triage cards not appended: {exc}")
     if suite:
         dirs = [m[5:] for m in moved if m.startswith("main:.shipwright/runs/f0-evidence/published/")]
         if not dirs:
