@@ -19,7 +19,7 @@ report stamps (FR-01.18/AC08): every ``gh`` request is named by
 web address by :meth:`NetworkPolicy.record_fetch`.
 
 The note of an enriched run also says that the grade rests on what GitHub
-nswered at that moment (FR-01.18/AC02): CI runs, pull requests and alerts move.
+answered at that moment (FR-01.18/AC02): CI runs, pull requests and alerts move.
 """
 
 from __future__ import annotations
