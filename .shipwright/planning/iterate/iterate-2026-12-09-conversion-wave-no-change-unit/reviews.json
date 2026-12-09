@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-conversion-wave-no-change-unit",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T05:18:21.575589+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T05:18:21.681429+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/lib/conversion_wave.py",
+          "line": 70,
+          "finding": "The module docstring bullet puts the golden-folder and export cases in a trailing parenthesis after 'needs no item' ('(a file of the plugin's golden folder ... also needs it)'). That reads as if those cases were exempt too, and the refreshed export is listed twice (once in the first parenthesis, once in the trailing one).",
+          "suggestion": "Put the golden-folder file and the REQUIRED file edited in place into the first list of things an item authorizes, then end with 'a finding fix that touches none of these needs no item'.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "docs/plugin-conversion-rules.md",
+          "line": 43,
+          "finding": "The `check` bullet's list of what needs an item leaves out a REQUIRED file edited in place (required_touched), which the code enforces. It also names the refreshed promise export both in the main list and in the 'needs no item' parenthesis.",
+          "suggestion": "Add 'a REQUIRED harness file edited in place' to the main list and drop the repeated export mention from the parenthesis.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/tests/test_conversion_wave_no_change_unit.py",
+          "line": 308,
+          "finding": "`{k: got[k] for k in (\"required_touched\",)}` is a one-key comprehension written in a roundabout way.",
+          "suggestion": "Write `change(ac_items=[], required_touched=got[\"required_touched\"])`.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T05:43:07.964686+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewed_commit": "8725f4834c15b2908d503e006a0e72465f400504",
+      "reviewer_notes": "No high or medium defects found. Checked: (1) A Wf unit reaches the no-item branch only when the change has no moves (golden.lock files, promise.lock entries, REQUIRED set additions or removals), deltas, dropped deltas, removals (including deletions with no row), gone gates, required_dropped or required_touched, and touches no export and no file under the golden folder. That covers promise.lock.json, golden.lock.json and approved_deltas.json, because those files sit in the golden folder. (2) Ww keep+promise and Ww remove units that change nothing are still refused (the prefix/do condition on line 225). The remove_if_tp_test fallback behaves as before, except that required_touched now also blocks it, which is stricter. (3) required_touched is computed against the REQUIRED set at the branch point; additions to REQUIRED already show up as moves. The architecture-rules check was not run: I did not read .shipwright/agent_docs/conventions.md in this pass. The accepted lows (stal […truncated]"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "hidden coupling & blast radius",
+          "file": "shared/scripts/lib/conversion_wave.py",
+          "line": null,
+          "finding": "Claim under doubt: a finding fix that touches nothing an item authorizes is safe to pass — A Wf unit whose commit is empty, or holds only its own iterate records, now exits 0. shared/tests/test_conversion_wave_cli.py:161 pins this: 'nothing changed since the base ... rc == 0'. It also passes when the runner never sends --run-id. Before, the mandatory item at least forced the unit's own ac-record.jsonl into the diff (collect.py:147 counts items only when that file is in `changed`). Now nothing in the checker shows the unit did any work. The disposition line is usually already 'unit Wf-F-nn' when closure passes before the wave, so findings_disposition keeps the finding closed and closure/final do not notice either. This is not a lock bypass: nothing lock-covered moves. But a 'fix' that fixed nothing now gets a green check, and only the reviewer judges the AC 'Finding is fixed'.",
+          "suggestion": "Either rebut it: the item never proved a fix either, and the unit's AC is judged by the review cascade and F11. Or require a non-empty Wf diff outside the unit's own iterate records (for example, a changed disposition line or at least one touched file outside .shipwright/planning/iterate/<run>/).",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T05:45:04.841618+00:00",
+      "disposition": "Low doubt rebutted: the item never proved a fix either; the finding's own AC is judged by the review cascade and F11, and the empty-unit case is pinned by a test on purpose.",
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewed_commit": "8725f4834c15b2908d503e006a0e72465f400504"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T05:45:11.471635+00:00",
+      "disposition": "operator-declined: the delegating operator scoped this run's review to the spec, code and doubt reviewers on opus; no external review requested",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "user-opt-out"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T05:42:21.803508+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewed_commit": "8725f4834c15b2908d503e006a0e72465f400504"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T05:18:21.792260+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T05:18:21.918366+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

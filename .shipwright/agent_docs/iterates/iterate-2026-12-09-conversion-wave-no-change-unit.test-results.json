@@ -1,0 +1,73 @@
+{
+  "iterate_latest": {
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "unit": {
+      "passed": 18782,
+      "skipped": 59,
+      "total": 18841,
+      "status": "passed"
+    },
+    "date": "2026-12-09",
+    "test_completeness": {
+      "counts": {
+        "testable": 6,
+        "untested_testable": 0,
+        "tested": 6,
+        "untestable": 0
+      },
+      "behaviors": [
+        {
+          "evidence": "shared/tests/test_conversion_wave_no_change_unit.py::test_a_finding_fix_that_changes_nothing_a_lock_or_item_covers_passes_without_an_item PASSED",
+          "behavior": "a finding fix that changes nothing a lock or item covers passes the wave check without an ac-at-start item",
+          "disposition": "tested"
+        },
+        {
+          "evidence": "shared/tests/test_conversion_wave_no_change_unit.py::test_a_unit_that_only_writes_its_disposition_line_passes_without_an_item PASSED; ::test_the_command_passes_a_unit_whose_commit_only_closes_its_disposition_line PASSED",
+          "behavior": "a finding fix whose only change is its disposition line passes (unit level and through the real git command)",
+          "disposition": "tested"
+        },
+        {
+          "evidence": "shared/tests/test_conversion_wave_no_change_unit.py::test_a_unit_that_touches_something_an_item_authorizes_is_still_refused_without_one PASSED; ::test_the_collector_reports_a_required_harness_file_edited_in_place_in_a_plugin_without_a_freeze_lock PASSED",
+          "behavior": "a unit that moves a lock entry or REQUIRED file, adds or drops a delta, removes a file or a gate, or edits a REQUIRED file in place is still refused without an item",
+          "disposition": "tested"
+        },
+        {
+          "evidence": "shared/tests/test_conversion_wave_no_change_unit.py::test_a_finding_fix_that_refreshes_the_promise_export_needs_the_item PASSED; ::test_a_finding_fix_that_touches_a_file_of_the_golden_folder_needs_the_item PASSED",
+          "behavior": "a finding fix that refreshes the promise export or touches the plugin's golden folder needs the item",
+          "disposition": "tested"
+        },
+        {
+          "evidence": "shared/tests/test_conversion_wave_no_change_unit.py::test_an_empty_gate_unit_is_still_refused_without_an_item PASSED; ::test_an_item_of_another_kind_does_not_count_for_a_unit_that_changes_a_lock_entry PASSED",
+          "behavior": "an empty keep+promise or removal gate unit is still refused; an item of another kind does not count",
+          "disposition": "tested"
+        },
+        {
+          "evidence": "shared/tests/test_conversion_wave_no_change_unit.py::test_a_unit_that_changes_another_line_of_the_findings_file_is_refused_for_that_line_not_for_the_item PASSED",
+          "behavior": "another changed line of the findings file is refused for that line, not for the missing item",
+          "disposition": "tested"
+        }
+      ],
+      "enumeration_basis": {
+        "acs": 2,
+        "covered_acs": 2
+      },
+      "status": "complete"
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "e2e": {
+      "status": "not_run"
+    },
+    "run_id": "iterate-2026-12-09-conversion-wave-no-change-unit",
+    "smoke": {
+      "status": "not_run"
+    }
+  }
+}
