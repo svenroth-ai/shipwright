@@ -61,3 +61,13 @@ def test_drops_without_a_timestamp_are_ordered_by_name_and_the_old_log_keeps_the
     assert pick(names["legacy.jsonl"], [names["a.jsonl"], names["b.jsonl"]], read, split) == names["legacy.jsonl"]
     assert pick(None, [names["a.jsonl"], names["b.jsonl"]], read, split) == names["b.jsonl"]
     assert newest_event_time('{"ts": "not a time"}\n', split) is None
+
+
+def test_one_candidate_with_a_timestamp_beats_one_without_and_a_bad_record_is_skipped(tmp_path):
+    split = _jsonl_records().split_records
+    stamped, bare = tmp_path / "a.jsonl", tmp_path / "b.jsonl"
+    stamped.write_text('{"ts": "broken"}\n{"ts": "2024-05-01T10:00:00+02:00"}\n{"id": "half', encoding="utf-8")
+    bare.write_text('{"id": "x"}\n', encoding="utf-8")
+    read = lambda p: p.read_text(encoding="utf-8")  # noqa: E731
+    assert pick(bare, [stamped], read, split) == stamped
+    assert pick(stamped, [bare], read, split) == stamped
