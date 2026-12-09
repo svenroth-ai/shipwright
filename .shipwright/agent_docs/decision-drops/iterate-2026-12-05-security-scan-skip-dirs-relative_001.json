@@ -10,5 +10,6 @@
   "rejected": "Fixing all eight sites in one change: each needs its own regression test and the card keeps the iterates small.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "finished-work"
 }

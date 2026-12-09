@@ -10,5 +10,6 @@
   "rejected": "An environment variable holding a command prefix (as the release scripts use); no product change with module-attribute patching.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-ts-grade-test-seams-in-process-seams.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-ts-grade-test-seams-in-process-seams.md",
+  "kind": "decision"
 }

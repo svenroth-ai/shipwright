@@ -10,5 +10,6 @@
   "rejected": "Joining onto git rev-parse --show-toplevel: would scan files outside --path.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "finished-work"
 }

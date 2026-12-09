@@ -10,5 +10,6 @@
   "rejected": "Keeping the absolute-path match and changing the test host paths: the bug would stay for every user who checks out under such a folder.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "decision"
 }

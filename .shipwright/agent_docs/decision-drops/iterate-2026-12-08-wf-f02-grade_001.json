@@ -10,5 +10,6 @@
   "rejected": "Passing the remote's own host to every gh call; documenting the old behaviour.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-wf-f02-grade-github-com-only.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-wf-f02-grade-github-com-only.md",
+  "kind": "decision"
 }

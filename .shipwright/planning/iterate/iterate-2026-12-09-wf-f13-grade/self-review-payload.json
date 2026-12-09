@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"The new AC01 sentence, the skill paragraph and the test say the same; the F-13 disposition line is closed and every moved trace field cites F-13."},
+{"name":"Error Handling","verdict":"pass","note":"Each failed assertion in the test names what changed: a new offer in the text, or a new input of the command."},
+{"name":"Security Basics","verdict":"pass","note":"No code changed; the test reads the skill text and builds the argument parser only."},
+{"name":"Test Quality","verdict":"pass","note":"The text test pins the new statement and bars the old offers; the parser test pins the full option set and bars stdin and input( in the script."},
+{"name":"Performance Basics","verdict":"pass","note":"Three small tests."},
+{"name":"Naming and Structure","verdict":"pass","note":"One new test file tagged with FR-01.18/AC01."},
+{"name":"Boundary / Affected Surface","verdict":"pass","note":"No report field or script changes; promise list and T0 export carry the same sentence and hash, wave check exit 0."}
+]}

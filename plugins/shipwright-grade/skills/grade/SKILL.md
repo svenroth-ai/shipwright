@@ -97,8 +97,7 @@ is labelled accordingly.
   degenerate `.shipwright/`.
 
 What each mode computes:
-[references/how-it-grades.md](references/how-it-grades.md). Whether a clarifying
-question is worth asking is your judgement (*Interactive vs standalone*).
+[references/how-it-grades.md](references/how-it-grades.md).
 
 ## Usage
 
@@ -190,14 +189,12 @@ These hold on every run. Hardening and caps in full:
   machine (installed packages, a shallow copy) is named in the report. **An enriched grade rests on what
   GitHub answered at that moment** (CI runs, pull requests, alerts, `gh` login and
   rate limits), so another run can differ; its report says so.
-- **Interactive** (`/shipwright-grade` inside Claude Code): MAY ask **at most two**
-  clarifying *enrichment* questions when an answer would materially sharpen the
-  report (e.g. "a suite is present but no CI results were found — grade it
-  present-but-unverified, or do you have a CI run to point at?"). Answers are
-  **provenance-stamped** and are *enrichments only*: they **never change the base
-  deterministic grade** unless the user explicitly selects a **documented override
-  mode** (e.g. `--run-tests`, a future fast-follow). A base grade made without
-  GitHub enrichment is reproducible from the commit, apart from what its report names.
+- **Interactive** (`/shipwright-grade` inside Claude Code): asks **no optional
+  questions**. The script has no input that takes an answer, so a question would
+  change nothing in the report. Run it with the target the user gave, and ask
+  only when that target is unclear or the request needs a consent named under
+  *Usage*. A base grade made without GitHub enrichment is reproducible from the
+  commit, apart from what its report names.
 
 ## References
 

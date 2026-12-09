@@ -10,5 +10,6 @@
   "rejected": "Adding --project to every call: most scripts need the standard library only, and some must keep the target environment.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "decision"
 }

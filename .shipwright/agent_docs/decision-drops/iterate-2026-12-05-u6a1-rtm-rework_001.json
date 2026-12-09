@@ -10,5 +10,6 @@
   "rejected": "A schema major bump to 5 (breaks the WebUI reader for no gain); keeping the 11-column table with a capability column; deriving capability in every reader instead of the manifest.",
   "commit": "",
   "architecture_impact": "component",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "decision"
 }

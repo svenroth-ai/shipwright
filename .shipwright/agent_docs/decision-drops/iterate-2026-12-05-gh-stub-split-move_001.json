@@ -10,5 +10,6 @@
   "rejected": "Moving the shared fixtures into a conftest or the testkit: a separate change, not needed for a pure move.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "finished-work"
 }

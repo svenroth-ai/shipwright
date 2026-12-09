@@ -10,5 +10,6 @@
   "rejected": "Repeating one Opus panel until it agrees (a vote of persistence); a yes/no for the whole removal list by the operator (contradicts the decision that the operator judges content, kept as an option).",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-06-conversion-binding-check.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-06-conversion-binding-check.md",
+  "kind": "decision"
 }

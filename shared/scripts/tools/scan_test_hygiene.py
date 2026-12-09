@@ -114,13 +114,16 @@ def _head_is_default_branch(repo_root: Path, base_ref: str) -> bool:
 def _diff_files(repo_root: Path, base_ref: str | None) -> list[Path]:
     """Return changed-file Paths between ``base_ref`` and HEAD.
 
+    Deleted paths are skipped (``--diff-filter=d``): there is nothing left to
+    scan, and listing them made a change that removes a test exit non-zero.
+
     Falls back to ``git diff --name-only`` (working tree changes) when
     ``base_ref`` is None — useful when the user is on the default branch
     itself or pre-PR with no merge base.
     """
     if base_ref is None:
         result = subprocess.run(
-            ["git", "diff", "--name-only"],
+            ["git", "diff", "--name-only", "--diff-filter=d"],
             capture_output=True,
             text=True,
             check=False,
@@ -129,7 +132,7 @@ def _diff_files(repo_root: Path, base_ref: str | None) -> list[Path]:
         )
     else:
         result = subprocess.run(
-            ["git", "diff", "--name-only", f"origin/{base_ref}...HEAD"],
+            ["git", "diff", "--name-only", "--diff-filter=d", f"origin/{base_ref}...HEAD"],
             capture_output=True,
             text=True,
             check=False,

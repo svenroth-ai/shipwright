@@ -10,5 +10,6 @@
   "rejected": "Extending the schema with a module list, and a plugin-neutral rewrite of capture and prompts before a second plugin needs it.",
   "commit": "",
   "architecture_impact": "component",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-04-g10b-harness-generic-loader.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-04-g10b-harness-generic-loader.md",
+  "kind": "decision"
 }

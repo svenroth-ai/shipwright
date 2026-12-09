@@ -10,5 +10,6 @@
   "rejected": "A second checker; blocking every unlisted over-long file. External plan finding that deleting the baseline bypasses: hook and CI already pass --require-baseline.",
   "commit": "",
   "architecture_impact": "convention",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "decision"
 }

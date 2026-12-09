@@ -1791,6 +1791,8 @@ A nested run uses its parent's grant.
   runs in the folder the session is in, so that a single dot is the project to grade,
   a relative path is read from that folder, and two names joined by a slash with no
   such folder there are taken as a GitHub shorthand.
+  A session asks no optional questions, because the grading script has no input that
+  takes the answer to one, and the skill text offers none.
 - (E) [AC02] Given the same repository at the same point in its history, when it is
   graded twice and GitHub enrichment is on in neither run, then the same grade
   comes out — the judgement is derived rather than formed, so two people

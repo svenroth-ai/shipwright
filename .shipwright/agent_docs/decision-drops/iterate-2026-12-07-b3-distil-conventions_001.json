@@ -10,5 +10,6 @@
   "rejected": "Keeping the closed list; moving it to an archive file; deleting it without extracting rules.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-b3-distil-conventions.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-b3-distil-conventions.md",
+  "kind": "decision"
 }

@@ -73,3 +73,28 @@ def test_json_output_is_machine_readable(
     payload = json.loads(capsys.readouterr().out)
     assert payload["findings_count"] == 1
     assert payload["findings"][0]["pattern"] == "js.only"
+
+
+def _git(repo: Path, *args: str) -> None:
+    import subprocess
+
+    subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+        cwd=repo, check=True, capture_output=True,
+    )
+
+
+@pytest.mark.covers("FR-01.11")
+def test_diff_files_skips_deleted_paths(tmp_path: Path) -> None:
+    """A change that removes a test must not list the removed path."""
+    _git(tmp_path, "init", "-q")
+    (tmp_path / "test_gone.py").write_text("def test_a():\n    pass\n", encoding="utf-8")
+    (tmp_path / "test_kept.py").write_text("def test_b():\n    pass\n", encoding="utf-8")
+    _git(tmp_path, "add", ".")
+    _git(tmp_path, "commit", "-q", "-m", "base")
+    (tmp_path / "test_gone.py").unlink()
+    (tmp_path / "test_kept.py").write_text("def test_b():\n    assert True\n", encoding="utf-8")
+
+    names = {p.name for p in cli._diff_files(tmp_path, None)}
+
+    assert names == {"test_kept.py"}

@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-scan-skip-deleted-paths",
+  "date": "2026-12-09",
+  "section": "Iterate - bug: test hygiene scan skips deleted paths",
+  "title": "Test hygiene scan diff mode skips deleted paths",
+  "context": "scan_test_hygiene.py --diff listed deleted files from git diff --name-only, so a change that removed a test made the scan report each removed path as missing and exit non-zero.",
+  "decision": "_diff_files passes --diff-filter=d to git diff in both the branch and working-tree forms, so deleted paths are never collected.",
+  "consequences": "A change that deletes a test no longer fails the hygiene scan. Renamed files still appear under their new name. Explicit --files input is unchanged.",
+  "rationale": "Filtering at the source keeps the downstream scanners free of existence checks.",
+  "rejected": "Filtering with Path.exists() after the diff: hides a real missing file in other cases and adds a filesystem call per path.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

@@ -10,5 +10,6 @@
   "rejected": "Pending result inside release_state.json (rewritten whole after the tag, trusted by the release guard); a key in the compliance config (shared with on-demand runs); printing only (a fresh clone reads never run).",
   "commit": "",
   "architecture_impact": "data-flow",
-  "spec_ref": ".shipwright/planning/iterate/2026-12-05-a1a-audit-record-banner.md"
+  "spec_ref": ".shipwright/planning/iterate/2026-12-05-a1a-audit-record-banner.md",
+  "kind": "decision"
 }

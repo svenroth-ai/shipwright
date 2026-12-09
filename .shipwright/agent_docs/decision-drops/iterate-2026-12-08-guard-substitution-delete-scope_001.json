@@ -10,5 +10,6 @@
   "rejected": "One parsed delete rule for both shells; keeping the text match.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "decision"
 }

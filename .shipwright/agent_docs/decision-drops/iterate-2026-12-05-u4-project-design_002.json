@@ -10,5 +10,6 @@
   "rejected": "Prompt-only writing; folding --summary into intent_write.py; a blocking project check (U11); the adopt template (U5).",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u4-project-design-intent-first-project-phase.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u4-project-design-intent-first-project-phase.md",
+  "kind": "decision"
 }

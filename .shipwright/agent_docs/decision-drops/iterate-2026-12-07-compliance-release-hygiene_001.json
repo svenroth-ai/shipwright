@@ -10,5 +10,6 @@
   "rejected": "A value typed by the agent; a waiver flag for the refusal; passing the producer's state alongside the documents (the producer is a subprocess whose only output is the documents).",
   "commit": "",
   "architecture_impact": "data-flow",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "decision"
 }

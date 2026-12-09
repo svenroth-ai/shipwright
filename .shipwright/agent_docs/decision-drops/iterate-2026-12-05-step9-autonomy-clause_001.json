@@ -10,5 +10,6 @@
   "rejected": "Fixing the other three places in this run: not requested, and one is script output text.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "finished-work"
 }

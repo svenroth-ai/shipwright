@@ -10,5 +10,6 @@
   "rejected": "An autouse fixture in the test file: leaves the tool unsafe for any other in-process caller.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "finished-work"
 }

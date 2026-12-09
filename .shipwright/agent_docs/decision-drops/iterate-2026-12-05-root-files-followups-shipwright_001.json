@@ -10,5 +10,6 @@
   "rejected": "Re-running every golden scenario on a migrated scratch: 243 scenarios already pass with the flip on and one moved-project test covers the layout dimension.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "finished-work"
 }
