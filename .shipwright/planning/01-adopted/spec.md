@@ -1780,6 +1780,10 @@ A nested run uses its parent's grant.
   from the shape the report is published in, so the text that tells the skill's
   users and maintainers what the report is keeps its section saying that and what
   a change of that shape requires.
+  The skill text starts the grading script by its path in the plugin and says that it
+  runs in the folder the session is in, so that a single dot is the project to grade,
+  a relative path is read from that folder, and two names joined by a slash with no
+  such folder there are taken as a GitHub shorthand.
 - (E) [AC02] Given the same repository at the same point in its history, when it is
   graded twice and GitHub enrichment is on in neither run, then the same grade
   comes out — the judgement is derived rather than formed, so two people
