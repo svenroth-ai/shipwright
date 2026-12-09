@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-s3-pointer-corrections",
+  "date": "2026-12-09",
+  "section": "Iterate - change: pointer corrections",
+  "title": "A (T) pointer correction passes the criterion-shape check",
+  "context": "Correcting a (T) line whose test moved was blocked: any changed criterion text counted as new and needed Given/When/Then.",
+  "decision": "A (T) line equal to a lost base line after masking its one path::name token passes I7 when the new token names a test in an eligible test file at HEAD; each lost line explains one new line; a missing target is its own finding.",
+  "consequences": "Only format is excepted; whether the test covers the requirement stays with the binding gate (S1a). Class-qualified and parametrised tokens fail closed.",
+  "rationale": "Smallest change inside the existing I7 check; no new standing mechanism.",
+  "rejected": "Exempting every (T) line (lets filler through); doing nothing (authors rewrite pointers as Given/When/Then).",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}
