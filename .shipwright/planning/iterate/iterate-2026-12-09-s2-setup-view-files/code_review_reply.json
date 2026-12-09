@@ -1,1 +1,5 @@
-{"section": "S2-setup-view-files", "verdict": "approve", "review": [{"severity": "low", "category": "readability", "file": "shared/tests/test_local_views.py", "line": 195, "finding": "Docstring points at a run-specific decision drop for the mutation check; suggest shortening."}], "notes": "Test-only, one concern, whole staged set compared; no blocking findings."}
+{"section": "S2-setup-view-files", "verdict": "pass", "tag_misfit_lines": "no tag-misfit lines", "review": [
+{"severity":"low","category":"correctness","file":"shared/tests/test_local_views.py","line":208,"finding":"Pins the sweep stage only, not setup() wiring; gap existed before.","suggestion":"Follow-up, not required for S2."},
+{"severity":"low","category":"readability","file":"shared/tests/test_local_views.py","line":196,"finding":"Docstring points to a run-specific decision drop.","suggestion":"State the mutation in place."},
+{"severity":"low","category":"readability","file":"CHANGELOG-unreleased.d/Fixed/iterate-2026-12-09-s2-setup-view-files_001.md","line":1,"finding":"Test-only change filed under Fixed.","suggestion":"Fitting category."},
+{"severity":"low","category":"correctness","file":".shipwright/planning/iterate/iterate-2026-12-09-s2-setup-view-files/reviews.json","line":404,"finding":"external_code row has disposition null.","suggestion":"Record a disposition."}]}

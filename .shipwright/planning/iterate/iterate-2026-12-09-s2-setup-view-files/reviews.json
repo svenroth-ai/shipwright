@@ -71,41 +71,102 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 1,
+      "findings_count": 4,
       "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/tests/test_local_views.py",
+          "line": 208,
+          "finding": "Pins the sweep stage only, not setup() wiring; gap existed before.",
+          "suggestion": "Follow-up, not required for S2.",
+          "source": "code-reviewer"
+        },
         {
           "severity": "low",
           "category": "readability",
           "file": "shared/tests/test_local_views.py",
-          "line": 195,
-          "finding": "Docstring points at a run-specific decision drop for the mutation check; suggest shortening.",
-          "suggestion": null,
+          "line": 196,
+          "finding": "Docstring points to a run-specific decision drop.",
+          "suggestion": "State the mutation in place.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "CHANGELOG-unreleased.d/Fixed/iterate-2026-12-09-s2-setup-view-files_001.md",
+          "line": 1,
+          "finding": "Test-only change filed under Fixed.",
+          "suggestion": "Fitting category.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": ".shipwright/planning/iterate/iterate-2026-12-09-s2-setup-view-files/reviews.json",
+          "line": 404,
+          "finding": "external_code row has disposition null.",
+          "suggestion": "Record a disposition.",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-09T09:58:49.377510+00:00",
+      "completed_at": "2026-12-09T16:14:09.227991+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "model_tier": "opus",
-      "verdict": "pass",
-      "reviewed_commit": "62d7fdfae3f6bfe7741c91be2270178c2111479a",
-      "reviewer_notes": "Test-only, one concern, whole staged set compared; no blocking findings."
+      "model_tier": "opus"
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_applicable",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/tests/test_local_views.py:181-191",
+          "line": null,
+          "finding": "Claim under doubt: the pin pins the committed-.gitignore condition — an uncommitted .gitignore edit is not pinned at setup level",
+          "suggestion": "Rebuttal: test_local_views_rebuild.py:94 test_an_uncommitted_ignore_rule_stages_nothing guards that branch at function level; setup reaches the same function.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": "shared/tests/test_local_views.py:201-208",
+          "line": null,
+          "finding": "Claim under doubt: local-exclude-only is discriminating — no precondition asserted",
+          "suggestion": "Optional hardening; the recorded mutation run turned the case red.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/scripts/tools/setup_iterate_worktree.py:217",
+          "line": null,
+          "finding": "Claim under doubt: the test pins iterate setup — calls the sweep stage directly",
+          "suggestion": "Rebuttal: the unit scope (S2) names local_views called from worktree_setup_sweeps; the docstring states the pinned unit is the sweep stage; setup wiring is a pre-existing gap outside S2.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": "reviews.json",
+          "line": null,
+          "finding": "Claim under doubt: review record consistent — doubt row said not_applicable although a pass ran",
+          "suggestion": "Row re-recorded as completed at the reviewed commit by the orchestrator.",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-09T09:58:50.816697+00:00",
-      "disposition": "closed by reason_code diff-below-threshold",
-      "recorded_by": "none",
+      "completed_at": "2026-12-09T16:14:09.497107+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "diff-below-threshold"
+      "model_tier": "opus"
     },
     "external_code": {
       "review_type": "external_code",
@@ -157,14 +218,12 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T09:58:35.209688+00:00",
+      "completed_at": "2026-12-09T16:14:08.976700+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "model_tier": "opus",
-      "verdict": "pass",
-      "reviewed_commit": "62d7fdfae3f6bfe7741c91be2270178c2111479a"
+      "model_tier": "opus"
     },
     "plan_internal": {
       "review_type": "plan_internal",
