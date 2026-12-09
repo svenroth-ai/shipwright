@@ -1,0 +1,1 @@
+- (2026-12-09) Conversion merge checks: replay real branch tips against independently recorded run IDs before repairing footer parsing. Include both the contiguous and separated co-author formats from live commits.

@@ -147,6 +147,51 @@ def test_the_merge_check_takes_the_orchestrators_run_id_and_the_recorded_definit
     assert _merge_check(camp, uid, "--run-id", run, definition=False) == 0, capsys.readouterr()
 
 
+@pytest.mark.parametrize("footer", [
+    "Run-ID: iterate-2026-12-07-run-foreign\n\nCo-Authored-By: A <a@example.test>",
+    "Run-ID: iterate-2026-12-07-run-foreign\nCo-Authored-By: A <a@example.test>",
+    "Run-ID:\n\nCo-Authored-By: A <a@example.test>",
+    "Run-ID: {run} extra words\n\nCo-Authored-By: A <a@example.test>",
+    "Run-ID: {run}\n extra words\nCo-Authored-By: A <a@example.test>",
+    "Run-ID: {run}\n extra words\n\nCo-Authored-By: A <a@example.test>",
+    "Run-ID: iterate-2026-12-07-run-foreign\n\nCo-Authored-By: A <a@example.test>\nSigned-off-by: B <b@example.test>",
+])
+def test_the_merge_check_refuses_a_contradictory_footer_even_with_an_own_commit(tmp_path, footer):
+    """FR-01.11/AC121: an own commit does not clear a stacked commit's contradictory footer."""
+    camp = Camp(tmp_path)
+    uid = camp.branch(A, {FILE: None})
+    run = f"iterate-2026-12-07-run-{uid[3:]}"
+    git(camp.root, "commit", "-q", "--allow-empty", "-m", "stacked commit", "-m", footer.format(run=run))
+    done = _merge_check(camp, uid, "--run-id", run)
+    assert done.returncode == 2 and "Run-ID" in done.stderr, done
+    assert git(camp.root, "rev-parse", "--short=12", "HEAD") in done.stderr
+
+
+def test_the_merge_check_reads_a_split_own_footer_and_ignores_an_unstamped_commit(tmp_path):
+    camp = Camp(tmp_path)
+    uid = camp.branch(A, {FILE: None})
+    run = f"iterate-2026-12-07-run-{uid[3:]}"
+    git(camp.root, "commit", "--amend", "-q", "-m", "remove the test", "-m", f"Run-ID: {run}",
+        "-m", "Co-Authored-By: A <a@example.test>")
+    git(camp.root, "commit", "-q", "--allow-empty", "-m", "bookkeeping without a run id")
+    assert _merge_check(camp, uid, "--run-id", run).returncode == 0
+    done = _merge_check(camp, uid, "--run-id", "iterate-2026-12-07-wrong-run")
+    assert done.returncode == 2 and run in done.stderr, done
+
+
+def test_the_merge_check_ignores_an_id_quoted_in_a_cherry_picked_body(tmp_path):
+    camp = Camp(tmp_path)
+    uid = camp.branch(A, {FILE: None})
+    run = f"iterate-2026-12-07-run-{uid[3:]}"
+    git(camp.root, "switch", "-q", "-c", "notes", "main")
+    git(camp.root, "commit", "-q", "--allow-empty", "-m", "Record a quote from an older commit",
+        "-m", "Run-ID: iterate-2026-12-07-older", "-m", "End of quoted message.")
+    note = git(camp.root, "rev-parse", "HEAD")
+    git(camp.root, "switch", "-q", f"wt-{uid[3:]}")
+    git(camp.root, "cherry-pick", "--allow-empty", "-x", note)
+    assert _merge_check(camp, uid, "--run-id", run).returncode == 0
+
+
 @pytest.mark.parametrize("unit", ["Ww-W-01", "Wf-F-01"])
 def test_only_a_removal_unit_is_judged_on_a_merge_tree(tmp_path, unit):
     done = Camp(tmp_path).wave("check", "--unit", unit, "--merge-tree", "0" * 40)
