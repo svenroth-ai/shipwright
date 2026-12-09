@@ -20,12 +20,12 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T08:05:45.585548+00:00",
-      "disposition": "closed by reason_code trivial-auto",
-      "recorded_by": "close-missing",
+      "completed_at": "2026-12-09T10:13:43.682365+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "trivial-auto"
+      "reason_code": "complexity-below-threshold"
     },
     "code": {
       "review_type": "code",
@@ -106,12 +106,12 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T08:05:45.585548+00:00",
-      "disposition": "closed by reason_code trivial-auto",
-      "recorded_by": "close-missing",
+      "completed_at": "2026-12-09T10:13:44.676559+00:00",
+      "disposition": "small diff, one concern; internal spec and code reviews ran on opus",
+      "recorded_by": "none",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "trivial-auto"
+      "reason_code": "diff-below-threshold"
     },
     "spec": {
       "review_type": "spec",
@@ -132,12 +132,12 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T08:05:45.585548+00:00",
-      "disposition": "closed by reason_code trivial-auto",
-      "recorded_by": "close-missing",
+      "completed_at": "2026-12-09T10:13:44.009236+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "trivial-auto"
+      "reason_code": "complexity-below-threshold"
     },
     "architecture_internal": {
       "review_type": "architecture_internal",
@@ -145,12 +145,12 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T08:05:45.585548+00:00",
-      "disposition": "closed by reason_code trivial-auto",
-      "recorded_by": "close-missing",
+      "completed_at": "2026-12-09T10:13:44.341114+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "trivial-auto"
+      "reason_code": "complexity-below-threshold"
     }
   }
 }
