@@ -145,49 +145,58 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T03:27:41.639216+00:00",
+      "completed_at": "2026-12-09T04:06:07.909455+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "b1013b075324bb3b12efe9f30a414e228a6121f1",
-      "reviewer_notes": "I reviewed delta.diff against the call sites at HEAD b1013b075 and found no real defects. I did not run the tests. Checked:\n\n(1) sbom.py: the new installed_root parameter defaults to None, so the dashboard path and the existing compliance tests (collect_dependencies(tmp_path)) behave as before. manifest_dir.relative_to(project_root) is safe because _find_manifests walks from project_root. Lockfiles and manifests are still read from the committed copy; only node_modules and site-packages are read from the installed tree. Each npm workspace now reads its own node_modules, which replaces the old first-folder-wins overlay, and the new test checks this ('/2 inspected' plus '1 copyleft').\n\n(2) dependency_signal.committed_dependencies: the 2-argument collect call only happens when installed != committed. authoritative.py passes the real collector. The one-argument test lambdas in test_dependency_signal.py never pass installed_root, so they still get a single argument. No leftover […truncated]"
+      "reviewed_commit": "fd6dd62d8d17c20de74ab12249da44015285c6fd",
+      "reviewer_notes": "I found no defects in the delta since b1013b075. The safety.md changes are wording only: 'git configuration' became 'settings', and 'git is told not to fetch anything more' became 'Nothing more is fetched after the clone'. Neither changes a claim, and both still match the documented behaviour: the throwaway checkout reads no git settings, the URL clone uses the user's own (decided earlier), and nothing is fetched after the clone. The new requirement tags are correct. FR-01.18/AC02 on test_run_clone_fetches_the_whole_history matches the AC02 rule that both read the same stretch of history. The four FR-01.18/AC01 tags are on tests that grade a local path in place with no clone, which fits AC01's promise that the repository is left as it was. test_normalize_input.py now imports pytest for the markers, so nothing is left unused. I did not run the tests. For the rest of the unit diff I checked only the list of changed files; prior rounds reviewed its content, and the decided it […truncated]"
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 2,
+      "findings_count": 3,
       "findings": [
         {
           "severity": "low",
-          "category": "reversibility",
-          "file": "plugins/shipwright-grade/scripts/lib/snapshot.py",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-grade/scripts/lib/snapshot.py, plugins/shipwright-grade/scripts/lib/git_exec.py",
           "line": null,
-          "finding": "Claim under doubt: the temporary copy is always purged, long paths included — snapshot.py:79 builds \"\\\\?\\\\\" + tmp. If TEMP/TMP is a UNC path (\\\\server\\share\\...), this gives \\\\?\\\\\\server\\... instead of \\\\?\\UNC\\server\\.... That path is invalid, so ignore_errors swallows the failure. TemporaryDirectory's own cleanup then runs without the long-path prefix and leaves the >260-char files behind in TEMP. Nothing outside the copy is deleted (the prefix only lengthens tmp, which mkdtemp/gettempdir already made absolute), so the 'deletes outside' claim holds. Only the purge is incomplete.",
-          "suggestion": "map a leading \\\\ to \\\\?\\UNC\\, or accept it and note that leftovers are possible on a network TEMP",
+          "finding": "Claim under doubt: the copy's checkout reads neither the user's nor the system's git settings, so no filter the user configured runs on the graded files — The isolation in run_git(own_config_only=True) depends on GIT_CONFIG_GLOBAL, which git only honours from 2.32. snapshot._materialise only falls back to 'folder as it lies' when an older git rejects a flag it uses: `rev-parse --path-format=absolute` (2.31) and `--show-object-format` / `init --object-format` (2.29). On git 2.31.x every one of those succeeds, GIT_CONFIG_GLOBAL is silently ignored, and ~/.gitconfig applies to the checkout. A `filter.<x>.smudge` defined there and picked by the commit's own .gitattributes then runs; core.attributesFile=devnull only stops the user's attributes file, not the commit's. No minimum git version is checked: git_exec.py has no version probe.",
+          "suggestion": "Fall back to the folder (or refuse the copy) when `git version` is below 2.32. Alternatively, also pass `-c filter.<name>.smudge=` / `-c filter.<name>.process=` neutralisation, or state 2.32 as the minimum version in safety.md.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling & blast radius",
+          "file": "plugins/shipwright-grade/scripts/lib/authoritative.py (collect_all(context.root))",
+          "line": null,
+          "finding": "Claim under doubt: an inherited GIT_DIR-style environment cannot redirect any command of the grade — _REPOSITORY_POINTERS is removed only in grade's own git_exec. On the authoritative path, compliance's collect_all starts its own git subprocesses with the full os.environ: rtm_manifest_read._git_blob, rtm_commit_distance._git, change_history, _test_links_io and _rtm_links. Run from a git hook (GIT_DIR/GIT_WORK_TREE pointing at the named folder), `git -C <copy> cat-file blob :./.shipwright/compliance/test-traceability.json` is redirected to the named repository: it reads its index (staged, uncommitted state), or fails as 'outside repository' and adds a 'reading working-tree manifest' note. That run's authoritative report then differs from a run without those variables. All of these commands only read, so the 'nothing writes' half of the claim holds. test_a_git_environment_pointing_at_the_repository_does_not_reach_it uses well_run_repo (heuristic path), so it does not cover this case.",
+          "suggestion": "Remove _REPOSITORY_POINTERS from os.environ for the duration of the grade (in grade.run / open_target), not only inside run_git. Alternatively, extend that test to an authoritative (_canonical_repo) target.",
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
           "category": "boundary & contract",
-          "file": "plugins/shipwright-grade/scripts/lib/dependency_signal.py",
+          "file": "plugins/shipwright-grade/scripts/lib/snapshot.py",
           "line": null,
-          "finding": "Claim under doubt: the collect callable contract is consistent — committed_dependencies now calls collect(committed, installed) whenever the two differ, but compute_dependency_signal still annotates collect as Callable[[Path], list[Any]] (dependency_signal.py:67). An injected one-argument collect then raises TypeError, and the broad except at line 75 turns that silently into n/a ('manifest could not be parsed'). The current tests only inject collect without installed_root, so nothing fails today, but a future test or fake would degrade without notice instead of failing.",
-          "suggestion": "change the annotation to Callable[..., list[Any]] to match committed_dependencies, or rebut as cosmetic",
+          "finding": "Claim under doubt: a local folder (graded through the copy) and a URL clone of the same commit get the same grade — The copy checks out with GIT_CONFIG_NOSYSTEM, so a system-level `core.symlinks=false`, the usual Git-for-Windows installer setting, does not apply to it. The URL clone checks out under system config. On Windows with Developer Mode on, init's symlink probe succeeds, so neither repository writes core.symlinks into its own config. The copy then holds real symlinks, while the clone holds small text files containing the link target. RepoContext._walk_files (os.walk, followlinks=False) excludes a link to a directory but counts the clone's text file, so file counts and size signals differ. This is separate from the decided line-ending item: it is a different setting with the same root cause (copy and clone run under different config sets). Only reasoned from git's init/probe behaviour; I made no Windows run.",
+          "suggestion": "Pass `-c core.symlinks=false` explicitly on both the copy checkout and the clone. Alternatively, rebut it by listing it with the decided line-ending item as 'URL clone checks out under user/system config'.",
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-09T03:27:41.765983+00:00",
+      "completed_at": "2026-12-09T04:06:08.040892+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "b1013b075324bb3b12efe9f30a414e228a6121f1"
+      "reviewed_commit": "fd6dd62d8d17c20de74ab12249da44015285c6fd"
     },
     "external_code": {
       "review_type": "external_code",
@@ -275,14 +284,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T03:27:41.513016+00:00",
+      "completed_at": "2026-12-09T04:06:07.774043+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "b1013b075324bb3b12efe9f30a414e228a6121f1"
+      "reviewed_commit": "fd6dd62d8d17c20de74ab12249da44015285c6fd"
     },
     "plan_internal": {
       "review_type": "plan_internal",
