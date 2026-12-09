@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-build-hook-test-retry",
+  "date": "2026-12-09",
+  "section": "Iterate — bug: flaky hook-text test",
+  "title": "The hook-text test repeats the real hook before calling a block stopped",
+  "context": "The test that checks every shipped instruction block against the command hook judged the blocks the guard cannot read by one hook run. When the hook's interpreter failed once under load, the hook fell back to its coarse check, which blocks the long block in the campaign instructions, and shipwright-build went red in a parallel F0 run and green alone.",
+  "decision": "A block counts as stopped only if the hook blocks it on all three runs.",
+  "consequences": "A transient hook failure no longer reddens the unit. A block the hook really stops still fails the test.",
+  "rationale": "A real stop is deterministic; a transient interpreter failure is not.",
+  "rejected": "Ignoring the coarse-fallback notice: the hook prints it in normal runs too, so it cannot tell the cases apart.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "finished-work",
+  "supersedes_none": true
+}

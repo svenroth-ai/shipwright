@@ -1,0 +1,64 @@
+{
+  "run_id": "iterate-2026-12-09-build-hook-test-retry",
+  "date": "2026-12-09T08:27:49.590435Z",
+  "event_at": "2026-12-09T07:21:26.587368+00:00",
+  "type": "bug",
+  "complexity": "trivial",
+  "prior_source": "history",
+  "branch": "iterate/build-hook-test-retry",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-09-build-hook-test-retry",
+  "test_completeness": {
+    "status": "n/a",
+    "reason_code": "trivial-auto"
+  },
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [],
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-09-build-hook-test-retry",
+    "date": "2026-12-09",
+    "unit": {
+      "status": "passed",
+      "passed": 17678,
+      "skipped": 62,
+      "total": 17740
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 715,
+      "skipped": 1,
+      "total": 716
+    },
+    "pgtap": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "e2e": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "design_fidelity": {
+      "status": "not_run",
+      "passed": 0,
+      "total": 0
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [
+      "F0 unit selection skipped five units locally; CI runs them"
+    ],
+    "test_completeness": {
+      "status": "n/a",
+      "reason_code": "trivial-auto"
+    }
+  }
+}
