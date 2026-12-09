@@ -31,14 +31,14 @@
     },
     {
       "id": "FR-01.18/AC02",
-      "sentence": "The same commit graded again, in its own folder or from a second clone, without GitHub enrichment gets the same grade: only what the commit holds is graded and both read the same history. The report names what stays with the machine (installed packages, a shallow copy, a commit that cannot be set up on its own). A grade made with enrichment says in its report that it rests on what GitHub answered at that moment.",
+      "sentence": "The same commit graded again, in its own folder or from a second clone, without GitHub enrichment gets the same grade: only what the commit holds is graded and both read the same history and the same records. A project with both an old and a newer event log is read from the one holding the newest recorded event, never by file dates. The report names what stays with the machine (installed packages, a shallow copy, a commit that cannot be set up on its own). A grade made with enrichment says in its report that it rests on what GitHub answered at that moment.",
       "source": {
         "file": ".shipwright/planning/01-adopted/spec.md",
         "heading_path": [
           "FR-01.18 — /shipwright-grade",
           "AC02"
         ],
-        "content_hash": "0b465aa547a0e2adb5ce14865df22459f013cef8da10c1ac93144c4aac784531"
+        "content_hash": "a06f27cc66ba74ff8ed6a786860ba6ca3bf2caa0ae19150c1b01e2711f783b76"
       },
       "class": "mechanic",
       "check": {
@@ -48,7 +48,7 @@
       "status": "passing",
       "decision": "Keep as a promise: green on the unchanged plugin; the conversion must keep it green.",
       "oracle": "test",
-      "note": "That an enriched report says what it rests on is checked by test_enriched_grade_note (F-06), not by the locked promise tests. That uncommitted files do not count, that a fetched copy reads the same history and that the report names what stays with the machine is checked by test_same_commit_same_grade (F-07), not by the locked promise tests. Unproven: an old and a new event log side by side (F-08). The test is stricter than the same grade: it compares the whole report, so a field that varies per run or per folder fails it."
+      "note": "That an enriched report says what it rests on is checked by test_enriched_grade_note (F-06), not by the locked promise tests. That uncommitted files do not count, that a fetched copy reads the same history and that the report names what stays with the machine is checked by test_same_commit_same_grade (F-07), not by the locked promise tests. That an old and a new event log side by side are decided by the events and not by file dates is checked by test_event_log_choice_by_content (F-08), not by the locked promise tests. The test is stricter than the same grade: it compares the whole report, so a field that varies per run or per folder fails it."
     },
     {
       "id": "FR-01.18/AC03",

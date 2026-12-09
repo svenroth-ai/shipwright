@@ -1782,7 +1782,11 @@ A nested run uses its parent's grant.
   comparing notes are comparing the same thing. A folder on this machine and a
   fresh clone of the same commit are such a pair: only what the commit holds is
   graded, never uncommitted or untracked files, and both read the same stretch of
-  history. What stays with the machine is said in every form of the report it
+  history and the same records. A project that keeps its Shipwright records both
+  in an old single event log and in newer per-run event files is read from
+  whichever holds the newest recorded event, judged by the events themselves and
+  never by the dates of the files, which a fresh clone sets anew. What stays
+  with the machine is said in every form of the report it
   applies to: dependency licences can come from the packages installed there, a
   copy holding only part of the history is graded from that part, and where the
   commit cannot be set up on its own the folder is graded as it lies. A grade
