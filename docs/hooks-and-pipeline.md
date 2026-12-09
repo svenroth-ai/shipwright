@@ -396,7 +396,11 @@ the operator. It never makes a review more lenient.
   fail closed); a campaign's `SHIPWRIGHT_ITERATE_AUTOMERGE=0` suppresses arming and self-merge. A
   test-removal unit branch (`iterate/campaign-*-Wt-T-nn[-aN]`) is never armed or self-merged (exit 7
   when the variable is not `0`): only campaign step 3g merges it, after re-checking the removal on
-  the tree the merge would produce.
+  the tree the merge would produce. Before judging that tree, `conversion_wave_merge_tree.py`
+  compares the pinned branch's commit footers with the run id the orchestrator supplied. A blank
+  line before `Co-Authored-By` does not hide a `Run-ID`; any conflicting value (including an empty
+  or malformed value) refuses the unit, even if another commit carries its own id. A commit with
+  no footer id adds no evidence; a quoted id in the message body is not a footer.
 - Invariants: what merges is what was verified (a mid-wait refresh is re-verified and the merge
   pinned), and a freshly pushed head with an empty check rollup is not "green".
 - Pure decisions in `shared/scripts/lib/pr_delivery.py`, host calls in `pr_delivery_host.py`.
