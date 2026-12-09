@@ -37,7 +37,7 @@ _TOOLS = "shared/scripts/tools/conversion_tools.py"
 RUNNER_RULES = ("**Mechanics (every unit).** (1) Merge `origin/main` into your branch BEFORE the reviews: a hosted merge cannot apply the repository's merge drivers "
                 "(`spec.md`, `FINDINGS.md`, `triage.jsonl`), and any change that is not a record, made after the reviews, invalidates them (`review_attested.py`): re-run all three on the final code commit. "
                 "(2) A `Disposition:` line separates values with `;`, so a parenthetical note in it holds no `;` (write `,` or `-`); `check_findings_closed.py` names the cut fragment. "
-                "(3) Recorded golden files are changed only when the operator answered `golden_edits: yes` at gate 1 (`approvals` in `decisions.resolved.json` of the campaign folder) and the change is a deliberate behaviour change; never a lock file, `approved_deltas.json`, `panel_authorization.json` or the freeze test, whatever the answer. "
+                "(3) Recorded golden files are never changed unless the operator answered `golden_edits: yes` at gate 1 (`approvals` in `decisions.resolved.json` of the campaign folder); a yes grants nothing by itself: the change still needs the approval path that already exists (an approved id of the unit, P9 and P21), and never touches a lock file, `approved_deltas.json`, `panel_authorization.json` or the freeze test. Without a yes, stop and leave the change to the operator. "
                 "(4) Do not end your turn while a background run (F0, a test run, a review) is pending: wait for it with a real blocking wait in your shell and carry on when it ends; a status report is not a result.")
 _PROGRAMME = ".shipwright/planning/campaigns/2026-10-25-deterministic-first-programme-BRIEF.md"
 

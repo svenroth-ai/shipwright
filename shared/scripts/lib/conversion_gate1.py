@@ -174,7 +174,7 @@ def _questions(cov: dict) -> list[str]:
             f"| promise_list | Go on with the {len(cov.get('acs', {}))} promises of section 2. |",
             "| l3_budget | The model and the number of runs of section 8 are approved. |",
             "| canary | The trial in a private throwaway repository may leave the machine. |",
-            "| golden_edits | Optional, and **no** stops nothing. A unit may adapt the recorded golden files when a fix deliberately changes the plugin's behaviour (never the lock files, `approved_deltas.json`, `panel_authorization.json` or the freeze test). Without a yes, the runner is told not to change them and to leave that change to you in your own iterate. Your answer is recorded in `decisions.resolved.json` under `approvals`. |",
+            "| golden_edits | Optional, and **no** stops nothing. It only restricts: without a yes the runner is told not to change the recorded golden files and to leave that change to you in your own iterate; a yes grants nothing by itself, the existing approval path (an approved id of the unit) still applies, and the lock files, `approved_deltas.json`, `panel_authorization.json` and the freeze test stay out of reach. Your answer is recorded in `decisions.resolved.json` under `approvals`. |",
             "", "You may add free text under \"expectations\": anything you expect of the plugin that is not in the lists above.", ""]
 
 
