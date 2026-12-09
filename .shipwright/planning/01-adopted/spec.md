@@ -1769,6 +1769,11 @@ A nested run uses its parent's grant.
   evidence behind it, and whether that evidence was read from the project's own
   records or estimated from the outside — and the repository itself is exactly
   as it was, so it may be pointed at code nobody has permission to change.
+  The grade claims only which controls the repository visibly has: it does not
+  claim that the software works or is safe, and it does not claim to stand in
+  for an examination by a person. Every form of the report says that the grade
+  does not establish that the software behaves correctly, and a grade made
+  without the project's own records is also called an estimate from the outside.
 - (E) [AC02] Given the same repository at the same point in its history, when it is
   graded again, then the same grade comes out — the judgement is derived rather
   than formed, so two people comparing notes are comparing the same thing.
@@ -1854,14 +1859,6 @@ A nested run uses its parent's grant.
 - (E) [AC08] Given a size limit is only crossed when two separately-acceptable changes
   combine, when they are merged, then the crossing is visible on the shared
   branch — previously nothing looked, because each change had been fine alone.
-- (E) [AC09] Given anything did leave the machine, when the report is written, then it
-  states exactly what was fetched, so a reader can tell what the grade rests on
-  and what was sent away to find out.
-- (E) [AC10] Given a grade is quoted as an argument, when it is read, then it claims
-  only which controls a repository visibly has — not that the software works,
-  not that it is safe, and never in place of an examination by a person. Where
-  it works without the project's own records it is an estimate made from the
-  outside and says so, and it recommends nothing and changes nothing.
 
 <a id="fr-0120"></a>
 ### FR-01.20 — Context-Cost Meter

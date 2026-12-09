@@ -4,14 +4,14 @@
   "promises": [
     {
       "id": "FR-01.18/AC01",
-      "sentence": "A graded repository gets a letter grade with score, evidence and source per dimension, and no file of it changes.",
+      "sentence": "A graded repository gets a letter grade with score, evidence and source per dimension, and no file of it changes. The report claims only which controls the repository visibly has, says it does not establish that the software behaves correctly, and calls a grade made without the project's own records an estimate.",
       "source": {
         "file": ".shipwright/planning/01-adopted/spec.md",
         "heading_path": [
           "FR-01.18 — /shipwright-grade",
           "AC01"
         ],
-        "content_hash": "cbd83effc753847e8d6fe7ba31a53b5efec0f0eb5517b302bfe62b2eaaef6c0a"
+        "content_hash": "db75645ac20569d8e67aaf6a4227056b9ffb61c33fe7cfc84331d5008edc2fa4"
       },
       "class": "mechanic",
       "check": {
@@ -27,7 +27,7 @@
           "id": "plugins/shipwright-grade/tests/golden/test_promise_report.py::test_ac01_grading_leaves_every_file_of_the_repository_as_it_was"
         }
       ],
-      "note": "JSON and HTML name the source per dimension; terminal and markdown name it once for the whole report. HTML shows the detail of measured dimensions only. A web address that is not the repository the user meant (F-15) is not covered. The index of the repository is compared too: a git call added later that may rewrite it must run without optional locks."
+      "note": "JSON and HTML name the source per dimension; terminal and markdown name it once for the whole report. HTML shows the detail of measured dimensions only. A web address that is not the repository the user meant (F-15) is not covered. The index of the repository is compared too: a git call added later that may rewrite it must run without optional locks. What the report says about its own limits is checked by test_report_claims (F-05), not by the locked promise tests."
     },
     {
       "id": "FR-01.18/AC02",
