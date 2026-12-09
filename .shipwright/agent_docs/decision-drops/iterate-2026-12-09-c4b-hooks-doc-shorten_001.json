@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-c4b-hooks-doc-shorten",
+  "date": "2026-12-09",
+  "section": "Iterate — change: shorten the hooks reference",
+  "title": "The second half of the hooks reference states what is in force",
+  "context": "The reference carried history and reasons that every lookup had to read.",
+  "decision": "Shortened the second half to what is in force and lowered the existing size ceiling from 620,000 to 465,000 bytes.",
+  "consequences": "The document went from 596,309 to 449,731 bytes; history stays in decision records and git.",
+  "rationale": "",
+  "rejected": "",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-09-c4b-hooks-doc-shorten-hooks-reference-second-half.md",
+  "kind": "finished-work",
+  "supersedes_none": true
+}
