@@ -1389,6 +1389,14 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-09-f0-wsl-triage-copyback)
 - (E) [AC147] Given a project managed with Shipwright, when two branches each edit the same sentence of the project's conventions or architecture document and are merged locally, then the merge reports a conflict instead of silently keeping both versions, in a new project from the start and in an older project after its next iterate has repaired the attribute rules, while the event log and the triage log still merge by keeping both sides' lines.
   (iterate-2026-12-09-gitattributes-merge-text)
+- (E) [AC148] Given a change takes away a link between a test and a requirement that test
+  carried (a requirement name dropped, swapped for another, or the whole test deleted), when
+  the change is finished, then finishing lists every lost link and fails unless the link
+  moved to another test that keeps the same requirement and criteria covered, or the author
+  recorded the loss for that one link and the code reviewer accepted it; a requirement or
+  criterion left without any other test needs the operator's record, and so does a loss
+  above a stated share of all links.
+  (iterate-2026-12-09-s1a-tag-misfit)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user
@@ -1968,6 +1976,12 @@ A nested run uses its parent's grant.
   bundle's mandatory lifecycle step the way AC05 alone would still allow. A
   session whose first prompt did not arm it is never denied, regardless of
   what it calls first.
+- (E) [AC07] Given the Codex plugin bundle is built, when the command line that one of
+  its skills tells the assistant to run is read, then every path that line names
+  points at a file that exists in the bundle and the project definition that
+  command runs under is shipped with it, so the command runs as written - shown
+  by building the bundle and running the grade skill's own command from it
+  against a small test repository.
 
 <a id="fr-0122"></a>
 ### FR-01.22 — Operator reminders

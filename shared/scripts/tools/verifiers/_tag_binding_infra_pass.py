@@ -21,7 +21,7 @@ from typing import Callable, NamedTuple
 
 from ._tag_binding_infra import py_infra_info
 
-__all__ = ["CATALOG_PATH", "InfraResult", "apply_infra", "classify", "parse_catalog", "units_by_test"]
+__all__ = ["CATALOG_PATH", "InfraResult", "apply_infra", "classify", "parse_catalog", "uncovered", "units_by_test"]
 
 Reader = Callable[[str, str], "str | None"]
 Digests = Callable[[str, str], "tuple | None"]  # (test id, side) -> body digests
@@ -35,6 +35,8 @@ class InfraResult(NamedTuple):
     classed: set[str]
     bad: list[tuple[str, str]]  # (test id, why)
     warnings: list[str]
+    origins: dict[str, str]     # classed test id -> the tagged base id it was reclassified from
+    refused: set[str]           # tagged base ids whose reclassification was refused (a bad-infra-class finding exists)
 
 
 def units_by_test(manifest: dict) -> dict[str, set[str]]:
@@ -54,6 +56,14 @@ def units_by_test(manifest: dict) -> dict[str, set[str]]:
                     if isinstance(link, dict):
                         out.setdefault(str(link.get("id") or link.get("path") or ""), set()).add(unit)
     return out
+
+
+def uncovered(units, live: dict[str, set[str]], exclude=frozenset()) -> list[str]:
+    """Of ``units`` (requirement ``FR`` / criterion ``FR/AC``), those no test of ``live`` (test id -> units) outside
+    ``exclude`` is linked to: the ONE 'no other linked test' rule of the correction, the quiet-loss refusal and the
+    lost-link coverage check."""
+    others = {u for t, us in live.items() if t not in exclude for u in us}
+    return sorted(u for u in units if u not in others)
 
 
 def _valid_entry(entry: object) -> bool:
@@ -127,7 +137,7 @@ def classify(
     base_units: dict[str, set[str]], head_units: dict[str, set[str]],
     head_ids: set[str], changed: set[str], is_test_id: Callable[[str], bool],
 ) -> InfraResult:
-    res = InfraResult(set(), [], [])
+    res = InfraResult(set(), [], [], {}, set())
     gone = [o for o in sorted(base_units) if o not in head_ids and is_test_id(o) and o.split("::", 1)[0] in changed]
     vanished: dict[str, list[str]] = {}  # digest -> tagged base ids gone at head, to find a move
     for old in gone:
@@ -147,8 +157,11 @@ def classify(
             why = _correction(test, origin, catalog, base_units, live, res.warnings)
         if why is None:
             res.classed.add(test)
+            if origin is not None:
+                res.origins[test] = origin
         else:
             res.bad.append((test, why))
+            res.refused.add(origin or "")
     _refuse_quiet_loss(res, gone, base_units, live, lambda t: _declared_at_base(read, t))
     return res
 
@@ -168,14 +181,15 @@ def _refuse_quiet_loss(res: InfraResult, gone: list[str], base_units: dict[str, 
     fresh = sorted(t for t in res.classed if not was_infra(t))  # an already honoured test changed nothing
     if not fresh:
         return
-    kept = {u for units in live.values() for u in units}
-    lost = sorted({u for o in gone for u in base_units[o]} - kept)
+    lost = uncovered({u for o in gone for u in base_units[o]}, live)
     if lost:
         res.warnings[:] = [w for w in res.warnings if not any(w.startswith(f"{t} drops") for t in fresh)]
         why = (f"a requirement-tagged test vanished and {', '.join(lost)} has no linked test left; do not "
                "reclassify tests in the same change - tag a real test for it, or retire the old one in its own change")
         res.bad.extend((t, why) for t in fresh)
         res.classed.difference_update(fresh)
+        for t in fresh:
+            res.origins.pop(t, None)
 
 
 def _correction(test: str, origin: str, catalog, base_units, live, warnings: list[str]) -> str | None:
@@ -183,8 +197,7 @@ def _correction(test: str, origin: str, catalog, base_units, live, warnings: lis
     if _norm(origin.split("::", 1)[0]) not in (catalog or frozenset()):
         return f"{origin} was requirement-tagged outside the infrastructure-test catalog; it cannot be reclassified"
     carried = base_units.get(origin, set())
-    others = {u for t, units in live.items() if t not in (test, origin) for u in units}
-    lost = sorted(u for u in carried if u not in others)
+    lost = uncovered(carried, live, {test, origin})
     if lost:
         return (f"reclassifying it would leave {', '.join(lost)} with no other linked test - tag a real "
                 "test for it first, or keep the stand-in tag")
@@ -204,4 +217,5 @@ def apply_infra(v, base: dict, head: dict, head_ids: set[str], changed: set[str]
     v.findings = [f for f in v.findings if not (f[1] in decided and f[0] in _SUPERSEDED)]
     v.findings += [("bad-infra-class", t, why) for t, why in res.bad]
     v.infra, v.warnings = res.classed, v.warnings + res.warnings
+    v.infra_origins = set(res.origins.values()) | (res.refused - {""})
     v.touched -= res.classed

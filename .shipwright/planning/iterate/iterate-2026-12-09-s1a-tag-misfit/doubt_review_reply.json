@@ -1,0 +1,13 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "irreversible-gate-semantics, cross-plugin contract",
+  "doubts": [
+    {"severity": "low", "lens": "boundary & contract", "claim_under_doubt": "one bad AC marker anywhere fails every run", "disproof_attempt": "_live_units checks every requirement on every F11 run; fail-closed, message names the requirement", "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py:88-103", "what_would_resolve_it": "parse each spec once, read only requirements of lost links (follow-up)"},
+    {"severity": "low", "lens": "hidden coupling", "claim_under_doubt": "move matching is greedy", "disproof_attempt": "two deleted tests with the same body can take the wrong replacement; false red only", "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py:114-119", "what_would_resolve_it": "optimal matching (follow-up)"},
+    {"severity": "low", "lens": "boundary & contract", "claim_under_doubt": "retired requirements are not counted", "disproof_attempt": "reclassified tests of retired requirements are counted before the retired check; false red only", "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py:147-150", "what_would_resolve_it": "move the check up or align the docstring"},
+    {"severity": "low", "lens": "boundary & contract", "claim_under_doubt": "bold-labelled requirement criteria are read", "disproof_attempt": "criteria under a sub-heading of a bold label read as none (template never writes that shape)", "file": "shared/scripts/lib/fr_criteria.py:147", "what_would_resolve_it": "follow-up with the table-only FR case"},
+    {"severity": "low", "lens": "design", "claim_under_doubt": "share threshold bites", "disproof_attempt": "denominator is repo-wide, numerator only changed files; inert in large repos by AC148 design", "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py:196", "what_would_resolve_it": "operator design choice"}
+  ],
+  "summary": "Earlier fixes hold; no doubt must be addressed before commit."
+}

@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec/AC compliance","verdict":"pass","note":"FR-01.21/AC07 added; tests tagged and prove it"},
+{"name":"Root cause not symptom","verdict":"pass","note":"builder did not rewrite skill prose; fixed in the builder for all 14 plugins"},
+{"name":"Tests outcome-based, tagged","verdict":"pass","note":"fixture build, real-bundle path resolution, --project resolution, real grade run from bundle"},
+{"name":"No behaviour change to grade / goldens untouched","verdict":"pass","note":"no file under plugins/shipwright-grade touched; SKILL.md source unchanged"},
+{"name":"Docs updated","verdict":"pass","note":"hooks-and-pipeline Codex Plugin Bundle section"},
+{"name":"Edge cases","verdict":"pass","note":"CRLF kept, placeholder /.../ prose rewritten harmlessly, plugins without pyproject skipped, source files untouched"},
+{"name":"Affected boundaries","verdict":"n/a","note":"no serialized format changed"}
+]}

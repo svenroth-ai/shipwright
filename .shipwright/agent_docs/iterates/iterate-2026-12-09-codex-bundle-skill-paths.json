@@ -1,0 +1,62 @@
+{
+  "run_id": "iterate-2026-12-09-codex-bundle-skill-paths",
+  "date": "2026-12-09T15:16:17.135977Z",
+  "event_at": "2026-12-09T14:12:31.565764+00:00",
+  "type": "bug",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/codex-bundle-skill-paths",
+  "spec": ".shipwright/planning/iterate/iterate-2026-12-09-codex-bundle-skill-paths/plan.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-09-codex-bundle-skill-paths",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "a bundled skill's command line paths (script, shared script, project) are rewritten to the bundle layout, skill-tree paths and line endings kept, source skill untouched, and the plugin's project file and lock are shipped",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_build_codex_skill_paths.py::test_fixture_skill_command_points_at_the_bundled_command PASSED"
+      },
+      {
+        "behavior": "every concrete path in every bundled skill markdown of the real 14-plugin bundle exists in the bundle (files and directories)",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_build_codex_skill_paths.py::test_every_skill_command_path_in_the_real_bundle_exists PASSED"
+      },
+      {
+        "behavior": "every --project value in a bundled skill names a folder holding pyproject.toml and uv.lock",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_build_codex_skill_paths.py::test_every_project_flag_in_the_real_bundle_names_a_project PASSED"
+      },
+      {
+        "behavior": "the grade skill's own bundled line, run through bash with the plugin root variable set to the bundle, grades a small git repository",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests/test_build_codex_skill_paths.py::test_grade_skill_line_runs_from_the_bundle PASSED"
+      },
+      {
+        "behavior": "the existing builder, hook merge, safety and verifier behaviour is unchanged",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tools/tests (test_build_codex_plugin*.py, test_codex_hook_merge*.py, test_verify_codex_plugin_bundle.py) PASSED in the F0 run"
+      }
+    ],
+    "counts": {
+      "testable": 5,
+      "tested": 5,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "tests_run": 4,
+    "exit_code": 0
+  },
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

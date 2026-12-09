@@ -1,0 +1,319 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-s1a-tag-misfit",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T10:00:16.960760+00:00",
+      "disposition": "closed by reason_code independent-review-follows",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "independent-review-follows"
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "security ·",
+          "file": null,
+          "line": null,
+          "finding": "recorded_by` and `reviewed_commit` cannot establish who made a decision if the author can edit both fields. Reading decisions from the commit under test also creates a sequencing problem if adding a decision changes the commit it approves.",
+          "suggestion": "Identify the existing trusted review and operator write paths, and have F11 verify decisions from those paths against the exact commit under test. Test forged identities, hand edits, stale commits, and conflicting entries. If the existing attestation cannot establish provenance, resolve that dependency before relying on it for S1a.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "approach ·",
+          "file": null,
+          "line": null,
+          "finding": "Excluding retired-FR and reclassified-infra links before computing losses conflicts with the requirement to report every lost link. The infra mechanism also requires a check that the requirements the test carried retain coverage. Filtering first can hide the loss from reporting, coverage checks, and threshold accounting.",
+          "suggestion": "Compute and report the full base-to-head loss set first. Reuse the existing infra, `_correction`, and `_refuse_quiet_loss` logic when deciding whether each loss is permitted. State explicitly how recognized retirements and infra reclassifications affect the threshold.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "edge-case ·",
+          "file": null,
+          "line": null,
+          "finding": "An identical body and matching FR and criteria can suggest a move, but the plan gives no recorded pairing or ambiguity rule. One newly added copy could otherwise satisfy several deleted tests with identical bodies.",
+          "suggestion": "Require each move record to pair one exact lost base link with one distinct, newly present head link. Validate the FR and criterion coverage, disallow reuse of either side, and apply the same rule to file and test renames. Test two identical deleted tests competing for one replacement.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk ·",
+          "file": null,
+          "line": null,
+          "finding": "Reusing `units_by_test` leaves the coverage check underspecified. F11 needs the units carried at merge-base and the links that cover those units at head. A test for the same FR can keep the requirement covered while its last linked criterion becomes uncovered.",
+          "suggestion": "Use the existing coverage collector for both revisions. Require a deliberately-uncovered decision scoped to each unit whose last link disappears, and surface those decisions in F11 output. Add the specified regression where the FR retains coverage but a criterion loses it.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case ·",
+          "file": null,
+          "line": null,
+          "finding": "A per-change denominator is specified, but the numerator is ambiguous once a move or exemption is accepted. If those links disappear from the numerator, individually approved removals could bypass the separate operator decision for a large change.",
+          "suggestion": "Define eligible base links and the numerator explicitly. Count eligible lost links before applying individual approvals, document that the threshold triggers only when the share exceeds the maximum, and test equality, just above the limit, and zero eligible links.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "dependency ·",
+          "file": null,
+          "line": null,
+          "finding": "The CLI round trip does not establish that the normal F11 run receives the trusted review and operator records, and the test summary identifies only the swap as an explicit behavioral regression against `main`.",
+          "suggestion": "Exercise the normal review-to-F11 entry point. Give each acceptance criterion a named case, with a behavioral failure on `main` for silent loss and before-and-after fixtures for the new record and verdict checks. Reuse the current review writer wherever it already handles attestation and persistence. Its file size alone is insufficient reason to add a second writer.  The merge-base link diff is a sound foundation. The plan needs explicit decision provenance, recorded move pairing, and coverage and threshold accounting before implementation. This assessment is based on the supplied excerpts because workspace access was blocked.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-09T10:00:17.479480+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review Findings\n\n**1. Category: approach — Severity: medium**\n\"Recorded move\" is defined as *same body, same FR, at least same criteria*. The amendment defines a move as a *distinct head link that keeps the same requirement and the same criterion covered*, with file/test renames matched by a *stated rule*. Body-hash matching is neither: a rename with any edit (or a rename alone — does \"same body\" survive a path change?) will misclassify, and a legit move where the criterion is covered by a *different* head test will be missed. Suggestion: match on (FR, criterion) coverage at head, plus an explicit stated rename rule (e.g., path-stable `file::test name` per S1c), and treat body similarity as a tiebreaker only.\n\n**2. Category: edge-case — Severity: medium**\n\"Reclassified-infra links excluded\" risks bypassing criterion (c): if a test becomes `covers_none(\"infra\")` at head, its merge-base links are lost links, and the requirement it covered may now be uncovered. The existing `covers_none` mechanism only requires that \"every requirement the test carried keeps another linked test\" — that's exactly the check that should fire, not a blanket exclusion. Suggestion: don't exclude reclassified links; route them through the existing infra-pass check so criterion (c) still applies. Retired-FR exclusion seems fine if FR removal is itself a recorded, gated event — confirm that's true.\n\n**3. Category: edge-case — Severity: medium**\n\"Conflicts honour neither\" contradicts the amendment: a *conflicting* verdict or operator entry must **fail the gate**, not silently fall back to \"no verdict\" (which does fail) vs. \"no decision\" (which may pass). Ambiguity here means an operator who records `refuse` alongside a forged `accept` could pass. Suggestion: explicit `conflicting-verdict` / `conflicting-operator-record` finding that always fails, and a test for it.\n\n**4. Category: security — Severity: medium**\n`tools/record_misfit_pass.py` writes both verdicts and operator decisio […truncated]\n\n[openai] 1. **Category:** security · **Severity:** high  \n   **Finding:** `recorded_by` and `reviewed_commit` cannot establish who made a decision if the author can edit both fields. Reading decisions from the commit under test also creates a sequencing problem if adding a decision changes the commit it approves.  \n   **Suggestion:** Identify the existing trusted review and operator write paths, and have F11 verify decisions from those paths against the exact commit under test. Test forged identities, hand edits, stale commits, and conflicting entries. If the existing attestation cannot establish provenance, resolve that dependency before relying on it for S1a.\n\n2. **Category:** approach · **Severity:** high  \n   **Finding:** Excluding retired-FR and reclassified-infra links before computing losses conflicts with the requirement to report every lost link. The infra mechanism also requires a check that the requirements the test carried retain coverage. Filtering first can hide the loss from reporting, coverage checks, and threshold accounting.  \n   **Suggestion:** Compute and report the full base-to-head loss set first. Reuse the existing infra, `_correction`, and `_refuse_quiet_loss` logic when deciding whether each loss is permitted. State explicitly how recognized retirements and infra reclassifications affect the threshold.\n\n3. **Category:** edge-case · **Severity:** high  \n   **Finding:** An identical body and matching FR and criteria can suggest a move, but the plan gives no recorded pairing or ambiguity rule. One newly added copy could otherwise satisfy several deleted tests with identical bodies.  \n   **Suggestion:** Require each move record to pair one exact lost base link with one distinct, newly present head link. Validate the FR and criterion coverage, disallow reuse of either side, and apply the same rule to file and test renames. Test two identical deleted tests competing for one replacement.\n\n4. **Category:** risk · **Severity:** medium  \n   **Find […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      },
+      "model_tier": "opus"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py",
+          "line": 105,
+          "finding": "A requirement listed in the FR table with a spec_path but no anchored section gets an empty criteria set; its base criteria that no head test carries count as retired and a lost last-test criterion is silent.",
+          "suggestion": "Report whether any block anchored to the FR was found; raise ReadError or leave the FR out of spec_frs. Follow-up (not a core-path high).",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py",
+          "line": 13,
+          "finding": "Module docstring still describes the old share unit and move rule.",
+          "suggestion": "Restate the share unit and live-criteria move rule.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/tools/verifiers/tag_binding_gate.py",
+          "line": 199,
+          "finding": "FAIL header says 'N test(s) name no requirement' for lost-link findings.",
+          "suggestion": "Neutral header.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "architecture",
+          "file": "shared/scripts/tools/verifiers/tag_binding_gate.py",
+          "line": 43,
+          "finding": "Imports private _commit_is_current across a module boundary.",
+          "suggestion": "Expose a public name in a follow-up.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T15:40:59.025535+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py:88-103",
+          "line": null,
+          "finding": "Claim under doubt: one bad AC marker anywhere fails every run — _live_units checks every requirement on every F11 run; fail-closed, message names the requirement",
+          "suggestion": "parse each spec once, read only requirements of lost links (follow-up)",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py:114-119",
+          "line": null,
+          "finding": "Claim under doubt: move matching is greedy — two deleted tests with the same body can take the wrong replacement; false red only",
+          "suggestion": "optimal matching (follow-up)",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py:147-150",
+          "line": null,
+          "finding": "Claim under doubt: retired requirements are not counted — reclassified tests of retired requirements are counted before the retired check; false red only",
+          "suggestion": "move the check up or align the docstring",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/fr_criteria.py:147",
+          "line": null,
+          "finding": "Claim under doubt: bold-labelled requirement criteria are read — criteria under a sub-heading of a bold label read as none (template never writes that shape)",
+          "suggestion": "follow-up with the table-only FR case",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "design",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py:196",
+          "line": null,
+          "finding": "Claim under doubt: share threshold bites — denominator is repo-wide, numerator only changed files; inert in large repos by AC148 design",
+          "suggestion": "operator design choice",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T15:40:59.200389+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "regression",
+          "file": "shared/scripts/tools/verifiers/tag_binding_gate.py` — `_records()",
+          "line": null,
+          "finding": "The gate now hard-fails (`ReadError`) whenever the run's `reviews.json` cannot be read at the head side, even when the change has zero lost links and needs no verdicts or operator records at all. Before this change the tag gate never touched the review record; any existing run flow where F11 executes before the review record is committed at head (hooks, pre-commit CI, runs that record the code review into the working tree only) now fails F11 unconditionally. The two integration tests only pass because `_record()` commits `reviews.json` before re-invoking the gate.",
+          "suggestion": "Treat an absent review record as empty records (`Records()` with no problems) and only fail when a lost link actually needs a verdict/operator decision; or read the working-tree record for head and rely on `_commit_is_current` for binding.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "security / spec",
+          "file": "shared/scripts/tools/record_misfit_pass.py` — `_cmd_verdict`, and `shared/scripts/lib/misfit_records.py` — `parse_records",
+          "line": null,
+          "finding": "The amendment requires that \"an author-supplied or hand-edited entry ... fails\". But the verdict's provenance is never checked per-entry: `record_misfit_pass.py verdict` can be run by anyone (including the author), and the gate only checks `recorded_by == \"code-reviewer\"` on the code row, which was written earlier by `record_review_pass.py`. The author can therefore forge `accept` verdicts for their own `tag-misfit` exemptions and the gate will honour them; the docs even acknowledge this (\"residual risk\"), which contradicts the amendment rather than implementing it.",
+          "suggestion": "Bind the verdicts to the reviewer attestation — e.g. require `misfit_verdicts` to be written through the same source-attested path as the code row (or record a per-verdict `recorded_by` that must be `code-reviewer` and cannot be produced by the run's author identity), or at minimum have the CLI refuse when the caller matches the run's author.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/tools/record_misfit_pass.py` — `_cmd_operator",
+          "line": null,
+          "finding": "When `--reviewed-commit` is omitted and HEAD has moved since the previous operator recording (rebase/amend — the normal iterate flow), `block.get(\"reviewed_commit\") != commit` silently discards all previously recorded operator decisions and exits 0 with `\"success\": true`. The operator's `deliberately-uncovered` records vanish without any warning in the output, and the gate then fails with findings the operator believed were accounted for.",
+          "suggestion": "Report the dropped decisions in the JSON output (e.g. `\"superseded\": [...]`) or require an explicit `--replace` flag before discarding a non-empty block bound to a different commit.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/tools/record_misfit_pass.py` — `_cmd_operator` / `_head",
+          "line": null,
+          "finding": "If `git rev-parse HEAD` fails (detected no repo, timeout), `commit` is `None`; the code then builds a block with `reviewed_commit: None` and fails only inside `operator_block_error` with \"must be a full 40-hex commit SHA\" — a misleading message that suggests the stored record is broken rather than that HEAD could not be resolved.",
+          "suggestion": "Fail early with a clear error (\"could not resolve HEAD; pass --reviewed-commit\") when `_head()` returns `None`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_tag_binding_lost_links_gate.py` — `test_dropped_second_tag_fails_with_the_lost_link_line_and_passes_with_exemption_and_verdict",
+          "line": null,
+          "finding": "The \"green\" path always includes the `lost-link-share` operator record (`operator=True` default in `_record`), so with the real config's `0.1` threshold (1 lost of 3 base links = 33%) the pass depends on both the accepted verdict and the operator record. The test cannot distinguish \"verdict acceptance works\" from \"operator record bailed it out\"; a broken verdict check that never fails could still pass this test as long as the share record is present.",
+          "suggestion": "Add a green-path case with `operator=False` on a fixture where the lost-link share is under the threshold (e.g. a base with ≥10 links), so the pass is attributable to the verdict alone.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py` — `_moved",
+          "line": null,
+          "finding": "A base test that was untagged at base and gains the requirement tag at head is excluded as a move target (`test in base_ids`), so a genuine \"re-pointed\" rename (delete tagged test, re-tag a different pre-existing untagged test with the same body) is reported as a lost link requiring `tag-misfit`, even though nothing was lost. Minor over-strictness; acceptable if intended, but worth a test pinning the behaviour.",
+          "suggestion": "Either allow head tests present-but-untagged at base as move targets (they provably carried no base link), or add a test documenting that this shape requires a `tag-misfit` record.  Overall the S1a scope (lost-link detection, misfit + verdict + operator records, share threshold, coverage at FR/AC level, docs + convention drop) is substantively implemented and the unit tests assert real behaviour, but the unconditional hard-fail on a missing review record is a plausible break of existing F11 flows and the verdict provenance gap undercuts the amendment's anti-forgery requirement — ship-with-fixes.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-09T10:00:19.115000+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: regression\n- Severity: high\n- File: `shared/scripts/tools/verifiers/tag_binding_gate.py` — `_records()`\n- Finding: The gate now hard-fails (`ReadError`) whenever the run's `reviews.json` cannot be read at the head side, even when the change has **zero** lost links and needs no verdicts or operator records at all. Before this change the tag gate never touched the review record; any existing run flow where F11 executes before the review record is committed at head (hooks, pre-commit CI, runs that record the code review into the working tree only) now fails F11 unconditionally. The two integration tests only pass because `_record()` commits `reviews.json` before re-invoking the gate.\n- Suggestion: Treat an absent review record as empty records (`Records()` with no problems) and only fail when a lost link actually needs a verdict/operator decision; or read the working-tree record for head and rely on `_commit_is_current` for binding.\n\n- Category: security / spec\n- Severity: medium\n- File: `shared/scripts/tools/record_misfit_pass.py` — `_cmd_verdict`, and `shared/scripts/lib/misfit_records.py` — `parse_records`\n- Finding: The amendment requires that \"an author-supplied or hand-edited entry ... fails\". But the verdict's provenance is never checked per-entry: `record_misfit_pass.py verdict` can be run by *anyone* (including the author), and the gate only checks `recorded_by == \"code-reviewer\"` on the *code row*, which was written earlier by `record_review_pass.py`. The author can therefore forge `accept` verdicts for their own `tag-misfit` exemptions and the gate will honour them; the docs even acknowledge this (\"residual risk\"), which contradicts the amendment rather than implementing it.\n- Suggestion: Bind the verdicts to the reviewer attestation — e.g. require `misfit_verdicts` to be written through the same source-attested path as the code row (or record a per-verdict `recorded_by` that must be `code-reviewer` and cannot be produce […truncated]\n\n[openai] - **Category** security  \n  **Severity** high  \n  **File:line** `shared/scripts/lib/misfit_records.py:100`  \n  **Finding** F11 trusts the `recorded_by` field in the same editable JSON that contains the verdict. An author can add or change a verdict on a current code-review row, and the parser will accept it. Operator records have no identity check at all. This violates the explicit requirement to reject author-supplied or hand-edited approvals. The end-to-end test that writes the review JSON directly and expects the gate to pass confirms the gap.  \n  **Suggestion** Verify an authenticated reviewer or operator attestation that binds the decision and exact scope to the run and reviewed commit. Add end-to-end tests that edit an attested decision or supply one from the wrong identity and assert that F11 rejects it.\n\n- **Category** spec  \n  **Severity** medium  \n  **File:line** `shared/scripts/tools/verifiers/_tag_binding_lost_links.py:104`  \n  **Finding** A matched move is discarded before the lost-link list is built. Consequently, F11 neither reports the lost base link nor retains its pairing with the head link. It also excludes the move from the threshold numerator. The amendment requires every lost base link to be reported and treats a recorded move as a way to account for that loss.  \n  **Suggestion** Collect lost base links before resolving moves. Retain and report each base-to-head pairing, and compute the share from the eligible lost links before applying their resolutions.\n\n- **Category** bug  \n  **Severity** medium  \n  **File:line** `shared/scripts/tools/verifiers/_tag_binding_lost_links.py:104`  \n  **Finding** Move matching claims the first eligible destination, so valid renames can fail depending on iteration order. Given identical bodies, a base link with no criterion can claim the only destination preserving `AC01`, leaving a second base link that requires `AC01` unmatched even though another destination could have taken the first link.  \n  **S […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T15:40:58.811948+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.11.AC148",
+          "verdict": "matches",
+          "diff_location": null,
+          "reason": "",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T10:00:17.967471+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T10:00:18.589068+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

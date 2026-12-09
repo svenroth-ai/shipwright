@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-codex-bundle-skill-paths",
+  "date": "2026-12-09",
+  "section": "Iterate - bug: Codex bundle skill command paths",
+  "title": "Rewrite plugin-root paths in bundled skill markdown and ship each plugin's project files",
+  "context": "The Codex bundle moves a plugin's scripts to origin/<plugin>/ and shared/ to the bundle root, but skill markdown kept the source-tree paths, so the grade skill's own command line pointed at nothing (dfp-grade F-18).",
+  "decision": "The builder applies the existing hook-command rewrite to every markdown file of every bundled skill, except paths into the skill tree, and copies each plugin's pyproject.toml and uv.lock to origin/<plugin>/. Added as FR-01.21 AC07.",
+  "consequences": "Skill lines using the plugin-root variable resolve inside the bundle for all 14 plugins; running one from a live bundle makes uv create a .venv there. Open: Codex exporting the variable to skill shells is not verified live, and the plugin_root and SHIPWRIGHT_PLUGIN_ROOT shapes are not covered.",
+  "rationale": "One deterministic rule already exists for hook commands and a test can prove every concrete path and the grade command; it needs no change to any plugin source or the frozen grade prose pin.",
+  "rejected": "A Codex-specific command line per skill: it would fork 14 skills' text and drift from the source.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

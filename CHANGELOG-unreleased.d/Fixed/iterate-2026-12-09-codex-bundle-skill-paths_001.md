@@ -1,0 +1,1 @@
+The Codex bundle now rewrites the plugin-root paths in each bundled skill's text and ships each plugin's project files, so a skill's own command line (for example the grade skill's) points at the command inside the bundle (dfp-grade F-18)
