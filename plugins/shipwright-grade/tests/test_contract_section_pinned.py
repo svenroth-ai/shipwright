@@ -51,14 +51,16 @@ _SHARED_TESTS = (
 def _section() -> str:
     text = _SKILL.read_text(encoding="utf-8")
     assert _HEADING in text, f"the skill text no longer has its {_HEADING!r} section: the shared contract tests read it"
-    return text[text.index(_HEADING):]
+    start = text.index(_HEADING)
+    end = text.find("\n## ", start)   # the section runs to the next second-level heading
+    return text[start:] if end == -1 else text[start:end]
 
 
 def test_the_skill_text_keeps_the_contract_section_the_shared_tests_read():
     section = _section()
     missing = [m for m in _MARKERS if m not in section]
     assert not missing, f"the {_HEADING!r} section lost what the shared contract tests read: {missing}"
-    assert "tempdir" in section or "throwaway" in section
+    assert "tempdir" in section or "throwaway" in section, "the section no longer says the target is cloned into a throwaway directory"
 
 
 def test_the_ten_shared_tests_that_read_the_contract_section_are_still_there():
@@ -68,4 +70,6 @@ def test_the_ten_shared_tests_that_read_the_contract_section_are_still_there():
     gone = [pair for pair in _SHARED_TESTS if pair not in present]
     assert not gone, f"moved or removed without this pin: {gone}; move the pin with them"
     source = _SHARED.read_text(encoding="utf-8")
-    assert 'GRADE_SKILL = _REPO_ROOT / "plugins/shipwright-grade/skills/grade/SKILL.md"' in source
+    for needle in ('GRADE_SKILL = _REPO_ROOT / "plugins/shipwright-grade/skills/grade/SKILL.md"',
+                   "GRADE_CONTRACT = [GRADE_SKILL]", '[GRADE_SKILL, ADOPT_CONTRACT_REF]'):
+        assert needle in source, f"the shared tests no longer read the grade skill text ({needle!r} is gone); move this pin with them"
