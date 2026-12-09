@@ -17,12 +17,13 @@ raises and never grades authoritatively off degenerate data.
 from __future__ import annotations
 
 import dataclasses
+import inspect
 from itertools import islice
 from pathlib import Path
 from typing import Any
 
 from dependency_signal import committed_dependencies
-from engine_bridge import Engine
+from engine_bridge import Engine, EngineUnavailableError
 from git_exec import run_git
 from report_model import ReportModel, build_report_model, machine_caveats
 from repo_context import RepoContext
@@ -130,6 +131,16 @@ def try_authoritative_grade(
         return None
     try:
         collect_all, build_grade_inputs = load_compliance_ingest()
+    except Exception:  # noqa: BLE001 — the adapter is unavailable: fall back as before
+        return None
+    params = inspect.signature(collect_all).parameters
+    if "git_runner" not in params and not any(p.kind is p.VAR_KEYWORD for p in params.values()):
+        # An older compliance plugin would start git itself, unhardened. Never run it that way and
+        # never turn the grade into an estimate without a word.
+        raise EngineUnavailableError(
+            "the installed shipwright-compliance plugin is older than this grader and cannot take its "
+            "hardened git runner: update the plugins together")
+    try:
         data = collect_all(context.root, git_runner=_hardened_git)
         if not _has_gradeable_records(data):
             return None

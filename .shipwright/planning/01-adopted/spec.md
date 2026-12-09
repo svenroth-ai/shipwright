@@ -1801,7 +1801,7 @@ A nested run uses its parent's grant.
   an estimate from the outside.
   What those texts say about untrusted input holds too: every git call the grader makes,
   the one of the reader it reuses for a grade from the project's own records included, runs
-  under the same safeguards and a cap on the output it reads, and every form of the report,
+  under the same safeguards, and the history it reads is capped in size, and every form of the report,
   the machine-readable one too, leaves out the control characters of the strings it took
   from the repository.
 - (E) [AC02] Given the same repository at the same point in its history, when it is

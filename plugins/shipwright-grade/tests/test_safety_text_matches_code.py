@@ -121,15 +121,22 @@ def test_both_texts_say_what_the_code_does():
     assert "gated behind" not in safety and "gated behind" not in skill
 
 
-def test_the_bounded_runner_enforces_its_time_limit_when_the_output_never_reaches_the_cap(tmp_path: Path):
-    # a walk that prints almost nothing never trips the byte cap; the wall clock must still end it
+def test_the_bounded_runner_enforces_its_time_limit_even_when_a_child_holds_the_pipe(tmp_path: Path):
+    # git on Windows is a launcher around the real git; killing only the launcher would leave the read blocked
     import sys
     import time
-    cmd = [sys.executable, "-c", "import time; time.sleep(30)"]
+    child = "import subprocess,sys,time; subprocess.Popen([sys.executable,'-c','import time; time.sleep(60)']); time.sleep(60)"
     started = time.monotonic()
-    code, out = git_exec._run_bounded(cmd, tmp_path, timeout=1, max_bytes=1000)
+    code, out = git_exec._run_bounded([sys.executable, "-c", child], tmp_path, timeout=2, max_bytes=1000)
     assert (code, out) == (1, "")
-    assert time.monotonic() - started < 15
+    assert time.monotonic() - started < 30
+
+
+def test_a_cut_by_time_returns_what_was_read_so_far(tmp_path: Path):
+    import sys
+    cmd = [sys.executable, "-u", "-c", "import time; print('abc', flush=True); time.sleep(60)"]
+    code, out = git_exec._run_bounded(cmd, tmp_path, timeout=3, max_bytes=1000)
+    assert code == 0 and out.startswith("abc")
 
 
 def test_the_bounded_runner_still_returns_the_output_it_read_within_the_time_limit(tmp_path: Path):
@@ -137,3 +144,13 @@ def test_the_bounded_runner_still_returns_the_output_it_read_within_the_time_lim
     cmd = [sys.executable, "-c", "print('x' * 50)"]
     code, out = git_exec._run_bounded(cmd, tmp_path, timeout=20, max_bytes=10)
     assert code == 0 and out == "x" * 10
+
+
+def test_an_older_compliance_reader_stops_the_run_instead_of_starting_git_unhardened(tmp_path: Path, monkeypatch):
+    from engine_bridge import EngineUnavailableError, load_engine
+    from routing import RoutingDecision
+    monkeypatch.setattr(authoritative, "load_compliance_ingest", lambda: (lambda _root: None, lambda data: None))
+    ctx = RepoContext(resolve_target(str(_canonical_repo(tmp_path / "old"))))
+    routing = RoutingDecision(detected_mode="authoritative", effective_mode="heuristic", state="valid", reason="x")
+    with pytest.raises(EngineUnavailableError, match="older than this grader"):
+        authoritative.try_authoritative_grade(ctx, load_engine(), routing)

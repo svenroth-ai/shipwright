@@ -19,6 +19,7 @@ starts git itself:
 from __future__ import annotations
 
 import os
+import signal
 import subprocess
 import threading
 from pathlib import Path
@@ -117,21 +118,42 @@ def remote_url(cwd: Path, remote: str = "origin") -> str:
     return out.strip() if rc == 0 else ""
 
 
+def _kill_tree(proc: subprocess.Popen) -> None:
+    """Kill ``proc`` and the processes it started (git on Windows is a launcher around the real git)."""
+    try:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True,
+                           stdin=subprocess.DEVNULL, timeout=10, check=False)
+        else:
+            os.killpg(proc.pid, signal.SIGKILL)
+    except (OSError, subprocess.SubprocessError):  # already gone
+        pass
+    try:
+        proc.kill()
+    except OSError:  # pragma: no cover - defensive
+        pass
+
+
 def _run_bounded(
     cmd: list[str], cwd: Path, *, timeout: int, max_bytes: int,
     env: dict[str, str] | None = None,
 ) -> tuple[int, str]:
+    popen_extra: dict = {"start_new_session": True} if os.name != "nt" else {}
     proc = subprocess.Popen(
         cmd, cwd=str(cwd), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-        stdin=subprocess.DEVNULL, env=env,
+        stdin=subprocess.DEVNULL, env=env, **popen_extra,
     )
     # A walk that prints little (a history of merges under --no-merges) never reaches the byte cap,
-    # so the wall clock is enforced here: past ``timeout`` the child is killed and the call fails.
-    timed_out = threading.Event()
+    # so the wall clock is enforced here: past ``timeout`` the child and what it started are killed
+    # and the read ends with what was read so far, as it does at the byte cap. ``finished`` (under
+    # the lock) keeps a late timer from killing a process that was already reaped.
+    lock = threading.Lock()
+    finished = False
 
     def _expire() -> None:
-        timed_out.set()
-        proc.kill()
+        with lock:
+            if not finished:
+                _kill_tree(proc)
 
     timer = threading.Timer(timeout, _expire)
     timer.daemon = True
@@ -141,14 +163,14 @@ def _run_bounded(
         raw = proc.stdout.read(max_bytes)
     finally:
         timer.cancel()
-        if proc.stdout is not None:
-            proc.stdout.close()
-        proc.terminate()
-        try:
-            proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:  # pragma: no cover - defensive
-            proc.kill()
-    if timed_out.is_set():
-        return 1, ""
+        with lock:
+            finished = True
+            if proc.stdout is not None:
+                proc.stdout.close()
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:  # pragma: no cover - defensive
+                proc.kill()
     text = raw.decode("utf-8", errors="replace") if raw else ""
     return (0 if raw else 1), text
