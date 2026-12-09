@@ -10,5 +10,6 @@
   "rejected": "A gitignored memo of the ids (redundant copy); a second call from release sync (needs a replay driver edit); a follow-up commit (record not in the tagged commit).",
   "commit": "",
   "architecture_impact": "data-flow",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "decision"
 }

@@ -10,5 +10,6 @@
   "rejected": "Extending the standalone guard (breaks its PR contract), one dispatching hook (couples two failure domains), an outside watcher (not possible inside the session).",
   "commit": "",
   "architecture_impact": "component",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-campaign-stop-guard-campaign-stop-guard.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-campaign-stop-guard-campaign-stop-guard.md",
+  "kind": "decision"
 }

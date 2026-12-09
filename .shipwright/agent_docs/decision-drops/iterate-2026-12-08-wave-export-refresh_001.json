@@ -10,5 +10,6 @@
   "rejected": "Allowing the file unconditionally (a hand edit would pass), and moving the export out of the folder (changes the generator and every registry entry).",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "decision"
 }

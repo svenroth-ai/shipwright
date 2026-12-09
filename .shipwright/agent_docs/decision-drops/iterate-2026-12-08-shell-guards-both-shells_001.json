@@ -10,5 +10,6 @@
   "rejected": "Changing only the matcher (backtick continuation and script blocks bypassed it); judging raw and rewritten text (blocks commit messages); blocking every PowerShell call when the rewrite fails.",
   "commit": "",
   "architecture_impact": "convention",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "decision"
 }

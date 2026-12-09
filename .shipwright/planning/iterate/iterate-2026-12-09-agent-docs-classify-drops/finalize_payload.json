@@ -1,0 +1,72 @@
+{
+  "run_id": "iterate-2026-12-09-agent-docs-classify-drops",
+  "decision": {
+    "section": "Iterate \u2014 change: classify waiting decision drops",
+    "title": "Classify the waiting decision drops without kind",
+    "context": "80 waiting drops carried no kind and would all have counted as decisions in the in-force index.",
+    "decision": "Each was marked decision (54) or finished-work (26) by the operator's list; nothing else in the drops changed.",
+    "consequences": "The next release folds the 26 finished-work drops as deprecated with no index row.",
+    "supersedes": "none",
+    "kind": "finished-work",
+    "architecture_impact": "none"
+  },
+  "changelog": [
+    {
+      "category": "Changed",
+      "bullet": "Waiting decision drops written before the kind field are now classified, so finished work no longer gets a line in the in-force decision index."
+    }
+  ],
+  "iterate_entry": {
+    "type": "change",
+    "complexity": "small",
+    "prior_source": "history",
+    "branch": "iterate/agent-docs-classify-drops",
+    "spec": null,
+    "tests_passed": true,
+    "adr": "iterate-2026-12-09-agent-docs-classify-drops",
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "every waiting decision drop in the repository carries a valid kind",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_decision_drop_answers.py::test_every_waiting_drop_in_the_repository_carries_a_valid_kind PASSED"
+        },
+        {
+          "behavior": "a drop with only a kind added folds without being kept, and finished work stays out of the in-force index",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_decision_drop_answers.py::test_finished_work_keeps_its_text_and_stays_out_of_the_in_force_index PASSED"
+        }
+      ],
+      "counts": {
+        "testable": 2,
+        "tested": 2,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    },
+    "declared_removals": [],
+    "exemptions": {
+      "count": 0,
+      "items": []
+    },
+    "risk_flags": []
+  },
+  "finalize": {
+    "reason": "iterate: classify waiting decision drops (agent-docs)",
+    "event_extras": {
+      "intent": "change",
+      "spec_impact": "none",
+      "spec_impact_justification": "Data classification of waiting decision drops plus one test; no product behaviour or requirement text changes.",
+      "spec_impact_reason_code": "docs-only",
+      "change_type": "docs",
+      "none_reason": "Marks waiting decision drops as decision or finished-work and adds a test that every drop carries a kind",
+      "description": "Classify the 80 waiting decision drops that carry no kind",
+      "summary": "Finished work in waiting decision records no longer takes a line in the list of decisions in force."
+    }
+  }
+}

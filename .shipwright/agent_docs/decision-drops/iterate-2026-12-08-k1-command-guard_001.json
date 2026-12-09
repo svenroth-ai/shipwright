@@ -10,5 +10,6 @@
   "rejected": "Allowlisting the exact reset commands; folding the rules into force_push_guard.py; harness deny patterns.",
   "commit": "",
   "architecture_impact": "component",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-k1-command-guard-command-guard.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-k1-command-guard-command-guard.md",
+  "kind": "decision"
 }

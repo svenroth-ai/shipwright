@@ -10,5 +10,6 @@
   "rejected": "Keeping the closed list; cutting it by hand without a per-line trace; moving it to an archive file.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-b2-distil-architecture.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-b2-distil-architecture.md",
+  "kind": "decision"
 }

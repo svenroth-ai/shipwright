@@ -10,5 +10,6 @@
   "rejected": "Changing reader code: the readers already behave correctly; only wording was stale.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "finished-work"
 }

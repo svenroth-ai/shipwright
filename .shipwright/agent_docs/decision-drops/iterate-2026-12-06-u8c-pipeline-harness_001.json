@@ -10,5 +10,6 @@
   "rejected": "Warn only; CI only; VM install; reuse of a green suite by HEAD.",
   "commit": "",
   "architecture_impact": "component",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-06-u8c-pipeline-harness-release-suite-gate.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-06-u8c-pipeline-harness-release-suite-gate.md",
+  "kind": "decision"
 }

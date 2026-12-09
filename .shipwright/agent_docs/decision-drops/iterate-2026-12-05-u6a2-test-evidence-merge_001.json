@@ -10,5 +10,6 @@
   "rejected": "Deleting the file now (breaks the WebUI listing and e2e); keeping the per-event table (duplicates the RTM); an explicit full-suite marker (needs a producer change, follow-up).",
   "commit": "",
   "architecture_impact": "convention",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u6a2-test-evidence-merge-test-evidence-stays-as-drilldown.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u6a2-test-evidence-merge-test-evidence-stays-as-drilldown.md",
+  "kind": "decision"
 }

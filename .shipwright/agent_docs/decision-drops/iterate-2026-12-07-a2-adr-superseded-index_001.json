@@ -10,5 +10,6 @@
   "rejected": "A forward-only link on the new entry; one index with a replaced marker; writing the entry anyway when its target is already replaced.",
   "commit": "",
   "architecture_impact": "component",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-a2-adr-superseded-index-supersede-and-index.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-a2-adr-superseded-index-supersede-and-index.md",
+  "kind": "decision"
 }

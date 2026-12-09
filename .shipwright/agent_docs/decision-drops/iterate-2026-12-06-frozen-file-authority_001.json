@@ -10,5 +10,6 @@
   "rejected": "A lock-file-only rule inside golden_trace.freeze_problems (a class-4 edit of a frozen file); trusting the approver text; accepting any file on the base commit as a brief.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "decision"
 }

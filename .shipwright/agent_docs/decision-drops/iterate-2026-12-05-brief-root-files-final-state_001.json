@@ -10,5 +10,6 @@
   "rejected": "Rewriting sections 1-14: they are the binding preparation record.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "finished-work"
 }
