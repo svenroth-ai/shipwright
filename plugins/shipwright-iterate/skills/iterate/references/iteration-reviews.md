@@ -723,7 +723,7 @@ written before this rule carries codeless legacy rows and would fail if it were 
   ruled out), `delegated-to-orchestrator` / `no-spawn-site` (campaign runner, below),
   `stage-1-rejected` (a `spec` row after a Stage-1 REJECT — never `completed`, the payload drops the verdict).
 
-**`tag-misfit` verdicts.** When the tag gate (F11 `check_test_tag_binding`) lists lost links (`<file>::<test>::FR-xx.yy`:
+**`tag-misfit` verdicts.** When the tag gate (F11 `check_test_tag_binding`) lists every lost link, uncut (`<file>::<test>::FR-xx.yy`:
 a tag dropped, swapped or a tagged test deleted), put exactly those lines in the `code-reviewer` prompt and ask for one `accept` or
 `refuse` per line. After the `code` row is `completed` (`--recorded-by code-reviewer --verdict pass --reviewed-commit`), copy the
 answers verbatim with `tools/record_misfit_pass.py verdict` (the gate refuses a verdict that is not from that row). Never write

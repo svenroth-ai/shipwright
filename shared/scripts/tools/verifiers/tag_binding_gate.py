@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import json
 import sys
+from dataclasses import dataclass, field
 from pathlib import Path
 
 _SCRIPTS_ROOT = Path(__file__).resolve().parents[2]
@@ -48,6 +49,15 @@ from ._tag_binding_core import TagVerdict, evaluate  # noqa: E402
 from ._tag_binding_infra_pass import CATALOG_PATH, parse_catalog  # noqa: E402
 from .common import CheckResult, Severity, read_events_jsonl  # noqa: E402
 from .git_helpers import _run_git, git_context  # noqa: E402
+
+
+
+@dataclass
+class TagGateResult(CheckResult):
+    """A ``CheckResult`` with the structured part: ``data["lost_links"]`` lists EVERY lost link, never cut."""
+
+    data: dict = field(default_factory=dict)
+
 
 CHECK_NAME = "test tag binding (added/changed tests name their requirement)"
 _HOW = (
@@ -71,18 +81,16 @@ def _fail(detail: str) -> CheckResult:
     return CheckResult(CHECK_NAME, False, detail)
 
 
-def _share() -> tuple[float, int]:
-    """``(lost_link_share_max, lost_link_share_min_count)`` of ``tag_binding`` in ``shared/config/conventions.json``."""
+def _share() -> float:
+    """``lost_link_share_max`` of ``tag_binding`` in ``shared/config/conventions.json`` (no minimum count)."""
     try:
         section = json.loads(_CONVENTIONS.read_text(encoding="utf-8"))["sections"]["tag_binding"]
-        value, floor = section["lost_link_share_max"], section["lost_link_share_min_count"]
+        value = section["lost_link_share_max"]
     except (OSError, ValueError, KeyError, TypeError) as exc:
         raise ReadError(f"{_CONVENTIONS} has no readable tag_binding section ({type(exc).__name__}: {exc})") from exc
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 1:
         raise ReadError(f"tag_binding.lost_link_share_max must be a number from 0 to 1, got {value!r}")
-    if isinstance(floor, bool) or not isinstance(floor, int) or floor < 0:
-        raise ReadError(f"tag_binding.lost_link_share_min_count must be an integer >= 0, got {floor!r}")
-    return float(value), floor
+    return float(value)
 
 
 def _records(project_root: Path, run_id: str, commit_hash: str, read):
@@ -186,15 +194,15 @@ def _result(v: TagVerdict, has_catalog: bool = False) -> CheckResult:
     if v.operator_seen:
         summary += "; OPERATOR RECORDS honoured: " + ", ".join(v.operator_seen)
     if v.lost:
-        cut = len(v.lost) - _MAX_LISTED * 4
-        summary += "; lost links:\n" + "\n".join(v.lost[:_MAX_LISTED * 4]) + (f"\n(+{cut} more lost links)" if cut > 0 else "") + "\n"
+        summary += "; lost links:\n" + "\n".join(v.lost) + "\n"  # every one, never cut: the operator judges each line
+    data = {"lost_links": list(v.lost)}  # structured part of the result: ``file::test::FR-xx.yy``, all of them
     if v.findings:
         listed = "; ".join(f"{test} [{kind}: {why}]" for kind, test, why in v.findings[:_MAX_LISTED])
         more = f" (+{len(v.findings) - _MAX_LISTED} more)" if len(v.findings) > _MAX_LISTED else ""
         warned = f"; warnings: {'; '.join(v.warnings[:_MAX_LISTED])}" if v.warnings else ""
-        return _fail(f"{len(v.findings)} test(s) name no requirement: {listed}{more} -> {_HOW}"
-                     f"{_INFRA_HOW if has_catalog else ''}. {summary}{warned}")
+        return TagGateResult(CHECK_NAME, False, f"{len(v.findings)} test(s) name no requirement: {listed}{more} -> {_HOW}"
+                           f"{_INFRA_HOW if has_catalog else ''}. {summary}{warned}", data=data)
     if v.warnings or v.operator_seen:  # an honoured operator record is always shown, as a non-blocking warning
-        return CheckResult(CHECK_NAME, False, f"{summary}; " + "; ".join(v.warnings[:_MAX_LISTED]),
-                           severity=Severity.WARNING.value, strict_exempt=True)
-    return CheckResult(CHECK_NAME, True, summary)
+        return TagGateResult(CHECK_NAME, False, f"{summary}; " + "; ".join(v.warnings[:_MAX_LISTED]),
+                           severity=Severity.WARNING.value, strict_exempt=True, data=data)
+    return TagGateResult(CHECK_NAME, True, summary, data=data)

@@ -39,7 +39,7 @@ def _links(*pairs):
     return {"requirements": reqs, "untagged_tests": [], "orphans": [], "invalid_tags": []}
 
 
-def _run(base_pairs, head_pairs, base_src=None, head_src=None, exemptions=(), records=None, share=(1.0, 0)):
+def _run(base_pairs, head_pairs, base_src=None, head_src=None, exemptions=(), records=None, share=1.0):
     base_src = base_src if base_src is not None else _src("one", "two", "three")
     head_src = head_src if head_src is not None else base_src
     files = {"base": {F: base_src}, "head": {F: head_src}}
@@ -192,7 +192,7 @@ def test_last_test_of_a_requirement_needs_the_deliberately_uncovered_record():
 
     def run(exemptions, records):
         return evaluate(_links(*base), head_m, {F}, lambda p, s: files.get(p, ""), exemptions, set(), frozenset(),
-                        records, (1.0, 0))
+                        records, 1.0)
 
     accepted = _records([(line, "accept")])
     bad = run([_misfit(T1, "FR-01.01")], accepted)
@@ -208,23 +208,23 @@ def test_share_threshold_boundary_and_operator_record():
     src = _src("one", "two", "three", "four")
     acc = _records([(f"{T1}::FR-01.01", "accept")])
     ex = [_misfit(T1, "FR-01.01")]
-    assert _run(base, head, src, src, ex, acc, share=(0.25, 0)).findings == []                 # equal passes
-    over = _run(base, head, src, src, ex, acc, share=(0.24, 0))
+    assert _run(base, head, src, src, ex, acc, share=0.25).findings == []                 # equal passes
+    over = _run(base, head, src, src, ex, acc, share=0.24)
     assert _kinds(over) == [("lost-link-share", "change")]                                     # above needs the record
     rec = _records([(f"{T1}::FR-01.01", "accept")], [("lost-link-share", "change")])
-    assert _run(base, head, src, src, ex, rec, share=(0.24, 0)).findings == []
+    assert _run(base, head, src, src, ex, rec, share=0.24).findings == []
 
 
 @pytest.mark.covers("FR-01.11/AC148")
 def test_share_with_no_eligible_link_is_zero():
-    v = _run([], [], share=(0.0, 0))
+    v = _run([], [], share=0.0)
     assert v.findings == [] and v.lost == []
 
 
 @pytest.mark.covers("FR-01.11/AC148")
 def test_unchanged_files_and_retired_requirements_are_not_counted():
     # the file is not in the diff: the same manifests regenerated differently must not mass-fail
-    v = evaluate(_links((T1, "FR-01.01")), _links(), set(), lambda p, s: "", [], set(), frozenset(), None, (0.0, 0))
+    v = evaluate(_links((T1, "FR-01.01")), _links(), set(), lambda p, s: "", [], set(), frozenset(), None, 0.0)
     assert v.findings == []
     # FR-01.01 no longer exists at head: the removal gate owns that
     v = _run([(T1, "FR-01.01"), (T2, "FR-01.02")], [(T2, "FR-01.02")])
@@ -244,7 +244,7 @@ def test_a_misfit_exemption_never_excuses_an_untagged_added_test():
     head_m = _links((T1, "FR-01.01"))
     head_m["untagged_tests"] = [f"{F}::test_four"]
     v = evaluate(_links((T1, "FR-01.01")), head_m, {F}, lambda p, s: files.get(p, ""),
-                 [_misfit(f"{F}::test_four", "FR-01.01")], set(), frozenset(), None, (1.0, 0))
+                 [_misfit(f"{F}::test_four", "FR-01.01")], set(), frozenset(), None, 1.0)
     assert ("untagged-added", f"{F}::test_four") in _kinds(v)
 
 

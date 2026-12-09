@@ -99,7 +99,7 @@ def lost_link_lines(lost: list[tuple[str, str]]) -> list[str]:
 
 def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set[str], read, digests,
                      is_test_id: Callable[[str], bool], split, exemptions: list[dict], records,
-                     share: tuple[float, int]) -> None:
+                     share_max: float) -> None:
     """Fold the lost-link verdict into ``v`` (a ``TagVerdict``): findings, warnings and ``v.lost``."""
     base_pairs, head_pairs = pairs(base, is_test_id), pairs(head, is_test_id)
     live = _live_units(head, read)
@@ -154,9 +154,8 @@ def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set
     v.findings = [f for f in v.findings if not (f[0] == "tag-removed" and f[1] in done)]
     _coverage(v, [p for p in lost if p not in muted], carried, crit_loss, head_pairs, live, records)
     # ONE denominator: every eligible merge-base link of a real test (per change); lost links counted BEFORE any approval
-    share_max, share_min = share
     eligible, count = len(base_pairs), len(v.lost)
-    if count >= share_min and count and eligible and count / eligible > share_max and (_SHARE, "change") not in records.operator:
+    if count and eligible and count / eligible > share_max and (_SHARE, "change") not in records.operator:
         v.findings.append(("lost-link-share", "change", f"{count} of {eligible} merge-base links are lost "
                            f"({100 * count / eligible:.1f}% > {100 * share_max:.1f}%): the operator must record "
                            "the decision (record_misfit_pass.py operator --decision lost-link-share=change)"))

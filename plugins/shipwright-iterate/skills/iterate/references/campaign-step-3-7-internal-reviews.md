@@ -94,7 +94,7 @@ are the runner's own evidence (F6 stages the run dir); 3f-bis writes its own cop
 commits only `reviews.json`.
 
 **`tag-misfit` verdicts (F11 tag gate).** When the unit drops, swaps or deletes a tag that existed at the merge-base,
-`check_test_tag_binding` prints each lost link as a `<file>::<test>::FR-xx.yy` line. Put exactly those lines in the
+`check_test_tag_binding` prints every lost link, uncut, as a `<file>::<test>::FR-xx.yy` line (also in the result's `data.lost_links`). Put exactly those lines in the
 `code-reviewer` prompt and ask for one `accept` or `refuse` per line, nothing else. After the `code` row is recorded
 `completed` (`--recorded-by code-reviewer --verdict pass --reviewed-commit`), copy the answers verbatim:
 `uv run "{shared_root}/scripts/tools/record_misfit_pass.py" verdict --project-root "{project_root}" --run-id "{run_id}" --entry "<line>=accept|refuse"`.

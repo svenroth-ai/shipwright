@@ -223,7 +223,7 @@ def evaluate(
     base: dict, head: dict, changed: set[str], read: Reader,
     exemptions: list[dict], expected_frs: set[str] | None,
     infra_paths: frozenset[str] | None = frozenset(),
-    records=None, share=(1.0, 0)) -> TagVerdict:
+    records=None, share: float = 1.0) -> TagVerdict:
     v = TagVerdict()
     _flag(base, head, changed, read, v)
     _flag_tags(base, head, v)

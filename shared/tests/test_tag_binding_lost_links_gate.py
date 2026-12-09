@@ -54,8 +54,7 @@ def test_dropped_second_tag_fails_with_the_lost_link_line_and_passes_with_exempt
 
 
 @pytest.mark.covers("FR-01.11/AC148")
-def test_refused_stale_or_missing_verdict_and_missing_operator_record_each_fail(tmp_path, monkeypatch):
-    monkeypatch.setattr(gate, "_share", lambda: (0.1, 1))  # the shipped floor of 3 lost links would not fire on one
+def test_refused_stale_or_missing_verdict_and_missing_operator_record_each_fail(tmp_path):
     root, head = _setup(tmp_path)
     assert "refused" in gate.check_test_tag_binding(root, RUN, _record(root, head, head, "refuse")).detail
     base_sha = _git(root, "rev-parse", "main")
@@ -96,3 +95,29 @@ def test_the_only_test_of_a_criterion_loses_it_with_the_real_collector(tmp_path)
     root, head = _repo(tmp_path, base, {"tests/test_a.py": fr})
     red = gate.check_test_tag_binding(root, RUN, head)
     assert red.ok is False and "lost-link-uncovered" in red.detail and "FR-02.01/AC01" in red.detail
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+def test_the_shipped_threshold_has_no_minimum_count_two_lost_of_four_needs_the_operator_record(tmp_path):
+    two = ('import pytest\n\n\n@pytest.mark.covers("FR-02.01")\n@pytest.mark.covers("FR-02.02")\ndef test_x():\n    assert 1\n')
+    other = ('import pytest\n\n\n@pytest.mark.covers("FR-02.01")\n@pytest.mark.covers("FR-02.02")\ndef test_y():\n    assert 2\n')
+    base = {".shipwright/planning/app/spec.md": _SPEC, "tests/test_a.py": two, "tests/test_b.py": other}
+    root, head = _repo(tmp_path, base, {"tests/test_a.py": 'import pytest\n\n\n@pytest.mark.covers("FR-02.01")\ndef test_x():\n    assert 1\n'},
+                       exemptions=[SCOPE])
+    red = gate.check_test_tag_binding(root, RUN, _record(root, head, head, operator=False))  # 1 of 4 lost = 25% > 10%
+    assert red.ok is False and "lost-link-share" in red.detail, red.detail
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+def test_every_lost_link_is_listed_in_the_structured_result_beyond_48(tmp_path):
+    n = 60
+    base = "import pytest\n\n\n" + "".join(
+        f'@pytest.mark.covers("FR-02.01")\n@pytest.mark.covers("FR-02.02")\ndef test_m{i}():\n    assert {i} == {i}\n\n\n' for i in range(n))
+    head_src = base.replace('@pytest.mark.covers("FR-02.02")\n', "")
+    root, head = _repo(tmp_path, {".shipwright/planning/app/spec.md": _SPEC, "tests/test_a.py": base},
+                       {"tests/test_a.py": head_src})
+    red = gate.check_test_tag_binding(root, RUN, head)
+    lines = [f"tests/test_a.py::test_m{i}::FR-02.02" for i in range(n)]
+    assert red.data.get("lost_links") == sorted(lines)
+    assert "more lost links" not in red.detail
+    assert all(line in red.detail for line in lines)
