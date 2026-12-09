@@ -1,0 +1,1 @@
+- (2026-12-09) conversion wave - a closed finding's disposition line must hold no colon or slash inside the parentheses, or the closure check calls it malformed; run the closure command before the first commit. [-> iterate-2026-12-09-wf-f12-grade]

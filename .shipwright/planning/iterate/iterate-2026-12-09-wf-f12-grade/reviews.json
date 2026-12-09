@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-wf-f12-grade",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T06:22:14.491656+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T06:22:14.651311+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T06:22:21.093503+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "0e1dc62479ae3289a5b48bb2584283d279c5aa39",
+      "reviewer_notes": "Round-1 findings and the --project/--directory doubt are resolved: exact command-prefix check, --directory/cd absence, target_display assertions, and the owner/repo-folder-wins test (meaningful because --no-clone makes a shorthand misroute exit nonzero). Residual, non-blocking: the '.' and relative-path tests call grade.run in-process via monkeypatch.chdir, so the actual uv-run working directory is covered only by the text pin on --project plus uv's documented behaviour, not by a subprocess run. content_hash consistency between spec.md, promise_list.json and trace.json was not recomputed here; the existing promise-list golden test covers it. Tests were not run (read-only review). Architecture-rules check not run: .shipwright/agent_docs/conventions.md was not read in this pass."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "boundary-contract",
+          "file": "plugins/shipwright-grade/skills/grade/SKILL.md",
+          "line": null,
+          "finding": "Claim under doubt: SKILL.md: 'An input shaped name/name for which no such folder exists is read as a GitHub shorthand' — resolve_target.py:141 tests Path(raw).exists(), not is_dir(). A *file* at owner/repo also blocks the shorthand; the target then fails as 'not a directory' (exit 2) instead of being cloned. The text says 'folder', the code says 'path'. Harmless: it fails closed and never fetches anything.",
+          "suggestion": "Accept as-is (fails safe; F-15 owns shorthand semantics) or say 'no such path' in a later F-15 change. No change is needed in this commit.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T06:22:21.235492+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "0e1dc62479ae3289a5b48bb2584283d279c5aa39"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T06:22:15.083170+00:00",
+      "disposition": "closed by reason_code diff-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T06:22:20.934155+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "0e1dc62479ae3289a5b48bb2584283d279c5aa39"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T06:22:14.808348+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T06:22:14.948259+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

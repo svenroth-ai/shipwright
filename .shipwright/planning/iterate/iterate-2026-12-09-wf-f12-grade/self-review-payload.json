@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"The new AC01 sentence, the skill paragraph and the test say the same; the F-12 disposition line is closed and every moved trace field cites F-12."},
+{"name":"Error Handling","verdict":"pass","note":"Each failed assertion in the test names what the usage section no longer says."},
+{"name":"Security Basics","verdict":"pass","note":"No code changed; the test clones a local fixture only."},
+{"name":"Test Quality","verdict":"pass","note":"The text test pins the exact command start and bars a directory change; three runs check the graded target, including an existing owner/repo folder winning over the shorthand."},
+{"name":"Performance Basics","verdict":"pass","note":"Four small tests."},
+{"name":"Naming and Structure","verdict":"pass","note":"One new test file tagged with FR-01.18/AC01."},
+{"name":"Boundary / Affected Surface","verdict":"pass","note":"No report field or script changes; promise list and T0 export carry the same sentence and hash, wave check exit 0."}
+]}
