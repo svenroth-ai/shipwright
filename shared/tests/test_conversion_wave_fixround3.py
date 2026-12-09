@@ -134,5 +134,5 @@ def test_check_resolves_head_once_and_uses_it_for_the_guard_the_view_and_the_col
         return real(root)
     monkeypatch.setattr(cli.conversion_wave_collect, "head_commit", counting)
     rc, out, err = run(repo, "check", "--unit", "Wf-F-01", "--base", base)
-    assert rc == 1 and len(calls) == 1, (err, calls)
+    assert rc == 0 and len(calls) == 1, (err, calls)   # nothing changed: no item needed, the point is the single HEAD lookup
     assert '"head"' in out

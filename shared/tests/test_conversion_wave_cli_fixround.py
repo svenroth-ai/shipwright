@@ -179,7 +179,7 @@ def test_an_uncommitted_edit_of_an_input_of_the_verdict_is_refused(tmp_path, tar
     git(repo, "init", "-q")
     base = commit(repo, "base")
     rc, _out, err = run(repo, "check", "--unit", "Wf-F-01", "--base", base)
-    assert rc == 1, err   # clean: the ordinary refusal (no ac item), not an unusable input
+    assert rc == 0, err   # clean: the ordinary verdict (nothing changed, no item needed), not an unusable input
     path = repo / target
     path.write_text(path.read_text(encoding="utf-8") + (" " if target.endswith(".json") else "\nextra\n"), encoding="utf-8")
     rc, _out, err = run(repo, "check", "--unit", "Wf-F-01", "--base", base)
