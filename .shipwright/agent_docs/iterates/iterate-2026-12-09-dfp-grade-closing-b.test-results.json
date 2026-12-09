@@ -1,0 +1,53 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-09-dfp-grade-closing-b",
+    "date": "2026-12-09",
+    "unit": {
+      "status": "passed",
+      "passed": 19637,
+      "skipped": 66,
+      "total": 19703
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "the grade golden folder is frozen: golden.lock.json lists every REQUIRED file and trace, and the freeze check passes",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/golden/test_trace_freeze.py::test_the_real_tree_respects_the_freeze PASSED; golden_lock.py --plugin shipwright-grade --check exit 0"
+        },
+        {
+          "behavior": "the reworded comments change no behaviour: the replay still equals the committed traces and the promises hold",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/golden/test_scenarios.py::test_replay_equals_the_committed_trace PASSED; ::test_replay_keeps_the_promises PASSED; test_promises_meta.py PASSED"
+        }
+      ],
+      "counts": {
+        "testable": 2,
+        "tested": 2,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 0,
+        "covered_acs": 0
+      }
+    }
+  }
+}

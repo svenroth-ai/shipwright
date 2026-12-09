@@ -1,0 +1,51 @@
+{
+  "run_id": "iterate-2026-12-09-dfp-grade-closing-b",
+  "date": "2026-12-09T17:11:56.782175Z",
+  "event_at": "2026-12-09T16:20:33.655416+00:00",
+  "type": "change",
+  "complexity": "small",
+  "prior_source": "keyword",
+  "branch": "iterate/dfp-grade-closing-b",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-09-dfp-grade-closing-b",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "the grade golden folder is frozen: golden.lock.json lists every REQUIRED file and trace, and the freeze check passes",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/golden/test_trace_freeze.py::test_the_real_tree_respects_the_freeze PASSED; golden_lock.py --plugin shipwright-grade --check exit 0"
+      },
+      {
+        "behavior": "the reworded comments change no behaviour: the replay still equals the committed traces and the promises hold",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/golden/test_scenarios.py::test_replay_equals_the_committed_trace PASSED; ::test_replay_keeps_the_promises PASSED; test_promises_meta.py PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 2,
+      "tested": 2,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 0,
+      "covered_acs": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run shared/testkit/golden_lock.py --plugin shipwright-grade --check",
+    "exit_code": 0,
+    "tests_run": 1,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\dfp-grade-closing-b\\.shipwright\\runs\\iterate-2026-12-09-dfp-grade-closing-b\\surface_verification.log",
+    "timestamp": "2026-12-09T17:11:43.254Z",
+    "attempts": 1
+  },
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}
