@@ -105,29 +105,34 @@
     },
     "code": {
       "review_type": "code",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-08T22:17:32.511934+00:00",
-      "disposition": "Not spawned by the runner: the unit brief reserves the spec, code and doubt cascade for the campaign orchestrator, which runs it before the merge.",
-      "recorded_by": "none",
+      "completed_at": "2026-12-09T00:49:28.199987+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "fadfd5518bcc2178b0852e4fedffb0d12cf3bc74",
+      "reviewer_notes": "Six factual errors (one medium, five low) fixed; merged facts of #1274 verified; no defect open."
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-08T22:17:32.747324+00:00",
-      "disposition": "Not spawned by the runner: the unit brief reserves the spec, code and doubt cascade for the campaign orchestrator, which runs it before the merge.",
-      "recorded_by": "none",
+      "completed_at": "2026-12-09T00:49:28.349419+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "fadfd5518bcc2178b0852e4fedffb0d12cf3bc74"
     },
     "external_code": {
       "review_type": "external_code",
@@ -220,16 +225,27 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-08T22:17:32.256795+00:00",
-      "disposition": "Not spawned by the runner: the unit brief reserves the spec, code and doubt cascade for the campaign orchestrator, which runs it before the merge.",
-      "recorded_by": "none",
+      "completed_at": "2026-12-09T00:49:28.064251+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "fadfd5518bcc2178b0852e4fedffb0d12cf3bc74",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.11.AC144",
+          "verdict": "matches",
+          "diff_location": "shared/tests/test_hooks_reference_size_ceiling.py",
+          "reason": "The test fails on an over-long reference and names size, ceiling and where history belongs.",
+          "weakens": false
+        }
+      ]
     },
     "plan_internal": {
       "review_type": "plan_internal",
