@@ -1,43 +1,26 @@
-## Doubt review, round 2: commit 2efeb06a, F-13 grade, no optional session questions
+## Doubt review (Stage 3): head e5e4a00a, own change 6d978f19..head
 
-I found no high or medium failure. Both round-1 fixes hold, and so does the rebuttal of doubt 3. Two low doubts are left, both about how much the test can see.
+I tried to break the change along four lenses and found no concrete failure. I could not run anything in this session. One check therefore stays open: whether the stored content hash really is the SHA-256 of the AC01 text now in spec.md. `test_promises_meta.py` already tests exactly that.
 
-**Fixes from round 1, checked**
-- **Doubt 1 (option set):** The test in `plugins/shipwright-grade/tests/test_session_asks_no_optional_questions.py` pins the exact option set of `_parse_args`, which is defined in `plugins/shipwright-grade/scripts/tools/grade.py:57-89`. It also bars `stdin` and `input(` in grade.py's source. `grade.py` contains neither, so the test should pass. I did not run it. The only `stdin` in the plugin is `stdin=subprocess.DEVNULL` in `scripts/lib/git_exec.py:103,123`, which supports the claim. The only environment variables read are the plugin-root overrides in `detectors_bridge.py:45`, `engine_bridge.py:50` and `reuse_bridge.py:40`. None of them can carry an answer.
-- **Doubt 2 (wording):** The new text in `plugins/shipwright-grade/skills/grade/SKILL.md:192-197` matches the new closing sentence of AC01 in `.shipwright/planning/01-adopted/spec.md:1790-1791`. Questions that are still allowed (an unclear target, the consents under *Usage*) are not optional questions, so the text does not contradict itself.
-- **Doubt 3 (rebuttal):**
-  - `tests/golden/coverage_check.py:17-18` checks the map only against `pinned_prose/SKILL.md.pin`.
-  - The pin still holds the old prose at lines 197-202.
-  - `test_trace_freeze.py:6` says outright that the live `SKILL.md` is not frozen.
-  - There is no `golden.lock.json`, so the tree is unfrozen. The edits to `promise_list.json` therefore need no approved delta.
-  - The note in `coverage_map.json:40-42` ("a unit that moves or changes this prose first adds a scenario") only says what a future scenario must cover. Removing the prose leaves no session question to replay, and S1 already covers "nothing is asked".
-  - The rebuttal holds.
+**Boundary and contract (SKILL.md, grade.py, spec):**
+- **Skill text:** `C:\01_Development\shipwright\.worktrees\campaign-dfp-grade--Wf-F-13-a1\plugins\shipwright-grade\skills\grade\SKILL.md` lines 192-197 say a session asks **no optional questions**. It may ask only when the target is unclear or a consent named under *Usage* is needed. Those questions are needed to run at all, so they are not optional and do not contradict the AC.
+- **Script:** `scripts/tools/grade.py` `_parse_args` (line 57) has exactly the positional `path` plus `--format`, `--allow-network`, `--allow-network-private` and `--no-clone`. It ends in `parser.parse_args(argv)`, never `parse_known_args`, so the monkeypatched recorder in the new test does capture the parser and `seen[0]` does not raise IndexError. grade.py contains no `stdin` and no `input(`, so the test's source check is not vacuous.
+- **Leftover wording:** the old offers ("at most two", "clarifying", "provenance-stamped", "override mode") remain only in the frozen `tests/golden/pinned_prose/SKILL.md.pin` and in point-in-time records. Earlier rounds accepted that. The live plugin text has none.
 
-**Not checked:** I did not recompute the new `content_hash` 29d9f34a… for AC01 in `promise_list.json:15`. The promise-meta test or F0 has to confirm it.
+**Merge integrity:**
+- **spec.md:** FR-01.18 sits at line 1772, once. Its ACs run AC01-AC09 at lines 1774-1853 with no duplicates. The new sentence is at lines 1792-1793, inside AC01, before AC02 at line 1794. No conflict markers (`<<<<<<< ` / `>>>>>>> `) anywhere in the tree.
+- **FINDINGS.md:** F-10 (lines 76/81) and F-13 (lines 98/102) each have exactly one heading and one disposition. Nothing is duplicated.
+- **Hash agreement:** `29d9f34ae61b301130e0c6cb679bec593678abb1d39ee6c2549b0bb814bf38e8` appears in `promise_list.json` and `dfp-grade-t0/trace.json`, and the two carry the same closing sentence ("...asks no optional questions."). `test_promises_meta.py::test_every_criterion_has_one_entry_anchored_to_its_current_text` recomputes it from spec.md.
+- **Promise lock:** `promise.lock.json` hashes only the test source and the conftests, not the AC text; spec text is used only for the move-map. So changing the AC text does not stale the lock. The new test lives in `tests/`, not in the golden promise glob, so it is not a promise test and needs no lock entry.
+
+**Reversibility and blast radius:** only prose, metadata and one test changed; no destructive write, no migration, no runtime path. Plugin-side edits still need the cache sync after push, which is normal procedure and not a defect.
 
 ```json
 {
   "stage": "doubt",
   "gating": "advisory-must-address",
-  "trigger": "behavioural contract change of a skill (SKILL.md + spec AC + golden promise list)",
-  "doubts": [
-    {
-      "severity": "low",
-      "lens": "boundary & contract",
-      "claim_under_doubt": "the test proves the command has no input that takes an answer",
-      "disproof_attempt": "The `options` set reads only option_strings, so a new positional argument (for example a second `answers` path) is not caught. The `stdin`/`input(` source check covers only the grade module, not the 20+ lib modules it imports from scripts/lib. A later `sys.stdin.read()` in a lib module would bring the questions back and the test would stay green.",
-      "file": "plugins/shipwright-grade/tests/test_session_asks_no_optional_questions.py:51-55",
-      "what_would_resolve_it": "Also assert the parser's positional dests equal {'path'}, and run the stdin/input( scan over scripts/lib/*.py while allowing `stdin=subprocess.DEVNULL`. Or rebut it: those inputs are out of scope for this finding."
-    },
-    {
-      "severity": "low",
-      "lens": "hidden coupling & blast radius",
-      "claim_under_doubt": "the live SKILL.md and the frozen pin can drift safely",
-      "disproof_attempt": "From this unit on, live SKILL.md:192-197 and pin:197-202 say opposite things. Nothing records that the pin is now known to be stale on purpose at those lines. At the next re-pin a person could treat the `not_replayed` note at coverage_map.json:40-42 as still in force.",
-      "file": "plugins/shipwright-grade/tests/golden/coverage_map.json",
-      "what_would_resolve_it": "Write down in the iterate record or the campaign findings that the re-pin must drop entries 197/200/201. Or rebut it: the re-pin procedure always rebuilds the map from scratch."
-    }
-  ],
-  "summary": "Tried to break it along boundary & contract (parser options, stdin, environment variables, AC01 wording against SKILL.md), hidden coupling (frozen golden files, coverage map against the pin, promise_list/promise.lock) and reversibility (doc and test only, fully reversible). Round-1 fixes 1 and 2 hold and the rebuttal of doubt 3 holds (map checked only against the pin, golden tree unfrozen). 2 low doubts: the test misses a new positional argument and stdin reads in lib modules, and the drift between pin and live text is not recorded for the next re-pin. Not checked: the new AC01 content_hash."
+  "trigger": "cross-module contract (SKILL.md prose vs grade.py CLI vs spec AC hash in promise_list/trace) + merge of main",
+  "doubts": [],
+  "summary": "Tried to disprove along boundary/contract (SKILL.md claim vs grade.py _parse_args/stdin, test mechanics: parse_args not parse_known_args so seen[0] is valid), hidden coupling (promise.lock does not hash AC text; new test is outside the promise glob; old wording only in the frozen pin and point-in-time records), merge integrity (FR-01.18 once, AC01-AC09 unique, no conflict markers, FINDINGS F-10/F-13 single entries, hash 29d9f34a... identical in promise_list.json and trace.json) and reversibility (prose/test-only, nothing irreversible). No concrete failure found. Open check, not a doubt: the hash's agreement with sha256 of the current spec AC01 text was not run in this session; test_promises_meta.py checks it and must be green on head e5e4a00a."
 }
 ```

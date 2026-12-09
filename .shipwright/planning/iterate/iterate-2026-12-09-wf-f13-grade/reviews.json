@@ -34,58 +34,39 @@
       "findings": [
         {
           "severity": "low",
-          "category": "readability",
+          "category": "correctness",
           "file": "plugins/shipwright-grade/tests/test_session_asks_no_optional_questions.py",
-          "line": 55,
-          "finding": "The source check `\"input(\" not in source` is a raw substring test: a harmless helper such as `_validate_input(` or `read_input(` would trip it and blame 'the command now reads input'. It also scans only grade.py, not the library modules grade.py calls. Not failing today (grade.py contains neither 'stdin' nor 'input(' anywhere).",
-          "suggestion": "Optional: match the builtin call only (e.g. regex r'(?<![\\w.])input\\(' plus 'sys.stdin'), or leave as is and accept the occasional false alarm.",
+          "line": 54,
+          "finding": "The stdin/input( ban reads only grade.py's own source (inspect.getsource(grade)); a library module grade.py calls (target resolution, clone) could start reading stdin without this test failing, although the skill text says the command reads no stdin.",
+          "suggestion": "Optional: also scan the plugin's scripts/lib sources, or accept the option-set pin as the main guard and leave it as is.",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-09T07:23:02.106687+00:00",
+      "completed_at": "2026-12-09T07:53:41.071121+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "2efeb06a961f09b4c7a12092a5bedbcadf609b27",
-      "reviewer_notes": "Round-1 findings verified fixed. ArgumentParser capture is sound (_parse_args builds and parses one parser); the option set matches grade.py exactly; grade.py contains no 'stdin' or 'input(' in code, comments or docstrings. AC01 content_hash is identical in promise_list.json and t0/trace.json, and test_promises_meta.py:64 recomputes it from spec.md (hash not recomputed by this reviewer). The architecture-rules block is present and paired; no violations; rule ids not compared against the profile. Tests were not run by this reviewer."
+      "reviewed_commit": "e5e4a00a60339f500bf765e5a7d48c5373fe0c4c",
+      "reviewer_notes": "content_hash not computed: this run had no shell, so sha256 could not run. Inputs checked by reading: AC01 text spec.md:1774-1793, hash 29d9f34a... in promise_list.json and the dfp-grade-t0 trace. Running test_promises_meta.py confirms it. Architecture-rules block present (profile shipwright-monorepo), no violations, not edited by the diff. Main-merged files (f0_wsl_results.py, test_f0_wsl_triage.py, F-10 files) not reviewed as instructed."
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 2,
-      "findings": [
-        {
-          "severity": "low",
-          "category": "boundary & contract",
-          "file": "plugins/shipwright-grade/tests/test_session_asks_no_optional_questions.py:51-55",
-          "line": null,
-          "finding": "Claim under doubt: the test proves the command has no input that takes an answer — The `options` set reads only option_strings, so a new positional argument (for example a second `answers` path) is not caught. The `stdin`/`input(` source check covers only the grade module, not the 20+ lib modules it imports from scripts/lib. A later `sys.stdin.read()` in a lib module would bring the questions back and the test would stay green.",
-          "suggestion": "Also assert the parser's positional dests equal {'path'}, and run the stdin/input( scan over scripts/lib/*.py while allowing `stdin=subprocess.DEVNULL`. Or rebut it: those inputs are out of scope for this finding.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "hidden coupling & blast radius",
-          "file": "plugins/shipwright-grade/tests/golden/coverage_map.json",
-          "line": null,
-          "finding": "Claim under doubt: the live SKILL.md and the frozen pin can drift safely — From this unit on, live SKILL.md:192-197 and pin:197-202 say opposite things. Nothing records that the pin is now known to be stale on purpose at those lines. At the next re-pin a person could treat the `not_replayed` note at coverage_map.json:40-42 as still in force.",
-          "suggestion": "Write down in the iterate record or the campaign findings that the re-pin must drop entries 197/200/201. Or rebut it: the re-pin procedure always rebuilds the map from scratch.",
-          "source": "doubt-reviewer"
-        }
-      ],
+      "findings_count": 0,
+      "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T07:23:02.345940+00:00",
+      "completed_at": "2026-12-09T07:53:41.455160+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "2efeb06a961f09b4c7a12092a5bedbcadf609b27"
+      "reviewed_commit": "e5e4a00a60339f500bf765e5a7d48c5373fe0c4c"
     },
     "external_code": {
       "review_type": "external_code",
@@ -106,20 +87,20 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T07:23:01.874890+00:00",
+      "completed_at": "2026-12-09T07:53:40.172099+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "2efeb06a961f09b4c7a12092a5bedbcadf609b27",
+      "reviewed_commit": "e5e4a00a60339f500bf765e5a7d48c5373fe0c4c",
       "ac_verdicts": [
         {
           "ac": "FR-01.18.AC01",
           "verdict": "matches",
           "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:192",
-          "reason": "The skill text says a session asks no optional questions and offers none, grade.py has no input for an answer (only target, --format and the network/clone flags), and test_session_asks_no_optional_questions.py holds both.",
+          "reason": "The skill text says a session asks no optional questions and offers none, grade.py has no input for an answer, and test_session_asks_no_optional_questions.py holds both; new_text only adds that sentence to old_text.",
           "weakens": false
         }
       ]
