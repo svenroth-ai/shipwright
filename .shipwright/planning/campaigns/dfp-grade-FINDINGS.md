@@ -99,7 +99,7 @@ Disposition: F-12: unit dfp-grade/Wf-F-12 (gate 1: the skill text starts the scr
   - Today: `SKILL.md:196-203` allows up to two questions (example: "do you have a CI run to point at?") and promises provenance-stamped answers. `grade.py` has no option that accepts either; the override mode is described as future.
   - Severity: model-improvised (what happens with an answer is left to the model). No acceptance criterion covers the questions.
   - Proposed fix: drop the questions, or give the answer a defined place in the report.
-Disposition: F-13: later (awaiting the gate answer)
+Disposition: F-13: unit dfp-grade/Wf-F-13 (gate 1: the two optional questions are dropped, they have nowhere to put the answer; the skill text says a session asks none, named in FR-01.18/AC01 and held by a test in the plugin)
 
 - **F-14: Several statements in the instruction text and help no longer match the code**
   - `SKILL.md:207` "All git calls go through one hardened runner": grading from the project's own records reuses compliance code that starts `git` directly (`plugins/shipwright-compliance/scripts/lib/collectors/change_history.py`).
