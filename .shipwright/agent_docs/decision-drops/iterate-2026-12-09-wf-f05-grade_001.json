@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-wf-f05-grade",
+  "date": "2026-12-09",
+  "section": "Iterate - change: grade criteria filed under FR-01.18",
+  "title": "Misfiled grade promises fold into existing grade criteria",
+  "context": "Two grade criteria sat under FR-01.19 untested (finding F-05). A new criterion number under FR-01.18 would need a new locked promise test, and the promise lock may not change in this campaign.",
+  "decision": "State each once: report limits in FR-01.18/AC01, what was sent stays in AC08; remove FR-01.19/AC09 and AC10. Drop the clause that the grade recommends nothing: the HTML report offers next steps.",
+  "consequences": "The limits wording is tested by an unlocked test, not by the promise lock; moving it into a locked promise test needs a recorded lock approval.",
+  "rationale": "Changing criterion text needs no lock rewrite, a new number does. 'Names everything sent' (AC08) is accepted as the strength of the old 'exactly what was fetched'.",
+  "rejected": "New AC numbers with a lock rewrite; removing the call to action from the report (a product change outside this finding).",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}
