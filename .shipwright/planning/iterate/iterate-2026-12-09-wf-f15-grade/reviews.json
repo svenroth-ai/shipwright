@@ -4,13 +4,13 @@
   "reviews": {
     "self": {
       "review_type": "self",
-      "status": "pending",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-09T10:13:22.729144+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "self-review",
       "parse_status": null,
       "raw_excerpt": null
     },
@@ -111,15 +111,19 @@
     },
     "external_code": {
       "review_type": "external_code",
-      "status": "pending",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
-      "provider": null,
-      "completed_at": null,
+      "provider": "openrouter",
+      "completed_at": "2026-12-09T10:13:22.417538+00:00",
       "disposition": null,
-      "recorded_by": null,
-      "parse_status": null,
-      "raw_excerpt": null
+      "recorded_by": "external-review-json",
+      "parse_status": "unstructured",
+      "raw_excerpt": "[glm] I reviewed the diff against the brief (fix F-15 per the resolved gate answer: shorthand never fetched, full address required, name/name with no folder errors).\n\n**Spec compliance.** The change matches the gate-1 disposition exactly: `is_remote_target` no longer treats `owner/repo` as remote, `normalize_url` no longer expands the shorthand, and `resolve_target` raises a TargetError naming the \"does not exist where the command runs\" / \"web address must be written in full\" wording that SKILL.md, the guide, and the spec sentence all now use consistently. The F-15 disposition line is closed citing the unit; the AC01 sentence, content_hash, and both trace copies (t0 and golden) are updated in lockstep and the note deltas cite F-15 with test names. Acceptance criteria appear satisfied.\n\n**Correctness / security.** Tightening the scheme allowlist only removes a previously-accepted form; the ssh/https paths and host-leading-`-` guard are unchanged. One subtle behavior now covered correctly and even tested: inputs matching `_URL_RE` but failing `normalize_url` (e.g. `git://`, bare `git@host:`) are classified remote and then refused before any fetch — `test_an_incomplete_or_unsupported_address_is_remote_but_refused_before_any_fetch` pins this.\n\n**Test quality.** Tests are behavioral, not smoke: the golden S3 oracle asserts exit 2, zero recorded calls, and both stderr phrases; the new `test_name_slash_name_not_fetched.py` judges from the run's full call record with an *offered* clone stand-in, so a fetch attempt would be visible rather than silently failing. The `test_usage_runs_in_project_folder` phrases match the new SKILL.md text exactly.\n\n**Regressions.** The only exporter of `_SHORTHAND_RE` visible is `clone.py`, which was updated in the same diff; `grade.py` help and docs were aligned. Nothing in the diff suggests an unseen caller of the shorthand expansion.\n\n**Edge cases.** A file (not directory) shaped `name/name` still stops locally with \"not a directory\"  […truncated]\n\n[openai] - **Category** spec\n- **Severity** high\n- **File:line** `.shipwright/planning/campaigns/dfp-grade-FINDINGS.md:121`\n- **Finding** The disposition assigns F-15 to `Wf-F-15`, but the diff omits the required P21 `change` item recorded at acceptance start. The trace notes cite F-15, but they do not supply that required record.\n- **Suggestion** Add the P21 `change` item for `Wf-F-15`, citing F-15 and enumerating its trace and lock deltas. Run the specified wave checker against the resulting commit.\n\n**Overall assessment: ship-with-fixes.** The implementation and regression tests address the shorthand fetch, but the required campaign record is missing and a passing wave check could not be verified.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
     },
     "spec": {
       "review_type": "spec",
