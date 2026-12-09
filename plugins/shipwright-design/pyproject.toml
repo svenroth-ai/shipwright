@@ -24,6 +24,6 @@ pythonpath = [".", "scripts"]
 markers = [
     "covers: binds a test to one or more FRs for requirement->test traceability (@FR tags, Spec D1)",
     "scenario: binds a test to one key scenario (SCN-xx) of the product intent; shared/scripts/tools/select_scenarios.py picks the scenarios a change can reach",
-    "covers_none: declares a harness test as infrastructure that proves no requirement (\"tooling\" or \"infra\"); honoured only for files in shared/config/infra_test_paths.json (F11 test-tag gate)",
+    "covers_none: declares a harness test as infrastructure that proves no requirement (\"tooling\" or \"infra\"); honoured only for files in .shipwright/config/shipwright_test_classes.json at the merge-base (F11 test-tag gate)",
     "integration: marks tests as integration tests",
 ]

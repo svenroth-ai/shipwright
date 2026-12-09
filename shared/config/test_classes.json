@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "_comment": "The shipped vocabulary of 'proves no requirement' classes a repo may declare for a test (S1b). Read from the installed plugin root by lib/test_class_marks.py, never from the project; a missing or malformed file is a hard failure. A class is declarable only while its rule is implemented in code for Python, TypeScript and JavaScript (lib/test_class_marks.RULES); 'browser' and 'module' stay out until a rule checkable in all three languages is written. A repo catalog (.shipwright/config/shipwright_test_classes.json) can only name these classes and cannot redefine a rule.",
+  "classes": {
+    "tooling": {
+      "rule": "no-requirement-link",
+      "description": "A test of the project's own harness or tooling (gates, golden-trace drivers, review routing): it proves no product requirement."
+    },
+    "infra": {
+      "rule": "no-requirement-link",
+      "description": "A test of infrastructure plumbing (setup, transport, environment): it proves no product requirement."
+    }
+  }
+}

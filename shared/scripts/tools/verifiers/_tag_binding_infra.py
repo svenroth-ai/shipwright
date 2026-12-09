@@ -1,31 +1,26 @@
-"""Infrastructure class of a Python test: what its ``covers_none`` marks say, and whether they can be granted.
+"""Declared class of a test: what its class marker says (Python ``covers_none``, TS/JS ``// @covers-none``).
 
-Granting is strict (the literal ``pytest.mark.covers_none("tooling"|"infra")``), contradiction detection is loose
+:func:`class_marks` is the ONE reader the F11 gate and the traceability output share: it returns the
+:class:`lib.test_class_marks.ClassMarks` object for a test of any supported language (grammar and attachment
+rules: ``lib/test_class_marks.py``). Whether a class is shipped, evaluable and granted is decided by the pass
+that calls it, never here.
+
+Granting is strict (the literal ``pytest.mark.covers_none("<class>")``), contradiction detection is loose
 (any ``.covers`` attribute in reach), so a form this parser misses can only ever fail to grant, never over-grant.
 """
 
 from __future__ import annotations
 
 import ast
-from typing import NamedTuple
+
+from lib.test_class_marks import ClassMarks, language_of
 
 from ._tag_binding_py import _SCOPES, _attr_chain, _functions, _is_exact_covers_none, _scope_mark_exprs, parse
+from ._tag_binding_ts import ts_class_marks
 
-__all__ = ["INFRA_LABELS", "InfraInfo", "py_infra_info"]
+__all__ = ["ClassMarks", "InfraInfo", "class_marks", "py_infra_info"]
 
-INFRA_LABELS = frozenset({"tooling", "infra"})
-
-
-class InfraInfo(NamedTuple):
-    """What one declaration says about the infrastructure class: ``labels`` the valid grants,
-    ``bad`` why a ``covers_none`` it carries cannot be granted, ``has_covers`` any ``.covers`` mark in
-    reach (a contradiction), ``declared`` whether it carries any ``covers_none`` at all, ``direct`` whether
-    one sits on the function or a class itself rather than only in a module/class ``pytestmark``."""
-    labels: frozenset[str]
-    bad: tuple[str, ...]
-    has_covers: bool
-    declared: bool
-    direct: bool = False
+InfraInfo = ClassMarks  # the pre-S1b name of the same object
 
 
 def _is_literal_mark(mark: ast.expr) -> bool:
@@ -51,9 +46,7 @@ def _infra_marks(marks: list[ast.expr], scoped: bool, labels: set[str], bad: lis
                 bad.append("covers_none must be written exactly pytest.mark.covers_none(...)")
             elif len(args) != 1 or mark.keywords or not (
                     isinstance(args[0], ast.Constant) and isinstance(args[0].value, str)):
-                bad.append("covers_none takes exactly one string literal: 'tooling' or 'infra'")
-            elif args[0].value not in INFRA_LABELS:
-                bad.append(f"covers_none label {args[0].value!r} is not 'tooling' or 'infra'")
+                bad.append("covers_none takes exactly one string literal naming a shipped class")
             else:
                 labels.add(args[0].value)
     return has_covers, declared
@@ -78,7 +71,7 @@ def _hidden_pytestmark(body: list[ast.stmt]) -> bool:
 
 
 def py_infra_info(text: str, name: str) -> list[InfraInfo] | None:
-    """One :class:`InfraInfo` per function named ``name`` (function, classes, class and module ``pytestmark``)."""
+    """One :class:`ClassMarks` per function named ``name`` (function, classes, class and module ``pytestmark``)."""
     tree = parse(text)
     if tree is None:
         return None
@@ -97,5 +90,16 @@ def py_infra_info(text: str, name: str) -> list[InfraInfo] | None:
         for marks, scoped in scopes:
             c, d = _infra_marks(marks, scoped, labels, bad)
             covers, declared, direct = covers or c, declared or d, direct or (d and not scoped)
-        out.append(InfraInfo(frozenset(labels), tuple(dict.fromkeys(bad)), covers, declared, direct))
+        out.append(ClassMarks(frozenset(labels), tuple(dict.fromkeys(bad)), covers, declared, direct, "python"))
     return out
+
+
+def class_marks(text: str, path: str, name: str) -> list[ClassMarks] | None:
+    """One :class:`ClassMarks` per declaration of test ``name`` in ``text``; ``None`` = a language or a file
+    shape no marker is read in (so nothing can be granted for it)."""
+    language = language_of(path)
+    if language == "python":
+        return py_infra_info(text, name)
+    if language is None:
+        return None
+    return ts_class_marks(text, name, language, path)

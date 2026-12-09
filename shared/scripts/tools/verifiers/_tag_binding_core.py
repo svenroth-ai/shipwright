@@ -20,7 +20,7 @@ gate's business. A finding is one of:
                          apart, so a tag on one would silently cover the other (siblings that
                          all carry the SAME tags only WARN - the shared id is then honest);
 * ``bad-exemption``      an exemption that is per-diff, or whose code does not fit;
-* ``bad-infra-class``    a ``covers_none`` declaration that cannot be honoured (``_tag_binding_infra_pass``);
+* ``bad-infra-class``    a class declaration (``covers_none`` / ``// @covers-none``) that cannot be honoured (``_tag_binding_infra_pass``);
 * ``lost-link*``, ``bad-misfit-record``  a lost link without a move or an accepted ``tag-misfit`` (``_tag_binding_lost_links``).
 
 Not findings: a legacy untagged test in a changed file that the identity layer cannot
@@ -223,7 +223,7 @@ def evaluate(
     base: dict, head: dict, changed: set[str], read: Reader,
     exemptions: list[dict], expected_frs: set[str] | None,
     infra_paths: frozenset[str] | None = frozenset(),
-    records=None, share: float = 1.0) -> TagVerdict:
+    records=None, share: float = 1.0, vocab: dict[str, str] | None = None, head_catalog=frozenset()) -> TagVerdict:
     v = TagVerdict()
     _flag(base, head, changed, read, v)
     _flag_tags(base, head, v)
@@ -231,7 +231,7 @@ def evaluate(
     _touch(base_ids, head, changed, read, v)
     head_ids = set(head.get("untagged_tests") or []) | manifest_tagged_ids(head)
     digest = lambda t, side: _digests(read, t, side)  # noqa: E731
-    apply_infra(v, base, head, head_ids, changed, read, digest, infra_paths, _is_test_id, _split)
+    apply_infra(v, base, head, head_ids, changed, read, digest, infra_paths, _is_test_id, _split, vocab, head_catalog)
     apply_lost_links(v, base, head, base_ids, changed, read, digest, _is_test_id, _split, exemptions, records, share)
     by_scope: dict[str, str] = {}
     for item in exemptions:

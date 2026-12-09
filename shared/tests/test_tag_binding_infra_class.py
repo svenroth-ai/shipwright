@@ -42,15 +42,22 @@ def test_only_the_literal_marker_with_one_valid_label_is_granted(deco):
     assert _kinds(v) == [("bad-infra-class", TID)] and v.infra == set()
 
 
-@pytest.mark.parametrize("catalog", [frozenset(), frozenset({"shared/tests/other.py"}), None])
+@pytest.mark.parametrize("catalog", [frozenset(), frozenset({"shared/tests/other.py"})])
 def test_a_file_outside_the_base_catalog_is_refused(catalog):
+    """The marker is ignored: the test keeps its finding, and a warning explains why the class did not apply."""
     v = _added(MARK + PROBE, catalog)
+    assert _kinds(v) == [("untagged-added", TID)] and v.infra == set()
+    assert any("not in" in w and "at the merge-base" in w for w in v.warnings)
+
+
+def test_an_unreadable_base_catalog_refuses_the_marker():
+    v = _added(MARK + PROBE, None)
     assert _kinds(v) == [("bad-infra-class", TID)]
 
 
 def test_the_failure_names_the_next_step_for_a_new_file():
     v = _added(MARK + PROBE, frozenset())
-    assert "earlier merge" in v.findings[0][2]
+    assert any("earlier merge" in w for w in v.warnings)
 
 
 def test_same_name_siblings_must_all_carry_the_marker():
@@ -183,13 +190,17 @@ def test_py_infra_info_reads_marker_labels_and_contradictions():
 
 
 def test_catalog_absent_empty_unreadable_and_malformed():
+    def files(*entries):
+        return json.dumps({"version": 1, "files": {e: ["tooling"] for e in entries}})
+
     assert parse_catalog("") == (frozenset(), None)
     assert parse_catalog(None) == (None, None)
-    assert parse_catalog(json.dumps([F])) == (frozenset({F}), None)
-    for bad in ("not json", json.dumps({"a": 1}), json.dumps(["shared/tests/*.py"]),
-                json.dumps(["../x.py"]), json.dumps(["/abs/x.py"]), json.dumps(["C:/x.py"]),
-                json.dumps(["a\\b.py"]), json.dumps(["shared/tests"]), json.dumps([3]),
-                json.dumps(["shared/scripts/example.py"]), json.dumps(["shared/tests/conftest.py"])):
+    assert parse_catalog(files(F)) == (frozenset({F}), None)
+    for bad in ("not json", json.dumps({"a": 1}), json.dumps([F]), files("shared/tests/*.py"),
+                files("../x.py"), files("/abs/x.py"), files("C:/x.py"),
+                files("a\\b.py"), files("shared/tests"), json.dumps({"version": 1, "files": {F: "tooling"}}),
+                json.dumps({"version": 1, "files": {F: []}}), json.dumps({"version": 1, "files": {3: ["tooling"]}}),
+                files("shared/scripts/example.py"), files("shared/tests/conftest.py")):
         paths, warning = parse_catalog(bad)
         assert paths == frozenset() and warning and CATALOG_PATH in warning, bad
 

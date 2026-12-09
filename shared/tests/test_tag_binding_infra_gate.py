@@ -35,6 +35,9 @@ def _git(root: Path, *args: str) -> str:
 def _write(root: Path, files: dict[str, str]) -> None:
     for rel, body in files.items():
         path = root / rel
+        if body is None:  # a head entry of None deletes the file
+            path.unlink()
+            continue
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(body, encoding="utf-8")
 
@@ -69,7 +72,7 @@ def _py_base() -> dict[str, str]:
 
 
 def _catalog(*paths: str) -> dict[str, str]:
-    return {CATALOG_PATH: json.dumps(list(paths))}
+    return {CATALOG_PATH: json.dumps({"version": 1, "files": {p: ["tooling", "infra"] for p in paths}})}
 
 
 def test_a_marked_test_in_a_base_listed_file_passes_and_is_counted(tmp_path):
@@ -83,15 +86,16 @@ def test_without_a_catalog_at_base_the_absent_file_is_the_silent_empty_case(tmp_
     root, head = _repo(tmp_path, _py_base(), {"tests/test_a.py": _OLD + _MARKED})
     result = gate.check_test_tag_binding(root, RUN, head)
     assert result.ok is False and not result.is_skipped
-    assert "bad-infra-class" in result.detail and "earlier merge" in result.detail
+    assert "untagged-added" in result.detail and "earlier merge" in result.detail
     assert "cannot enforce" not in result.detail
 
 
 def test_a_catalog_added_in_the_same_change_licenses_nothing(tmp_path):
     root, head = _repo(tmp_path, _py_base(), {"tests/test_a.py": _OLD + _MARKED, **_catalog("tests/test_a.py")})
     result = gate.check_test_tag_binding(root, RUN, head)
-    assert result.ok is False and "bad-infra-class" in result.detail
+    assert result.ok is False and "untagged-added" in result.detail and "bad-infra-class" not in result.detail
     assert "differs between the merge-base" in result.detail  # the warning survives a failing gate
+    assert "new in this change and grants nothing" in result.detail  # and says why the entry did not apply
 
 
 def test_widening_the_catalog_in_the_change_does_not_cover_the_new_file(tmp_path):
@@ -100,21 +104,21 @@ def test_widening_the_catalog_in_the_change_does_not_cover_the_new_file(tmp_path
             **_catalog("tests/test_a.py", "tests/test_b.py")}
     root, sha = _repo(tmp_path, base, head)
     result = gate.check_test_tag_binding(root, RUN, sha)
-    assert result.ok is False and "tests/test_b.py::test_b" in result.detail and "bad-infra-class" in result.detail
+    assert result.ok is False and "tests/test_b.py::test_b" in result.detail and "untagged-added" in result.detail
     assert "differs between the merge-base" in result.detail
 
 
 def test_a_malformed_catalog_at_base_grants_nothing(tmp_path):
     root, head = _repo(tmp_path, {**_py_base(), CATALOG_PATH: "{not json"}, {"tests/test_a.py": _OLD + _MARKED})
     result = gate.check_test_tag_binding(root, RUN, head)
-    assert result.ok is False and "bad-infra-class" in result.detail
+    assert result.ok is False and "untagged-added" in result.detail
     assert f"{CATALOG_PATH} is malformed" in result.detail
 
 
 def test_a_wildcard_entry_grants_nothing(tmp_path):
     root, head = _repo(tmp_path, {**_py_base(), **_catalog("tests/*.py")}, {"tests/test_a.py": _OLD + _MARKED})
     result = gate.check_test_tag_binding(root, RUN, head)
-    assert result.ok is False and "bad-infra-class" in result.detail
+    assert result.ok is False and "untagged-added" in result.detail
 
 
 def test_same_name_siblings_with_one_unmarked_stop(tmp_path):
