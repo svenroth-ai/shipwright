@@ -20,7 +20,7 @@ Which target counts as which is in the skill under *How the mode is resolved*.
   **size / maintainability** (static oversize-file ratio); **dependency hygiene**
   (lockfile → resolved licenses, when installed metadata is present). **Surfaced
   but unscored:** the static test inventory.
-- **Scored with `--allow-network`:** **change traceability** (GitHub PR-association
+- **Scored with GitHub enrichment (`--allow-network`, or a github.com address typed as the target):** **change traceability** (GitHub PR-association
   — the share of recent commits introduced by a reviewed, merged PR; the local
   git-log `#N` fallback anti-correlates with quality, so it is kept as a raw
   provenance line but is **n/a**, not scored, without the network); **test health**

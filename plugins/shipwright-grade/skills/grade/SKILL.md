@@ -7,7 +7,7 @@ description: >
   scoring engine unchanged. Underivable dimensions render honest n/a and become
   the "what adopting Shipwright would light up" story.
   TRIGGER when: the user wants to grade a repository, score a repo's control
-  posture, run /shipwright-grade, get a Control Grade for a local path, or
+  posture, run /shipwright-grade, get a Control Grade for a local path or a GitHub address, or
   evaluate how traceable/tested/controlled a codebase is.
   DO NOT TRIGGER for: writing code (/shipwright-build), fixing a bug
   (/shipwright-iterate), a full compliance audit of THIS project
@@ -16,7 +16,7 @@ description: >
 
 # Shipwright Grade
 
-**Read-only Control Grade for any git repository.** Point it at a local path;
+**Read-only Control Grade for any git repository.** Point it at a local path or a web address of a repository;
 it derives what it honestly can from the repo's git history, test inventory and
 config files, maps those signals onto the shared `GradeInputs`, and reuses the
 same `compute_grade` engine that powers the compliance dashboard and the
@@ -90,9 +90,14 @@ is free"* — so keep that behaviour stable, or tell the WebUI. Pinned by
 `grade.py` picks the mode from the target itself (there is no mode flag); the report
 is labelled accordingly.
 
-- **Authoritative:** a target with a healthy, current `.shipwright/` (a root-level
-  `shipwright_events.jsonl` **and** `.shipwright/compliance/traceability-matrix.md`)
-  is graded from its **own** records.
+- **Authoritative:** a target with a healthy, current `.shipwright/` (an event log, either
+  `shipwright_events.jsonl` at the root or the per-run files in `.shipwright/events/drops` and
+  `.shipwright/events/archive`, **and** a traceability matrix,
+  `.shipwright/compliance/traceability-matrix.md` or one of its two older names) is graded from
+  its **own** records. A log kept only as `.shipwright/events.jsonl` passes the check for a
+  healthy `.shipwright/`, but the reader that grades does not read it: the grade is then read
+  without any event, and only when the project declares requirements (its `spec.md` tables);
+  with none it is an estimate from the outside.
 - **Heuristic:** every other repo, and any corrupt / partial / **stale** /
   degenerate `.shipwright/`.
 

@@ -53,7 +53,7 @@ class TestRouting:
         d = decide_routing(tmp_path)
         assert d.state == STATE_VALID
         assert d.detected_mode == "authoritative"
-        # G1 always grades heuristically; authoritative ingestion is G4.
+        # routing alone always says heuristic; the caller reads the records.
         assert d.effective_mode == "heuristic"
         assert d.is_authoritative_source is True
 

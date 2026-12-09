@@ -1,10 +1,10 @@
 """resolve_target — the input seam for the grader.
 
 ``resolve_target(raw) -> ResolvedTarget`` turns a user-supplied target into a
-validated local path plus the git facts the projector needs. G1 supports a
-**local path only**; a URL is recognised and explicitly deferred (G4) rather
-than silently mis-handled — the seam exists so URL clone-and-grade slots in
-behind it with zero projector rework.
+validated local path plus the git facts the projector needs. It resolves a
+**local path only**; it refuses a web address, and ``owner/repo`` is just a path that does
+not exist. ``open_target`` tells a remote apart, clones it into a throwaway folder
+and resolves that folder through this seam.
 
 Security (untrusted input): the input is validated, the path is fully resolved
 (``Path.resolve``) so ``..`` traversal cannot escape, and we never *follow* a
@@ -85,7 +85,7 @@ def _git_facts(path: Path) -> tuple[bool, bool, bool, bool]:
 def resolve_target(raw: str) -> ResolvedTarget:
     """Resolve ``raw`` to a validated local git repository.
 
-    Raises :class:`TargetError` for a URL (deferred to G4), a missing path, a
+    Raises :class:`TargetError` for a URL (cloned by ``open_target`` instead), a missing path, a
     non-directory, or a directory that is not a git repository.
     """
     if not isinstance(raw, str) or not raw.strip():
