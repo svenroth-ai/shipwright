@@ -1,0 +1,24 @@
+{
+    "stage": "doubt",
+    "gating": "advisory-must-address",
+    "trigger": "cross-plugin (the bundle builder rewrites every plugin's skill markdown; new import edge codex_skill_paths -> codex_hook_merge) + boundary contract with the Codex runtime and uv",
+    "doubts": [
+      {
+        "severity": "low",
+        "lens": "boundary & contract",
+        "claim_under_doubt": "Running the skill line in the bundle only adds a .venv (disposition 3). It does not change any file the bundle declares.",
+        "disproof_attempt": "The line runs `uv run --project <bundle>/origin/shipwright-grade` without --locked or --frozen (disposition 1 removed --locked). Without those flags uv re-locks and rewrites uv.lock in place when it decides the lock is out of date. That could happen with a different uv version, or after someone bumps pyproject.toml but not uv.lock in the source. uv.lock is a declared file in BUILD_MANIFEST.json (it went in when ship_project_files copied it before _hash_tree ran). A rewrite would make verify_codex_plugin_bundle.py report it as changed, which is a different class from the undeclared .venv that disposition 3 covers. The test does not catch this: test_grade_skill_line_runs_from_the_bundle runs in a copy (shared/scripts/tools/tests/test_build_codex_skill_paths.py:132-134) and never checks whether the copy's uv.lock changed. I did not run it, so I have not shown that uv actually rewrites the lock today. Today's lock files are probably current.",
+        "file": "shared/scripts/tools/codex_skill_paths.py",
+        "what_would_resolve_it": "In the run test, assert that bundle/origin/shipwright-grade/uv.lock is byte-identical before and after the run. Or extend the disposition-3 note in docs/hooks-and-pipeline.md to say that uv.lock may also be rewritten."
+      },
+      {
+        "severity": "low",
+        "lens": "boundary & contract",
+        "claim_under_doubt": "The run test checks the literal skill line under bash on every host where `bash` is on PATH.",
+        "disproof_attempt": "On a native Windows run (f0.py falls back to native on exit 75, or a developer runs pytest directly), shutil.which('bash') can find C:\\Windows\\System32\\bash.exe, the WSL launcher, if it comes before Git Bash on PATH. WSL does not pass CLAUDE_PLUGIN_ROOT through unless WSLENV lists it. The line would then expand to `--project \"/origin/shipwright-grade\"`, or uv would be missing inside WSL. The test would fail red for reasons unrelated to the change. It fails loudly, never falsely green, so this is about test validity, not product correctness.",
+        "file": "shared/scripts/tools/tests/test_build_codex_skill_paths.py",
+        "what_would_resolve_it": "Skip the test when the bash found is the System32 WSL launcher, or explicitly prefer Git Bash on Windows. Alternatively, record that the test is only valid under a POSIX bash (F0 in WSL, CI on Linux)."
+      }
+    ],
+    "summary": "2 low doubts, no high or medium. I attacked four areas. (a) Byte-identical rebuild: no failure. rglob is sorted, bytes go in and come out, copyfile is deterministic, and the verifier compares against a fresh rebuild. (b) Other consumers of the bundle: no failure. Hook commands do not use --project and uv finds the project from the working directory, so the shipped pyproject.toml changes nothing for hooks. No runtime code locates its plugin root by walking up to a pyproject.toml. No existing test asserts the exact file set under origin/. Skills contain no non-markdown file with the variable. (c) Coverage of every root path in the source skill markdown: all of them are `/scripts/...`, `/../../shared/...`, `/skills/...` or the `/.../` placeholder, so nothing is left unrewritten and nothing points at a tree that is not shipped. grade.py sits at the same depth under origin/<plugin>/ as under plugins/<plugin>/, so its relative path to shared still resolves. All 14 plugin pyproject.toml files have no [build-system], so uv never builds them and `readme = \"../../README.md\"` is never read. (d) Validity of the test itself: it gave the two low findings above. The four earlier dispositions still hold. I raise nothing new against them."
+  }

@@ -140,7 +140,7 @@ Disposition: F-17: unit dfp-grade/Wf-F-17 (gate 1: the compliance reader's git l
   - Expected: the Codex skill runs the grade as written.
   - Severity: gap. It is a property of the bundle builder and not specific to this plugin.
   - Proposed fix: rewrite skill paths in the bundle builder, or give the bundled skills a Codex-specific line; its own change.
-Disposition: F-18: later (found by unit Tz, not yet put to the operator)
+Disposition: F-18: unit dfp-grade/Wf-F-18 (gate 1: the bundle builder rewrites the plugin-root paths in every bundled skill the way it already does for hook commands and ships each plugin's project file and lock next to its scripts, so the skill's own command line runs as written in the Codex bundle; named in FR-01.21/AC07 and held by a test that runs the grade command from a built bundle)
 
 ## Proposed promise list (the acceptance criteria in scope, in plain words)
 
