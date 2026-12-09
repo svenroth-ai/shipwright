@@ -1,9 +1,9 @@
 {"items":[
-{"name":"Spec Compliance","verdict":"pass","note":"56 entries became stubs marked deprecated; the plan names exactly 56 and the tool refused none."},
-{"name":"Error Handling","verdict":"pass","note":"Dry run first (56 would change), then apply; a second apply changes nothing (0 would change)."},
+{"name":"Spec Compliance","verdict":"pass","note":"55 entries became stubs marked deprecated; the plan names exactly 55 and the tool refused none."},
+{"name":"Error Handling","verdict":"pass","note":"Dry run first (55 would change), then apply; a second apply changes nothing (0 would change)."},
 {"name":"Security Basics","verdict":"pass","note":"Data files only; no code path, no secret."},
 {"name":"Test Quality","verdict":"pass","note":"No new test; existing log and index tests run in F0 (see the ledger)."},
 {"name":"Performance Basics","verdict":"n/a","note":"No runtime code changed."},
 {"name":"Naming & Structure","verdict":"pass","note":"Only the log and the generated indexes changed besides this run's records."},
-{"name":"Affected Boundaries","verdict":"pass","note":"The ADR numbers of the 56 entries are cited by no test, doc or plugin file; the few hits are comments or the separate .shipwright/planning/adr file names."},
+{"name":"Affected Boundaries","verdict":"pass","note":"The ADR numbers of the 55 entries are cited by no test, doc or plugin file; the few hits are comments or the separate .shipwright/planning/adr file names."},
 {"name":"Test Hygiene Probe","verdict":"n/a","note":"No test added or edited."}]}

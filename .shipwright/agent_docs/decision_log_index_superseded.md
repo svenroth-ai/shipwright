@@ -91,7 +91,6 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_decision_log_index.py 
 - ADR-497 2026-09-22 campaign_status.py raised to 357-LOC (deprecated)
 - ADR-498 2026-09-22 campaign_graph.py raised to 322-LOC (deprecated)
 - ADR-504 2026-09-23 Split two test files that crossed the 300-line bloat gate post-merge (deprecated)
-- ADR-507 2026-09-24 Rename retired/bumped model identifiers (deprecated)
 - ADR-510 2026-09-26 Capstone proof for campaign-dag-scheduler R1-R5b composition (deprecated)
 - ADR-513 2026-09-29 Make the fan-out join test order peers by barrier passes, not wall-clock (deprecated)
 - ADR-523 2026-09-30 Review cascade and Codex transport move to GPT-6.1 Sol (superseded by ADR-731)

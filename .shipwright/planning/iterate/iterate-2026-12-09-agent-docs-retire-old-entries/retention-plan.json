@@ -1,284 +1,279 @@
 {
- "stubs": [
-  {
-   "entry": "ADR-078",
-   "class": "split",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-142",
-   "class": "split",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-207",
-   "class": "split",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-209",
-   "class": "split",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-248",
-   "class": "split",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-335",
-   "class": "split",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-379",
-   "class": "split",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-095",
-   "class": "baseline",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-432",
-   "class": "baseline",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-496",
-   "class": "baseline",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-497",
-   "class": "baseline",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-498",
-   "class": "baseline",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-098",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-145",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-214",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-184",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-313",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-384",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-385",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-386",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-376",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-448",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-370",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-451",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-456",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-474",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-534",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-538",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-562",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-596",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-602",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-650",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-695",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-790",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-813",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-736",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-737",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-724",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-669",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-676",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-438",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-439",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-440",
-   "class": "wrap-up",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-230",
-   "class": "upkeep",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-236",
-   "class": "upkeep",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-146",
-   "class": "upkeep",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-310",
-   "class": "upkeep",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-331",
-   "class": "upkeep",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-398",
-   "class": "upkeep",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-507",
-   "class": "upkeep",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-563",
-   "class": "upkeep",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-622",
-   "class": "upkeep",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-251",
-   "class": "clarify",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-252",
-   "class": "clarify",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-283",
-   "class": "clarify",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  },
-  {
-   "entry": "ADR-757",
-   "class": "clarify",
-   "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
-  }
- ]
+  "stubs": [
+    {
+      "entry": "ADR-078",
+      "class": "split",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-142",
+      "class": "split",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-207",
+      "class": "split",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-209",
+      "class": "split",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-248",
+      "class": "split",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-335",
+      "class": "split",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-379",
+      "class": "split",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-095",
+      "class": "baseline",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-432",
+      "class": "baseline",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-496",
+      "class": "baseline",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-497",
+      "class": "baseline",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-498",
+      "class": "baseline",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-098",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-145",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-214",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-184",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-313",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-384",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-385",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-386",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-376",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-448",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-370",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-451",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-456",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-474",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-534",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-538",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-562",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-596",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-602",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-650",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-695",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-790",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-813",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-736",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-737",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-724",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-669",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-676",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-438",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-439",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-440",
+      "class": "wrap-up",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-230",
+      "class": "upkeep",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-236",
+      "class": "upkeep",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-146",
+      "class": "upkeep",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-310",
+      "class": "upkeep",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-331",
+      "class": "upkeep",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-398",
+      "class": "upkeep",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-563",
+      "class": "upkeep",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-622",
+      "class": "upkeep",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-251",
+      "class": "clarify",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-252",
+      "class": "clarify",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-283",
+      "class": "clarify",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    },
+    {
+      "entry": "ADR-757",
+      "class": "clarify",
+      "evidence": "Retro-classified as a record of finished work from its title and fields, operator request 2026-12-09; the rule is 'What is not a decision' in F3.md."
+    }
+  ]
 }

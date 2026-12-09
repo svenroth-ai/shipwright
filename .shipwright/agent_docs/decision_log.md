@@ -6346,10 +6346,15 @@ shipwright/
 ---
 
 ### ADR-507: Rename retired/bumped model identifiers
-- **Status:** deprecated
 - **Date:** 2026-09-24
 - **Section:** Iterate — change: model version bump
 - **Run-ID:** iterate-2026-09-24-model-version-bump
+- **Context:** Upstream model catalog updated: Opus 5 -> 5.5, Terra retired, Sol and Luna bumped to v6.
+- **Decision:** Rename the literal model ids across pricing, review routing, CI and docs; keep retired ids priced for historical transcripts.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A pure rename keeps identity-lock bindings and cost tracking correct without behavior change.
+- **Consequences:** Reviews/CI now target the new models; old cost transcripts still resolve correctly.
+- **Rejected:** Dropping the old claude-opus-5 pricing entry entirely -- rejected: it would unprice historical transcripts (code-reviewer MEDIUM finding).
 
 ---
 

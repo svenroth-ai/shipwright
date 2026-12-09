@@ -426,6 +426,7 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_decision_log_index.py 
 - ADR-503 2026-09-23 Conditional external-review driver on CODEXTENDER_ACTIVE + opus-leg env-scrub fix
 - ADR-505 2026-09-24 AGENTS.md generation, single-sourced with CLAUDE.md
 - ADR-506 2026-09-23 Flip the campaign loop to wave-based concurrent sub-iterate build
+- ADR-507 2026-09-24 Rename retired/bumped model identifiers
 - ADR-508 2026-09-24 Serial merge lane: review pinning, staleness cascade, STRICT-STOP
 - ADR-509 2026-09-25 Exclude node_modules from every Codex bundle copy
 - ADR-511 2026-09-28 Internal architecture-review arm for plan and iterate
