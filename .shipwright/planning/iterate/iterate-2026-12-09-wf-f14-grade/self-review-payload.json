@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Each F-14 point still wrong on main now has a true sentence, FR-01.18/AC01 names it, the F-14 disposition line is closed and the wave check exits 0."},
+{"name":"Error Handling","verdict":"pass","note":"Each failed assertion in the test names the sentence or behaviour that no longer holds."},
+{"name":"Security Basics","verdict":"pass","note":"No code logic changed; the tests use stand-ins for gh and the clone and no network."},
+{"name":"Test Quality","verdict":"pass","note":"Each text check is paired with a run of the code: the parser, the gh calls, the git calls outside the runner, four event log places and the two older matrix names."},
+{"name":"Performance Basics","verdict":"pass","note":"Thirteen small tests, a few seconds."},
+{"name":"Naming and Structure","verdict":"pass","note":"One new test file tagged with FR-01.18/AC01."},
+{"name":"Boundary / Affected Surface","verdict":"pass","note":"No report field or script behaviour changes; promise list and T0 export carry the same sentence and hash."}
+]}

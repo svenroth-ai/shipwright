@@ -1,10 +1,13 @@
 # Safety
 
-Read-only. All `git` calls go through one hardened runner: list-argument
+Read-only. The grader's own `git` calls go through one hardened runner: list-argument
 (`shell=False`, never string-concatenated), with the target repo's fsmonitor,
 pager and hooks disabled and `safe.directory=*` so grading another user's repo
-can't fail on "dubious ownership". Every `gh` call is likewise list-argument and
-gated behind `--allow-network`. **Untrusted input is first-class:** repo-derived
+can't fail on "dubious ownership". One call is outside that runner: a grade made from the
+project's own records reuses the compliance collector (`change_history.py`), which starts
+`git log` itself, also with a list of arguments and no shell. Every `gh` call is likewise
+list-argument, and none is made without the first consent: `--allow-network`, or a github.com
+address typed as the target. **Untrusted input is first-class:** repo-derived
 strings are ANSI/control-stripped before printing, and untrusted **CI JUnit XML
 is parsed with a hardened parser** (`defusedxml`, DTDs rejected → XXE /
 billion-laughs safe). A `403`/rate-limit/auth-failure/absent-`gh` degrades
@@ -19,7 +22,7 @@ the system's, so no hook or filter command runs for the files being graded.
 
 **Untrusted-clone hardening.** A URL target is cloned by the same list-argument
 runner into a `tempfile.TemporaryDirectory` purged on exit (even on a crash). The
-clone is **scheme-allowlisted** (only `https://`, `git@host:owner/repo`, or
+clone is **scheme-allowlisted** (only `https://`, `git@host:owner/repo` (also as `ssh://git@host/owner/repo`), or
 `owner/repo`; `http://`/`git://`/`file://`/`ext::…` are rejected), **treeless +
 single-branch + no-tags + no-submodule-recursion**, with the `ext` and `file` git
 transports disabled — so a hostile `.gitmodules` or `ext::` remote can neither

@@ -1,6 +1,8 @@
 """git_exec — the single hardened, read-only git runner for the grader.
 
-Every git call in the grader goes through here (untrusted-repo threat model):
+Every git call the grader makes itself goes through here (untrusted-repo threat model); the one
+exception is the compliance collector reused for a grade from the project's own records, which
+starts ``git log`` itself:
 
 - **list-arg, ``shell=False``** — never string-concatenated.
 - **named repository only** — inherited ``GIT_DIR``-style variables are dropped.
@@ -8,8 +10,7 @@ Every git call in the grader goes through here (untrusted-repo threat model):
   pager and hooks, and set ``safe.directory=*`` so grading a repo owned by
   another user does not fail on "dubious ownership". Read-only porcelain
   (``log``/``rev-parse``/``remote``) doesn't run hooks today, but this keeps the
-  hostile-input posture consistent and safe when index-touching/clone commands
-  arrive (G4).
+  hostile-input posture consistent and safe for the index-touching and clone commands it also runs.
 - **bounded output** — ``max_bytes`` reads at most N bytes then terminates the
   process, so a hostile repo with multi-MB commit bodies cannot buffer GBs.
 """

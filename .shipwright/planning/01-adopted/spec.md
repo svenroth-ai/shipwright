@@ -1793,6 +1793,11 @@ A nested run uses its parent's grant.
   such folder there are taken as a GitHub shorthand.
   A session asks no optional questions, because the grading script has no input that
   takes the answer to one, and the skill text offers none.
+  What the skill text and the help of the grading command say matches what the grader
+  does: that a repository is named by a local folder or by a web address, which git and
+  GitHub calls are held to their safeguards and by which consent, where the project's
+  own records may be kept for a grade to be read from them, and when a grade is called
+  an estimate from the outside.
 - (E) [AC02] Given the same repository at the same point in its history, when it is
   graded twice and GitHub enrichment is on in neither run, then the same grade
   comes out — the judgement is derived rather than formed, so two people
