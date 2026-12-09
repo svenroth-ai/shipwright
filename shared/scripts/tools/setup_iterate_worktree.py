@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -191,7 +192,7 @@ def setup(
         base_commit = run_git(
             ["rev-parse", base_ref], cwd=main_root
         ).stdout.strip()
-    except GitError as exc:
+    except (GitError, subprocess.TimeoutExpired) as exc:   # a second timeout is a structured failure too, not a traceback
         return 1, {
             "action": "error",
             "reason": "worktree_add_failed",

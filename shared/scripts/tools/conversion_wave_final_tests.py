@@ -148,7 +148,7 @@ def tests_section(definition: dict, root: Path, t0: Path, units: list[dict], prs
     facts: dict = {"deltas": deltas, "problems": problems}
     rec = record.get("panel")
     t0_rel = rel_in(root, str(t0)) or ""
-    if "Tq" in by_id:   # a campaign created before the panel is not asked where its tests went
+    if "Tq" in by_id or any(is_retire_unit(i) for i in by_id):   # a campaign created before the panel is not asked where its tests went; a retirement always is
         facts["unexplained"], facts["replaced"] = _lost(definition, root, t0_rel, units, rec)
     if rec is None:
         tq = by_id.get("Tq")

@@ -1,4 +1,4 @@
-"""``git worktree add`` that survives one timeout (iterate worktree setup and the campaign unit worktree).
+"""``git worktree add`` that survives one timeout (iterate worktree setup, which the campaign unit worktree also goes through).
 
 On a busy Windows host ``git worktree add`` can run past the 15 s git timeout and be killed half-way, leaving an empty or nearly empty folder and often
 the new branch behind; the next attempt then fails as a "collision" with its own leftovers (seen in campaign dfp-grade). :func:`add_worktree` retries
@@ -68,6 +68,10 @@ def add_worktree(main_root: Path, worktree_path: Path, branch: str, base_ref: st
         run_git(args, cwd=main_root)
         return
     except (GitError, subprocess.TimeoutExpired) as exc:
-        if pre_existing or not is_timeout(exc) or not _clean_leftovers(main_root, worktree_path, branch, True):
+        try:
+            cleaned = not pre_existing and is_timeout(exc) and _clean_leftovers(main_root, worktree_path, branch, True)
+        except (GitError, subprocess.TimeoutExpired, OSError):
+            cleaned = False   # the cleanup itself ran into the busy host: report the first error, change nothing more
+        if not cleaned:
             raise
     run_git(args, cwd=main_root)

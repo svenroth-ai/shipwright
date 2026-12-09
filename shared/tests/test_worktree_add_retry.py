@@ -114,3 +114,20 @@ def test_the_real_timeout_shape_of_run_git_is_retried(repo, monkeypatch):
                   exc=subprocess.TimeoutExpired(["git", "worktree", "add"], 15))   # lib.git_base.run_git re-raises TimeoutExpired, not GitError
     wa.add_worktree(repo, wt, "iterate/t", "main")
     assert calls["add"] == 2 and (wt / ".git").exists()
+
+
+@pytest.mark.covers("FR-01.11/AC153")
+def test_a_second_real_timeout_is_raised_and_a_cleanup_that_times_out_does_not_hide_the_first_error(repo, monkeypatch):
+    real = wa.run_git
+    wt = repo / ".worktrees" / "u"
+    boom = subprocess.TimeoutExpired(["git", "worktree", "add"], 15)
+    calls = _wire(monkeypatch, real, 2, lambda args: wt.mkdir(parents=True, exist_ok=True), exc=boom)
+    with pytest.raises(subprocess.TimeoutExpired):
+        wa.add_worktree(repo, wt, "iterate/u", "main")
+    assert calls["add"] == 2
+    wt2 = repo / ".worktrees" / "v"
+    monkeypatch.setattr(wa, "_clean_leftovers", lambda *a: (_ for _ in ()).throw(subprocess.TimeoutExpired(["git", "prune"], 15)))
+    calls = _wire(monkeypatch, real, 1, lambda args: wt2.mkdir(parents=True, exist_ok=True), exc=boom)
+    with pytest.raises(subprocess.TimeoutExpired):
+        wa.add_worktree(repo, wt2, "iterate/v", "main")
+    assert calls["add"] == 1                                                         # no retry on a half-cleaned state

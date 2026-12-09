@@ -17,7 +17,7 @@ ITEMS = (
     ("Leftover comments in the golden folder are corrected", "comments that describe the state before the fix wave (the golden files themselves stay frozen)"),
     ("The findings file's proposed promise list is current", "the `Proposed promise list` section of the findings file reflects the final criteria"),
     ("Guide and README sentences are current", "every sentence that named a behaviour a fix or a retirement changed"),
-    ("The after-wave savings are measured", "`after_wave` in `savings.json`, taken on the same host as `tz` (`conversion_wave.py host`)"),
+    ("The after-wave and Tz measurements share a host", "check `host` of `after_wave` and `tz` in `savings.json` (`conversion_wave.py host` prints this machine's)"),
     ("The plugin cache is synchronised", "`bash scripts/update-marketplace.sh`, then `uv run scripts/check_plugin_cache_sync.py --strict`"),
     ("The canary has run", "one real trial in a private throwaway repository with a private remote, deleted afterwards"),
 )
