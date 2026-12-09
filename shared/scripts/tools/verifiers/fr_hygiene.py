@@ -87,6 +87,30 @@ from .git_helpers import (
     git_context,
 )
 
+# Absolute lib import: needs the `lib` path the relative imports above put on sys.path.
+from lib import fr_test_pointer  # noqa: E402
+
+
+def _head_test_resolver(project_root: Path, commit: str) -> fr_test_pointer.TestExists:
+    """``(path, name) -> bool``: does the file at ``commit`` declare that test?
+    Reads the blob at the commit (a pointer may name a test added in the same
+    commit); an unreadable file is "does not exist", never a pass — and its path is
+    recorded in ``exists.unreadable`` so the finding can say "could not read"."""
+    cache: dict[str, set[str]] = {}
+    unreadable: set[str] = set()
+
+    def exists(path: str, name: str) -> bool:
+        if path not in cache:
+            source = spec_text_at(project_root, commit, path)
+            if source is None:
+                unreadable.add(path)
+            cache[path] = set(fr_test_pointer.test_names_in(path, source or ""))
+        return name in cache[path]
+
+    exists.unreadable = unreadable  # type: ignore[attr-defined]
+    return exists
+
+
 _NAME = "FR-row hygiene on touched rows (fr-authoring.md I1/I2/I7)"
 
 
@@ -187,6 +211,7 @@ def check_fr_hygiene_on_touched_rows(
     for base_text, _head_text in text_by_path.values():
         global_base_rows.update(_row_map(base_text))
     base_texts_list = [base_text for base_text, _ in text_by_path.values()]
+    head_texts_list = [head for _, head in text_by_path.values()]
 
     # Duplicate-id detection pools EVERY catalogue spec.md, not just touched
     # ones (Tier-3 PR review round 3, PR #679) — a new row colliding with an
@@ -221,6 +246,7 @@ def check_fr_hygiene_on_touched_rows(
         catalog_base_texts.append(cat_base_text)
         catalog_head_texts.append(cat_head_text)
 
+    test_exists = _head_test_resolver(project_root, commit)
     all_findings: list[str] = []
     for finding in _new_duplicate_id_findings(catalog_base_texts, catalog_head_texts):
         all_findings.append(f"FR catalogue: {finding}")
@@ -239,7 +265,7 @@ def check_fr_hygiene_on_touched_rows(
             if row is None:
                 continue
             base_row = base_rows.get(fr_id) or global_base_rows.get(fr_id)
-            hits = _row_findings(base_row, row, base_texts_list, head_text)
+            hits = _row_findings(base_row, row, base_texts_list, head_text, test_exists, head_texts_list)
             if hits:
                 all_findings.append(f"{fr_id} ({path}): {'; '.join(hits)}")
 

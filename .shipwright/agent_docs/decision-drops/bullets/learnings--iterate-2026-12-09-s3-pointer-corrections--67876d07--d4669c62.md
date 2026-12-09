@@ -1,0 +1,1 @@
+- (2026-12-09) iterate S3 - `criteria_texts` strips any `(x)` marker and the minted `[ACnn]` after it, so a reader that needs the `(T)` marker must re-mark the line before reading, then strip the AC marker itself. [-> iterate-2026-12-09-s3-pointer-corrections]

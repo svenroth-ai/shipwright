@@ -1,0 +1,4 @@
+{"section": "S3-pointer-corrections", "verdict": "pass", "tag_misfit_lines": "no tag-misfit lines", "review": [
+{"severity":"low","category":"readability","file":"shared/scripts/tools/verifiers/fr_hygiene.py","line":98,"finding":"The resolver passes its unreadable state as an attribute on a closure.","suggestion":"Optional: small callable class."},
+{"severity":"low","category":"readability","file":"shared/scripts/tools/verifiers/_fr_hygiene_touched.py","line":179,"finding":"The pointer branch makes _row_findings long.","suggestion":"Optional: extract a helper."},
+{"severity":"low","category":"architecture","file":"shared/scripts/lib/fr_test_pointer.py","line":1,"finding":"Reaches into private names of backfill_scan.","suggestion":"Optional: public surface in backfill_scan."}]}

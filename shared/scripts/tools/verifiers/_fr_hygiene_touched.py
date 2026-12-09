@@ -27,6 +27,7 @@ from lib import fr_criteria  # noqa: E402
 from lib import fr_criterion_shape  # noqa: E402
 from lib import fr_hygiene_detectors  # noqa: E402
 from lib import fr_table_reader  # noqa: E402
+from lib import fr_test_pointer  # noqa: E402
 
 
 def _row_map(
@@ -117,6 +118,8 @@ def _row_findings(
     head_row: fr_table_reader.FrTableRow,
     base_texts: list[str],
     head_text: str,
+    test_exists: fr_test_pointer.TestExists | None = None,
+    head_texts: list[str] | None = None,
 ) -> list[str]:
     """Hygiene findings for one touched row — judged on the DELTA, not the
     whole row. A row can be "touched" by a Name/Description edit OR by a
@@ -145,6 +148,12 @@ def _row_findings(
       purely because they used to live in a different file (doubt review,
       high). A genuinely new FR's id simply does not appear in any of
       ``base_texts``, so it naturally yields ``[]`` without a special case.
+
+    ``head_texts`` (every touched spec's HEAD text) lets the ``(T)`` pointer
+    correction pool its HEAD pointers the same way ``base_texts`` pools the base
+    ones: a base pointer line that still stands in ANOTHER touched spec at HEAD is
+    not lost, so a new line sharing its wording is a net addition, not a correction.
+    ``None`` means the judged file's ``head_text`` alone.
     """
     findings: list[str] = []
     name_changed = base_row is None or base_row.name != head_row.name
@@ -162,7 +171,34 @@ def _row_findings(
         base_criteria |= set(fr_criteria.criteria_for(base_text, head_row.id, strict=False))
     head_criteria = fr_criteria.criteria_for(head_text, head_row.id, strict=False)
     new_criteria = [c for c in head_criteria if c not in base_criteria]
-    malformed = [c for c in new_criteria if not fr_criterion_shape.is_well_formed_criterion(c)]
+    # A `(T)` pointer line whose only change is its `path::name` token is a
+    # correction (the test moved), not a new criterion: judged on format only
+    # (lib/fr_test_pointer.py). It is classified BEFORE the shape rule, so a
+    # correction onto a missing test fails whatever the line's wording.
+    # Everything else stays under the shape rule.
+    to_judge = new_criteria
+    if new_criteria and test_exists is not None:
+        base_pointers: set[str] = set()
+        for base_text in base_texts:
+            base_pointers |= fr_test_pointer.pointer_criteria(base_text, head_row.id)
+        head_pointers: set[str] = set()
+        for pooled_head in (head_texts if head_texts is not None else [head_text]):
+            head_pointers |= fr_test_pointer.pointer_criteria(pooled_head, head_row.id)
+        lost = sorted(base_pointers - head_pointers)  # only a line that went away can be corrected
+        to_judge = []
+        for c in new_criteria:
+            kind = fr_test_pointer.classify_correction(c, lost, head_pointers, test_exists)
+            if kind == "unresolved":
+                _, path, name = fr_test_pointer.split_token(c)  # "unresolved" implies a token
+                if path in getattr(test_exists, "unreadable", ()):
+                    findings.append(f"could not read {path} at HEAD (git failure, not an absent file)")
+                else:
+                    findings.append(
+                        f"`(T)` pointer correction names a test that does not exist at HEAD: `{path}::{name}`",
+                    )
+            elif kind != "ok":
+                to_judge.append(c)
+    malformed = [c for c in to_judge if not fr_criterion_shape.is_well_formed_criterion(c)]
     if malformed:
         findings.append(
             f"{len(malformed)} new criterion/criteria not in `(E) Given ... "

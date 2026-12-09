@@ -1,0 +1,68 @@
+{
+  "run_id": "iterate-2026-12-09-s3-pointer-corrections",
+  "date": "2026-12-09T16:45:00.835540Z",
+  "event_at": "2026-12-09T15:16:17.627323+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "default",
+  "branch": "iterate/campaign-test-binding-classes--S3",
+  "spec": ".shipwright/planning/iterate/iterate-2026-12-09-s3-pointer-corrections/plan.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-09-s3-pointer-corrections",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "a (T) line whose only change is its path::name token passes the criterion-shape check when the new token names a module-level test in an eligible file at HEAD",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_check_fr_hygiene_test_pointer.py::test_token_only_change_to_existing_test_passes PASSED"
+      },
+      {
+        "behavior": "the same change onto a missing test, or onto a traversal or absolute path, fails for any wording of the line, including Given/When/Then",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_check_fr_hygiene_test_pointer.py::test_token_only_change_to_missing_test_fails PASSED; test_well_formed_pointer_line_correcting_to_a_missing_test_still_fails PASSED; test_given_when_then_pointer_line_repointed_to_a_traversal_path_fails PASSED; test_traversal_and_absolute_paths_never_resolve PASSED"
+      },
+      {
+        "behavior": "any other wording change needs Given/When/Then; net additions (also across touched specs), excluded files and class-qualified tokens are not corrections",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_check_fr_hygiene_test_pointer.py::test_other_wording_change_needs_given_when_then PASSED; test_net_addition_sharing_wording_with_a_kept_line_is_not_a_correction PASSED; test_pointer_still_standing_in_another_touched_spec_is_not_lost PASSED; test_token_in_a_file_the_collector_excludes_does_not_resolve PASSED"
+      },
+      {
+        "behavior": "Python tokens resolve only to module-level test functions, files under pruned directories never resolve, an unreadable test file is reported as unreadable",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_check_fr_hygiene_test_pointer.py::test_class_method_and_nested_helper_do_not_resolve PASSED; test_file_under_a_pruned_directory_does_not_resolve PASSED; test_unreadable_test_file_is_reported_as_unreadable_not_absent PASSED"
+      },
+      {
+        "behavior": "an existing but unrelated test passes the FORMAT check (the binding-gate rejection stays an open follow-up)",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_check_fr_hygiene_test_pointer.py::test_unrelated_but_existing_test_passes_the_format_check PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 5,
+      "tested": 5,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 3,
+      "covered_acs": 3
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_check_fr_hygiene_test_pointer.py -q",
+    "exit_code": 0,
+    "tests_run": 21,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-test-binding-classes--S3\\.shipwright\\runs\\iterate-2026-12-09-s3-pointer-corrections\\surface_verification.log",
+    "timestamp": "2026-12-09T16:44:48.837Z",
+    "attempts": 1
+  },
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [],
+  "campaign": "test-binding-classes",
+  "sub_iterate_id": "S3"
+}
