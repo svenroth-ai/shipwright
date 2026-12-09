@@ -71,7 +71,7 @@ Disposition: F-08: unit dfp-grade/Wf-F-08 (gate 1: the old and the newer event l
   - Today: the FR-01.18/AC08 tests check only the resulting setting; their stand-in `gh` accepts any call (`tests/test_network_policy.py:13-53`). The FR-01.18/AC02 test grades one local folder twice in one process without network (`tests/test_projector_fixtures.py:217-221`).
   - Severity: test-gap.
   - Proposed fix: promise tests that record every outgoing call, and that grade a second clone of the same commit.
-Disposition: F-09: later (awaiting the gate answer)
+Disposition: F-09: unit dfp-grade/Wf-F-09 (gate 1: take along, and no promise test was missing on main: the consent promise is judged from every recorded outgoing call and a folder and a second clone of one commit are compared, named in FR-01.18/AC02 and FR-01.18/AC08)
 
 - **F-10: No test proves that a whole grading run leaves the repository unchanged**
   - Today: two tests compare the top-level file names around two internal steps (`tests/test_reused_collector_audit.py:61-90`); the other FR-01.18/AC01 tests check report content.
