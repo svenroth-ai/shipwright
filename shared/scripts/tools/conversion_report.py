@@ -32,7 +32,7 @@ from lib.conversion_coverage import spec_ac_texts  # noqa: E402
 from lib.conversion_definition import DefinitionError, load_definition  # noqa: E402
 from lib.conversion_repo_view import ViewError, open_view  # noqa: E402
 from lib.conversion_gate1_text import plain_language_problems  # noqa: E402
-from lib.findings_disposition import analyse, titles  # noqa: E402
+from lib.findings_disposition import analyse, retire_findings, titles  # noqa: E402
 
 T0_FILES = {"inventory": "inventory.json", "coverage": "coverage.json", "pins": "pins.json", "weight": "weight.json", "binding": "binding.json"}   # = conversion_campaign_units.T0_OUTPUTS
 BINDING_MARKER = "binding_version.json"   # = conversion_campaign_units.BINDING_MARKER: ``init`` writes it into the campaign directory (G11); without it binding.json is "not run"
@@ -113,6 +113,9 @@ def load_inputs(definition: dict, repo_root: Path, t0_dir: Path, view) -> dict:
         raise Unusable(f"{findings} holds rows named {', '.join(weight_ids)}; findings are named F-nn and the gate document numbers the gates W-nn itself. Rename these rows, then render again")
     if report.errors or report.repeated_ids or set(found) != set(report.findings):
         raise Unusable(f"{findings} cannot be read in full (" + ("; ".join(report.errors) or (f"an id heads two findings: {', '.join(report.repeated_ids)}" if report.repeated_ids else "its findings differ from the disposition reader's")) + "); fix the file first")
+    retire, retire_problems = retire_findings(ftext)
+    if retire_problems:   # a half-written retire finding must not read as an ordinary finding that can be taken along
+        raise Unusable(f"{findings}: " + "; ".join(retire_problems) + "; fix the file first")
     present = {k: f for k, f in need.items()}   # an unstamped campaign (from before G11) never reads binding.json: "not run", its fingerprint stays as it was
     data = {k: _read_json(t0_dir / f) for k, f in present.items()}
     if "binding" in data:
@@ -122,7 +125,7 @@ def load_inputs(definition: dict, repo_root: Path, t0_dir: Path, view) -> dict:
         if b.get("plugin") != definition["plugin"] or b.get("scope_frs") != definition["scope_frs"]:
             raise Unusable(f"{t0_dir / T0_FILES['binding']} was produced for another plugin or another scope than this definition; produce it again with conversion_tools.py binding")
     return {**data, "ac_texts": spec_ac_texts(view, definition["scope_frs"]), **_panel_inputs(definition, repo_root, t0_dir),
-            "finding_titles": found, "findings_text": ftext}
+            "finding_titles": found, "findings_text": ftext, "retire": retire}
 
 
 def _panel_ended_unmerged(repo_root: Path) -> bool:
@@ -220,7 +223,7 @@ def cmd_gate1(a, d, repo_root, t0, view) -> int:
         sys.stdout.write(text)
     if a.template is not None:   # after the document, so a failed document leaves no file behind
         rows = conversion_decisions.weight_rows(inp["weight"])
-        empty = conversion_decisions.template(d["plugin"], list(inp["finding_titles"]), rows, _fp(d, inp))
+        empty = conversion_decisions.template(d["plugin"], list(inp["finding_titles"]), rows, _fp(d, inp), sorted(inp["retire"]))
         target = Path(a.template or t0 / DECISIONS_FILE)
         if not _write_new(target, json.dumps(empty, indent=2, ensure_ascii=False) + "\n"):
             print(f"conversion_report: {target} already exists and is kept as it is (the answers in it are not touched)", file=sys.stderr)
@@ -236,9 +239,9 @@ def cmd_decisions(a, d, repo_root, t0, view) -> int:
     rows = conversion_decisions.weight_rows(inp["weight"])
     path = Path(a.file) if a.file else t0 / DECISIONS_FILE
     data = _read_json(path)
-    problems = conversion_decisions.validate(data, d["plugin"], list(inp["finding_titles"]), rows, _fp(d, inp))
+    problems = conversion_decisions.validate(data, d["plugin"], list(inp["finding_titles"]), rows, _fp(d, inp), sorted(inp["retire"]))
     approvals = data.get("approvals") if isinstance(data.get("approvals"), dict) else {}
-    summary = {"valid": not problems, "problems": problems, "all_approved": not problems and all(v == "yes" for v in approvals.values())}
+    summary = {"valid": not problems, "problems": problems, "all_approved": not problems and all(approvals.get(k) == "yes" for k in conversion_decisions.APPROVALS)}
     if not problems:
         summary["resolved"] = conversion_decisions.resolve(data)   # the one reading G8 and G9 use; what a "no" approval stops is G8's decision
     if a.json:

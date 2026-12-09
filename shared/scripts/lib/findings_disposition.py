@@ -23,7 +23,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-__all__ = ["VALUES", "Report", "analyse", "titles"]
+__all__ = ["RETIRE_REASONS", "VALUES", "Report", "analyse", "malformed_hint", "retire_findings", "titles"]
 
 _ID = r"(?:D\d+|[FW]-\d+)"
 _ROW = re.compile(rf"^\s*\|\s*({_ID})\s*\|")
@@ -69,6 +69,71 @@ class Report:
 
 def _values(text: str) -> list[str]:
     return [part.strip() for part in text.split(";")]
+
+
+#: The four reasons a finding may be of severity ``retire`` (P17a, retire amendment); one per finding, each with evidence.
+RETIRE_REASONS = {"a": "compensates a weakness the current models no longer have", "b": "duplicates a code gate or another rule",
+                  "c": "never used or never fired (counts from records or transcripts)", "d": "contradicts another rule"}
+_RETIRE = re.compile(r"\bSeverity:\s*retire\b\s*(?:\(([^()]*)\))?", re.IGNORECASE)
+_EVIDENCE = re.compile(r"\bEvidence:\s*\S", re.IGNORECASE)
+
+
+def _blocks(text: str) -> dict[str, list[str]]:
+    """``{finding id: its lines}`` (the bullet or row line and everything up to the next finding), outside code fences, answer lines left out."""
+    out: dict[str, list[str]] = {}
+    current = ""
+    fence = ""
+    for raw in text.splitlines():
+        fm = _FENCE.match(raw)
+        if fm and not fence:
+            fence = fm.group(1)
+        elif fence:
+            if fm and fm.group(1)[0] == fence[0] and len(fm.group(1)) >= len(fence) and not fm.group(2).strip():
+                fence = ""
+        elif _LINE.match(raw):
+            continue
+        elif m := _ROW.match(raw) or _BULLET.match(raw):
+            current = m.group(1)
+            out.setdefault(current, []).append(raw)
+        elif current:
+            out.setdefault(current, []).append(raw)
+    return out
+
+
+def retire_findings(text: str) -> tuple[dict[str, str], list[str]]:
+    """``({finding id: reason letter}, problems)`` for the findings of severity ``retire`` (``Severity: retire (c)``).
+
+    A retire finding proposes to strike an instruction, a gate, a test or a behaviour before the conversion converts it. It needs exactly one reason
+    of ``RETIRE_REASONS`` in the parenthesis and an ``Evidence:`` line; without either it is listed in ``problems`` and not returned, so it can never
+    be taken along by mistake. Whether the thing is one that must never be a candidate (a guard on an irreversible or outward action, a security
+    check, something a confirmed intent element needs, a required CI check) is a judgement the code cannot make; the gate-1 text asks the operator."""
+    found: dict[str, str] = {}
+    problems: list[str] = []
+    for fid, lines in _blocks(text).items():
+        marks = [m for line in lines if (m := _RETIRE.search(line))]
+        if not marks:
+            continue
+        if not re.fullmatch(r"F-\d+", fid):   # the retire unit is built per F-nn; a pilot-style id cannot be taken along
+            problems.append(f"{fid}: only a finding named F-nn can be of severity retire")
+            continue
+        reason = (marks[0].group(1) or "").strip().lower()
+        if len(marks) > 1:
+            problems.append(f"{fid}: more than one `Severity: retire` line; a finding has one severity and one reason")
+        elif reason not in RETIRE_REASONS:
+            problems.append(f"{fid}: `Severity: retire` needs one reason in parentheses, a, b, c or d (for example `Severity: retire (c)`), got {reason!r}")
+        elif not any(_EVIDENCE.search(line) for line in lines):
+            problems.append(f"{fid}: a retire finding needs an `Evidence:` line (counts, the gate or rule it duplicates, or the rule it contradicts)")
+        else:
+            found[fid] = reason
+    return found, problems
+
+
+def malformed_hint(values: list[str]) -> str:
+    """Why a value may be malformed when the cause is the separator: ``;`` splits a line into values, so one inside a parenthetical cuts the
+    parenthetical in two and leaves fragments with an unbalanced bracket. Empty when no fragment looks cut."""
+    cut = [v for v in values if v.count("(") != v.count(")")]
+    return (f" (the fragment(s) {', '.join(repr(v) for v in cut)} look cut by a `;`: it separates values and must not appear inside a "
+            "parenthetical, write `,` or `-` there)") if cut else ""
 
 
 def valid_value(value: str) -> bool:

@@ -20,7 +20,8 @@ condition                               what stops
 **Authorized lock changes (P21, exactly these):** inside a fix-wave unit (``unit`` is ``Wf-F-nn`` or ``Ww-W-nn``), a change to ``promise.lock.json``,
 ``golden.lock.json``, ``approved_deltas.json`` or a ``REQUIRED`` file of the freeze test, **each citing a gate-approved ``F-nn`` / ``W-nn`` id** (``cites`` of
 the trip; the id must be in ``approved_ids``, the operator's recorded answers). The wave checker (``conversion_wave``) ties the citation to the unit's own id.
-A test-removal unit (``Wt-T-nn``, dfp-binding G13) is not one of them: every lock trip in it stops.
+A test-removal unit (``Wt-T-nn``, dfp-binding G13) is not one of them: every lock trip in it stops. The same holds for a retire unit (``Rt-F-nn``, runs before Ts/T1): it may
+record the AC kinds ``change`` and ``remove`` and that is all, since its lock trips stop (no lock exists before Tp writes it).
 Everything else that trips the lock stops: in a conversion unit before the wave a lock trip always stops (only the operator's own stop-2 iterate writes the
 locks, outside the campaign), and it does not help to cite an approved id there. When ``golden_dir`` is given a lock file counts only inside that folder.
 
@@ -35,7 +36,7 @@ from __future__ import annotations
 import posixpath
 import re
 
-from lib.conversion_ids import FINDING_OR_GATE_ROW as ID_RE, LOCK_EXEMPT_UNIT as _WAVE_UNIT   # one place for the id shapes; Wt is in neither
+from lib.conversion_ids import FINDING_OR_GATE_ROW as ID_RE, LOCK_EXEMPT_UNIT as _WAVE_UNIT, RETIRE_UNIT as _RETIRE_UNIT   # one place for the id shapes; Wt is in neither
 
 __all__ = ["CONDITIONS", "LOCK_FILES", "evaluate", "fr_of", "lock_change_exempt", "dependents"]
 
@@ -113,7 +114,7 @@ def _ac_problems(obs: dict) -> list[dict]:
     scope = set(obs.get("scope_frs") or [])
     for rec in _items(obs, "ac_records"):
         kind, ac = rec.get("kind"), str(rec.get("ac"))
-        wave = all(_WAVE_UNIT.match(str(u)) for u in (rec.get("unit", obs.get("unit")), obs.get("unit")))   # the record's unit AND the checked unit must be a wave unit: only it writes the ac-at-start change/remove item (P21)
+        wave = all(_WAVE_UNIT.match(str(u)) or _RETIRE_UNIT.match(str(u)) for u in (rec.get("unit", obs.get("unit")), obs.get("unit")))   # the record's unit AND the checked unit must be a wave unit or a retire unit (Rt-F-nn, before Ts/T1): only these write the ac-at-start change/remove item (P21)
         allowed = {"unchanged", "change", "remove"} if wave else {"unchanged"}
         if kind == "exempt":
             if ac not in listed:

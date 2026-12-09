@@ -18,7 +18,7 @@ from lib.conversion_binding import analyse
 from lib.conversion_binding_modules import Index
 from lib.conversion_eligibility import reaching
 from lib.conversion_final import released_ids, unit_label
-from lib.conversion_ids import is_lock_exempt_unit, unit_for_row
+from lib.conversion_ids import is_lock_exempt_unit, is_retire_unit, unit_for_row
 from lib.conversion_removal_record import removals
 from lib.conversion_repo_view import ViewError, open_view
 
@@ -101,7 +101,7 @@ def _lonely(definition: dict, root: Path, rec: dict, removed: list[dict], after:
 
 def _lost(definition: dict, root: Path, t0_rel: str, units: list[dict], rec: dict | None) -> tuple[list[str], list[str]]:
     """``(unexplained, replaced)`` test ids of the plugin that were there after T0's merge and are gone at HEAD. Explained: a removal the panel approved,
-    the orphan list, the merge of a gate or finding unit the operator approved at gate 1, a test that moved (same name, new place) and a prose pin T0
+    the orphan list, the merge of a gate or finding unit or a retire unit the operator approved at gate 1, a test that moved (same name, new place) and a prose pin T0
     recorded (P11: moved or replaced). Moved tests and replaced pins are listed so they stay visible."""
     start = next((u.get("merged_commit") for u in units if u.get("id") == "T0"), None)
     if not (isinstance(start, str) and _SHA.match(start)):
@@ -118,12 +118,16 @@ def _lost(definition: dict, root: Path, t0_rel: str, units: list[dict], rec: dic
         lost -= {test for _row, test in removals(rec)}
     orphans = (parse_json(head_view.read(f"{t0_rel}/orphans.json"), "orphans.json") or {}).get("orphans") or []
     lost = {t for t in lost if not any(o in (t, t.split("::")[0], t.split("::")[0].rsplit("/", 1)[-1], t.rsplit("::", 1)[-1]) or t.endswith(f"/{o}") for o in orphans)}
+    retired: list[str] = []
     for u in units:
         commit = u.get("merged_commit")
-        if lost and u.get("status") == "merged" and is_lock_exempt_unit(u.get("id")) and isinstance(commit, str) and _SHA.match(commit):
+        if lost and u.get("status") == "merged" and (is_lock_exempt_unit(u.get("id")) or is_retire_unit(u.get("id"))) and isinstance(commit, str) and _SHA.match(commit):
             parent = (_git(root, "rev-parse", "--verify", f"{commit}^1") or "").strip()
             if _SHA.match(parent):
-                lost -= test_ids(definition, open_view(root, parent)) - test_ids(definition, open_view(root, commit))
+                gone = (lost & test_ids(definition, open_view(root, parent))) - test_ids(definition, open_view(root, commit))
+                lost -= gone
+                if is_retire_unit(u.get("id")):   # a retirement removes tests on the operator's approval: shown by name, never silently explained
+                    retired += [f"{t} (retired by {u['id']})" for t in sorted(gone)]
     pins = (parse_json(before_view.read(f"{t0_rel}/pins.json"), "pins.json after T0") or {}).get("pinned_files") or {}
     arrived = [t.split("::", 1)[1] for t in now - before]
     replaced: list[str] = []
@@ -134,7 +138,7 @@ def _lost(definition: dict, root: Path, t0_rel: str, units: list[dict], rec: dic
             replaced.append(f"{test} (moved)")
         elif name.rsplit("::", 1)[-1] in {str(p).split("[", 1)[0].rsplit("::", 1)[-1] for p in pins.get(rel, [])}:
             replaced.append(f"{test} (prose pin)")
-    return sorted(lost - {line.rsplit(" (", 1)[0] for line in replaced}), replaced
+    return sorted(lost - {line.rsplit(" (", 1)[0] for line in replaced}), replaced + retired
 
 
 def tests_section(definition: dict, root: Path, t0: Path, units: list[dict], prs: dict, record: dict) -> tuple[list[str], list[str]]:

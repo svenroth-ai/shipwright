@@ -11,24 +11,41 @@ answer is a row without a decision and refuses closure. :func:`closure` only rea
 last wave unit), and the removals of the wave::
 
     {"version": 1,
-     "tz": {"tests": n, "test_seconds": x, "pins_replaced": n, "orphans_removed": n, "prompt_lines": n, "gates": n},
+     "before": { ...same keys, optional: T0's P24 "before" measurement... },
+     "tz": {"tests": n, "test_seconds": x, "pins_replaced": n, "orphans_removed": n, "prompt_lines": n, "gates": n, "host": "windows-native | wsl | ..."},
      "after_wave": { ...same keys... },
      "removed": [{"row": "W-02", "name": "...", "kind": "ci_job", "lines": n, "runtime_seconds": x | null,
                   "runtime_source": "junit | f0 | ci | null", "gates": 1}]}
 
-Runtime is JUnit duration for tests and F0 or CI job time for gates; a hook (or anything nobody timed) carries ``null`` and is reported as "not measured".
+``host`` (optional, ``current_host()``) names where the test run time was measured: seconds taken on two hosts are not compared (a Windows run
+of 277 s against a WSL run of 120 s is a host difference, not a saving), and a measurement without a host is said to be of unknown host. Runtime is JUnit duration for tests and F0 or CI job time for gates; a hook (or anything nobody timed) carries ``null`` and is reported as "not measured".
 Pure functions; read nothing.
 """
 
 from __future__ import annotations
 
-from lib import conversion_decisions as cd
-from lib.findings_disposition import analyse
+import sys
+from pathlib import Path
 
-__all__ = ["MEASURES", "closure", "savings_problems", "removal_totals"]
+from lib import conversion_decisions as cd
+from lib.findings_disposition import analyse, malformed_hint
+
+__all__ = ["MEASURES", "closure", "current_host", "savings_problems", "removal_totals"]
 
 MEASURES = ("tests", "test_seconds", "pins_replaced", "orphans_removed", "prompt_lines", "gates")
 _SOURCES = ("junit", "f0", "ci")
+
+
+def current_host() -> str:
+    """Where this process runs, in the words a measurement records: ``windows-native``, ``wsl``, ``macos`` or ``linux-native``."""
+    if sys.platform == "win32":
+        return "windows-native"
+    try:
+        if "microsoft" in Path("/proc/version").read_text(encoding="utf-8", errors="replace").lower():
+            return "wsl"
+    except OSError:
+        pass
+    return "macos" if sys.platform == "darwin" else "linux-native"
 
 
 def _decided(answer: object) -> bool:
@@ -46,7 +63,7 @@ def closure(findings_text: str, decisions: dict, weight_report: dict) -> dict:
     without += sorted(wid for wid in answered if wid not in {r["id"] for r in rows})   # an answer for a row the list no longer holds
     late = sorted(r["id"] for r in rows if r["id"] not in answered)
     problems = list(rep.errors) + [f"{i} heads two findings" for i in rep.repeated_ids] + [f"{i} has more than one answer line" for i in rep.duplicates] \
-        + [f"{i} has a malformed answer: {'; '.join(v)}" for i, v in rep.malformed.items()] + [f"an answer line names {i}, which is not a finding" for i in rep.orphans]
+        + [f"{i} has a malformed answer: {'; '.join(v)}{malformed_hint(v)}" for i, v in rep.malformed.items()] + [f"an answer line names {i}, which is not a finding" for i in rep.orphans]
     gate1 = decisions.get("findings") if isinstance(decisions.get("findings"), dict) else {}
     new = [i for i in rep.open if i not in gate1]   # a finding that gate 1 never listed appeared after it: it defaults to later (the spec), exactly like a new weight row
     still_open = [i for i in rep.open if i in gate1]
@@ -60,12 +77,16 @@ def savings_problems(data: object) -> list[str]:
     if not isinstance(data, dict) or data.get("version") != 1:
         return ['savings.json must be an object with "version": 1']
     out: list[str] = []
-    for part in ("tz", "after_wave"):
+    for part in ("before", "tz", "after_wave"):
         m = data.get(part)
+        if part == "before" and m is None:   # optional: T0's "before" measurement
+            continue
         if not isinstance(m, dict):
             out.append(f"the {part} measurement is missing")
             continue
         out += [f"{part}.{k} must be a number" for k in MEASURES if isinstance(m.get(k), bool) or not isinstance(m.get(k), (int, float))]
+        if "host" in m and not (isinstance(m["host"], str) and m["host"].strip()):
+            out.append(f"{part}.host must be a non-empty text (where the test run time was measured)")
     removed = data.get("removed", [])
     if not isinstance(removed, list):
         return out + ["removed must be a list"]

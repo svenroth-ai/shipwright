@@ -32,6 +32,13 @@ PANEL_VERSION = 1
 PANEL_UNIT = "Tq"
 _BINDING_BRIEF = ".shipwright/planning/campaigns/2026-12-06-conversion-binding-BRIEF.md"
 _TOOLS = "shared/scripts/tools/conversion_tools.py"
+#: What every unit of a generated campaign is told about the mechanics that cost dfp-grade runs time (learnings 1, 2, 6 and 8); the unit texts of T0, Tq and the
+#: units after gate 1 all end in or carry this one text. Pure data; the same words everywhere.
+RUNNER_RULES = ("**Mechanics (every unit).** (1) Merge `origin/main` into your branch BEFORE the reviews: a hosted merge cannot apply the repository's merge drivers "
+                "(`spec.md`, `FINDINGS.md`, `triage.jsonl`), and any change that is not a record, made after the reviews, invalidates them (`review_attested.py`): re-run all three on the final code commit. "
+                "(2) A `Disposition:` line separates values with `;`, so a parenthetical note in it holds no `;` (write `,` or `-`); `check_findings_closed.py` names the cut fragment. "
+                "(3) Recorded golden files are changed only when the operator answered `golden_edits: yes` at gate 1 (`approvals` in `decisions.resolved.json` of the campaign folder) and the change is a deliberate behaviour change; never a lock file, `approved_deltas.json`, `panel_authorization.json` or the freeze test, whatever the answer. "
+                "(4) Do not end your turn while a background run (F0, a test run, a review) is pending: wait for it in PowerShell with a real wait and carry on when it ends; a status report is not a result.")
 _PROGRAMME = ".shipwright/planning/campaigns/2026-10-25-deterministic-first-programme-BRIEF.md"
 
 
@@ -60,7 +67,9 @@ def t0_unit(definition: dict, slug: str, definition_path: str) -> dict:
 - `{tool} weight {defn} --json > {wgt}`: every gate, verifier, check and hook, each with its anchor or flagged as weight without a promise.
 - `{tool} binding {defn} --json > {bnd}` (it reads the test files by AST and runs nothing): one class per test (`orphan`, `bound`, `gate_or_hook`, `uncertain`, `module_anchored`, `candidate`) and the chain from each requirement in scope to its capability and from each criterion to a test that is not statically skipped. It exits 0 once the data is written; a gap in the chain is not a T0 failure, gate 1 refuses to render while one is open (`{tool} binding {defn} --check` shows it).
 
-Then open the findings file `{definition['findings_file']}` (one `Disposition:` line per finding, format of the rules document), list the proposed promise list read as the plugin's acceptance criteria in plain words, and record the P24 "before" measurement. Findings are written down, never fixed here. Anything that needs the operator's answer is not asked: it becomes a finding or a STRICT-STOP. T0 is followed by one unit, Tq (the panel for the tests no rule places); nothing else exists yet, and the campaign loop is held open until Tq has merged and the operator has answered the gate document."""
+Then open the findings file `{definition['findings_file']}` (one `Disposition:` line per finding, format of the rules document), list the proposed promise list read as the plugin's acceptance criteria in plain words, and record the P24 "before" measurement as `before` in `{out}/savings.json` (`{{"version": 1, "before": {{tests, test_seconds, pins_replaced, orphans_removed, prompt_lines, gates, host}}}}`; `host` is the output of `uv run shared/scripts/tools/conversion_wave.py host`: run times of two hosts are never compared). Findings are written down, never fixed here. **Retire candidates:** while you read the plugin, also propose what it carries and no longer needs as findings with the severity `retire` (`- Severity: retire (c)`): the reason is exactly one of (a) it compensates a weakness the current models no longer have, (b) it duplicates a code gate or another rule, (c) it was never used or never fired (counts from records or transcripts), (d) it contradicts another rule, and the finding needs an `Evidence:` line. Never propose a guard on an irreversible or outward action, a security check, anything a `confirmed` intent element needs, or a required CI check. Gate 1 shows them as their own block. Anything that needs the operator's answer is not asked: it becomes a finding or a STRICT-STOP. T0 is followed by one unit, Tq (the panel for the tests no rule places); nothing else exists yet, and the campaign loop is held open until Tq has merged and the operator has answered the gate document.
+
+{RUNNER_RULES}"""
     return {
         "id": "T0", "slug": "inventory", "title": f"Inventory of {definition['plugin']} (T0)",
         "complexity": "small" if definition.get("unit_profile") == "thin" else "medium", "depends_on": [],
@@ -90,7 +99,9 @@ Run, in this order, from the unit's worktree; every command re-reads the source 
 - `{tool} finish {defn}`: runs the eligibility check again, resolves by unanimity (remove only when all three say remove and the check passes; keep only when all three say keep; anything else is `later`), adds a finding for a kept test whose voice says it needs a promise, and seals the record.
 - `{tool} check {defn}`: must exit 0 before the commit.
 
-Apart from that setup refusal, a problem with a voice, the budget, the authorization or the network is never a reason to fail this unit: the row resolves to `later` and the unit still merges. If a candidate set is empty the record is empty and the unit merges with it. Anything that needs the operator's answer is not asked: it becomes a finding."""
+Apart from that setup refusal, a problem with a voice, the budget, the authorization or the network is never a reason to fail this unit: the row resolves to `later` and the unit still merges. If a candidate set is empty the record is empty and the unit merges with it. Anything that needs the operator's answer is not asked: it becomes a finding.
+
+{RUNNER_RULES}"""
     return {
         "id": "Tq", "slug": "panel", "title": f"Panel for the tests of {definition['plugin']} (Tq)",
         "complexity": "small", "depends_on": ["T0"], "scope": scope,
