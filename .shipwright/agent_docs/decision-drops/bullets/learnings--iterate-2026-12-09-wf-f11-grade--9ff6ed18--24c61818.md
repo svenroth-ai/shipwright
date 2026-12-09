@@ -1,0 +1,1 @@
+- (2026-12-09) conversion wave - a wave unit may edit neither the definition nor pins.json, so a test root missing from the pin search is pinned by a plugin test plus an AC, and pins.json keeps saying 0. [-> iterate-2026-12-09-wf-f11-grade]

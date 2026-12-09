@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-wf-f11-grade",
+  "date": "2026-12-09",
+  "section": "Iterate - change: contract section of the grade skill text (dfp-grade F-11)",
+  "title": "The grade skill text's contract section is pinned as text that must stay",
+  "context": "Ten shared tests read the grade skill text's cross-repo contract section, but the conversion's pin search covers only the plugin's own tests and lists none (finding F-11). A wave unit may not edit the definition or T0's pins.json.",
+  "decision": "FR-01.18/AC01 names the section as text that stays; a plugin test checks its markers inside the section and that the ten shared tests still exist and read the grade skill. pins.json stays at 0 files.",
+  "consequences": "Thinning the skill text now turns a plugin test red until the section stays or the ten tests move with it. The gate document still shows 0 pinned tests (a generator learning, fixed outside the wave). The AC01 wording awaits the operator's confirmation.",
+  "rationale": "Doubt review rebuttals: AC01 not FR-01.15/AC07 because the wave unit's change item must sit in this plugin's FR and the guarantee is about this skill text surviving a thinning, which AC07 does not say; the covers mark stays because the unit's brief requires a test naming the AC (the pin does not claim to prove behaviour). Code and doubt lows accepted as drift-guard limits.",
+  "rejected": "Editing the definition's test_roots and regenerating pins.json (refused for a wave unit); a new FR-01.18/AC10 (the checker needs a change or remove item).",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

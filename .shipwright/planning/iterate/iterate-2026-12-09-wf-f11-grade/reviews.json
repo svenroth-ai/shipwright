@@ -1,0 +1,199 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-wf-f11-grade",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T05:43:13.661043+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T05:43:14.130517+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-grade/tests/test_contract_section_pinned.py",
+          "line": 123,
+          "finding": "The pin is stricter than the tests it protects for network_enrichments / left the machine: the shared test reads the whole file, the pin requires both inside the contract section. Defensible because AC01 says the section keeps it.",
+          "suggestion": "Keep as intended and state it in the docstring, or check these two against the whole text",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "architecture",
+          "file": ".shipwright/planning/01-adopted/spec.md",
+          "line": 1779,
+          "finding": "The new AC01 sentence overlaps FR-01.15/AC07 (spec.md:1643-1646); the requirement now lives in two ACs. Follows the recorded gate-1 decision, not a defect.",
+          "suggestion": "Be aware an edit to either can drift from the other",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-grade/tests/test_contract_section_pinned.py",
+          "line": 136,
+          "finding": "No newline at end of file; W292 is not in the ruff select list so CI does not gate on it.",
+          "suggestion": "cosmetic",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T05:43:13.907380+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "8d7063f0c0f43b3f0bff2dd4fb2ae616abbbeefe",
+      "reviewer_notes": "Verdict PASS. The full reply is stored verbatim in code_review_reply.txt; this file is its findings block in the reviewer's own schema, with the verdict line 'PASS (no blocking findings, three lows)'."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "boundary",
+          "file": ".shipwright/planning/01-adopted/spec.md",
+          "line": null,
+          "finding": "Claim under doubt: the AC01 sentence adds a guarantee — FR-01.15/AC07 already states it and the shared tests marked FR-01.15/AC07 already cover the grade skill",
+          "suggestion": "keep it only in FR-01.15/AC07, or rebut with what AC01 adds",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary",
+          "file": "shared/fr-authoring.md",
+          "line": null,
+          "finding": "Claim under doubt: folding into AC01 follows fr-authoring 3c — different purpose, test setup and reader than AC01's read-only and honest-claims guarantees",
+          "suggestion": "move it or rebut",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary",
+          "file": ".shipwright/planning/01-adopted/spec.md",
+          "line": null,
+          "finding": "Claim under doubt: the sentence is a 3b criterion — grading does not cause the section to stay; it is a maintainer rule under a grading trigger",
+          "suggestion": "reword as a guarantee with its own trigger, or rebut",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "hidden-coupling",
+          "file": "plugins/shipwright-grade/tests/test_contract_section_pinned.py",
+          "line": null,
+          "finding": "Claim under doubt: binding the pin to FR-01.18/AC01 is honest coverage — the repo precedent (shared test docstring, lines 103-111) keeps a same-run doc pin unmarked as self-fulfilling",
+          "suggestion": "drop the covers mark or bind to FR-01.15/AC07",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": null,
+          "category": "boundary",
+          "file": "shared/scripts/lib/conversion_wave.py",
+          "line": null,
+          "finding": "Claim under doubt: removing the AC01 sentence is free — conversion_wave.py:228 requires an ac-at-start change item (P21)",
+          "suggestion": "check what fills ac_items before choosing a fix",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "concurrency-ordering",
+          "file": "plugins/shipwright-grade/tests/test_contract_section_pinned.py",
+          "line": null,
+          "finding": "Claim under doubt: the pin cannot false-green — first-occurrence heading search; shared tests that are skipped or emptied still pass the name check",
+          "suggestion": "accept as a drift-guard limit, or search for the heading line",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T05:43:14.018223+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "8d7063f0c0f43b3f0bff2dd4fb2ae616abbbeefe"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T05:43:14.509682+00:00",
+      "disposition": "closed by reason_code diff-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T05:43:13.780613+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "8d7063f0c0f43b3f0bff2dd4fb2ae616abbbeefe"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T05:43:14.261577+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T05:43:14.382713+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}
