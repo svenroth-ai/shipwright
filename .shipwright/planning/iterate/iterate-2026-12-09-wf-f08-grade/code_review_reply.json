@@ -1,0 +1,22 @@
+{
+    "section": "iterate-2026-12-09-wf-f08-grade (dfp-grade F-08: choose the event log by event content, not file date)",
+    "review": [
+      {
+        "severity": "low",
+        "category": "performance",
+        "file": "plugins/shipwright-grade/scripts/lib/event_log_pick.py",
+        "line": 94,
+        "finding": "pick() now reads and parses the tail of every candidate drop: up to 5,001 files x 64 KB (_read_tail default), so about 320 MB of reading plus JSON decoding in the worst case. The old code only called stat() on each file. Nothing breaks on a real repo: this checkout has about 216 one-line drops and 2 archive folds, so the cost is negligible. But a hostile clone (grade reads untrusted repos) can push routing to that bound cheaply, and the cap was sized for a stat-only scan.",
+        "suggestion": "Optional: lower the per-file tail for drops (each drop is one run and small, so for example 4-8 KB is enough), or add a total byte budget for the candidate scan. Keep the 64 KB tail for the legacy log and the archive folds, which can be large."
+      },
+      {
+        "severity": "low",
+        "category": "correctness",
+        "file": "plugins/shipwright-grade/scripts/lib/routing.py",
+        "line": 212,
+        "finding": "This existing behaviour now conflicts with what the fix promises. islice(glob(...), 5_001) keeps the first 5,001 entries in the filesystem's listing order, and that order is not the same on every filesystem or every clone. Above the cap, a folder and a fresh clone of the same commit can see different candidate sets, so pick() can return different files. That is exactly the folder-versus-clone divergence F-08 and the new FR-01.18/AC02 sentence rule out. Below the cap the choice is fully decided by content (pick() sorts by name before comparing).",
+        "suggestion": "Sort the glob result by name before the cap is applied, for example sorted(islice(glob, N))[...] with a larger raw bound, or note in the docstring that above 5,001 files the choice is deterministic only per checkout. Not blocking: the case does not happen in practice and the behaviour predates this diff."
+      }
+    ],
+    "notes": "Checked against the mini-plan, finding F-08 and the diff vs origin/main at 3cf1e4777. The logic matches the plan. No code reads a file date: no st_mtime or getmtime is left anywhere under plugins/shipwright-grade/scripts. The old log wins a tie and also wins when no drop has a timestamp; among drops, ties go to the file name; a timestamp without a time zone is treated as UTC; a bad or partial record is skipped. The tests separate the outcomes. In test_event_log_choice, choosing the old log gives STALE (its commit deadbeef0001 is not HEAD) and choosing the drop gives VALID/authoritative; both file-date orders are covered, and the no-timestamp test gives the newer file date to a.jsonl and still expects b.jsonl. The updated test in test_routing.py now flips the result by changing the event content, not the file dates. The sibling import 'from event_log_pick import pick' follows the plugin's existing lib import pattern (authoritative.py does the same). Change size is small (about 130 net lines of code and tests). Architecture rules: the block in .shipwright/agent_docs/conventions.md (profile shipwright-monorepo) has one begin and one end marker, no duplicate ids and no reported rule problems, and the diff violates none of its rules. I did not compare the rule ids with .shipwright/profiles/shipwright-monorepo.json: I did not check whether that file exists. The diff does not edit the rules block or the profile. Not run: external LLM review (not part of this reviewer pass), behavior_snapshot (no reducibility finding needed proof). Neither finding blocks."
+  }

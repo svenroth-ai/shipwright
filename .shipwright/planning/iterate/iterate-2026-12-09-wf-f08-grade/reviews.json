@@ -1,0 +1,288 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-wf-f08-grade",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T04:36:35.194570+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 9,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The brief says \"Convert 1:1: the plugin does what it does today, including what looks wrong; findings are recorded, not fixed here.\" Yet this unit fixes F-08. That's consistent with a findings-fix wave, but the acceptance criteria say the change item must cite F-08 and touch \"nothing else.\" The plan's step 3 rewrites FR-01.18/AC02 and re-hashes the trace — confirm the conversion checker treats a requirements/trace delta as in-scope for a fix wave; if the definition only expects code+tests deltas, the re-hash may cause a refusal.",
+          "suggestion": "Verify against `conversion_wave.py` what delta types the F-08 fix unit allows before writing; if spec deltas aren't permitted in this unit, STRICT-STOP and record the answer needed.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "\"Read the newest `ts` of each candidate from its bounded tail\" — if a per-run file's newest event is older than the old log's newest event, the old log wins even though the per-run file may be the currently-active log (e.g., a run started, wrote a `run_started`, then stalled while the old log got newer events). Also: a bounded tail may miss the newest event if a file grew past the tail bound with newer entries at the end — tail reading must read from the end of the file, not the head.",
+          "suggestion": "Specify tail reads anchored at EOF; document that \"frozen new log beside live old log\" (the rejected alternative) is now the accepted trade-off, and that this behavior change should be noted in the FR sentence.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Tie-breaking by file name between per-run files with equal newest-`ts` — file-name ordering (lexicographic vs numeric) is unspecified. Run IDs like `run-9` vs `run-10` sort wrongly lexicographically.",
+          "suggestion": "State the comparison explicitly (e.g., natural/numeric sort of run IDs) in the module docstring and test it.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Behavior change for existing users: projects that relied on mtime ordering may now route to a different log. The old routing test \"now fixes the order by content\" — good — but any other tests or consumers that assume mtime behavior aren't inventoried.",
+          "suggestion": "Grep the repo for other callers/tests of `_events_path` and mtime assumptions before finishing.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "The plan moves candidate collection into `event_log_pick.py` but says \"same bounds and symlink guards\" — if those guards live inside `_events_path` today, they must be preserved in the new module, not duplicated.",
+          "suggestion": "Keep the candidate enumeration in `routing` and pass the list to the picker; only the comparison logic moves.  Overall the approach is sound — choosing by newest event content rather than mtime is the right deterministic fix — but the spec-delta scope question and tail/tie semantics should be pinned down before writing code.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The plan leaves timestamp parsing and mixed timestamped and untimestamped candidates underspecified. If existing logs use different UTC offsets or fractional-second precision, comparing raw strings can select the wrong log. A malformed timestamp or a partially written final record could also hide a usable timestamp earlier in the tail.",
+          "suggestion": "Check the formats emitted by existing writers and reuse the project’s timestamp parser if available. Compare parsed instants, skip malformed records, and define the outcome when only one candidate has a usable timestamp. Test that case separately from the all-untimestamped tie.  2. Category risk · Severity medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Preserving the existing candidate bounds only gives clone-independent results if the candidate shortlist is itself deterministic. If a capped scan uses mtime or directory enumeration order before comparing event timestamps, the winning file can still vary between checkouts.",
+          "suggestion": "Check how the cap is applied and make any shortlist independent of mtime and enumeration order. If the cap can exclude the newest event, state that the rule applies to the bounded candidate set. Test the cap boundary if it can be reached in normal use.  3. Category dependency · Severity medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The plan names the acceptance-criterion edit and trace rehash, but omits the P21 ac-at-start `change` item, closure of the F-08 disposition, and F-08 citations on each affected delta, trace field, or lock entry. Those are required deliverables alongside the code.",
+          "suggestion": "Add those steps explicitly, then run the specified wave checker against the commit and resolve every refusal before finishing.  4. Category approach · Severity low",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The new module has one planned caller, and the plan gives no reason to add a module boundary for file selection.",
+          "suggestion": "Keep the selection in `routing`, using a small private helper if needed, and reuse any existing bounded-tail reader. Test the behavior through `_events_path` so candidate collection and ranking are exercised together.  Event timestamps are a sound basis for this change. The plan needs explicit timestamp and shortlist semantics, plus the required campaign records and checker gate. This review is based on the supplied specification and mini-plan because workspace inspection was blocked.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-09T04:36:35.304447+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] **Category: approach — Severity: medium**\n**Finding:** The brief says \"Convert 1:1: the plugin does what it does today, including what looks wrong; findings are recorded, not fixed here.\" Yet this unit *fixes* F-08. That's consistent with a findings-fix wave, but the acceptance criteria say the change item must cite F-08 and touch \"nothing else.\" The plan's step 3 rewrites FR-01.18/AC02 and re-hashes the trace — confirm the conversion checker treats a requirements/trace delta as in-scope for a fix wave; if the definition only expects code+tests deltas, the re-hash may cause a refusal.\n**Suggestion:** Verify against `conversion_wave.py` what delta types the F-08 fix unit allows before writing; if spec deltas aren't permitted in this unit, STRICT-STOP and record the answer needed.\n\n**Category: edge-case — Severity: medium**\n**Finding:** \"Read the newest `ts` of each candidate from its bounded tail\" — if a per-run file's newest event is older than the old log's newest event, the old log wins even though the per-run file may be the currently-active log (e.g., a run started, wrote a `run_started`, then stalled while the old log got newer events). Also: a bounded tail may miss the newest event if a file grew past the tail bound with newer entries at the end — tail reading must read from the *end* of the file, not the head.\n**Suggestion:** Specify tail reads anchored at EOF; document that \"frozen new log beside live old log\" (the rejected alternative) is now the accepted trade-off, and that this behavior change should be noted in the FR sentence.\n\n**Category: edge-case — Severity: low**\n**Finding:** Tie-breaking by file name between per-run files with equal newest-`ts` — file-name ordering (lexicographic vs numeric) is unspecified. Run IDs like `run-9` vs `run-10` sort wrongly lexicographically.\n**Suggestion:** State the comparison explicitly (e.g., natural/numeric sort of run IDs) in the module docstring and test it.\n\n**Category: risk — Severity: low**\n**Find […truncated]\n\n[openai] 1. **Category** edge-case · **Severity** medium  \n   **Finding:** The plan leaves timestamp parsing and mixed timestamped and untimestamped candidates underspecified. If existing logs use different UTC offsets or fractional-second precision, comparing raw strings can select the wrong log. A malformed timestamp or a partially written final record could also hide a usable timestamp earlier in the tail.  \n   **Suggestion:** Check the formats emitted by existing writers and reuse the project’s timestamp parser if available. Compare parsed instants, skip malformed records, and define the outcome when only one candidate has a usable timestamp. Test that case separately from the all-untimestamped tie.\n\n2. **Category** risk · **Severity** medium  \n   **Finding:** Preserving the existing candidate bounds only gives clone-independent results if the candidate shortlist is itself deterministic. If a capped scan uses mtime or directory enumeration order before comparing event timestamps, the winning file can still vary between checkouts.  \n   **Suggestion:** Check how the cap is applied and make any shortlist independent of mtime and enumeration order. If the cap can exclude the newest event, state that the rule applies to the bounded candidate set. Test the cap boundary if it can be reached in normal use.\n\n3. **Category** dependency · **Severity** medium  \n   **Finding:** The plan names the acceptance-criterion edit and trace rehash, but omits the P21 ac-at-start `change` item, closure of the F-08 disposition, and F-08 citations on each affected delta, trace field, or lock entry. Those are required deliverables alongside the code.  \n   **Suggestion:** Add those steps explicitly, then run the specified wave checker against the commit and resolve every refusal before finishing.\n\n4. **Category** approach · **Severity** low  \n   **Finding:** The new module has one planned caller, and the plan gives no reason to add a module boundary for file selection.  \n   **Suggestio […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "performance",
+          "file": "plugins/shipwright-grade/scripts/lib/event_log_pick.py",
+          "line": 94,
+          "finding": "pick() now reads and parses the tail of every candidate drop: up to 5,001 files x 64 KB (_read_tail default), so about 320 MB of reading plus JSON decoding in the worst case. The old code only called stat() on each file. Nothing breaks on a real repo: this checkout has about 216 one-line drops and 2 archive folds, so the cost is negligible. But a hostile clone (grade reads untrusted repos) can push routing to that bound cheaply, and the cap was sized for a stat-only scan.",
+          "suggestion": "Optional: lower the per-file tail for drops (each drop is one run and small, so for example 4-8 KB is enough), or add a total byte budget for the candidate scan. Keep the 64 KB tail for the legacy log and the archive folds, which can be large.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-grade/scripts/lib/routing.py",
+          "line": 212,
+          "finding": "This existing behaviour now conflicts with what the fix promises. islice(glob(...), 5_001) keeps the first 5,001 entries in the filesystem's listing order, and that order is not the same on every filesystem or every clone. Above the cap, a folder and a fresh clone of the same commit can see different candidate sets, so pick() can return different files. That is exactly the folder-versus-clone divergence F-08 and the new FR-01.18/AC02 sentence rule out. Below the cap the choice is fully decided by content (pick() sorts by name before comparing).",
+          "suggestion": "Sort the glob result by name before the cap is applied, for example sorted(islice(glob, N))[...] with a larger raw bound, or note in the docstring that above 5,001 files the choice is deterministic only per checkout. Not blocking: the case does not happen in practice and the behaviour predates this diff.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T04:36:35.901507+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "3cf1e47773059150d9e3f7a5b49466b612ebdc4f",
+      "reviewer_notes": "Checked against the mini-plan, finding F-08 and the diff vs origin/main at 3cf1e4777. The logic matches the plan. No code reads a file date: no st_mtime or getmtime is left anywhere under plugins/shipwright-grade/scripts. The old log wins a tie and also wins when no drop has a timestamp; among drops, ties go to the file name; a timestamp without a time zone is treated as UTC; a bad or partial record is skipped. The tests separate the outcomes. In test_event_log_choice, choosing the old log gives STALE (its commit deadbeef0001 is not HEAD) and choosing the drop gives VALID/authoritative; both file-date orders are covered, and the no-timestamp test gives the newer file date to a.jsonl and still expects b.jsonl. The updated test in test_routing.py now flips the result by changing the event content, not the file dates. The sibling import 'from event_log_pick import pick' follows the plugin's existing lib import pattern (authoritative.py does the same). Change size is small (ab […truncated]"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "hidden coupling & blast radius",
+          "file": "plugins/shipwright-grade/scripts/lib/routing.py",
+          "line": null,
+          "finding": "Claim under doubt: choosing the file with the newest event of any type gives the right staleness verdict — pick() ranks files by their newest `ts` across all event types. _staleness_reason then looks only at the newest work_completed inside that one file (routing.py:265). Scenario: drop A holds a work_completed with an old commit SHA. Drop B is newer but holds only non-work events such as a test run. pick() returns B, so saw_work is False and the target reads VALID or authoritative. That is the 'false authoritative' direction the docstring at routing.py:150-153 says it avoids. The mtime rule had the same single-file shape, so this change did not introduce the gap, and current logs write commit \"\" so staleness rarely fires. It is not a folder vs clone divergence: the result is the same in both.",
+          "suggestion": "Write a rebuttal stating that it is out of scope for F-08 (it existed before and does not depend on how the copy was made). Optionally record it as a finding in dfp-grade-FINDINGS.md. The fix would be staleness reading the newest work_completed across all candidate files.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "concurrency & ordering",
+          "file": "plugins/shipwright-grade/scripts/lib/event_log_pick.py",
+          "line": null,
+          "finding": "Claim under doubt: the newest event sits inside the 64 KB tail that pick() reads — .gitattributes:14 sets `shipwright_events.jsonl merge=union`. A union merge places one side's appended block after the other side's block. If a long-lived branch adds more than 64 KB of older events after main's newest lines, the legacy log's newest `ts` falls outside _read_tail. legacy_when is then too low, and a drop of intermediate age can win. This is deterministic, because the bytes are the same in the folder and the clone, so AC02 still holds. Only the choice itself can be wrong. It is unlikely, because a log that coexists with drops is normally frozen and sees no more merges.",
+          "suggestion": "Write a rebuttal stating that a legacy log beside drops is frozen after migration. Or state the bound in the pick() docstring.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-grade/scripts/lib/event_log_pick.py",
+          "line": null,
+          "finding": "Claim under doubt: event_log_pick parses `ts` the way Shipwright's own reader does — _parse_ts duplicates shared events_read.instant (shared/scripts/lib/events_read.py:135). Today the behaviour matches for the inputs Shipwright writes: Python 3.11 fromisoformat accepts 'Z', and naive times are read as UTC. I looked for an OverflowError that compareing timestamps with different offsets could raise, unlike instant()'s astimezone, and found none. The datetime comparison uses timedelta arithmetic. There is no current failure. The risk is that the two parsers drift apart.",
+          "suggestion": "Optional, not required: add a one-line note naming instant() as the reference. Reusing it is unattractive because of the ADR-045 load-by-path pattern.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T04:36:36.016969+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "3cf1e47773059150d9e3f7a5b49466b612ebdc4f"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "plugins/shipwright-grade/scripts/lib/event_log_pick.py:45-56 (`pick`, via `_events_path`)",
+          "line": null,
+          "finding": "The previous `_events_path` implementation was defensive against per-file OSError: `except OSError: continue` for files removed mid-scan. The new path calls `read_tail(path)` on every drop with no exception guard, so a drop deleted between `is_file()` and the read (or an unreadable file in an untrusted clone — exactly the threat the bounded glob comment names) now raises and crashes routing.",
+          "suggestion": "Wrap the `when(path)` call in `pick` (or the drops loop in `_events_path`) in `try/except OSError` and treat unreadable files as timestamp-less, matching the old swallow-and-continue behavior.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "plugins/shipwright-grade/scripts/lib/event_log_pick.py:28-33 (`newest_event_time`, \"a bounded tail read\")",
+          "line": null,
+          "finding": "The docstring says `read_tail` is a bounded tail read. If a large legacy log or drop is truncated so that its newest-`ts` event falls outside the read window, the newest-event comparison silently uses stale data and can pick the wrong file — deterministically wrong, but wrong. Since F-08's whole point is a content-correct choice, the truncation bound needs to be stated/justified (e.g. events are append-only so the newest is in the tail) or the bound raised for this comparison.",
+          "suggestion": "Either document why the newest event is guaranteed to be within the tail read (append-only logs), or have `_events_path` pass an unbounded/for-this-comparison read for the (at most two) candidate winners.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-grade/scripts/lib/routing.py:209-216",
+          "line": null,
+          "finding": "_read_tail` and `_jsonl_records().split_records` are referenced but not shown in the diff. If `_read_tail` does not already exist in `routing.py`, this is an immediate NameError; if it exists with a small byte bound, finding 2 applies to it directly.",
+          "suggestion": "Confirm both helpers exist with signatures matching the call (`Callable[[Path], str]` and a split returning `(records, rest)`); the test importing `routing._jsonl_records` suggests they do, but the checker must run the suite to be sure.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "plugins/shipwright-grade/tests/test_event_log_choice.py:36-39 (`test_newer_event_decides_whatever_the_file_dates_say`)",
+          "line": null,
+          "finding": "Both parametrized cases write a new drop (`_NEW_DROP`, ts 2024-02) against the old legacy log (ts 2024-01) and assert STATE_VALID. There is no end-to-end case where the newer event lives in the legacy log and a drop holds an older event while being the newer file — the closest is `test_older_drop_never_hides_the_newer_old_log`, which covers file-order only in one direction (drop_time=1_000_000 < legacy_time=2_000_000... actually both directions are parametrized, good). The main gap is minor: the assertion of `(STATE_VALID, \"authoritative\")` depends on an unseen `commit`-matching rule in `decide_routing`; the drop's `\"commit\": \"\"` is asserted valid, which only proves the test matches current behavior, not the FR.",
+          "suggestion": "Acceptable as-is given the covered inverse case; if cheap, add one `decide_routing` case asserting the stale verdict when the drop's newest event is older than head, so the positive case isn't vacuous.  Everything else checks out: the F-08 disposition line is closed, the trace/promise notes are updated consistently (renaming `test_event_log_choice_by_content` → `test_event_log_choice` matches the new test file), and the pick semantics (strict `>` against legacy, `>=` among drops, name as final tiebreak) match the documented gate-1 answer and are exercised by the tests in both file-date directions.  Overall: works and is well-tested for the F-08 fix itself, but the loss of OSError resilience on the drop scan and the unexamined tail-truncation bound should be addressed before ship.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-09T04:36:35.653095+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: bug\n  - Severity: medium\n  - File: plugins/shipwright-grade/scripts/lib/event_log_pick.py:45-56 (`pick`, via `_events_path`)\n  - Finding: The previous `_events_path` implementation was defensive against per-file OSError: `except OSError: continue` for files removed mid-scan. The new path calls `read_tail(path)` on every drop with no exception guard, so a drop deleted between `is_file()` and the read (or an unreadable file in an untrusted clone — exactly the threat the bounded glob comment names) now raises and crashes routing.\n  - Suggestion: Wrap the `when(path)` call in `pick` (or the drops loop in `_events_path`) in `try/except OSError` and treat unreadable files as timestamp-less, matching the old swallow-and-continue behavior.\n\n- Category: edge-case\n  - Severity: medium\n  - File: plugins/shipwright-grade/scripts/lib/event_log_pick.py:28-33 (`newest_event_time`, \"a bounded tail read\")\n  - Finding: The docstring says `read_tail` is a bounded tail read. If a large legacy log or drop is truncated so that its newest-`ts` event falls outside the read window, the newest-event comparison silently uses stale data and can pick the wrong file — deterministically wrong, but wrong. Since F-08's whole point is a content-correct choice, the truncation bound needs to be stated/justified (e.g. events are append-only so the newest is in the tail) or the bound raised for this comparison.\n  - Suggestion: Either document why the newest event is guaranteed to be within the tail read (append-only logs), or have `_events_path` pass an unbounded/for-this-comparison read for the (at most two) candidate winners.\n\n- Category: edge-case\n  - Severity: low\n  - File: plugins/shipwright-grade/scripts/lib/routing.py:209-216\n  - Finding: `_read_tail` and `_jsonl_records().split_records` are referenced but not shown in the diff. If `_read_tail` does not already exist in `routing.py`, this is an immediate NameError; if it exists with a small byte bound, findin […truncated]\n\n[openai] - **Category** spec  \n  **Severity** medium  \n  **File:line** `plugins/shipwright-grade/scripts/lib/event_log_pick.py:44`  \n  **Finding** The picker ranks each log by the newest timestamp in its bounded tail. If a log’s newest event appears before the tail window, for example because older events were appended during a backfill, the picker can select a competing log whose newest event is older. The new tests use one timestamped event per competing log, so they miss this case.  \n  **Suggestion** Compute the maximum timestamp over the full event stream with a streaming reader, or use a verified per-file maximum. Add a regression test where the winning event falls outside the tail window.\n\n- **Category** bug  \n  **Severity** medium  \n  **File:line** `plugins/shipwright-grade/scripts/lib/routing.py:211`  \n  **Finding** The 5,001-entry cap is applied in filesystem enumeration order, before eligibility filtering or timestamp comparison. Once a directory exceeds the cap, two checkouts of the same commit can consider different candidate sets and pick different logs. Sorting those candidates in `pick()` cannot recover the omitted entries.  \n  **Suggestion** Examine all eligible candidates or make cap overflow an explicit, deterministic outcome. Add a test that presents the same over-limit directory in two enumeration orders.\n\n**Overall assessment — ship-with-fixes.** The diff closes the disposition, cites F-08 in the changed trace and lock notes, and tests both file-date orderings. The selection gaps leave F-08 partially fixed. Review was limited to the supplied diff, so the conversion checker result is unverified.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T04:36:35.779468+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "3cf1e47773059150d9e3f7a5b49466b612ebdc4f"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T04:36:35.415743+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T04:36:35.546268+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

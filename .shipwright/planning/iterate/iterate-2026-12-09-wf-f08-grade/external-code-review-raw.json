@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- Category: bug\n  - Severity: medium\n  - File: plugins/shipwright-grade/scripts/lib/event_log_pick.py:45-56 (`pick`, via `_events_path`)\n  - Finding: The previous `_events_path` implementation was defensive against per-file OSError: `except OSError: continue` for files removed mid-scan. The new path calls `read_tail(path)` on every drop with no exception guard, so a drop deleted between `is_file()` and the read (or an unreadable file in an untrusted clone \u2014 exactly the threat the bounded glob comment names) now raises and crashes routing.\n  - Suggestion: Wrap the `when(path)` call in `pick` (or the drops loop in `_events_path`) in `try/except OSError` and treat unreadable files as timestamp-less, matching the old swallow-and-continue behavior.\n\n- Category: edge-case\n  - Severity: medium\n  - File: plugins/shipwright-grade/scripts/lib/event_log_pick.py:28-33 (`newest_event_time`, \"a bounded tail read\")\n  - Finding: The docstring says `read_tail` is a bounded tail read. If a large legacy log or drop is truncated so that its newest-`ts` event falls outside the read window, the newest-event comparison silently uses stale data and can pick the wrong file \u2014 deterministically wrong, but wrong. Since F-08's whole point is a content-correct choice, the truncation bound needs to be stated/justified (e.g. events are append-only so the newest is in the tail) or the bound raised for this comparison.\n  - Suggestion: Either document why the newest event is guaranteed to be within the tail read (append-only logs), or have `_events_path` pass an unbounded/for-this-comparison read for the (at most two) candidate winners.\n\n- Category: edge-case\n  - Severity: low\n  - File: plugins/shipwright-grade/scripts/lib/routing.py:209-216\n  - Finding: `_read_tail` and `_jsonl_records().split_records` are referenced but not shown in the diff. If `_read_tail` does not already exist in `routing.py`, this is an immediate NameError; if it exists with a small byte bound, finding 2 applies to it directly.\n  - Suggestion: Confirm both helpers exist with signatures matching the call (`Callable[[Path], str]` and a split returning `(records, rest)`); the test importing `routing._jsonl_records` suggests they do, but the checker must run the suite to be sure.\n\n- Category: test\n  - Severity: low\n  - File: plugins/shipwright-grade/tests/test_event_log_choice.py:36-39 (`test_newer_event_decides_whatever_the_file_dates_say`)\n  - Finding: Both parametrized cases write a *new* drop (`_NEW_DROP`, ts 2024-02) against the old legacy log (ts 2024-01) and assert STATE_VALID. There is no end-to-end case where the newer event lives in the *legacy* log and a drop holds an *older* event while being the newer *file* \u2014 the closest is `test_older_drop_never_hides_the_newer_old_log`, which covers file-order only in one direction (drop_time=1_000_000 < legacy_time=2_000_000... actually both directions are parametrized, good). The main gap is minor: the assertion of `(STATE_VALID, \"authoritative\")` depends on an unseen `commit`-matching rule in `decide_routing`; the drop's `\"commit\": \"\"` is asserted valid, which only proves the test matches current behavior, not the FR.\n  - Suggestion: Acceptable as-is given the covered inverse case; if cheap, add one `decide_routing` case asserting the *stale* verdict when the drop's newest event is older than head, so the positive case isn't vacuous.\n\nEverything else checks out: the F-08 disposition line is closed, the trace/promise notes are updated consistently (renaming `test_event_log_choice_by_content` \u2192 `test_event_log_choice` matches the new test file), and the pick semantics (strict `>` against legacy, `>=` among drops, name as final tiebreak) match the documented gate-1 answer and are exercised by the tests in both file-date directions.\n\nOverall: works and is well-tested for the F-08 fix itself, but the loss of OSError resilience on the drop scan and the unexamined tail-truncation bound should be addressed before ship.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category** spec  \n  **Severity** medium  \n  **File:line** `plugins/shipwright-grade/scripts/lib/event_log_pick.py:44`  \n  **Finding** The picker ranks each log by the newest timestamp in its bounded tail. If a log\u2019s newest event appears before the tail window, for example because older events were appended during a backfill, the picker can select a competing log whose newest event is older. The new tests use one timestamped event per competing log, so they miss this case.  \n  **Suggestion** Compute the maximum timestamp over the full event stream with a streaming reader, or use a verified per-file maximum. Add a regression test where the winning event falls outside the tail window.\n\n- **Category** bug  \n  **Severity** medium  \n  **File:line** `plugins/shipwright-grade/scripts/lib/routing.py:211`  \n  **Finding** The 5,001-entry cap is applied in filesystem enumeration order, before eligibility filtering or timestamp comparison. Once a directory exceeds the cap, two checkouts of the same commit can consider different candidate sets and pick different logs. Sorting those candidates in `pick()` cannot recover the omitted entries.  \n  **Suggestion** Examine all eligible candidates or make cap overflow an explicit, deterministic outcome. Add a test that presents the same over-limit directory in two enumeration orders.\n\n**Overall assessment \u2014 ship-with-fixes.** The diff closes the disposition, cites F-08 in the changed trace and lock notes, and tests both file-date orderings. The selection gaps leave F-08 partially fixed. Review was limited to the supplied diff, so the conversion checker result is unverified.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-09-wf-f08-grade",
+    "at": "2026-12-09T04:35:52.557569+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

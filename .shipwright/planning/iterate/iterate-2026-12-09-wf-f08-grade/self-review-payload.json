@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"The event log is chosen by the newest recorded event, FR-01.18/AC02 says so, the F-08 disposition line is closed. Scoring is untouched."},
+{"name":"Error Handling","verdict":"pass","note":"An unreadable or timestamp-less file ranks lowest; a bad or partial record is skipped; the old log keeps ties."},
+{"name":"Security Basics","verdict":"pass","note":"Candidate bounds and symlink guards are kept; the graded folder is only read."},
+{"name":"Test Quality","verdict":"pass","note":"test_event_log_choice swaps file dates and event order both ways; the old code fails it."},
+{"name":"Performance Basics","verdict":"pass","note":"One bounded tail read per candidate file, at most 5001 files."},
+{"name":"Naming and Structure","verdict":"pass","note":"New module event_log_pick.py keeps routing.py under 300 lines; no lock or guard file touched."},
+{"name":"Boundary / Affected Surface","verdict":"pass","note":"No report field changes; routing state values are unchanged."}
+]}

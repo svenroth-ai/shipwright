@@ -19,6 +19,8 @@ import sys
 from dataclasses import dataclass
 from itertools import islice
 from pathlib import Path
+
+from event_log_pick import pick
 try:
     import sys as _sys, pathlib as _pl; _p = str(_pl.Path(__file__).resolve().parents[4] / "shared" / "scripts" / "lib"); _a = _p not in _sys.path; _a and _sys.path.append(_p); import shipwright_paths as _sp; _a and _sys.path.remove(_p)  # noqa: E402
 except ImportError:  # stale or absent shared tree: keep this module usable
@@ -204,21 +206,16 @@ def _events_path(root: Path) -> Path | None:
     is accepted as a fallback so routing and the authoritative ingestion agree on
     what "has an event log" means. A symlink escaping the root is ignored.
     """
-    folders = [p for d in _EVENT_FOLDERS if real_dir(root, d)
-               for p in islice((root / d).glob("*.jsonl"), 5_001)]  # bounded: an untrusted clone
-    newest = []
-    for p in folders:
-        try:
-            if p.is_file() and _within_root(p, root):
-                newest.append((p.stat().st_mtime, p))
-        except OSError:  # removed mid-scan
-            continue
-    newest = [p for _m, p in sorted(newest, key=lambda t: t[0], reverse=True)]
-    for cand in (root / ("shipwright_events.jsonl" if _sp is None else _sp.rel("events")), root / ".shipwright" / "events.jsonl"):
-        if cand.is_file() and _within_root(cand, root):
-            # drops hold the newest events: a frozen legacy log must not make a live repo read as stale
-            return newest[0] if newest and newest[0].stat().st_mtime > cand.stat().st_mtime else cand
-    return newest[0] if newest else None
+    drops = []
+    for d in _EVENT_FOLDERS:
+        if real_dir(root, d):
+            drops += [p for p in islice((root / d).glob("*.jsonl"), 5_001)  # bounded: an untrusted clone
+                      if p.is_file() and _within_root(p, root)]
+    legacy = next((c for c in (root / ("shipwright_events.jsonl" if _sp is None else _sp.rel("events")),
+                               root / ".shipwright" / "events.jsonl")
+                   if c.is_file() and _within_root(c, root)), None)
+    # decided by the newest recorded event, never by file dates (a clone sets those anew; F-08)
+    return pick(legacy, drops, _read_tail, _jsonl_records().split_records)
 
 
 def _has_rtm(sw_dir: Path) -> bool:

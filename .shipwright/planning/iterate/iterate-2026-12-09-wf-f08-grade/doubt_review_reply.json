@@ -1,0 +1,32 @@
+{
+    "stage": "doubt",
+    "gating": "advisory-must-address",
+    "trigger": "cross-module coupling (grade routing reads shared jsonl_records and decides authoritative vs heuristic routing)",
+    "doubts": [
+      {
+        "severity": "low",
+        "lens": "hidden coupling & blast radius",
+        "claim_under_doubt": "choosing the file with the newest event of any type gives the right staleness verdict",
+        "disproof_attempt": "pick() ranks files by their newest `ts` across all event types. _staleness_reason then looks only at the newest work_completed inside that one file (routing.py:265). Scenario: drop A holds a work_completed with an old commit SHA. Drop B is newer but holds only non-work events such as a test run. pick() returns B, so saw_work is False and the target reads VALID or authoritative. That is the 'false authoritative' direction the docstring at routing.py:150-153 says it avoids. The mtime rule had the same single-file shape, so this change did not introduce the gap, and current logs write commit \"\" so staleness rarely fires. It is not a folder vs clone divergence: the result is the same in both.",
+        "file": "plugins/shipwright-grade/scripts/lib/routing.py",
+        "what_would_resolve_it": "Write a rebuttal stating that it is out of scope for F-08 (it existed before and does not depend on how the copy was made). Optionally record it as a finding in dfp-grade-FINDINGS.md. The fix would be staleness reading the newest work_completed across all candidate files."
+      },
+      {
+        "severity": "low",
+        "lens": "concurrency & ordering",
+        "claim_under_doubt": "the newest event sits inside the 64 KB tail that pick() reads",
+        "disproof_attempt": ".gitattributes:14 sets `shipwright_events.jsonl merge=union`. A union merge places one side's appended block after the other side's block. If a long-lived branch adds more than 64 KB of older events after main's newest lines, the legacy log's newest `ts` falls outside _read_tail. legacy_when is then too low, and a drop of intermediate age can win. This is deterministic, because the bytes are the same in the folder and the clone, so AC02 still holds. Only the choice itself can be wrong. It is unlikely, because a log that coexists with drops is normally frozen and sees no more merges.",
+        "file": "plugins/shipwright-grade/scripts/lib/event_log_pick.py",
+        "what_would_resolve_it": "Write a rebuttal stating that a legacy log beside drops is frozen after migration. Or state the bound in the pick() docstring."
+      },
+      {
+        "severity": "low",
+        "lens": "boundary & contract",
+        "claim_under_doubt": "event_log_pick parses `ts` the way Shipwright's own reader does",
+        "disproof_attempt": "_parse_ts duplicates shared events_read.instant (shared/scripts/lib/events_read.py:135). Today the behaviour matches for the inputs Shipwright writes: Python 3.11 fromisoformat accepts 'Z', and naive times are read as UTC. I looked for an OverflowError that compareing timestamps with different offsets could raise, unlike instant()'s astimezone, and found none. The datetime comparison uses timedelta arithmetic. There is no current failure. The risk is that the two parsers drift apart.",
+        "file": "plugins/shipwright-grade/scripts/lib/event_log_pick.py",
+        "what_would_resolve_it": "Optional, not required: add a one-line note naming instant() as the reference. Reusing it is unattractive because of the ADR-045 load-by-path pattern."
+      }
+    ],
+    "summary": "No concrete failure found for F-08. Three low doubts, none of which blocks the commit. I tried to make a folder and a fresh clone diverge. The only remaining mtime reads in grade and compliance ingestion are unrelated lock and evidence files, and authoritative.py reads none. Ties are fixed: the old log keeps a tie, drops break a tie by name, and files without timestamps fall back to the name. The CRLF and autocrlf size change only moves the tail window, and the newest line stays at the end. A future-dated timestamp in a hostile clone steers only routing, which content such as commit \"\" can already do. Windows clones that check symlinks out as text files and directory order above the 5001-file cap are already known and do not come from this change. Lenses attacked: boundary & contract (parser, split_records contract, Python 3.11 fromisoformat), concurrency & ordering (ties, union-merge tail), hidden coupling (staleness reading a single file, other mtime consumers), reversibility (not applicable: read-only grader). The first two doubts need a written rebuttal or a fix before commit. The third is optional."
+  }

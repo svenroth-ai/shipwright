@@ -179,15 +179,19 @@ class TestStaleness:
 
 
 @pytest.mark.covers("FR-01.11")
+@pytest.mark.covers("FR-01.18/AC02")
 def test_events_path_prefers_a_newer_drop_over_a_frozen_legacy_log(tmp_path):
     import os
     from routing import _events_path
     legacy = tmp_path / "shipwright_events.jsonl"
-    legacy.write_text('{"id":"old"}\n', encoding="utf-8")
+    legacy.write_text('{"id":"old","ts":"2024-01-01T00:00:00+00:00"}\n', encoding="utf-8")
     drop = tmp_path / ".shipwright/events/drops" / "run-a--aaaaaaaa--00000001.jsonl"
     drop.parent.mkdir(parents=True)
-    drop.write_text('{"id":"new"}\n', encoding="utf-8")
+    drop.write_text('{"id":"new","ts":"2024-03-01T00:00:00+00:00"}\n', encoding="utf-8")
     os.utime(legacy, (1_000_000, 1_000_000))
     assert _events_path(tmp_path) == drop
+    # file dates no longer decide (F-08): the newer event wins when the drop is the older file
     os.utime(drop, (500_000, 500_000))
+    assert _events_path(tmp_path) == drop
+    drop.write_text('{"id":"new","ts":"2023-03-01T00:00:00+00:00"}\n', encoding="utf-8")
     assert _events_path(tmp_path) == legacy
