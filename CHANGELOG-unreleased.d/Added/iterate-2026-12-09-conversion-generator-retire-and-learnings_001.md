@@ -1,0 +1,1 @@
+The plugin-conversion generator can retire a rule that protects no promise: a finding of severity retire (four reasons, with evidence) has its own gate-1 block and its own Rt-F-nn unit before the conversion starts, and the final report names the tests that went with it.

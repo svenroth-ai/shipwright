@@ -21,7 +21,7 @@ sys.path.insert(0, str(_HERE.parent))
 from scripts.lib.collectors._classed_report import apply_classed  # noqa: E402
 from scripts.lib.collectors.test_links import generate_file  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC150")
+pytestmark = pytest.mark.covers("FR-01.11/AC156")
 
 _SPEC = (
     "# Spec\n\n## Functional Requirements\n\n"

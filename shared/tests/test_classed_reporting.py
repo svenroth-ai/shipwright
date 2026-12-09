@@ -24,7 +24,7 @@ from tools.verifiers._layer_coverage_regen import clear_regen_cache
 
 from shared.tests.test_tag_binding_infra_gate import RUN, _MARKED, _OLD, _catalog, _commit, _git, _py_base, _repo, _write
 
-pytestmark = pytest.mark.covers("FR-01.11/AC150")
+pytestmark = pytest.mark.covers("FR-01.11/AC156")
 
 PROBE = "tests/test_a.py::test_probe"
 REASON = "a harness probe that proves no product requirement"
@@ -119,7 +119,7 @@ def test_a_repo_without_classes_emits_a_manifest_without_the_key(tmp_path):
     assert "classed_tests" not in _report(root)
 
 
-@pytest.mark.covers("FR-01.11/AC151")
+@pytest.mark.covers("FR-01.11/AC157")
 def test_the_ratchet_passes_when_the_recorded_set_follows_the_honoured_set(tmp_path):
     root, head = _repo(tmp_path, {**_py_base(), **_catalog("tests/test_a.py")},
                        {"tests/test_a.py": _OLD + _MARKED, **_baseline(PROBE)})
@@ -129,21 +129,21 @@ def test_the_ratchet_passes_when_the_recorded_set_follows_the_honoured_set(tmp_p
     assert result.ok is False and result.severity == Severity.WARNING.value and "newly classed" in result.detail
 
 
-@pytest.mark.covers("FR-01.11/AC151")
+@pytest.mark.covers("FR-01.11/AC157")
 def test_a_classed_test_missing_from_the_recorded_set_fails_the_ratchet(tmp_path):
     root, head = _repo(tmp_path, {**_py_base(), **_catalog("tests/test_a.py")}, {"tests/test_a.py": _OLD + _MARKED})
     result = check_classed_set_ratchet(root, RUN, head)
     assert result.ok is False and f"{PROBE} is classed at head but is not in the recorded set" in result.detail
 
 
-@pytest.mark.covers("FR-01.11/AC151")
+@pytest.mark.covers("FR-01.11/AC157")
 def test_a_repo_with_no_classed_test_and_no_baseline_passes_silently(tmp_path):
     root, head = _repo(tmp_path, _py_base(), {"tests/test_a.py": _OLD + "\n\ndef test_new():\n    assert True\n"})
     result = check_classed_set_ratchet(root, RUN, head)
     assert result.ok is True and "no declared-class test" in result.detail
 
 
-@pytest.mark.covers("FR-01.11/AC151")
+@pytest.mark.covers("FR-01.11/AC157")
 def test_swapping_one_classed_test_for_another_fails_even_when_the_count_is_equal(tmp_path):
     two = _MARKED + '\n\n@pytest.mark.covers_none("infra")\ndef test_other():\n    assert True\n'
     other = "tests/test_a.py::test_other"
@@ -155,7 +155,7 @@ def test_swapping_one_classed_test_for_another_fails_even_when_the_count_is_equa
     assert result.ok is False and "a swap keeps the number" in result.detail
 
 
-@pytest.mark.covers("FR-01.11/AC151")
+@pytest.mark.covers("FR-01.11/AC157")
 def test_a_rename_recorded_as_a_move_passes_and_an_unrecorded_one_fails(tmp_path):
     renamed = _MARKED.replace("test_probe", "test_probe_renamed")
     new = "tests/test_a.py::test_probe_renamed"
@@ -169,7 +169,7 @@ def test_a_rename_recorded_as_a_move_passes_and_an_unrecorded_one_fails(tmp_path
     assert check_classed_set_ratchet(root2, RUN, sha2).ok is False
 
 
-@pytest.mark.covers("FR-01.11/AC151")
+@pytest.mark.covers("FR-01.11/AC157")
 def test_an_unrelated_replacement_labelled_as_a_move_fails(tmp_path):
     other = ('\n\nimport pytest\n\n\n@pytest.mark.covers_none("infra")\ndef test_unrelated():\n'
              '    assert sorted([3, 1, 2]) == [1, 2, 3]\n')
@@ -231,7 +231,7 @@ def test_a_test_in_an_unchanged_file_cannot_take_the_origin_of_a_deleted_tagged_
     assert _report(root)["classed_tests"] == {"infra": [PROBE]}
 
 
-@pytest.mark.covers("FR-01.11/AC151")
+@pytest.mark.covers("FR-01.11/AC157")
 def test_a_classed_test_the_merge_base_honoured_cannot_vanish_with_no_baseline_at_all(tmp_path):
     """The bootstrap change: no baseline at the merge-base, a classed test honoured there, the marker removed at head."""
     base = {**_py_base(), **_catalog("tests/test_a.py"), "tests/test_a.py": _OLD + _MARKED}
@@ -240,7 +240,7 @@ def test_a_classed_test_the_merge_base_honoured_cannot_vanish_with_no_baseline_a
     assert result.ok is False and f"{PROBE} was honoured as 'infra' at the merge-base" in result.detail
 
 
-@pytest.mark.covers("FR-01.11/AC151")
+@pytest.mark.covers("FR-01.11/AC157")
 def test_a_base_baseline_that_missed_a_honoured_test_is_out_of_sync_at_the_merge_base(tmp_path):
     two = _MARKED + '\n\n@pytest.mark.covers_none("infra")\ndef test_other():\n    assert True\n'
     other = "tests/test_a.py::test_other"

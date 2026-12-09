@@ -1,0 +1,331 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-conversion-generator-retire-and-learnings",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T21:40:44.220891+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": "openrouter",
+      "completed_at": "2026-12-09T21:38:48.858055+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "unstructured",
+      "raw_excerpt": "[glm] ## Findings\n\n**Approach — sound.** Extending findings/decisions/extend/report machinery with a severity word rather than a parallel pipeline is the right call; the rejected wave-unit alternative is correctly ruled out (retire must precede Ts/T1, wave checker refuses pre-Tz). No over-production: no new answer file, no panel, no new dependency.\n\n- **Category: risk — Severity: medium** — The design note says a campaign without retire findings \"behaves exactly as before,\" but step 7 (`RUNNER_RULES` merged into *every* unit text) changes rendered unit texts for **all** campaigns, including dfp-grade regenerations. The probe showed two changed lines in the fixture, which confirms the concern, not dismisses it: the mitigation is purely operational (\"dfp-grade is finished\"). If anyone regenerates a finished campaign after this upgrade, unit hashes change and any pin/lock comparison against stored texts fails. Suggestion: record a generator version stamp in the decisions file or report (the plan mentions a \"Version stamp\" in Design Notes but the mini-plan never implements it), so a mismatch is detected and explained rather than surfacing as a cryptic hash diff.\n\n- **Category: edge-case — Severity: medium** — The interrupted-`extend`-resume scenario is acknowledged but unhandled: if `extend` is interrupted mid-run and the generator is upgraded between attempts, rebuilt units won't match partially-written ones. Suggestion: make `extend` idempotent per unit (skip units whose id already exists with matching generator version) or refuse resume on version mismatch with a clear message.\n\n- **Category: edge-case — Severity: medium** — AC153 \"retried once after a timeout, only half-made leftovers removed\" is under-specified: what is the timeout value, how is \"half-made\" detected (marker file? directory existence? partial checkout?), and what happens if the retry also fails — propagate error or leave a diagnostic? Also confirm removal only touches paths created by the fai […truncated]\n\n[openai] 1. **Security · High**  \n   **Finding.** The plan grants `Rt` units `change` and `remove` permissions without specifying how the stop function ties those actions to the approved finding. The runner prompt and continued lock checks leave an approval gap for changes outside the finding’s scope.  \n   **Suggestion.** Require the stop function to verify that the unit maps to an approved retire decision and that each change or removal falls within its approved scope. Define what `golden_edits` authorizes, default it to denied, and check it wherever golden edits are permitted.\n\n2. **Risk · High**  \n   **Finding.** A timed-out `git worktree add` can leave a usable worktree, partial Git registration, or a process still writing. The plan does not define how cleanup distinguishes those states from a pre-existing worktree.  \n   **Suggestion.** Establish that the destination is unused before the first attempt. After a timeout, confirm the process has exited and inspect both the destination and Git’s worktree registration. Reuse a completed worktree if it matches the requested checkout, clean up only partial state owned by this attempt, and fail safely when ownership is unclear.\n\n3. **Approach · Medium**  \n   **Finding.** The gate-1 contract specifies how `take along` maps to `retire`, but leaves rejection, deferral, and missing answers undefined. The final report’s check for a missing unit runs after the point where the generator should prevent an unresolved campaign from proceeding.  \n   **Suggestion.** Define which existing dispositions allow gate 1 to close. Require each retire finding to have an explicit valid disposition, generate exactly one `Rt` unit per approved retirement, and verify the decision-to-unit mapping before releasing `Ts` or `T1`.\n\n4. **Edge case · Medium**  \n   **Finding.** Optional `before` and `host` fields preserve compatibility with existing savings records, but records with missing or mismatched hosts cannot support a like-for-like growth  […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "readability",
+          "file": "docs/plugin-conversion-rules.md",
+          "line": 133,
+          "finding": "Of the four places that now say golden_edits only restricts, this one can still be read as a loosening. The parenthesis says \"a restriction only: a yes grants nothing ... ; a `no` or no answer stops nothing\". 'Stops nothing' means the campaign is not held, but next to 'golden files never changed without ... yes' it reads literally as 'a no does not stop golden changes'. That contradicts the sentence it sits in, and it is exactly the kind of text the earlier preflight blocked on. The gate-1 row (shared/scripts/lib/conversion_gate1.py:177, 'Optional, and **no** stops nothing. It only restricts: ...') has the same phrase, but it is clarified straight away, so the risk there is lower. Spec line 57 ('a no stops nothing') repeats it.",
+          "suggestion": "Name what is not stopped: \"a `no` or no answer does not hold the campaign (units run, golden files stay untouched)\". Use the same wording in the gate-1 row ('a **no** does not hold the campaign') and on spec line 57.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/lib/conversion_decisions.py",
+          "line": 41,
+          "finding": "The OPTIONAL_APPROVALS comment still frames golden_edits as permission: 'may a unit adapt golden files (never the lock files, ...) when a fix deliberately changes behaviour?'. It does not say that a yes grants nothing by itself and that the approved-id path / P9 still applies. This is the one remaining piece of the old grant-style wording. It is a code comment and not runtime text, but it is the definition site of the key.",
+          "suggestion": "Reword to match RUNNER_RULES (3): 'Without a yes, a unit is told to leave golden files alone; a yes grants nothing by itself (the approved-id path, P9 and P21 still apply) and never reaches the lock files, approved_deltas.json, panel_authorization.json or the freeze test.'",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": ".shipwright/planning/iterate/2026-12-09-conversion-generator-retire-and-learnings.md",
+          "line": 82,
+          "finding": "The spec record is now out of date. The External Code Review disposition (line 82, 'a CLI-level test is left as a follow-up') and the Review Record (line 86, 'Left on purpose: ... a CLI-level retire test') both say the CLI test was deferred. This round adds it: test_the_gate1_command_shows_a_retire_finding_in_its_own_block_and_the_template_lists_it in shared/tests/test_conversion_report.py:279. Line 85 also still says 'four rounds'.",
+          "suggestion": "Update both lines: the CLI-level retire test now exists (test name), and the cascade ran five rounds with the final round on 1b7528cc0.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T22:21:44.987503+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1b7528cc0002708a73bc654df41365c863edac25",
+      "reviewer_notes": "Loosening check: (1) RUNNER_RULES item 3 (plugins/shipwright-iterate/scripts/lib/conversion_campaign_units.py:40) and the identical text in both units of units_grade.json only restrict. Without a yes the runner stops. A yes grants nothing by itself and still needs an approved id of the unit plus P9/P21. Lock files, approved_deltas.json, panel_authorization.json and the freeze test are excluded. No loosening. (2) Code does not give a yes any authority: conversion_extend.py:82/85/159 only records the answer and hash-checks it, and APPROVALS (the five required) excludes golden_edits. test_the_optional_golden_edits_approval_defaults_to_denied_and_a_no_stops_nothing (shared/tests/test_conversion_retire_step.py:120) pins the validation. (3) shared/prompts/plugin-conversion-rules.md does not mention golden_edits. P9 (line 39) is unchanged and remains the binding limit: any golden diff fails the freeze test unless approved_deltas.json, written only at an operator stop, matches it. […truncated]"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-iterate/scripts/lib/conversion_campaign_units.py",
+          "line": null,
+          "finding": "Claim under doubt: The restriction tied to a golden_edits yes can only be lifted by the operator's recorded gate-1 answer — RUNNER_RULES item 3 (plugins/shipwright-iterate/scripts/lib/conversion_campaign_units.py:40) tells the runner to read the answer from `approvals` in `decisions.resolved.json`. Only `extend` re-derives approvals from the hashed `decisions.recorded.json`, and only on a resume (conversion_extend.py:82-85). `stop`, `check` and `final` go through `conversion_wave._answers` (shared/scripts/tools/conversion_wave.py:105), which compares only `resolved` and never `approvals`. A runner with shell access in the campaign worktree can therefore set `approvals.golden_edits` to `yes` in decisions.resolved.json, and no command notices. This does not give the runner any new authority: no code path reads golden_edits as permission (grep: only conversion_extend and conversion_decisions mention it). The only thing lost is the new text-only restriction.",
+          "suggestion": "Point item 3 at the hashed `decisions.recorded.json`, or have `_answers` also check that `resolved.approvals == recorded.approvals`. Alternatively, rebut by stating that the restriction is advisory text and that the code gates below are the real line.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/conversion_gate1.py",
+          "line": null,
+          "finding": "Claim under doubt: With golden_edits: yes, 'the existing approval path (an approved id of the unit, P9 and P21)' is a path a runner can actually use — docs/frozen-file-approval.md:43-45 says F11 requires an `approved_deltas.json` entry (or a lock re-pin) for each changed frozen file, and that `finding_id` is NOT accepted as an authority: a wave unit needs `brief_decision` with an FC row. Item 3 also forbids touching `approved_deltas.json` and any lock file. So for a file that golden.lock.json freezes, a yes leaves no path that F11 accepts. That fails safe (F11 stops), so this is not a security hole. But the text names 'an approved id of the unit' as the path, and F11 explicitly rejects that, so a runner can spend a whole unit trying it. The yes only has an effect on golden-folder files that the lock does not freeze.",
+          "suggestion": "In the gate-1 row and in item 3, say that a frozen golden file still needs a `brief_decision` FC row (frozen-file-approval.md) and is otherwise left to the operator, or limit the yes explicitly to unlocked golden files. Also align the comment on OPTIONAL_APPROVALS (shared/scripts/lib/conversion_decisions.py:41-43, 'may a unit adapt golden files'), which still reads as a permission question.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling & blast radius",
+          "file": "shared/scripts/lib/conversion_stops.py",
+          "line": null,
+          "finding": "Claim under doubt: The retire leniency in _ac_problems is confined to a retire unit's own records — In shared/scripts/lib/conversion_stops.py:117, take obs.unit = `Wf-F-01` and rec.unit = `Rt-F-05`. Both ids match a wave or retire unit, and `not _RETIRE_UNIT.match(obs.unit)` is true, so `wave` is true. A wave unit can now carry a `change`/`remove` record labelled with a retire unit's id without an ac_record_kind stop. This is not authority: the wave unit could already record change/remove under its own id, lock trips still key on `_WAVE_UNIT.match(obs.unit)` only, and frozen_authority refuses `iterate_confirmation` in an unattended unit (frozen_authority.py:113-114). The only effect is that a mislabelled record is no longer caught for wave units.",
+          "suggestion": "Require rec.unit == obs.unit whenever rec.unit is a retire id (not only when obs.unit is). Alternatively, rebut by stating that a mislabelled record in a wave unit was already tolerated for W-to-W ids.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/tests/test_conversion_report.py",
+          "line": null,
+          "finding": "Claim under doubt: The new CLI test proves that gate1 places a retire finding in its own block — shared/tests/test_conversion_report.py:284 asserts `'### 6a. Proposed for retirement' in out and 'F-03' in out`. F-03 is a finding in the ordinary table as well, so the test would still pass if the CLI showed the 6a heading but left F-03 only in the ordinary table. The unit test in test_conversion_retire_step.py:78 does check the placement, but only through `_findings`, not through the CLI. The template half of the test (`retire == ['F-03']`) is sound.",
+          "suggestion": "Assert `'| F-03 |' in out.split('### 6a.')[1]` and that it is absent from `out.split('### 6a.')[0]`.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T22:21:45.328880+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1b7528cc0002708a73bc654df41365c863edac25"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 11,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "spec |",
+          "file": "shared/scripts/tools/conversion_report.py (`cmd_gate1`, the unchanged `conversion_gate1.render(...)` call just above the `a.template` hunk)",
+          "line": null,
+          "finding": "AC150 requires retire findings to be shown \"in section 6a of the gate document\", but the only change to `cmd_gate1` is the template hunk. `conversion_gate1.render` gained a `retire=None` parameter that defaults to `{}`, and no call site in the diff passes `retire=inp[\"retire\"]`. As shipped, the rendered gate document shows no 6a block: the operator is handed a decisions file with a `retire` list they never saw explained, and `validate` will then reject it with a \"retire is [...] but the findings file marks [...]\" error they cannot answer. The tests only exercise `g1._findings` directly, so they pass while the real CLI output is wrong.",
+          "suggestion": "pass `retire=inp[\"retire\"]` (and the reason dict) into the `render(...)` call in `cmd_gate1`, and add a test that runs `cmd_gate1` end-to-end against a findings file with a retire finding and asserts \"### 6a\" appears in the document.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "regression |",
+          "file": "plugins/shipwright-iterate/scripts/lib/conversion_extend.py:82–89 (`_resume_problem`)",
+          "line": null,
+          "finding": "The new comparison reads `record[\"approvals\"].get(\"golden_edits\")` with direct indexing. A resume record written before this change never stored the approvals the way this line assumes (the old tuple compared a literal `True`), so resuming a campaign whose record predates the upgrade raises `KeyError: 'approvals'` — an uncaught traceback, not the intended \"refuses on a rebuild mismatch\" refusal message. The spec explicitly names interrupted-extend resume after an upgrade as a live scenario.",
+          "suggestion": "Use `record.get(\"approvals\", {}).get(\"golden_edits\") == \"yes\"` (and assert in a test that a pre-upgrade record resumes to a refusal message, not a crash).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "shared/scripts/tools/conversion_wave.py (`cmd_final`, `closing=conversion_closing.section(..., _view.exists(f\"{d['plugin_root']}/tests/golden/golden.lock.json\"))`)",
+          "line": null,
+          "finding": "The golden-lock presence check hardcodes `tests/golden/golden.lock.json` under the plugin root. If a plugin's golden folder lives elsewhere (the closing module itself only says \"the plugin's golden folder\"), the report states \"NOT found\" for a lock that exists — the one fact AC154 says must be stated truthfully. Also `Path.exists` on the `_view` abstraction is assumed; if `_view` is a repo view over a commit, the check should use the view's API, not `Path.exists` semantics if the path is repo-relative on a different root.",
+          "suggestion": "Derive the golden-folder path from the same source `golden_lock.py` uses (or the definition), and route the existence check through the view.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "shared/scripts/lib/conversion_gate1.py (`_findings`)",
+          "line": null,
+          "finding": "if not titles: return out + [\"No findings were recorded...\"]` fires before the retire block is appended. A findings file whose only findings are retire findings (titles non-empty, so unreachable via `load_inputs` today) would print \"No findings were recorded\" while the decisions template still demands retire answers — and any future caller passing `retire` ids not present in `titles` gets a 6a row with the raw id as its description.",
+          "suggestion": "Move the \"no findings\" early return to `if not titles and not retire:` and require `titles[i]` for retire rows (raise or fall back with a clear marker).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug |",
+          "file": "shared/scripts/lib/worktree_add.py (`_clean_leftovers` / `add_worktree`)",
+          "line": null,
+          "finding": "is_timeout` accepts any `GitError` whose message merely contains \"timed out\", and the retry path re-runs `git worktree add` after `_clean_leftovers` returned True — but `_clean_leftovers` returns `not worktree_path.exists()`, i.e. True also when the folder never existed (pre-existing branch only, path absent). In that state the branch is deleted (`owned_branch and branch_exists`) and the retry re-creates it — fine — but if the original error was a lock-contention message (\"timed out\" from a stale index lock) with no half-made worktree at all, the helper still deletes the just-created branch and retries, which is acceptable; however a GitError like `fatal: unable to create '...index.lock': File exists ... timed out` from another operation would trigger an unnecessary worktree-prune + branch delete. Low risk, but the substring match is broader than \"this add timed out\".",
+          "suggestion": "Match the timeout wording of `run_git` specifically (or re-raise when no leftover folder/branch was found), so a non-add git failure never triggers cleanup.  Everything else checks out against the ACs: the retire findings reader and its refusals, decisions `retire` presence-gating and resolve-to-`retire`, `Rt-F-nn` unit chaining before Ts/T1 with T1 depending on the last, stop-function `change`/`remove` scoped to the unit's own id with no lock exemption, `_lost` naming retired tests, growth/host wording, `PIN_EXTRA_ROOTS`, the worktree retry ownership rules, `malformed_hint`, and the closing checklist are all implemented and tested with behavior-asserting tests (including negative paths: malformed retire findings, second timeout, pre-existing folder/branch, `golden_edits` defaulting to no).  Overall: the library work is sound, but the retire block never reaches the real gate-1 document and resume of a pre-upgrade record crashes — ship-with-fixes.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "line — `shared/scripts/tools/conversion_report.py",
+          "line": 226,
+          "finding": "AC150 is only wired into the decisions template and validator. The gate document render call does not pass the retire mapping, so the renderer defaults to an empty mapping and lists retirement candidates as ordinary findings. The operator can select “take along” expecting a fix after conversion and instead authorize a retirement before conversion. The test calls `_findings` directly and misses the CLI wiring.",
+          "suggestion": "Pass the parsed retire mapping to the gate renderer and test the Markdown and decisions template together through `gate1 --template`.  ### Timeout cleanup can remove another invocation’s worktree",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "bug",
+          "file": "line — `shared/scripts/lib/worktree_add.py",
+          "line": 65,
+          "finding": "Checking for the path and branch before `git worktree add` does not establish ownership. Two invocations can both see them absent. If one times out while the other owns the registration and has only written the `.git` link, timeout cleanup can force-remove the other invocation’s worktree and delete its branch.",
+          "suggestion": "Serialize creation and cleanup for the target path and branch. Verify that the registration and branch still belong to the timed-out attempt before deleting them.  ### Timeout cleanup prunes unrelated registrations",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line — `shared/scripts/lib/worktree_add.py",
+          "line": 57,
+          "finding": "AC153 limits cleanup to leftovers from the timed-out attempt. `git worktree prune` operates repository-wide and can remove unrelated stale registrations, including an unlocked worktree on a drive that is temporarily unavailable.",
+          "suggestion": "Remove only the verified target registration. Add a test with an unrelated prunable registration and assert that it survives the retry.  ### Conflicting retirement metadata passes validation",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line — `shared/scripts/lib/findings_disposition.py",
+          "line": 113,
+          "finding": "The parser counts only `Severity: retire` matches, so a finding with both `Severity: retire (b)` and `Severity: ac-violation` passes. It also accepts `Evidence:` embedded in a title or prose sentence as the required evidence line. Both cases let malformed retire findings pass gate 1.",
+          "suggestion": "Parse severity and evidence as fields. Require one severity field and one nonempty evidence field for a retirement. Add rejection tests for conflicting severities and inline mentions of `Evidence:`.  ### Runtime comparisons use platform labels as host identities",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line — `shared/scripts/lib/conversion_final.py",
+          "line": 69,
+          "finding": "AC151 requires like-for-like timing comparisons. The `host` command emits platform labels, so two different Windows machines both record `windows-native` and the report presents their runtime difference as growth or savings. The same-host test assigns identical platform labels and does not distinguish this case.",
+          "suggestion": "Record a stable host identifier alongside the execution environment. Compare seconds only when both match, and treat legacy platform-only values as unknown host identities.  ### The final report lists retired tests without counting them",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line — `shared/scripts/lib/conversion_final_tests.py",
+          "line": 82,
+          "finding": "AC150 requires the final report to count removed tests. The report puts retirements into the same list as moved tests and replaced pins and gives no retirement total. The overall test-count delta cannot supply that total because new tests can offset the removals.",
+          "suggestion": "Track retired tests separately when building the report. Print their count alongside the names and assert the count in the report test.  Overall assessment — ship-with-fixes. The gate document must accurately communicate what the operator is authorizing, and timeout cleanup must establish ownership before deleting anything. This review was based on the supplied diff because the workspace shell was blocked by policy.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-09T22:12:37.664661+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: spec | Severity: high\n- File: shared/scripts/tools/conversion_report.py (`cmd_gate1`, the unchanged `conversion_gate1.render(...)` call just above the `a.template` hunk)\n- Finding: AC150 requires retire findings to be shown \"in section 6a of the gate document\", but the only change to `cmd_gate1` is the template hunk. `conversion_gate1.render` gained a `retire=None` parameter that defaults to `{}`, and no call site in the diff passes `retire=inp[\"retire\"]`. As shipped, the rendered gate document shows no 6a block: the operator is handed a decisions file with a `retire` list they never saw explained, and `validate` will then reject it with a \"retire is [...] but the findings file marks [...]\" error they cannot answer. The tests only exercise `g1._findings` directly, so they pass while the real CLI output is wrong.\n- Suggestion: pass `retire=inp[\"retire\"]` (and the reason dict) into the `render(...)` call in `cmd_gate1`, and add a test that runs `cmd_gate1` end-to-end against a findings file with a retire finding and asserts \"### 6a\" appears in the document.\n\n- Category: regression | Severity: medium\n- File: plugins/shipwright-iterate/scripts/lib/conversion_extend.py:82–89 (`_resume_problem`)\n- Finding: The new comparison reads `record[\"approvals\"].get(\"golden_edits\")` with direct indexing. A resume record written before this change never stored the approvals the way this line assumes (the old tuple compared a literal `True`), so resuming a campaign whose record predates the upgrade raises `KeyError: 'approvals'` — an uncaught traceback, not the intended \"refuses on a rebuild mismatch\" refusal message. The spec explicitly names interrupted-extend resume after an upgrade as a live scenario.\n- Suggestion: Use `record.get(\"approvals\", {}).get(\"golden_edits\") == \"yes\"` (and assert in a test that a pre-upgrade record resumes to a refusal message, not a crash).\n\n- Category: edge-case | Severity: low\n- File: shared/scripts/tools/conversio […truncated]\n\n[openai] ### Gate 1 does not show retirement candidates\n\n- **Category:** spec\n- **Severity:** high\n- **File:line** — `shared/scripts/tools/conversion_report.py:226`\n- **Finding:** AC150 is only wired into the decisions template and validator. The gate document render call does not pass the retire mapping, so the renderer defaults to an empty mapping and lists retirement candidates as ordinary findings. The operator can select “take along” expecting a fix after conversion and instead authorize a retirement before conversion. The test calls `_findings` directly and misses the CLI wiring.\n- **Suggestion:** Pass the parsed retire mapping to the gate renderer and test the Markdown and decisions template together through `gate1 --template`.\n\n### Timeout cleanup can remove another invocation’s worktree\n\n- **Category:** bug\n- **Severity:** high\n- **File:line** — `shared/scripts/lib/worktree_add.py:65`\n- **Finding:** Checking for the path and branch before `git worktree add` does not establish ownership. Two invocations can both see them absent. If one times out while the other owns the registration and has only written the `.git` link, timeout cleanup can force-remove the other invocation’s worktree and delete its branch.\n- **Suggestion:** Serialize creation and cleanup for the target path and branch. Verify that the registration and branch still belong to the timed-out attempt before deleting them.\n\n### Timeout cleanup prunes unrelated registrations\n\n- **Category:** spec\n- **Severity:** medium\n- **File:line** — `shared/scripts/lib/worktree_add.py:57`\n- **Finding:** AC153 limits cleanup to leftovers from the timed-out attempt. `git worktree prune` operates repository-wide and can remove unrelated stale registrations, including an unlocked worktree on a drive that is temporarily unavailable.\n- **Suggestion:** Remove only the verified target registration. Add a test with an unrelated prunable registration and assert that it survives the retry.\n\n### Conflicting retirement  […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T22:21:44.739425+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1b7528cc0002708a73bc654df41365c863edac25",
+      "ac_verdicts": [
+        {
+          "ac": "item-1",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/conversion_gate1.py:177",
+          "reason": "Retire findings get their own gate-1 block (6a, now also checked through the CLI in test_conversion_report.py:279) and a template retire list. The machinery accepted in rounds 1-4 is unchanged; the golden_edits text change only restricts and does not touch retire behaviour.",
+          "weakens": false
+        },
+        {
+          "ac": "item-2",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/conversion_final.py",
+          "reason": "Unchanged since round 4: growth is stated plainly, and run time on two different or unknown hosts is shown as not comparable.",
+          "weakens": false
+        },
+        {
+          "ac": "item-3",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/conversion_pins.py",
+          "reason": "Unchanged since round 4: the pin search also covers shared/tests.",
+          "weakens": false
+        },
+        {
+          "ac": "item-4",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/worktree_add.py",
+          "reason": "Unchanged since round 4: after a timeout it retries once and cleans only leftovers that did not exist before the first attempt.",
+          "weakens": false
+        },
+        {
+          "ac": "item-5",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/conversion_closing.py",
+          "reason": "Unchanged since round 4: the closing checklist is in the final report, golden lock presence is stated, and none of it counts as an open point.",
+          "weakens": false
+        },
+        {
+          "ac": "item-6",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/findings_disposition.py",
+          "reason": "Unchanged since round 4: the malformed-answer message names the cut fragments and the semicolon rule.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T21:40:36.455109+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T21:38:49.014084+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

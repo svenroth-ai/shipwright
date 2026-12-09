@@ -8,7 +8,8 @@ well formed, so the generator's ``extend`` (G8) can read them without guessing. 
      "findings": {"F-01": "take along | later | no", ...},
      "weight":   {"W-01": {"entry": "<weight.json entry id>", "action": "keep | remove | remove_conditional",
                            "intent": "take along | later | no", "tp_test": "<test id, only for remove_conditional>"}, ...},
-     "expectations": "free text, optional"}
+     "expectations": "free text, optional",
+     "retire": ["F-nn", ...]}     (only when the findings file holds findings of severity ``retire``)
 
 An answer is an **intent** per finding or weight id (what the operator wants done), never a delta. ``keep`` means keep the gate and
 write the promise it protects; a hook, a gate shared with another plugin and anything else that is not removable (``conversion_weight``)
@@ -31,12 +32,16 @@ from __future__ import annotations
 import hashlib
 import json
 
-__all__ = ["APPROVALS", "INTENTS", "ACTIONS", "ELIGIBLE_KINDS", "fingerprint", "template", "resolve", "validate", "weight_rows"]
+__all__ = ["APPROVALS", "OPTIONAL_APPROVALS", "INTENTS", "ACTIONS", "ELIGIBLE_KINDS", "fingerprint", "template", "resolve", "validate", "weight_rows"]
 
 INTENTS = ("take along", "later", "no")
 ACTIONS = ("keep", "remove", "remove_conditional")
 ELIGIBLE_KINDS = frozenset({"hook", "verifier", "ci_job", "guard", "check", "other"})   # every kind conversion_weight_sources can emit   # gates, verifiers, checks and hooks only
 APPROVALS = ("truth_table", "pins", "promise_list", "l3_budget", "canary")
+#: Asked at gate 1 but never required, and a ``no`` is a valid answer that stops nothing: may a unit adapt golden files (never the lock files,
+#: ``approved_deltas.json``, ``panel_authorization.json`` or the freeze test) when a fix deliberately changes behaviour? An answers file from before
+#: the question reads as no. The answer is recorded in ``decisions.resolved.json`` under ``approvals``.
+OPTIONAL_APPROVALS = ("golden_edits",)
 
 
 def weight_rows(weight_report: dict, known: dict[str, str] | None = None) -> list[dict]:
@@ -71,10 +76,16 @@ def fingerprint(t0_outputs: dict) -> str:
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
 
 
-def template(plugin: str, finding_ids: list[str], rows: list[dict], t0_fingerprint: str = "") -> dict:
-    """An unanswered decisions file (every answer ``None``), the skeleton the operator fills in."""
-    return {"version": 1, "plugin": plugin, "t0_fingerprint": t0_fingerprint, "approvals": dict.fromkeys(APPROVALS), "findings": dict.fromkeys(finding_ids),
-            "weight": {r["id"]: {"entry": r["entry"], "action": None, "intent": None} for r in rows}, "expectations": ""}
+def template(plugin: str, finding_ids: list[str], rows: list[dict], t0_fingerprint: str = "", retire_ids: list[str] | None = None) -> dict:
+    """An unanswered decisions file (every answer ``None``), the skeleton the operator fills in.
+
+    ``retire_ids`` are the findings of severity ``retire`` (``findings_disposition.retire_findings``): the template lists them under ``retire`` so the
+    hashed answers say which finding is a retirement; the key is absent when there are none (a campaign without retire findings reads as before)."""
+    out = {"version": 1, "plugin": plugin, "t0_fingerprint": t0_fingerprint, "approvals": dict.fromkeys((*APPROVALS, *OPTIONAL_APPROVALS)), "findings": dict.fromkeys(finding_ids),
+           "weight": {r["id"]: {"entry": r["entry"], "action": None, "intent": None} for r in rows}, "expectations": ""}
+    if retire_ids:
+        out["retire"] = sorted(retire_ids)
+    return out
 
 
 def _weight_problems(answers: dict, rows: list[dict]) -> list[str]:
@@ -110,7 +121,7 @@ def _weight_problems(answers: dict, rows: list[dict]) -> list[str]:
     return errs
 
 
-def validate(data: object, plugin: str, finding_ids: list[str], rows: list[dict], t0_fingerprint: str | None = None) -> list[str]:
+def validate(data: object, plugin: str, finding_ids: list[str], rows: list[dict], t0_fingerprint: str | None = None, retire_ids: list[str] | None = None) -> list[str]:
     """One line per problem; an empty list means the file is complete and well formed."""
     if not isinstance(data, dict):
         return ["the decisions file must be a JSON object"]
@@ -121,11 +132,15 @@ def validate(data: object, plugin: str, finding_ids: list[str], rows: list[dict]
         errs.append(f"plugin is {data.get('plugin')!r}, this campaign converts {plugin!r}")
     if t0_fingerprint is not None and data.get("t0_fingerprint") != t0_fingerprint:
         errs.append("the check code in t0_fingerprint does not match the one of the current gate document (T0's outputs, the findings file, the criteria or the definition changed after the document was rendered: rename this answers file, run the gate document command with --template again and answer again)")
-    extra = sorted(set(data) - {"version", "plugin", "t0_fingerprint", "approvals", "findings", "weight", "expectations"})
+    extra = sorted(set(data) - {"version", "plugin", "t0_fingerprint", "approvals", "findings", "weight", "expectations", "retire"})
     if extra:
         errs.append(f"unknown top-level field(s): {', '.join(extra)}")
     if "expectations" in data and not isinstance(data["expectations"], str):
         errs.append("expectations must be text")
+    if not isinstance(data.get("retire", []), list) or not all(isinstance(x, str) for x in data.get("retire", [])):
+        errs.append("retire must be a list of F-nn ids (start from a fresh template)")
+    elif sorted(data.get("retire") or []) != sorted(retire_ids or []):
+        errs.append(f"retire is {data.get('retire')!r} but the findings file marks {sorted(retire_ids or [])!r} as severity retire (start from a fresh template)")
     ap = data.get("approvals")
     if not isinstance(ap, dict):
         errs.append("approvals must be an object")
@@ -133,7 +148,8 @@ def validate(data: object, plugin: str, finding_ids: list[str], rows: list[dict]
     for key in APPROVALS:
         if ap.get(key) not in ("yes", "no"):
             errs.append(f"approval {key}: answer yes or no, got {ap.get(key)!r}")
-    errs += [f"approval {k}: not asked at gate 1" for k in sorted(set(ap) - set(APPROVALS))]
+    errs += [f"approval {k}: answer yes or no, got {ap[k]!r}" for k in OPTIONAL_APPROVALS if ap.get(k) is not None and ap[k] not in ("yes", "no")]   # unanswered (null) reads as no
+    errs += [f"approval {k}: not asked at gate 1" for k in sorted(set(ap) - set(APPROVALS) - set(OPTIONAL_APPROVALS))]
     fnd = data.get("findings")
     if not isinstance(fnd, dict):
         errs.append("findings must be an object of finding id to answer")
@@ -158,14 +174,15 @@ RESOLVED = {("keep", "take along"): "write_promise", ("keep", "later"): "later",
 
 
 def resolve(data: dict) -> dict:
-    """``{"findings": {id: "fix" | "later" | "nothing"}, "weight": {W id: {"entry", "do", "tp_test"?}}}`` from a VALID answers file.
+    """``{"findings": {id: "fix" | "retire" | "later" | "nothing"}, "weight": {W id: {"entry", "do", "tp_test"?}}}`` from a VALID answers file.
 
     ``write_promise`` / ``remove`` / ``remove_if_tp_test`` are fix-wave units; ``later`` is recorded and not done; ``nothing`` is left alone on purpose."""
     fnd = {"take along": "fix", "later": "later", "no": "nothing"}
+    retire = set(data.get("retire") or [])   # a retire finding taken along is struck by an ``Rt`` unit before Ts/T1, not fixed in the wave
     weight = {}
     for wid, a in data["weight"].items():
         out = {"entry": a["entry"], "do": RESOLVED[(a["action"], a["intent"])]}
         if a["action"] == "remove_conditional":
             out["tp_test"] = a["tp_test"]
         weight[wid] = out
-    return {"findings": {k: fnd[v] for k, v in data["findings"].items()}, "weight": weight}
+    return {"findings": {k: "retire" if (k in retire and v == "take along") else fnd[v] for k, v in data["findings"].items()}, "weight": weight}

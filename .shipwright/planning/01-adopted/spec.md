@@ -1406,13 +1406,48 @@ _Where the work detail lives_ at the end of this document.
   refused (the last one with a warning that says why), and a missing set of shipped classes stops
   finishing instead of passing.
   (iterate-2026-12-09-s1b-declared-classes)
-- (E) [AC150] Given a project managed with Shipwright has tests that finishing counts as a declared class, when the
+- (E) [AC150] Given a plugin conversion campaign whose first unit proposed that something the plugin carries be
+  struck instead of converted, each proposal naming exactly one of four reasons and its evidence,
+  when the operator answers the gate document, then those proposals appear as their own block, a
+  proposal without a reason or without evidence is refused, and one the operator takes along is
+  struck by its own unit that runs before the conversion starts (it may record changed or removed
+  criteria, must bring the inventory, coverage and question table in line, and never counts as a
+  fix-wave unit), the final report counts the tests that went with it as approved removals, and a
+  campaign without such a proposal behaves exactly as before.
+  (iterate-2026-12-09-conversion-generator-retire-and-learnings)
+- (E) [AC151] Given the final report of a plugin conversion campaign, when the number of tests, run time
+  seconds, instruction lines or gates grew between the measurements, then the report says in plain
+  words that it grew instead of listing only savings, run time measured on two different hosts or on
+  an unknown host is shown as not comparable, and each measurement can name the host it was taken
+  on.
+  (iterate-2026-12-09-conversion-generator-retire-and-learnings)
+- (E) [AC152] Given a plugin conversion campaign searching for the tests that read the plugin's instruction
+  text, when the shared tests of the repository name that text, then they are searched and counted
+  together with the plugin's own tests.
+  (iterate-2026-12-09-conversion-generator-retire-and-learnings)
+- (E) [AC153] Given setting up the working copy of an iterate or of a campaign unit, when creating it is killed
+  by the time limit and leaves an empty half-made folder and its new branch behind, then setup
+  removes exactly those leftovers and tries once more, while a folder with real content or any other
+  failure is reported unchanged.
+  (iterate-2026-12-09-conversion-generator-retire-and-learnings)
+- (E) [AC154] Given the final report of a plugin conversion campaign, when it is written, then it lists the
+  closing steps no campaign unit performs (the golden lock written by the operator, stale notes and
+  pins corrected, promise coverage of new criteria, leftover comments, the promise list of the
+  findings file, guide sentences, the after-wave measurement, the plugin cache sync and the canary)
+  and states whether the golden lock file exists, without counting them as open points.
+  (iterate-2026-12-09-conversion-generator-retire-and-learnings)
+- (E) [AC155] Given a findings file of a campaign in which an answer line holds a semicolon inside its note,
+  when the closure check or the findings check reports the answer as malformed, then the message
+  names the cut fragments and says that a semicolon separates values and must not appear inside a
+  note.
+  (iterate-2026-12-09-conversion-generator-retire-and-learnings)
+- (E) [AC156] Given a project managed with Shipwright has tests that finishing counts as a declared class, when the
   traceability report is produced, then each such test is listed under its class and under no requirement and no
   longer among the tests without a requirement, a test whose declaration finishing refuses stays listed as untagged,
   and a requirement whose last tagged test is removed is reported as uncovered; the report and finishing decide a
   test's class by the same rule.
   (iterate-2026-12-09-s1c-classed-reporting)
-- (E) [AC151] Given a project keeps a recorded list of the tests that carry a declared class, when a change adds a
+- (E) [AC157] Given a project keeps a recorded list of the tests that carry a declared class, when a change adds a
   test to that set, takes one out, renames one, or swaps one test for another so that the number stays the same,
   then finishing fails unless the list records a written reason for every test that changed and a rename is
   recorded as a move from the old test to the new one; a project whose recorded list lacks a test finishing counts

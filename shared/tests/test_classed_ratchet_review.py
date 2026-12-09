@@ -1,4 +1,4 @@
-"""S1c review round 3: the ratchet's repair path, moves and the git grep prefilter end to end (FR-01.11/AC151)."""
+"""S1c review round 3: the ratchet's repair path, moves and the git grep prefilter end to end (FR-01.11/AC157)."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ def _baseline(*ids: str, moves: list | None = None) -> dict[str, str]:
     return {BASELINE_PATH: json.dumps(body)}
 
 
-@pytest.mark.covers("FR-01.11/AC151")
+@pytest.mark.covers("FR-01.11/AC157")
 def test_a_refused_class_already_in_the_merge_base_catalog_does_not_stop_the_repair_change(tmp_path):
     """A refused class on main is dropped at base with a warning; the change that removes it must still be judged."""
     bad = {CATALOG_PATH: json.dumps({"version": 1, "files": {"tests/test_a.py": ["infra", "no-such-class"]}})}
@@ -36,7 +36,7 @@ def test_a_refused_class_already_in_the_merge_base_catalog_does_not_stop_the_rep
     assert "cannot enforce" not in result.detail and result.ok is True, result.detail
 
 
-@pytest.mark.covers("FR-01.11/AC151")
+@pytest.mark.covers("FR-01.11/AC157")
 def test_a_move_onto_an_id_that_existed_at_the_merge_base_fails_the_ratchet(tmp_path):
     plain = "\n\ndef test_probe_renamed():\n    assert True\n"
     new = "tests/test_a.py::test_probe_renamed"
@@ -48,7 +48,7 @@ def test_a_move_onto_an_id_that_existed_at_the_merge_base_fails_the_ratchet(tmp_
     assert result.ok is False and "already existed at the merge-base" in result.detail
 
 
-@pytest.mark.covers("FR-01.11/AC151")
+@pytest.mark.covers("FR-01.11/AC157")
 def test_a_rename_in_a_javascript_test_file_is_a_recorded_move_end_to_end(tmp_path):
     js = "tests/app.test.js"
     body = "test('%s', async () => {\n  expect(1).toBe(1);\n});\n"

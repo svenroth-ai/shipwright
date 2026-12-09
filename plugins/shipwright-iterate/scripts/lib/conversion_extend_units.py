@@ -17,15 +17,17 @@ from __future__ import annotations
 import re
 
 from campaign_unit_spec import render_unit_spec
-from conversion_campaign_units import t0_dir
+from conversion_campaign_units import RUNNER_RULES, t0_dir
 from conversion_extend_removal import removal_unit_text
-from lib.conversion_ids import is_finding_or_gate_row, unit_for_row
+from conversion_extend_retire import retire_unit_text
+from lib.conversion_ids import is_finding_or_gate_row, retire_unit_for, unit_for_row
 from lib.conversion_removal_record import removals
 
 __all__ = ["extraction_blocks", "needs_seams", "slug_part", "units_after_gate"]
 
 _PROGRAMME = ".shipwright/planning/campaigns/2026-10-25-deterministic-first-programme-BRIEF.md"
 _RULES = "docs/plugin-conversion-rules.md and shared/prompts/plugin-conversion-rules.md"
+_TOOLS = "shared/scripts/tools/conversion_tools.py"
 _CHECK = ("uv run shared/scripts/tools/conversion_wave.py check --definition {definition} --base origin/main --run-id <your run id> "
           "--campaign-dir <campaign_worktree>/.shipwright/planning/iterate/campaigns/{slug} --state <state_path> --t0-dir {t0}")   # the wave checker (dfp-generator G9)
 _WAVE_DO = {"write_promise": "keep the gate and write the promise it protects", "remove": "remove the gate",
@@ -84,7 +86,7 @@ def units_after_gate(definition: dict, slug: str, definition_path: str, inventor
     head = (f"**Plugin conversion, unit @U@ for `{plugin}`.** No hand-written brief exists: this text, the definition `{definition_path}` and "
             f"`{_PROGRAMME}` (section 5 is the template, section 1 the rules, read with its 2026-12-02 amendment) are the whole brief. Rules: {_RULES}. "
             f"Convert 1:1: the plugin does what it does today, including what looks wrong; findings are recorded, not fixed here. Gate 1 was answered by the operator "
-            f"(the answers are recorded in `.shipwright/planning/iterate/campaigns/{slug}/decisions.resolved.json`); anything that needs another answer is a STRICT-STOP.")
+            f"(the answers are recorded in `.shipwright/planning/iterate/campaigns/{slug}/decisions.resolved.json`); anything that needs another answer is a STRICT-STOP.\n\n{RUNNER_RULES}")
     units: list[dict] = []
     t0 = t0_dir(slug)   # the T0 folder (weight.json, probe_records.json, savings.json, orphans.json, removed/)
 
@@ -93,6 +95,10 @@ def units_after_gate(definition: dict, slug: str, definition_path: str, inventor
         return uid
 
     prev = "T0"
+    for fid, how in sorted(decisions.get("findings", {}).items()):   # a taken-along retire finding is struck BEFORE the conversion: a chain right after T0 (a campaign without one builds the same units as before)
+        if how == "retire":
+            goal, ac = retire_unit_text(row=fid, findings_file=definition["findings_file"], t0=t0, tool=f"uv run {_TOOLS}", defn=f"--definition {definition_path}")
+            prev = add(retire_unit_for(fid), f"retire-{slug_part(fid)}", f"Retire finding {fid} before the conversion ({plugin})", "small", [prev], goal, ac)
     seams = needs_seams(inventory)
     if seams:
         prev = add("Ts", "seams", f"Test seams of {plugin} (Ts)", base, [prev],
@@ -120,7 +126,7 @@ def units_after_gate(definition: dict, slug: str, definition_path: str, inventor
                "**Goal.** Register the conversion with the ratchet, update guide, glossary and architecture, lower the bloat entry last.",
                ["The ratchet registration, guide, glossary and architecture rows are in one diff", "The bloat entry is lowered, never raised; the gates are green"])
     tz = add("Tz", "conversion-check", f"Conversion check of {plugin} (Tz)", "medium", [prev],
-             f"**Goal.** The conversion check: inventory complete, no `mechanic` left in prose, traces equal apart from approved deltas, P8 coverage, every seeded regression caught, every promise test green at this commit, the orphan list prepared for the operator, the P24 saving report, the Codex bundle builds and resolves the CLI, `verify_local.py` green. **Tz writes** `{t0}/savings.json` with `{{\"version\": 1, \"tz\": {{tests, test_seconds, pins_replaced, orphans_removed, prompt_lines, gates}}}}` (the measurement at this commit). The orchestrator measures `after_wave` after the last wave unit has merged, then runs `conversion_wave.py final`; the final report needs both and `{t0}/orphans.json` as `{{\"orphans\": [...]}}` (an empty list when there are none: a missing file is an open point of the final report).",
+             f"**Goal.** The conversion check: inventory complete, no `mechanic` left in prose, traces equal apart from approved deltas, P8 coverage, every seeded regression caught, every promise test green at this commit, the orphan list prepared for the operator, the P24 saving report, the Codex bundle builds and resolves the CLI, `verify_local.py` green. **Tz adds** `tz` to `{t0}/savings.json` (keeping `before` if T0 wrote it): `{{\"version\": 1, \"tz\": {{tests, test_seconds, pins_replaced, orphans_removed, prompt_lines, gates, host}}}}` (the measurement at this commit; `host` is the output of `uv run shared/scripts/tools/conversion_wave.py host`, because seconds measured on two hosts are not compared, and the report says plainly when tests or instruction lines GREW instead of listing only savings). The orchestrator measures `after_wave` after the last wave unit has merged, on the same host as `tz`, then runs `conversion_wave.py final`; the final report needs both and `{t0}/orphans.json` as `{{\"orphans\": [...]}}` (an empty list when there are none: a missing file is an open point of the final report).",
              [f"The conversion check passes on the final commit and `{t0}/savings.json` holds the `tz` measurement", f"The orphan list is written to `{t0}/orphans.json` as an object with the key `orphans` and a list of test names (an empty list when there are none) for the operator's approval; nothing is removed before it"])
     bad = sorted(k for k in [*decisions.get("findings", {}), *decisions.get("weight", {})] if not is_finding_or_gate_row(k))
     if bad:

@@ -8,7 +8,7 @@ import pytest
 
 from tools.verifiers._classed_baseline import Baseline, judge, parse_baseline
 
-pytestmark = pytest.mark.covers("FR-01.11/AC151")
+pytestmark = pytest.mark.covers("FR-01.11/AC157")
 
 A, B, C = "tests/test_a.py::test_a", "tests/test_b.py::test_b", "tests/test_c.py::test_c"
 

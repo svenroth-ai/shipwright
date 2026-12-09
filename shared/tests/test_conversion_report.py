@@ -273,3 +273,15 @@ def test_a_null_weight_answer_is_named_not_resolved(repo):
     (repo / T0 / "decisions.json").write_text(json.dumps(data), encoding="utf-8")
     rc, out, _ = run(repo, "decisions")
     assert rc == 1 and "must be an object" in out
+
+
+@pytest.mark.covers("FR-01.11/AC150")
+def test_the_gate1_command_shows_a_retire_finding_in_its_own_block_and_the_template_lists_it(repo):
+    path = repo / ".shipwright/planning/campaigns/dfp-acme-FINDINGS.md"
+    path.write_text(FINDINGS + "  - Evidence: nothing reads this rule and no promise names it.\n  - Severity: retire (b).\n", encoding="utf-8")
+    rc, out, err = run(repo, "gate1")
+    assert rc == 0, err
+    assert "### 6a. Proposed for retirement" in out and "F-03" in out
+    t = repo / "retire_template.json"
+    assert run(repo, "gate1", "--template", str(t))[0] == 0
+    assert json.loads(t.read_text(encoding="utf-8"))["retire"] == ["F-03"]

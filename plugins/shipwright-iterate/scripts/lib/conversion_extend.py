@@ -33,7 +33,7 @@ import conversion_campaign_units as cunits
 import conversion_extend_units as eunits
 from conversion_extend_panel import merged_panel, panel_failed, panel_pin, panel_problem, recorded_panel, removal_problem
 from lib.add_units import LockTimeout, Refused, add_units  # LockTimeout of the module that raises it
-from lib.conversion_decisions import resolve
+from lib.conversion_decisions import APPROVALS, resolve
 from lib.conversion_removal_record import PANEL_COPY, parse as parse_panel
 from lib.campaign_session_lock import CampaignLockError, acquire
 from lib.gate_hold import read_hold
@@ -79,10 +79,10 @@ def _resume_problem(record: dict, campaign_dir: Path, definition: dict, slug: st
         return f"{COPY} no longer hashes as recorded"
     try:   # everything the record says about the answers is re-derived from the hashed copy, so an edited record cannot add or change a unit
         data = json.loads(copy.decode("utf-8-sig"))
-        derived = (resolve(data), data.get("expectations", ""), data["t0_fingerprint"], all(v == "yes" for v in data["approvals"].values()))
+        derived = (resolve(data), data.get("expectations", ""), data["t0_fingerprint"], all(data["approvals"].get(k) == "yes" for k in APPROVALS), data["approvals"].get("golden_edits") == "yes")
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
         return f"{COPY} cannot be read back as answers ({type(exc).__name__}: {exc})"
-    if derived != (record["resolved"], record["expectations"], record.get("check_code"), True):
+    if derived != (record["resolved"], record["expectations"], record.get("check_code"), True, record["approvals"].get("golden_edits") == "yes"):
         return f"the answers in {RECORD} are not what {COPY} says (or an approval there is not yes)"
     if built != record.get("units"):
         return f"the units in {RECORD} are not what its recorded answers and T0's inventory build"
@@ -156,7 +156,7 @@ def _record_answers(a: dict, campaign_dir: Path, raw: bytes) -> tuple[dict | Non
         copy.unlink(missing_ok=True)
         return None, "the decisions file is not valid:\n  " + "\n  ".join(out.get("problems", []))
     data = json.loads(raw.decode("utf-8-sig"))
-    no = sorted(k for k, v in data["approvals"].items() if v != "yes")
+    no = sorted(k for k in APPROVALS if data["approvals"].get(k) != "yes")   # the optional golden_edits question may be answered no
     if no:
         copy.unlink(missing_ok=True)
         return None, f"gate 1 approval(s) answered no: {', '.join(no)}. The plan rests on all five; answer again with yes, or abandon the campaign (gate_hold.py clear --reason ...)"

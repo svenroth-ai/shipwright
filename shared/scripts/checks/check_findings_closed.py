@@ -21,7 +21,7 @@ _SCRIPTS = Path(__file__).resolve().parent.parent
 if str(_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS))
 
-from lib.findings_disposition import analyse  # noqa: E402
+from lib.findings_disposition import analyse, malformed_hint  # noqa: E402
 
 #: Where campaign findings reports live (repo-relative). Not a root file, so not a layout-module key.
 CAMPAIGNS_REL = ".shipwright/planning/campaigns"
@@ -64,7 +64,7 @@ def main(argv: list[str] | None = None) -> int:
             if r["open"]:
                 print("  open: " + ", ".join(r["open"]))
             for fid, vals in r["malformed"].items():
-                print(f"  malformed disposition for {fid}: " + " | ".join(vals))
+                print(f"  malformed disposition for {fid}: " + " | ".join(vals) + malformed_hint(vals))
             if r["repeated_ids"]:
                 print("  an id heads two findings (open until each has its own id): " + ", ".join(r["repeated_ids"]))
             if r["duplicates"]:

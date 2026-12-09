@@ -1,0 +1,31 @@
+{
+    "section": "iterate-2026-12-09-conversion-generator-retire-and-learnings (round 5, commit 1b7528cc0)",
+    "verdict": "pass (no high finding; one medium wording fix recommended before PR-review preflight)",
+    "review": [
+      {
+        "severity": "medium",
+        "category": "readability",
+        "file": "docs/plugin-conversion-rules.md",
+        "line": 133,
+        "finding": "Of the four places that now say golden_edits only restricts, this one can still be read as a loosening. The parenthesis says \"a restriction only: a yes grants nothing ... ; a `no` or no answer stops nothing\". 'Stops nothing' means the campaign is not held, but next to 'golden files never changed without ... yes' it reads literally as 'a no does not stop golden changes'. That contradicts the sentence it sits in, and it is exactly the kind of text the earlier preflight blocked on. The gate-1 row (shared/scripts/lib/conversion_gate1.py:177, 'Optional, and **no** stops nothing. It only restricts: ...') has the same phrase, but it is clarified straight away, so the risk there is lower. Spec line 57 ('a no stops nothing') repeats it.",
+        "suggestion": "Name what is not stopped: \"a `no` or no answer does not hold the campaign (units run, golden files stay untouched)\". Use the same wording in the gate-1 row ('a **no** does not hold the campaign') and on spec line 57."
+      },
+      {
+        "severity": "low",
+        "category": "readability",
+        "file": "shared/scripts/lib/conversion_decisions.py",
+        "line": 41,
+        "finding": "The OPTIONAL_APPROVALS comment still frames golden_edits as permission: 'may a unit adapt golden files (never the lock files, ...) when a fix deliberately changes behaviour?'. It does not say that a yes grants nothing by itself and that the approved-id path / P9 still applies. This is the one remaining piece of the old grant-style wording. It is a code comment and not runtime text, but it is the definition site of the key.",
+        "suggestion": "Reword to match RUNNER_RULES (3): 'Without a yes, a unit is told to leave golden files alone; a yes grants nothing by itself (the approved-id path, P9 and P21 still apply) and never reaches the lock files, approved_deltas.json, panel_authorization.json or the freeze test.'"
+      },
+      {
+        "severity": "low",
+        "category": "correctness",
+        "file": ".shipwright/planning/iterate/2026-12-09-conversion-generator-retire-and-learnings.md",
+        "line": 82,
+        "finding": "The spec record is now out of date. The External Code Review disposition (line 82, 'a CLI-level test is left as a follow-up') and the Review Record (line 86, 'Left on purpose: ... a CLI-level retire test') both say the CLI test was deferred. This round adds it: test_the_gate1_command_shows_a_retire_finding_in_its_own_block_and_the_template_lists_it in shared/tests/test_conversion_report.py:279. Line 85 also still says 'four rounds'.",
+        "suggestion": "Update both lines: the CLI-level retire test now exists (test name), and the cascade ran five rounds with the final round on 1b7528cc0."
+      }
+    ],
+    "notes": "Loosening check: (1) RUNNER_RULES item 3 (plugins/shipwright-iterate/scripts/lib/conversion_campaign_units.py:40) and the identical text in both units of units_grade.json only restrict. Without a yes the runner stops. A yes grants nothing by itself and still needs an approved id of the unit plus P9/P21. Lock files, approved_deltas.json, panel_authorization.json and the freeze test are excluded. No loosening. (2) Code does not give a yes any authority: conversion_extend.py:82/85/159 only records the answer and hash-checks it, and APPROVALS (the five required) excludes golden_edits. test_the_optional_golden_edits_approval_defaults_to_denied_and_a_no_stops_nothing (shared/tests/test_conversion_retire_step.py:120) pins the validation. (3) shared/prompts/plugin-conversion-rules.md does not mention golden_edits. P9 (line 39) is unchanged and remains the binding limit: any golden diff fails the freeze test unless approved_deltas.json, written only at an operator stop, matches it. Nothing in the delta contradicts or weakens it. (4) The new CLI test drives gate1 and gate1 --template end to end and asserts the 6a block and the template's retire list. It is adequate. Architecture rules block (profile shipwright-monorepo) found at .shipwright/agent_docs/conventions.md:26-40. The delta is text plus one test and violates none of the rules checked. I did not check rule ids against the profile because the delta does not touch the block or the profile. No external LLM review was run in this round."
+}

@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-conversion-wave-run-id-footer",
+  "date": "2026-12-09",
+  "section": "Iterate: conversion removal run IDs",
+  "title": "Check the commit footer, not the whole message, before merging a test removal",
+  "context": "Git does not report Run-ID when a blank line separates it from the co-author paragraph. Replaying 165 commits on 25 dfp-grade unit branches found 17 such footers and no refusal; the campaign had no Wt units.",
+  "decision": "Keep native Git trailers and supplement them only immediately before terminal co-author metadata. Refuse every footer value that differs from the orchestrator's run ID, while a commit without a footer supplies no evidence.",
+  "consequences": "The merge-time check catches stacked foreign and malformed footers without treating a quoted body line as an identity claim. No campaign state, acceptance criteria, or procedure changed.",
+  "rationale": "The footer is a cross-check of the orchestrator's ID, not an alternative source of identity. The test-removal rules and merge pin stay unchanged.",
+  "rejected": "Scanning every line would treat a quoted old Run-ID in the body as the unit's own metadata. Requiring an ID on every commit would reject 27 unstamped commits in the replay sample.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

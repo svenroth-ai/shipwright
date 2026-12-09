@@ -1,0 +1,40 @@
+{
+    "stage": "doubt",
+    "gating": "advisory-must-address",
+    "trigger": "cross-plugin text contract (generator runner rules), decisions JSON boundary, authority over irreversible frozen-file changes",
+    "doubts": [
+      {
+        "severity": "low",
+        "lens": "boundary & contract",
+        "claim_under_doubt": "The restriction tied to a golden_edits yes can only be lifted by the operator's recorded gate-1 answer",
+        "disproof_attempt": "RUNNER_RULES item 3 (plugins/shipwright-iterate/scripts/lib/conversion_campaign_units.py:40) tells the runner to read the answer from `approvals` in `decisions.resolved.json`. Only `extend` re-derives approvals from the hashed `decisions.recorded.json`, and only on a resume (conversion_extend.py:82-85). `stop`, `check` and `final` go through `conversion_wave._answers` (shared/scripts/tools/conversion_wave.py:105), which compares only `resolved` and never `approvals`. A runner with shell access in the campaign worktree can therefore set `approvals.golden_edits` to `yes` in decisions.resolved.json, and no command notices. This does not give the runner any new authority: no code path reads golden_edits as permission (grep: only conversion_extend and conversion_decisions mention it). The only thing lost is the new text-only restriction.",
+        "file": "plugins/shipwright-iterate/scripts/lib/conversion_campaign_units.py",
+        "what_would_resolve_it": "Point item 3 at the hashed `decisions.recorded.json`, or have `_answers` also check that `resolved.approvals == recorded.approvals`. Alternatively, rebut by stating that the restriction is advisory text and that the code gates below are the real line."
+      },
+      {
+        "severity": "low",
+        "lens": "boundary & contract",
+        "claim_under_doubt": "With golden_edits: yes, 'the existing approval path (an approved id of the unit, P9 and P21)' is a path a runner can actually use",
+        "disproof_attempt": "docs/frozen-file-approval.md:43-45 says F11 requires an `approved_deltas.json` entry (or a lock re-pin) for each changed frozen file, and that `finding_id` is NOT accepted as an authority: a wave unit needs `brief_decision` with an FC row. Item 3 also forbids touching `approved_deltas.json` and any lock file. So for a file that golden.lock.json freezes, a yes leaves no path that F11 accepts. That fails safe (F11 stops), so this is not a security hole. But the text names 'an approved id of the unit' as the path, and F11 explicitly rejects that, so a runner can spend a whole unit trying it. The yes only has an effect on golden-folder files that the lock does not freeze.",
+        "file": "shared/scripts/lib/conversion_gate1.py",
+        "what_would_resolve_it": "In the gate-1 row and in item 3, say that a frozen golden file still needs a `brief_decision` FC row (frozen-file-approval.md) and is otherwise left to the operator, or limit the yes explicitly to unlocked golden files. Also align the comment on OPTIONAL_APPROVALS (shared/scripts/lib/conversion_decisions.py:41-43, 'may a unit adapt golden files'), which still reads as a permission question."
+      },
+      {
+        "severity": "low",
+        "lens": "hidden coupling & blast radius",
+        "claim_under_doubt": "The retire leniency in _ac_problems is confined to a retire unit's own records",
+        "disproof_attempt": "In shared/scripts/lib/conversion_stops.py:117, take obs.unit = `Wf-F-01` and rec.unit = `Rt-F-05`. Both ids match a wave or retire unit, and `not _RETIRE_UNIT.match(obs.unit)` is true, so `wave` is true. A wave unit can now carry a `change`/`remove` record labelled with a retire unit's id without an ac_record_kind stop. This is not authority: the wave unit could already record change/remove under its own id, lock trips still key on `_WAVE_UNIT.match(obs.unit)` only, and frozen_authority refuses `iterate_confirmation` in an unattended unit (frozen_authority.py:113-114). The only effect is that a mislabelled record is no longer caught for wave units.",
+        "file": "shared/scripts/lib/conversion_stops.py",
+        "what_would_resolve_it": "Require rec.unit == obs.unit whenever rec.unit is a retire id (not only when obs.unit is). Alternatively, rebut by stating that a mislabelled record in a wave unit was already tolerated for W-to-W ids."
+      },
+      {
+        "severity": "low",
+        "lens": "boundary & contract",
+        "claim_under_doubt": "The new CLI test proves that gate1 places a retire finding in its own block",
+        "disproof_attempt": "shared/tests/test_conversion_report.py:284 asserts `'### 6a. Proposed for retirement' in out and 'F-03' in out`. F-03 is a finding in the ordinary table as well, so the test would still pass if the CLI showed the 6a heading but left F-03 only in the ordinary table. The unit test in test_conversion_retire_step.py:78 does check the placement, but only through `_findings`, not through the CLI. The template half of the test (`retire == ['F-03']`) is sound.",
+        "file": "shared/tests/test_conversion_report.py",
+        "what_would_resolve_it": "Assert `'| F-03 |' in out.split('### 6a.')[1]` and that it is absent from `out.split('### 6a.')[0]`."
+      }
+    ],
+    "summary": "I tried to disprove the claims along boundary & contract, reversibility/authority and hidden coupling. I found no route by which golden_edits: yes lets a runner change a frozen, golden or lock file it could not change before this iterate. Reasons: only conversion_extend reads the key, and only to record it and to re-derive it on a resume. The stop function's lock exemption still requires a Wf/Ww unit (conversion_stops.py:161). check_frozen_authority does not read golden_edits, rejects finding_id, and rejects iterate_confirmation in unattended units. Rt units are not lock-exempt (pinned by the test at test_conversion_retire_step.py:93-94). The Rt AC-kind leniency feeds no authority, because frozen_authority refuses AC-record confirmation in campaign units. I raise 4 low doubts: (1) the restriction points to the unhashed decisions.resolved.json, whose approvals no check guards; (2) the 'existing approval path' named in the text is one that F11 rejects for locked files; (3) a wave unit can carry a record labelled with an Rt id; (4) the CLI test assertion is too weak to prove placement. Answer each one with a fix or a rebuttal before commit; none of them blocks."
+}

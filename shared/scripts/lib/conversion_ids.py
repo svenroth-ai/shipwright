@@ -5,18 +5,20 @@ handles a gate, ``Wt-T-nn`` removes one test.
 
 **``Wt`` is deliberately not lock-exempt.** ``LOCK_EXEMPT_UNIT`` and ``FINDING_OR_GATE_ROW`` (what the stop function reads as "a fix-wave unit citing an
 approved id") name ``Wf``/``Ww`` and ``F``/``W`` only: a ``Wt`` unit records ``unchanged`` AC items only and every lock trip in it stops the campaign.
-``wave_unit`` is the other reading: any unit of the wave, ``Wt`` included, for labels, reports and the checker's dispatch. Pure functions.
+**``Rt-F-nn`` (retire unit) is neither a wave unit nor lock-exempt**: it runs BEFORE Ts/T1 (strike, with evidence, what the operator approved to retire), its AC
+record may hold ``change`` and ``remove`` items, and every lock trip in it stops. ``wave_unit`` is the other reading: any unit of the wave, ``Wt`` included, for labels, reports and the checker's dispatch. Pure functions.
 """
 
 from __future__ import annotations
 
 import re
 
-__all__ = ["FINDING_OR_GATE_ROW", "LOCK_EXEMPT_UNIT", "is_finding_or_gate_row", "is_lock_exempt_unit", "is_removal_unit", "is_test_row",
-           "removal_arm_refusal", "unit_for_row", "wave_unit"]
+__all__ = ["FINDING_OR_GATE_ROW", "LOCK_EXEMPT_UNIT", "RETIRE_UNIT", "is_finding_or_gate_row", "is_lock_exempt_unit", "is_removal_unit", "is_retire_unit",
+           "is_test_row", "removal_arm_refusal", "retire_unit_for", "unit_for_row", "wave_unit"]
 
 FINDING_OR_GATE_ROW = re.compile(r"^[FW]-\d{2,4}\Z")
 LOCK_EXEMPT_UNIT = re.compile(r"^(?:Wf-F|Ww-W)-\d{2,4}\Z")
+RETIRE_UNIT = re.compile(r"^Rt-F-\d{2,4}\Z")
 _TEST_ROW = re.compile(r"^T-\d{2,4}\Z")
 _REMOVAL_BRANCH = re.compile(r"^iterate/campaign-.*-Wt-T-\d{2,4}(?:-|\Z)", re.IGNORECASE)
 _WAVE = re.compile(r"^(Wf|Ww|Wt)-([FWT])-(\d{2,4})\Z")
@@ -45,6 +47,17 @@ def unit_for_row(row: str) -> str:
     if not (is_finding_or_gate_row(row) or is_test_row(row)):
         raise ValueError(f"{row!r} is not a row id (F-nn, W-nn or T-nn)")
     return f"{_PREFIX[row[0]]}-{row}"
+
+
+def is_retire_unit(unit_id: object) -> bool:
+    return bool(RETIRE_UNIT.match(str(unit_id)))
+
+
+def retire_unit_for(finding: str) -> str:
+    """The retire unit of a finding id (``F-03`` -> ``Rt-F-03``); ``ValueError`` for anything that is not an ``F-nn``."""
+    if not re.match(r"^F-\d{2,4}\Z", str(finding)):
+        raise ValueError(f"{finding!r} is not a finding id (F-nn)")
+    return f"Rt-{finding}"
 
 
 def is_lock_exempt_unit(unit_id: object) -> bool:

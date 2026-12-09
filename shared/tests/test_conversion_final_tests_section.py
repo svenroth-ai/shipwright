@@ -138,7 +138,8 @@ def test_a_test_lost_without_an_approved_removal_is_a_problem(tmp_path):
     assert code == 1 and "no approved removal explains it" in doc and OTHER in doc, doc
 
 
-@pytest.mark.parametrize("how", ["orphan", "gate unit", "moved", "prose pin"])
+@pytest.mark.covers("FR-01.11/AC150")
+@pytest.mark.parametrize("how", ["orphan", "gate unit", "moved", "prose pin", "retire unit"])
 def test_a_lost_test_the_campaign_can_explain_keeps_the_report_closed(tmp_path, how):
     extra, body = f"{T}/test_extra.py", "def test_extra():\n    pass\n"
     camp = Camp(tmp_path)
@@ -152,9 +153,13 @@ def test_a_lost_test_the_campaign_can_explain_keeps_the_report_closed(tmp_path, 
     sha = camp.on_main(files, "the conversion moves on")
     if how == "gate unit":
         camp.units.append({"id": "Ww-W-01", "status": "merged", "merged_commit": sha})
+    if how == "retire unit":
+        camp.units.append({"id": "Rt-F-01", "status": "merged", "merged_commit": sha})
     camp.save_state()
     camp.merge(camp.branch(A, {FILE: None}))
     _code, doc = _report(camp)
     assert "no approved removal explains it" not in doc, doc
+    if how == "retire unit":
+        assert f"`{extra}::test_extra` (retired by Rt-F-01)" in doc, doc
     if how in ("moved", "prose pin"):
         assert f"`{extra}::test_extra` ({how})" in doc, doc

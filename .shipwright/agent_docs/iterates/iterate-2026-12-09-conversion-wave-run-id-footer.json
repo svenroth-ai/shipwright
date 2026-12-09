@@ -1,0 +1,58 @@
+{
+  "run_id": "iterate-2026-12-09-conversion-wave-run-id-footer",
+  "date": "2026-12-09T22:04:57.640672Z",
+  "event_at": "2026-12-09T18:49:25.611163+00:00",
+  "type": "bug",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/conversion-wave-run-id-footer",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-09-conversion-wave-run-id-footer",
+  "risk_flags": [],
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "Read a split F6 footer and compare it to the orchestrator's ID.",
+        "disposition": "tested",
+        "category": "integration",
+        "evidence": "shared/tests/test_conversion_wave_removal_records.py::test_the_merge_check_reads_a_split_own_footer_and_ignores_an_unstamped_commit"
+      },
+      {
+        "behavior": "Refuse foreign stacked or malformed footer values, including folded values and sign-offs.",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_wave_removal_records.py::test_the_merge_check_refuses_a_contradictory_footer_even_with_an_own_commit"
+      },
+      {
+        "behavior": "Ignore body quotes and do not require a footer from an unstamped commit.",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_conversion_wave_removal_records.py::test_the_merge_check_ignores_an_id_quoted_in_a_cherry_picked_body; test_the_merge_check_reads_a_split_own_footer_and_ignores_an_unstamped_commit"
+      }
+    ],
+    "counts": {
+      "testable": 3,
+      "tested": 3,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --extra dev pytest shared/tests/test_conversion_wave_removal_records.py -q -k merge_check",
+    "exit_code": 0,
+    "tests_run": 10,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-09-conversion-wave-run-id-footer/surface_verification.log",
+    "timestamp": "2026-12-09T21:53:46.035Z",
+    "attempts": 1
+  }
+}

@@ -7,6 +7,7 @@
     uv run shared/scripts/tools/conversion_wave.py check   --unit Wt-T-01 --merge-tree HEAD_SHA --run-id ID --campaign-dir DIR --state FILE [--definition FILE]   (the orchestrator, step 3g; default: the definition extend recorded)
     uv run shared/scripts/tools/conversion_wave.py closure --definition FILE
     uv run shared/scripts/tools/conversion_wave.py final   --definition FILE [--out FILE] [--prs FILE]
+    uv run shared/scripts/tools/conversion_wave.py host    (prints where this runs, the `host` of a savings measurement)
 
 Common: ``--repo-root .`` (the worktree whose git facts are read), ``--use-pin``, ``--t0-dir DIR`` (default: the T0 folder), ``--campaign-slug`` (default ``dfp-<plugin>``),
 ``--campaign-dir DIR`` (the campaign folder holding ``decisions.*.json`` and ``status.json``; default: under ``--repo-root``) and ``--state FILE`` (``loop_state.json``).
@@ -39,7 +40,7 @@ from conversion_wave_inputs import entries_with_aliases, fresh_export, opt, orph
 from conversion_wave_final_tests import tests_section  # noqa: E402
 from conversion_wave_merge_tree import recorded_definition  # noqa: E402
 from conversion_wave_test_removal import facts_for as removal_facts  # noqa: E402
-from lib import conversion_baseline, conversion_closure, conversion_final, conversion_stops, conversion_wave, conversion_wave_collect  # noqa: E402
+from lib import conversion_baseline, conversion_closing, conversion_closure, conversion_final, conversion_stops, conversion_wave, conversion_wave_collect  # noqa: E402
 from lib import conversion_decisions, conversion_wave_removal  # noqa: E402
 from lib.atomic_write import durable_atomic_write  # noqa: E402
 from lib.conversion_decisions import weight_rows  # noqa: E402
@@ -218,7 +219,8 @@ def cmd_final(a) -> int:
     doc, problems = conversion_final.render(plugin=d["plugin"], units=state["units"], prs=prs, results=results, findings_text=text, titles=titles(text), closure=closed,
                                             resolved=record.get("resolved") or {"findings": {}, "weight": {}}, rows=weight_rows(weight, known),
                                             savings=measured, orphans=orphan_list, probes=opt(t0 / "probe_records.json"),
-                                            tests=tests_section(d, repo_root, t0, state["units"], prs, record))
+                                            tests=tests_section(d, repo_root, t0, state["units"], prs, record),
+                                            closing=conversion_closing.section(d["plugin"], _view.exists(f"{d['plugin_root']}/tests/golden/golden.lock.json")))
     for problem in plain_language_problems(doc):
         print(f"conversion_wave: plain-language warning: {problem}", file=sys.stderr)
     if a.out:
@@ -230,7 +232,7 @@ def cmd_final(a) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("command", choices=["stop", "check", "closure", "final"])
+    ap.add_argument("command", choices=["stop", "check", "closure", "final", "host"])
     ap.add_argument("--definition")
     ap.add_argument("--repo-root", default=".")
     ap.add_argument("--use-pin", action="store_true")
@@ -250,6 +252,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", help="final: write the report here")
     ap.add_argument("--prs", help="final: JSON {unit id: PR number text}; default is read from the merge commit subject")
     a = ap.parse_args(argv)
+    if a.command == "host":   # the word a savings measurement records for where the test run time was taken (windows-native, wsl, ...)
+        print(conversion_closure.current_host())
+        return 0
     need = {"stop": a.observation and a.definition, "check": a.unit and (a.definition or (a.merge_tree and a.campaign_dir)), "closure": a.definition, "final": a.definition}
     if not need[a.command]:
         ap.error(f"{a.command} needs " + {"stop": "--observation and --definition", "check": "--unit and --definition", "closure": "--definition", "final": "--definition"}[a.command])
