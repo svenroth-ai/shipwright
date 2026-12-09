@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-confirm-cap10-scn18",
+  "date": "2026-12-09",
+  "section": "Iterate - change: confirm CAP-10 and SCN-18",
+  "title": "CAP-10 and SCN-18 are confirmed by the operator",
+  "context": "CAP-10 and SCN-18 were added as assumptions. The operator answered the confirmation dialog and the hook recorded both answers as verified for digest fe210b.",
+  "decision": "intent_write.py confirm changed both elements from [assumption] to [confirmed]; the hook's record file is committed unchanged. No other element, requirement or test changed.",
+  "consequences": "Both elements are now frozen: a change needs a recorded confirmation. The intent-first check still warns that CAP-10 has no requirement or scenario path until the campaign fr-split-cuts unit K3 runs.",
+  "rationale": "",
+  "rejected": "",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "finished-work",
+  "supersedes_none": true
+}

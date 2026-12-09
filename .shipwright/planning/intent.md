@@ -27,7 +27,7 @@ product: Shipwright
 - CAP-07 Install: Shipwright installs into Claude Code with one command, checks its own setup and stays up to date. [confirmed]
 - CAP-08 Take over: An existing repository is taken under Shipwright: it is read, its intent, a first set of requirements and, where possible, a baseline test are worked out together with you, what was assumed is shown, and from then on it is changed like any other. [confirmed]
 - CAP-09 Enforce: The rules around the AI are enforced by hooks and gates instead of requests, inside Claude Code, including when Codex-backed models do the work through Codextender. [confirmed]
-- CAP-10 Hold the intent: Everything you confirmed about the product, its purpose, its non-goals, its capabilities and its key scenarios, stays yours. Shipwright shows you every question about it in full, records your answer together with what you were shown, and an agent never rewrites what you confirmed. [assumption]
+- CAP-10 Hold the intent: Everything you confirmed about the product, its purpose, its non-goals, its capabilities and its key scenarios, stays yours. Shipwright shows you every question about it in full, records your answer together with what you were shown, and an agent never rewrites what you confirmed. [confirmed]
 
 ## Key scenarios
 
@@ -48,4 +48,4 @@ product: Shipwright
 - SCN-15: You get clickable mockups, optionally in a ready-made UI kit, and refine them by conversation before any production code is written. [confirmed]
 - SCN-16: You see what a session cost and which phase spent it, and you are reminded on the day you set of what is still open. [confirmed]
 - SCN-17: You update an installed Shipwright with one command, and what other tools read from Shipwright keeps its format unless its version says otherwise. [confirmed]
-- SCN-18: You change something you confirmed about the product, for example a capability. Shipwright shows you the whole question and records your answer. The checks refuse any change to a confirmed element that has no such record. [assumption]
+- SCN-18: You change something you confirmed about the product, for example a capability. Shipwright shows you the whole question and records your answer. The checks refuse any change to a confirmed element that has no such record. [confirmed]

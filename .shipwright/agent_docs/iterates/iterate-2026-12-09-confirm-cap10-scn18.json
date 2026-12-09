@@ -1,0 +1,33 @@
+{
+  "run_id": "iterate-2026-12-09-confirm-cap10-scn18",
+  "date": "2026-12-09T18:49:24.903813Z",
+  "event_at": "2026-12-09T17:11:57.196247+00:00",
+  "type": "change",
+  "complexity": "trivial",
+  "prior_source": "history",
+  "branch": "iterate/confirm-cap10-scn18",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-09-confirm-cap10-scn18",
+  "test_completeness": {
+    "status": "n/a",
+    "reason_code": "trivial-auto"
+  },
+  "surface_verification": {
+    "surface": "none",
+    "runner": "",
+    "exit_code": 0,
+    "tests_run": 0,
+    "evidence_path": "",
+    "timestamp": "2026-12-09T18:49:21.258Z",
+    "attempts": 0,
+    "justification": "Data-only change: two intent elements change status after the operator's confirmation dialog; no UI, API, SSE or message contract.",
+    "reason_code": "docs-only-surface"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

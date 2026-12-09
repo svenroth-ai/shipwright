@@ -1,0 +1,43 @@
+{
+ "iterate_latest": {
+  "run_id": "iterate-2026-12-09-confirm-cap10-scn18",
+  "date": "2026-12-09",
+  "unit": {
+   "status": "passed",
+   "passed": 30947,
+   "skipped": 95,
+   "total": 31042
+  },
+  "integration": {
+   "status": "not_run"
+  },
+  "pgtap": {
+   "status": "not_run"
+  },
+  "e2e": {
+   "status": "not_run"
+  },
+  "design_fidelity": {
+   "status": "not_run"
+  },
+  "smoke": {
+   "status": "not_run"
+  },
+  "degraded": [],
+  "test_completeness": {
+   "status": "n/a",
+   "reason_code": "trivial-auto"
+  },
+  "surface_verification": {
+   "surface": "none",
+   "runner": "",
+   "exit_code": 0,
+   "tests_run": 0,
+   "evidence_path": "",
+   "timestamp": "2026-12-09T18:49:21.258Z",
+   "attempts": 0,
+   "justification": "Data-only change: two intent elements change status after the operator's confirmation dialog; no UI, API, SSE or message contract.",
+   "reason_code": "docs-only-surface"
+  }
+ }
+}

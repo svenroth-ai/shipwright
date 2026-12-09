@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Only CAP-10 and SCN-18 changed from [assumption] to [confirmed], by intent_write.py confirm; word diff shows only the marker."},
+{"name":"Error Handling","verdict":"n/a","note":"Data-only."},
+{"name":"Security Basics","verdict":"pass","note":"The confirmation records were written by the hook after a real dialog; nothing was hand-written or copied."},
+{"name":"Test Quality","verdict":"pass","note":"The existing intent confirmation checks read the file and records in F0."},
+{"name":"Performance Basics","verdict":"n/a","note":"No code."},
+{"name":"Naming & Structure","verdict":"pass","note":"No structural change."},
+{"name":"Affected Boundaries","verdict":"pass","note":"intent.md and the record file only; digest fe210b matched."},
+{"name":"Scope","verdict":"pass","note":"No other element, FR, test or config touched."}
+]}
