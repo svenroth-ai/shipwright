@@ -83,28 +83,26 @@ def test_the_compliance_reader_git_log_runs_under_the_hardened_runner_with_the_o
     assert model.mode == "authoritative"
     logs = [c for c in calls if "--no-show-signature" in c[0]]
     assert logs, "the reader's git log did not go through the grader's runner"
-    assert all(cap == authoritative._MAX_LOG_BYTES for _, cap in logs)
+    assert all(cap == authoritative.MAX_LOG_BYTES for _, cap in logs)
 
 
 def test_a_capped_log_changes_nothing_in_the_grade_because_the_grade_does_not_read_the_commits(tmp_path: Path, monkeypatch):
     # the cap may cut the reader's history short: the commits are not an input of the authoritative grade
     root = _canonical_repo(tmp_path / "capped")
     whole = dataclasses.asdict(grade_context(RepoContext(resolve_target(str(root)))))
-    monkeypatch.setattr(authoritative, "_MAX_LOG_BYTES", 10)
+    monkeypatch.setattr(authoritative, "MAX_LOG_BYTES", 10)
     cut = dataclasses.asdict(grade_context(RepoContext(resolve_target(str(root)))))
     assert whole["mode"] == cut["mode"] == "authoritative"
     assert cut == whole
 
 
-def test_the_reader_without_a_runner_still_starts_git_itself(tmp_path: Path):
-    # compliance behaviour for every other caller is unchanged: no runner, the same log
-    from engine_bridge import compliance_plugin_root
+def test_the_reader_gives_the_same_commits_with_and_without_the_hardened_runner(tmp_path: Path):
+    # the default (no runner) and the injected runner read the same log
     from reuse_bridge import load_compliance_ingest
     collect_all, _ = load_compliance_ingest()
     root = _canonical_repo(tmp_path / "plain")
     assert [c.hash for c in collect_all(root).commits] == [
         c.hash for c in collect_all(root, git_runner=authoritative._hardened_git).commits]
-    assert compliance_plugin_root() is not None
 
 
 def test_both_texts_say_what_the_code_does():

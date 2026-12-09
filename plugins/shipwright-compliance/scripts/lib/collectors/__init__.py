@@ -19,6 +19,7 @@ Iterate Campaign B (B2): split out of ``data_collector.py``.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Callable
 
 from .._audit_disclosure_render import freshness_note
 from ._common import CONFIG_FILES, collect_configs
@@ -76,7 +77,9 @@ from .test_links import (
 )
 
 
-def collect_all(project_root: Path, *, git_runner=None) -> ComplianceData:
+def collect_all(
+    project_root: Path, *, git_runner: Callable[..., tuple[int, str]] | None = None,
+) -> ComplianceData:
     """Collect all compliance-relevant data from a project.
 
     ``git_runner`` (optional) runs the one ``git log`` of the collection under the

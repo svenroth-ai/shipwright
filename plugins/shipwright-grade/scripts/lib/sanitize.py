@@ -4,7 +4,7 @@ The grader prints strings it does not control (commit subjects, author names,
 filenames). Before any of them reach a terminal we strip ANSI/CSI sequences,
 OSC-8 hyperlinks, C0/C1 control characters and Unicode bidi overrides (GPT #15 /
 the Trojan-source class). Full HTML-context escaping is enforced in the HTML
-report (G3); this module is the terminal/markdown-context guard.
+report (G3); this module is the terminal/markdown/JSON-context guard (the JSON form through ``strip_tree``).
 """
 
 from __future__ import annotations
