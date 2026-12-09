@@ -1,0 +1,32 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "cross-plugin imports (grade reuses compliance collectors); security/consent text",
+  "doubts": [
+    {
+      "severity": "low",
+      "lens": "boundary & contract",
+      "claim_under_doubt": "safety.md and how-it-grades.md state exactly which input counts as the first consent",
+      "disproof_attempt": "grade.py:127-128 grants the consent for any input_kind == 'url' with a github.com remote. That includes the bare owner/repo shorthand, which clone.py:74-75 expands to https://github.com/owner/repo, and git@github.com:o/r. safety.md:9-10 and how-it-grades.md:23 say only 'a github.com address typed as the target'. A reader of the safety reference ('what a run can send') would not take 'work/myapp' to be a github.com address, yet it is exactly the F-15 case that sends a stranger's name to GitHub with no flag. SKILL.md:138-139 and 157 do say 'URL / owner/repo', so the shorter wording appears only in the two references.",
+      "file": "plugins/shipwright-grade/skills/grade/references/safety.md",
+      "what_would_resolve_it": "add 'or an owner/repo shorthand' to the consent sentence in safety.md:9-10 and how-it-grades.md:23. Or rebut: the shorthand counts as a github.com address and F-15 owns that risk."
+    },
+    {
+      "severity": "low",
+      "lens": "hidden coupling",
+      "claim_under_doubt": "the test proves 'one call is outside that runner'",
+      "disproof_attempt": "test_a_grade_from_the_projects_own_records_starts_git_outside_the_hardened_runner spies only on subprocess.run, and only along the _canonical_repo fixture path. A future collect_all branch (for example one reaching _test_links_io.git_head) or a subprocess.Popen call would make the sentence false without failing the test. Today the claim holds statically (checked above), so this is test strength, not a false text.",
+      "file": "plugins/shipwright-grade/tests/test_instruction_text_matches_code.py",
+      "what_would_resolve_it": "accept it as a behavioural sample. Optionally also spy on subprocess.Popen and assert that no 'git' argv bypasses the runner."
+    },
+    {
+      "severity": "low",
+      "lens": "boundary & contract",
+      "claim_under_doubt": "the help text is consistent with the new <path-or-url> wording",
+      "disproof_attempt": "the --format help still says 'grade.py <path> --format html > report.html' (grade.py:70). The positional argument is still named 'path', so argparse usage prints 'path' while the header says <path-or-url>. This is cosmetic and not false: a URL works there too.",
+      "file": "plugins/shipwright-grade/scripts/tools/grade.py",
+      "what_would_resolve_it": "optional: change it to <path-or-url> and add metavar='path-or-url'. Changing the metavar does not change the parsed dest."
+    }
+  ],
+  "summary": "Attempted to disprove along boundary/contract (consent and git-runner sentences against network_policy, grade.py and the compliance collector's subprocess surface), hidden coupling (everything collect_all reaches, the shared events_read, the adopt detectors), reversibility/behaviour (diff is docstrings/help/markdown/tests only; no behaviour change) and test strength. No false statement found; 3 low doubts: the consent wording leaves out the owner/repo shorthand in the two references, one runner-exception test proves a single path only, and a stale '<path>' in the --format help."
+}

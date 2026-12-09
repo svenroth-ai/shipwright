@@ -1,0 +1,9 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "summary": "All five F-14 points are fixed (skill text, safety and how-it-grades references, grade.py help and header, routing/resolve_target/git_exec/projector headers), every corrected sentence matches the code, the change is wording and tests only, and the disposition line is closed. AC2 (trace and lock entries cite F-14) could not be checked here because records were excluded from the diff; conversion_wave check covers it.",
+  "ac_verdicts": [
+    {"ac": "FR-01.18.AC01", "verdict": "matches", "diff_location": "plugins/shipwright-grade/skills/grade/SKILL.md:93", "reason": "The skill text, safety reference and grade.py help now state local-or-web-address targets, the git runner exception and the gh first consent (flag or github.com address), every place an event log may be kept, and when a grade is an estimate, each consistent with the code and held by test_instruction_text_matches_code.py.", "weakens": false}
+  ]
+}
