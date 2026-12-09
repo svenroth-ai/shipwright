@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from gh_bridge import GhResult
-from network_policy import NetworkPolicy
+from network_policy import NetworkPolicy, recording_gh
 from provenance_signal import _pr_association, compute_provenance_signal
 
 
@@ -69,10 +71,14 @@ def test_compute_measurable_when_network_resolves():
     assert "51%" in sig.detail
 
 
+@pytest.mark.covers("FR-01.18/AC08")
 def test_compute_records_enrichment():
     policy = _enabled()
-    compute_provenance_signal(policy, lambda *a, **k: None, assoc=lambda *_: 0.9)
-    assert any("PR-association" in e for e in policy.enrichments)
+    def failing(args, *, timeout=30):
+        return GhResult(ok=False, error="http_error")
+
+    compute_provenance_signal(policy, recording_gh(failing, policy))
+    assert any(e.startswith("default branch") for e in policy.enrichments)
 
 
 def test_compute_falls_back_to_git_log_when_network_off():

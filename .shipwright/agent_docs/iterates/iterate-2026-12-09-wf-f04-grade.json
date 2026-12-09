@@ -1,0 +1,75 @@
+{
+  "run_id": "iterate-2026-12-09-wf-f04-grade",
+  "date": "2026-12-09T00:20:46.941728Z",
+  "event_at": "2026-12-09T00:20:15.284180+00:00",
+  "type": "change",
+  "complexity": "small",
+  "branch": "iterate/campaign-dfp-grade--Wf-F-04-a1",
+  "spec": ".shipwright/planning/iterate/iterate-2026-12-09-wf-f04-grade/plan.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-09-wf-f04-grade",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "the visibility question is named, also when enrichment stays off",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/test_sent_off_machine.py::test_the_visibility_question_alone_is_named PASSED"
+      },
+      {
+        "behavior": "a request that brings nothing back or scores nothing is named",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/test_sent_off_machine.py::test_requests_that_produce_no_score_are_named PASSED"
+      },
+      {
+        "behavior": "a missing gh program means nothing was sent and nothing is listed",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/test_sent_off_machine.py::test_without_the_gh_program_nothing_is_listed PASSED"
+      },
+      {
+        "behavior": "the fetch of an address is named, also for a server that is not github.com",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/test_sent_off_machine.py::test_the_fetch_of_an_address_on_another_server_is_named PASSED"
+      },
+      {
+        "behavior": "every text form of the report shows the list when enrichment is off",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/test_sent_off_machine.py::test_every_text_form_names_what_was_sent_when_enrichment_stays_off PASSED"
+      },
+      {
+        "behavior": "a grade taken from the repository's own records keeps the list",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/test_sent_off_machine.py::test_a_grade_from_the_repositorys_own_records_keeps_the_list PASSED"
+      },
+      {
+        "behavior": "a request that raises is still named",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-grade/tests/test_sent_off_machine.py::test_a_request_that_raises_is_named PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 7,
+      "tested": 7,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --directory plugins/shipwright-grade pytest tests/test_sent_off_machine.py -v -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 15,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-dfp-grade--Wf-F-04-a1\\.shipwright\\runs\\iterate-2026-12-09-wf-f04-grade\\surface_verification.log",
+    "timestamp": "2026-12-09T00:19:38.928Z",
+    "attempts": 1
+  },
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

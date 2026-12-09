@@ -123,7 +123,6 @@ def compute_security_signal(
     if not measurable or open_hc is None:
         return _na("code-scanning summary not trustworthy")
 
-    policy.record(f"code-scanning SARIF ({owner}/{repo})")
     detail = f"{open_hc} open high/critical (code-scanning)"
     return SecuritySignal(measurable=True, open_high_critical=open_hc,
                           detail=detail, source="github-code-scanning")

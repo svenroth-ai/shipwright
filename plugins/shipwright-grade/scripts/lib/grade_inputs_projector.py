@@ -29,7 +29,7 @@ from typing import Any
 from authoritative import try_authoritative_grade
 from engine_bridge import Engine, load_engine
 from gh_bridge import GhRunner, run_gh
-from network_policy import NetworkPolicy
+from network_policy import NetworkPolicy, recording_gh
 from provenance_signal import provenance_event_count
 from report_model import ReportModel, build_report_model
 from repo_context import RepoContext
@@ -248,7 +248,7 @@ def grade_context_captured(
     """
     engine = load_engine()
     policy = policy or _local_only_policy()
-    gh = gh or run_gh
+    gh = recording_gh(gh or run_gh, policy)
 
     # Authoritative-vs-heuristic routing (plan §4 C-R4). A healthy, current
     # `.shipwright/` event log + RTM is graded from the target's OWN records; any
@@ -256,7 +256,7 @@ def grade_context_captured(
     # projection below, labelled. ``head_sha`` enables the staleness check.
     routing = decide_routing(context.root, head_sha=context.head_sha)
     if routing.detected_mode == "authoritative":
-        authoritative = try_authoritative_grade(context, engine, routing)
+        authoritative = try_authoritative_grade(context, engine, routing, sent=tuple(policy.enrichments))
         if authoritative is not None:
             return GradeComputation(
                 report=authoritative, grade_inputs=None, report_extras=None)

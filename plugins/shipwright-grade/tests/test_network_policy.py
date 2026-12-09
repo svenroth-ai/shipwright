@@ -86,13 +86,16 @@ def test_no_github_remote_is_local_only():
     assert "no github.com remote" in p.note
 
 
+@pytest.mark.covers("FR-01.18/AC08")
 def test_record_dedupes_enrichments():
     p = resolve_network_policy(
         allow_network=True, allow_private=False, remote_url=_REMOTE, gh=_gh())
+    asked = list(p.enrichments)  # the visibility question is already listed
+    assert asked == ["visibility question (octocat/Hello-World)"]
     p.record("code-scanning SARIF")
     p.record("code-scanning SARIF")
     p.record("CI JUnit")
-    assert p.enrichments == ["code-scanning SARIF", "CI JUnit"]
+    assert p.enrichments == [*asked, "code-scanning SARIF", "CI JUnit"]
 
 
 @pytest.mark.covers("FR-01.18/AC08")

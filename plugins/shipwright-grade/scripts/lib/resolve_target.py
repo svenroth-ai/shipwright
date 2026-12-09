@@ -47,6 +47,7 @@ class ResolvedTarget:
     has_remote: bool
     input_kind: str  # "local_path" (resolved in place) | "url" (cloned remote)
     note: str = ""
+    source_url: str = ""  # the address a remote target was fetched from
 
 
 def _run_git(args: list[str], cwd: Path) -> tuple[int, str]:
@@ -163,7 +164,7 @@ def open_target(
             raise TargetError(
                 f"remote target requires cloning, which is disabled: {raw}")
         # Lazy import: a local-path run never pays the clone module's cost.
-        from clone import clone_repo
+        from clone import clone_repo, normalize_url
         with tempfile.TemporaryDirectory(prefix="shipwright-grade-") as tmp:
             dest = Path(tmp) / "repo"
             clone_repo(raw, dest, git=clone_git)
@@ -172,6 +173,7 @@ def open_target(
             # cloned remote's identity was already sent to GitHub to fetch it, so
             # network enrichment defaults ON for it, while a local path (below)
             # stays "local_path" → local-only by default (privacy-first).
-            yield replace(resolve_target(str(dest)), input_kind="url", note="cloned remote")
+            yield replace(resolve_target(str(dest)), input_kind="url", note="cloned remote",
+                          source_url=normalize_url(raw))
         return
     yield resolve_target(raw)

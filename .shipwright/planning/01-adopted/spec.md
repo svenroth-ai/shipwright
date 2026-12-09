@@ -1810,6 +1810,10 @@ A nested run uses its parent's grant.
   consent is given, no other consent is needed. A folder on this machine given as
   the thing to grade is not such an address, even when its remote address is on
   github.com: there the first consent has to be given explicitly.
+  Whatever consent was given, the report of a run names everything the run sent
+  off the machine: the fetch of an address given as the thing to grade, and every
+  request to GitHub, one that brought nothing back included, also when the grade
+  is taken from the repository's own records.
 - (E) [AC09] Given a repository that does not declare a product intent, when it is graded, then every text form of the report says that intent is not applicable to it, no control is added or scored for intent and no failing mark is given for its absence, and the grade is the same as for the same repository with an intent declared.
 
 <a id="fr-0119"></a>

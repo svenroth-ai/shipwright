@@ -205,11 +205,10 @@ def _provenance(m: ReportModel, intent_note: str | None = None) -> _Raw:
         rows.append(_prov_row("Intent:", intent_note))
     if m.static_test_inventory:
         rows.append(_prov_row("Test inventory:", m.static_test_inventory))
-    if m.network_enabled and m.network_enrichments:
-        rows.append(_prov_row(
-            "Network:", "enriched via " + ", ".join(m.network_enrichments)))
-    elif m.network_note:
+    if m.network_note:
         rows.append(_prov_row("Network:", m.network_note))
+    if m.network_enrichments:
+        rows.append(_prov_row("Sent off this machine:", "; ".join(m.network_enrichments)))
     rows.append(_prov_row("verified_from:", m.verified_from))
     return el("section", *rows, class_="provenance")
 

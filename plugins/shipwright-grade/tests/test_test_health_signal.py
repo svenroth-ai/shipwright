@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from gh_bridge import GhResult
 from junit_xml import JUnitResult
-from network_policy import NetworkPolicy
+from network_policy import NetworkPolicy, recording_gh
 from test_health_signal import (
     _is_successful_test_check,
     _tier1_ci_junit,
@@ -60,11 +62,11 @@ def test_disabled_policy_is_static_floor():
     assert sig.tier == "static-inventory"  # network never consulted
 
 
+@pytest.mark.covers("FR-01.18/AC08")
 def test_tier1_records_enrichment():
     policy = _enabled()
-    compute_test_health_signal(policy, lambda *a, **k: None,
-                               tier1=lambda *_: JUnitResult(1, 1), tier2=lambda *_: None)
-    assert any("CI JUnit" in e for e in policy.enrichments)
+    compute_test_health_signal(policy, recording_gh(lambda *a, **k: GhResult(ok=False, error="http_error"), policy))
+    assert any(e.startswith("default branch") for e in policy.enrichments)
 
 
 # --- real tier fetchers with injected gh ----------------------------------- #

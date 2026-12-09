@@ -254,7 +254,9 @@
           "mode": "heuristic",
           "na_count": 5,
           "network_enabled": false,
-          "network_enrichments": [],
+          "network_enrichments": [
+            "visibility question (example/secret)"
+          ],
           "network_note": "private/internal remote (example/secret) — enrichment auto-disabled; re-run with --allow-network-private to override",
           "reasons": [
             "Requirement traceability: 1/2 FRs covered; 4/4 changes traced (FR-linked or classified no-FR)"
@@ -432,9 +434,14 @@
           "na_count": 2,
           "network_enabled": true,
           "network_enrichments": [
-            "PR check-runs (example/secret)",
+            "visibility question (example/secret)",
+            "default branch (example/secret)",
+            "CI run list (example/secret)",
+            "CI run artifacts (example/secret)",
+            "merged-pull-request checks (example/secret)",
+            "code-scanning analyses (example/secret)",
             "code-scanning SARIF (example/secret)",
-            "PR-association (example/secret)"
+            "commit-to-pull-request links (example/secret)"
           ],
           "network_note": "network enrichment enabled for example/secret (private)",
           "reasons": [
@@ -993,7 +1000,10 @@
           "mode": "heuristic",
           "na_count": 5,
           "network_enabled": false,
-          "network_enrichments": [],
+          "network_enrichments": [
+            "repository fetched from https://github.com/example/secret",
+            "visibility question (example/secret)"
+          ],
           "network_note": "private/internal remote (example/secret) — enrichment auto-disabled; re-run with --allow-network-private to override",
           "reasons": [
             "Requirement traceability: 1/2 FRs covered; 4/4 changes traced (FR-linked or classified no-FR)"
@@ -1170,9 +1180,15 @@
           "na_count": 2,
           "network_enabled": true,
           "network_enrichments": [
-            "PR check-runs (example/secret)",
+            "repository fetched from https://github.com/example/secret",
+            "visibility question (example/secret)",
+            "default branch (example/secret)",
+            "CI run list (example/secret)",
+            "CI run artifacts (example/secret)",
+            "merged-pull-request checks (example/secret)",
+            "code-scanning analyses (example/secret)",
             "code-scanning SARIF (example/secret)",
-            "PR-association (example/secret)"
+            "commit-to-pull-request links (example/secret)"
           ],
           "network_note": "network enrichment enabled for example/secret (private)",
           "reasons": [
