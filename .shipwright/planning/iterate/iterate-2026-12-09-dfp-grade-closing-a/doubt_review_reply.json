@@ -1,40 +1,16 @@
 {
   "stage": "doubt",
   "gating": "advisory-must-address",
-  "trigger": "docs + campaign data feeding a gating report (FINDINGS.md disposition parse, savings.json read by conversion_final)",
+  "trigger": "docs + campaign data feeding a deterministic final report (savings.json read by shared/scripts/lib/conversion_final.py; FINDINGS read by shared/scripts/lib/findings_disposition.py)",
   "doubts": [
     {
-      "severity": "medium",
-      "lens": "boundary & contract",
-      "claim_under_doubt": "after_wave.test_seconds 120.492 is disclosed as not like for like, so recording it is harmless",
-      "disproof_attempt": "The disclosure is only in the PR body. shared/scripts/lib/conversion_final.py:62-67 (_savings) renders every MEASURES key under the heading '## What it saved' with a Change column computed as round(b - a, 3). The permanent final report will therefore show 'test run time (seconds) | 277.1 | 120.492 | -156.608' as a saving, with no caveat. Most of that comes from the platform switch (Windows to WSL under parallel load), not from the wave. The same table shows 'tests +152', which a reader of 'What it saved' will also misread. Nothing in savings.json can carry a note: closure.savings_problems ignores extra keys and render never prints them. The PR body disappears from view and the generated report stays.",
-      "file": ".shipwright/planning/campaigns/dfp-grade-t0/savings.json",
-      "what_would_resolve_it": "Either measure after_wave on the same platform and setup as Tz (Windows, no parallel load), or make sure the final report or its closing note states the platform difference next to the number. A rebuttal is also acceptable if the operator reads the report with the PR body alongside it."
-    },
-    {
       "severity": "low",
       "lens": "boundary & contract",
-      "claim_under_doubt": "the guide's /shipwright-grade entry is aligned with SKILL.md",
-      "disproof_attempt": "docs/guide.md:2806 says '(major = breaking, the consumer refuses to render; ...)'. That states the WebUI's behaviour as fact. plugins/shipwright-grade/skills/grade/SKILL.md:77-81 says the opposite: 'This contract binds this side only ... it makes no promise about how the receiving side behaves'. Lines 58-60 of SKILL.md phrase the refusal as a requirement on the WebUI ('must refuse'), not as a guarantee. The guide promises something the skill explicitly disclaims. If this sentence predates the diff, the alignment pass missed it.",
+      "claim_under_doubt": "The guide's conversion-check sentence (docs/guide.md:2238) now says exactly what check_plugin_conversion.py verifies",
+      "disproof_attempt": "check_report (shared/scripts/tools/check_plugin_conversion.py:156-159) checks four things in the JUnit report: passing promises, the sentinel, the seeded regressions and `named_problems(\"required test\", entry.get(\"required\", []), cases)`. The guide lists only the first three: 'every promise marked `passing` really ran and passed, the golden-freeze test ran, and every seeded regression was caught'. For shipwright-grade, the registry (shared/config/plugin_conversion.json:64-71) names six `required` trace and coverage tests that must run and pass. A reader of the guide does not learn that a filtered JUnit report without those six tests fails the check. Smaller point: the code requires the sentinel to have 'ran and passed', but the guide says only 'ran'. The Tz ADR (Limits) also records that the sentinel passes without checking anything while no golden.lock.json exists, and plugins/shipwright-grade/tests/golden/ holds none today.",
       "file": "docs/guide.md",
-      "what_would_resolve_it": "Reword to 'major = breaking: the consumer is expected to refuse to render it' (or similar), or rebut by showing the sentence is out of this iterate's scope."
-    },
-    {
-      "severity": "low",
-      "lens": "hidden coupling",
-      "claim_under_doubt": "'Grades what the commit of a local path holds (uncommitted and untracked files do not count)' is true without exception",
-      "disproof_attempt": "plugins/shipwright-grade/skills/grade/references/how-it-grades.md:38-39 names an exception: 'a commit that cannot be checked out on its own leaves the folder graded as it lies'. The guide at docs/guide.md:2806 states the rule with no exception. Its 'what stays with the machine' list names only installed packages and a shallow copy. SKILL.md:197 has the same gap, so the guide matches the skill, but both are narrower than the reference.",
-      "file": "docs/guide.md",
-      "what_would_resolve_it": "Add the third exception to the parenthesis ('installed packages, a shallow copy, a commit that cannot be checked out alone'), or rebut by arguing it is too rare to belong in the guide."
-    },
-    {
-      "severity": "low",
-      "lens": "boundary & contract",
-      "claim_under_doubt": "no README sentence is false after the F-15 change",
-      "disproof_attempt": "README.md:169 says 'read-only Control Grade (A–F) for any local path or URL'. After F-15 and the scheme allowlist (safety.md:27-28), only https:// and git@ or ssh:// addresses written in full are accepted. http://, git://, file:// and the owner/repo short form are refused. 'Any URL' over-claims. The README is not in this diff, but the brief asked for README sentences that are now false.",
-      "file": "README.md",
-      "what_would_resolve_it": "'for any local path or a full https/ssh address', or rebut by arguing that 'URL' is understood loosely in a summary table."
+      "what_would_resolve_it": "Add 'and every required test the registry names ran and passed', and change 'the golden-freeze test ran' to 'ran and passed'. Or rebut it: the sentence is meant as a summary, not a complete list."
     }
   ],
-  "summary": "I tried to disprove the change in four areas and found 1 medium and 3 low doubts. Findings parse: the F-17 and F-18 lines now each parse as one 'unit ...' value. savings.json rejection: savings_problems passes. gates 5 matches weight.json counts.entries=5; pins.json files=0 matches pins 0, and orphans.json is empty, matching orphans 0. Guide line 2240 matches converted_skills.json. Guide line 2806 matches SKILL.md and references except the points above. What remains: the medium doubt, because the final report will print a platform-driven 156 s drop under 'What it saved'."
+  "summary": "1 low doubt (boundary & contract, guide wording). I attacked these points and found nothing to disprove: (1) Reversibility and format of the FINDINGS edit: the F-17 and F-18 lines (dfp-grade-FINDINGS.md:135,143) match VALUES['unit'] with one parenthetical and no nested parentheses. All 18 disposition lines are single, well formed and not orphaned. (2) savings.json against its readers: savings_problems needs version 1 and all six MEASURES as numbers in both tz and after_wave, and both are present. conversion_final._savings computes b - a per key without error. (3) tests=641 is comparable with Tz's 489: the grade plugin's `-m 'not empirical'` held under F0, so the empirical tests did not inflate the count. (4) prompt_lines=294 matches. (5) The guide's /shipwright-grade entry matches SKILL.md and both references. (6) The bundle claim matches build_codex_plugin.py and check_plugin_conversion.py:188."
 }

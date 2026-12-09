@@ -33,67 +33,40 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T16:05:12.301349+00:00",
+      "completed_at": "2026-12-09T16:23:28.538396+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "36f955059aa53ab56a56377295a6ff51eb37f0af",
-      "reviewer_notes": "No findings. I checked the files in C:\\01_Development\\shipwright\\.worktrees\\dfp-grade-closing-a using Read and Grep only. I could not run git, so I did not run the git diff command myself. (1) In .shipwright/planning/campaigns/dfp-grade-FINDINGS.md, lines 135 and 143 (the F-17 and F-18 dispositions) now parse as one `unit ...` value each. In shared/scripts/lib/findings_disposition.py, line 71 splits a disposition on `;` and line 34 allows one optional parenthetical with one level of nesting. Neither note has a nested parenthesis, so the old `;` would have split each note into values the parser rejects, and the `,` fix is correct. (2) .shipwright/planning/campaigns/dfp-grade-t0/savings.json has `version` 1, a `tz` block that I believe is unchanged (I could not diff it), and an `after_wave` block holding all six MEASURES keys (shared/scripts/lib/conversion_closure.py:30) as numbers, not booleans. `removed` is absent, which defaults to []. savings_problems() therefore returns […truncated]"
+      "reviewed_commit": "ccd7ed873c802532ae5b2f08951422726a4aead5",
+      "reviewer_notes": "I found nothing to fix. I could only use Read, Grep and Glob, so I could not run `git diff origin/main ccd7ed873`. Instead I checked the files as they stand in C:\\01_Development\\shipwright\\.worktrees\\dfp-grade-closing-a against the sources.\n\n(1) Findings file: the F-17 and F-18 answer lines in .shipwright/planning/campaigns/dfp-grade-FINDINGS.md (lines 135 and 143) now hold one `unit ...` value each, followed by one parenthetical with no nested brackets and no `;`. That matches VALUES['unit'] with _NOTE in shared/scripts/lib/findings_disposition.py, so both findings count as closed. A grep found no other `Disposition:` line in the file that still contains a `;`.\n\n(2) savings.json: it has version 1, `tz` is unchanged, and `after_wave` has all six MEASURES as numbers that are not booleans. There is no `removed` key, which defaults to []. So conversion_closure.savings_problems() returns no problems. Count method for prompt_lines 294: the Read tool shows SKILL.md 215 lines, ho […truncated]"
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 4,
+      "findings_count": 1,
       "findings": [
         {
-          "severity": "medium",
-          "category": "boundary & contract",
-          "file": ".shipwright/planning/campaigns/dfp-grade-t0/savings.json",
-          "line": null,
-          "finding": "Claim under doubt: after_wave.test_seconds 120.492 is disclosed as not like for like, so recording it is harmless — The disclosure is only in the PR body. shared/scripts/lib/conversion_final.py:62-67 (_savings) renders every MEASURES key under the heading '## What it saved' with a Change column computed as round(b - a, 3). The permanent final report will therefore show 'test run time (seconds) | 277.1 | 120.492 | -156.608' as a saving, with no caveat. Most of that comes from the platform switch (Windows to WSL under parallel load), not from the wave. The same table shows 'tests +152', which a reader of 'What it saved' will also misread. Nothing in savings.json can carry a note: closure.savings_problems ignores extra keys and render never prints them. The PR body disappears from view and the generated report stays.",
-          "suggestion": "Either measure after_wave on the same platform and setup as Tz (Windows, no parallel load), or make sure the final report or its closing note states the platform difference next to the number. A rebuttal is also acceptable if the operator reads the report with the PR body alongside it.",
-          "source": "doubt-reviewer"
-        },
-        {
           "severity": "low",
           "category": "boundary & contract",
           "file": "docs/guide.md",
           "line": null,
-          "finding": "Claim under doubt: the guide's /shipwright-grade entry is aligned with SKILL.md — docs/guide.md:2806 says '(major = breaking, the consumer refuses to render; ...)'. That states the WebUI's behaviour as fact. plugins/shipwright-grade/skills/grade/SKILL.md:77-81 says the opposite: 'This contract binds this side only ... it makes no promise about how the receiving side behaves'. Lines 58-60 of SKILL.md phrase the refusal as a requirement on the WebUI ('must refuse'), not as a guarantee. The guide promises something the skill explicitly disclaims. If this sentence predates the diff, the alignment pass missed it.",
-          "suggestion": "Reword to 'major = breaking: the consumer is expected to refuse to render it' (or similar), or rebut by showing the sentence is out of this iterate's scope.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "hidden coupling",
-          "file": "docs/guide.md",
-          "line": null,
-          "finding": "Claim under doubt: 'Grades what the commit of a local path holds (uncommitted and untracked files do not count)' is true without exception — plugins/shipwright-grade/skills/grade/references/how-it-grades.md:38-39 names an exception: 'a commit that cannot be checked out on its own leaves the folder graded as it lies'. The guide at docs/guide.md:2806 states the rule with no exception. Its 'what stays with the machine' list names only installed packages and a shallow copy. SKILL.md:197 has the same gap, so the guide matches the skill, but both are narrower than the reference.",
-          "suggestion": "Add the third exception to the parenthesis ('installed packages, a shallow copy, a commit that cannot be checked out alone'), or rebut by arguing it is too rare to belong in the guide.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "boundary & contract",
-          "file": "README.md",
-          "line": null,
-          "finding": "Claim under doubt: no README sentence is false after the F-15 change — README.md:169 says 'read-only Control Grade (A–F) for any local path or URL'. After F-15 and the scheme allowlist (safety.md:27-28), only https:// and git@ or ssh:// addresses written in full are accepted. http://, git://, file:// and the owner/repo short form are refused. 'Any URL' over-claims. The README is not in this diff, but the brief asked for README sentences that are now false.",
-          "suggestion": "'for any local path or a full https/ssh address', or rebut by arguing that 'URL' is understood loosely in a summary table.",
+          "finding": "Claim under doubt: The guide's conversion-check sentence (docs/guide.md:2238) now says exactly what check_plugin_conversion.py verifies — check_report (shared/scripts/tools/check_plugin_conversion.py:156-159) checks four things in the JUnit report: passing promises, the sentinel, the seeded regressions and `named_problems(\"required test\", entry.get(\"required\", []), cases)`. The guide lists only the first three: 'every promise marked `passing` really ran and passed, the golden-freeze test ran, and every seeded regression was caught'. For shipwright-grade, the registry (shared/config/plugin_conversion.json:64-71) names six `required` trace and coverage tests that must run and pass. A reader of the guide does not learn that a filtered JUnit report without those six tests fails the check. Smaller point: the code requires the sentinel to have 'ran and passed', but the guide says only 'ran'. The Tz ADR (Limits) also records that the sentinel passes without checking anything while no golden.lock.json exists, and plugins/shipwright-grade/tests/golden/ holds none today.",
+          "suggestion": "Add 'and every required test the registry names ran and passed', and change 'the golden-freeze test ran' to 'ran and passed'. Or rebut it: the sentence is meant as a summary, not a complete list.",
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-09T16:06:36.069719+00:00",
+      "completed_at": "2026-12-09T16:24:50.449993+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "36f955059aa53ab56a56377295a6ff51eb37f0af"
+      "reviewed_commit": "ccd7ed873c802532ae5b2f08951422726a4aead5"
     },
     "external_code": {
       "review_type": "external_code",
@@ -114,14 +87,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T16:05:12.140005+00:00",
+      "completed_at": "2026-12-09T16:23:28.292268+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "36f955059aa53ab56a56377295a6ff51eb37f0af"
+      "reviewed_commit": "ccd7ed873c802532ae5b2f08951422726a4aead5"
     },
     "plan_internal": {
       "review_type": "plan_internal",
