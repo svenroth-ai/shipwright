@@ -10,5 +10,6 @@
   "rejected": "A grade-only check script, or a hand-written one-off report.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-tz-grade-conversion-check-conversion-check.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-tz-grade-conversion-check-conversion-check.md",
+  "kind": "finished-work"
 }

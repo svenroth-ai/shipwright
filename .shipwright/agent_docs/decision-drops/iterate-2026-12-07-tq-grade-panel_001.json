@@ -10,5 +10,6 @@
   "rejected": "",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-tq-grade-panel.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-tq-grade-panel.md",
+  "kind": "finished-work"
 }

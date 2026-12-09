@@ -10,5 +10,6 @@
   "rejected": "Write nothing and draft intent later; a separate adopt command; a plain import of the shared parser (lib collision).",
   "commit": "",
   "architecture_impact": "data-flow",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u5-adopt-intent-as-assumptions.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u5-adopt-intent-as-assumptions.md",
+  "kind": "decision"
 }

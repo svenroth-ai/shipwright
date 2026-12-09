@@ -10,5 +10,6 @@
   "rejected": "Unit-bound FC rows (refused under the campaign-wave unit id) and rows with unit * (authority for any run, with nothing to resolve yet).",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "finished-work"
 }

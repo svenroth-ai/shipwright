@@ -10,5 +10,6 @@
   "rejected": "Changing the F11 gate (denied by the harness permission check). Marking the brief's whole chain 397 to 731: ADR-397 and ADR-400 are still in force and ADR-507 only partly replaced. Deleting copies instead of stubs.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "decision"
 }

@@ -10,5 +10,6 @@
   "rejected": "Unit-bound rows (A1b, B1, C1 in the unit cell): the gate compares the unit with SHIPWRIGHT_LOOP_UNIT_ID, which a campaign wave sets to a sentinel, so they can never resolve in a campaign.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "finished-work"
 }

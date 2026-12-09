@@ -10,5 +10,6 @@
   "rejected": "GPT on the chat API; the code-review Codex leg; event check alone; copying the login into a private home.",
   "commit": "",
   "architecture_impact": "component",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-panel-voices-codex-locked-down-codex-voice.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-panel-voices-codex-locked-down-codex-voice.md",
+  "kind": "decision"
 }

@@ -10,5 +10,6 @@
   "rejected": "Decoding the whole answer into items would also stop a comment that names another label from marking it ticked, but redesigns parsing; such an answer is an edit and confirms nothing. Stripping every quote would swallow typed quotes.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "finished-work"
 }

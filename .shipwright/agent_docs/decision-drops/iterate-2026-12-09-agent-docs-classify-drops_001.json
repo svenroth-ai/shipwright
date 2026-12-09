@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-agent-docs-classify-drops",
+  "date": "2026-12-09",
+  "section": "Iterate — change: classify waiting decision drops",
+  "title": "Classify the waiting decision drops without kind",
+  "context": "80 waiting drops carried no kind and would all have counted as decisions in the in-force index.",
+  "decision": "Each was marked decision (54) or finished-work (26) by the operator's list; nothing else in the drops changed.",
+  "consequences": "The next release folds the 26 finished-work drops as deprecated with no index row.",
+  "rationale": "",
+  "rejected": "",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "finished-work",
+  "supersedes_none": true
+}

@@ -1,0 +1,26 @@
+## Doubt review (Stage 3): head e5e4a00a, own change 6d978f19..head
+
+I tried to break the change along four lenses and found no concrete failure. I could not run anything in this session. One check therefore stays open: whether the stored content hash really is the SHA-256 of the AC01 text now in spec.md. `test_promises_meta.py` already tests exactly that.
+
+**Boundary and contract (SKILL.md, grade.py, spec):**
+- **Skill text:** `C:\01_Development\shipwright\.worktrees\campaign-dfp-grade--Wf-F-13-a1\plugins\shipwright-grade\skills\grade\SKILL.md` lines 192-197 say a session asks **no optional questions**. It may ask only when the target is unclear or a consent named under *Usage* is needed. Those questions are needed to run at all, so they are not optional and do not contradict the AC.
+- **Script:** `scripts/tools/grade.py` `_parse_args` (line 57) has exactly the positional `path` plus `--format`, `--allow-network`, `--allow-network-private` and `--no-clone`. It ends in `parser.parse_args(argv)`, never `parse_known_args`, so the monkeypatched recorder in the new test does capture the parser and `seen[0]` does not raise IndexError. grade.py contains no `stdin` and no `input(`, so the test's source check is not vacuous.
+- **Leftover wording:** the old offers ("at most two", "clarifying", "provenance-stamped", "override mode") remain only in the frozen `tests/golden/pinned_prose/SKILL.md.pin` and in point-in-time records. Earlier rounds accepted that. The live plugin text has none.
+
+**Merge integrity:**
+- **spec.md:** FR-01.18 sits at line 1772, once. Its ACs run AC01-AC09 at lines 1774-1853 with no duplicates. The new sentence is at lines 1792-1793, inside AC01, before AC02 at line 1794. No conflict markers (`<<<<<<< ` / `>>>>>>> `) anywhere in the tree.
+- **FINDINGS.md:** F-10 (lines 76/81) and F-13 (lines 98/102) each have exactly one heading and one disposition. Nothing is duplicated.
+- **Hash agreement:** `29d9f34ae61b301130e0c6cb679bec593678abb1d39ee6c2549b0bb814bf38e8` appears in `promise_list.json` and `dfp-grade-t0/trace.json`, and the two carry the same closing sentence ("...asks no optional questions."). `test_promises_meta.py::test_every_criterion_has_one_entry_anchored_to_its_current_text` recomputes it from spec.md.
+- **Promise lock:** `promise.lock.json` hashes only the test source and the conftests, not the AC text; spec text is used only for the move-map. So changing the AC text does not stale the lock. The new test lives in `tests/`, not in the golden promise glob, so it is not a promise test and needs no lock entry.
+
+**Reversibility and blast radius:** only prose, metadata and one test changed; no destructive write, no migration, no runtime path. Plugin-side edits still need the cache sync after push, which is normal procedure and not a defect.
+
+```json
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "cross-module contract (SKILL.md prose vs grade.py CLI vs spec AC hash in promise_list/trace) + merge of main",
+  "doubts": [],
+  "summary": "Tried to disprove along boundary/contract (SKILL.md claim vs grade.py _parse_args/stdin, test mechanics: parse_args not parse_known_args so seen[0] is valid), hidden coupling (promise.lock does not hash AC text; new test is outside the promise glob; old wording only in the frozen pin and point-in-time records), merge integrity (FR-01.18 once, AC01-AC09 unique, no conflict markers, FINDINGS F-10/F-13 single entries, hash 29d9f34a... identical in promise_list.json and trace.json) and reversibility (prose/test-only, nothing irreversible). No concrete failure found. Open check, not a doubt: the hash's agreement with sha256 of the current spec AC01 text was not run in this session; test_promises_meta.py checks it and must be green on head e5e4a00a."
+}
+```

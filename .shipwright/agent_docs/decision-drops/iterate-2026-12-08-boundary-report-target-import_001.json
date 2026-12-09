@@ -10,5 +10,6 @@
   "rejected": "Relying on the cache mirror under plugins/: the healer refreshes it only when files are missing, so it can be stale.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "decision"
 }

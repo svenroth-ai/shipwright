@@ -1,0 +1,37 @@
+## Code review of F-13 (grade sessions ask no optional questions): no blocking findings
+
+The unit's own change (merge-base 6d978f19 to head e5e4a00a) fixes F-13 as the spec asks. One gap remains: I could not compute the content_hash, because this run had no shell.
+
+**Content_hash (not checked):** I only had Read, Grep and Glob, so I could not run sha256. I checked the inputs instead:
+- `test_promises_meta.py:51-65` takes the AC text, collapses the whitespace and compares sha256. The AC text ends at spec.md:1793 (`... and the skill text offers none.`), just before `- (E) [AC02]`.
+- `promise_list.json` holds `29d9f34ae61b301130e0c6cb679bec593678abb1d39ee6c2549b0bb814bf38e8`. The same value is in `.shipwright/planning/campaigns/dfp-grade-t0/trace.json`.
+
+Running `test_promises_meta.py` once settles it. F0 should already cover it.
+
+**What I checked:**
+- **Skill text matches grade.py.** `_parse_args` (grade.py:57-89) defines exactly `path`, `--format`, `--allow-network`, `--allow-network-private` and `--no-clone`. grade.py has no `stdin` and no `input(`. SKILL.md:192-197 says a session "asks **no optional questions**" and that the script has no input that takes an answer. That is accurate. "Ask only when that target is unclear or the request needs a consent" is a needed question, not an optional one, so it fits AC01.
+- **Spec AC01** (spec.md:1792-1793) adds the sentence the goal asks for.
+- **promise_list.json** adds the matching sentence and a note that the new test checks it, not the locked promise tests. The test name in that note matches the real test.
+- **FINDINGS.md:102** closes the F-13 disposition line and cites the unit.
+- **The test** (`test_session_asks_no_optional_questions.py`) has three checks: the phrase in the "Interactive vs standalone" section, a list of phrases that must be gone (none appear in SKILL.md), and the exact option set plus the stdin and `input(` ban. It is bound to FR-01.18/AC01.
+- **Merge:** all six unit files read intact, with no conflict markers and consistent content.
+- **Architecture rules:** the block in conventions.md is present (lines 26-40, profile `shipwright-monorepo`). The diff breaks none of its rules and does not edit the block.
+
+**One optional, non-blocking finding:** the stdin and `input(` check only reads grade.py's own source. If a helper module it calls (for example the target resolution or clone code) started reading stdin, the test would not notice. The option-set check covers the main way back in. Widening the check is optional.
+
+```json
+{
+  "section": "Wf-F-13-finding-f-13",
+  "review": [
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "plugins/shipwright-grade/tests/test_session_asks_no_optional_questions.py",
+      "line": 54,
+      "finding": "The stdin/input( ban reads only grade.py's own source (inspect.getsource(grade)); a library module grade.py calls (target resolution, clone) could start reading stdin without this test failing, although the skill text says the command reads no stdin.",
+      "suggestion": "Optional: also scan the plugin's scripts/lib sources, or accept the option-set pin as the main guard and leave it as is."
+    }
+  ],
+  "notes": "content_hash not computed: this run had no shell, so sha256 could not run. Inputs checked by reading: AC01 text spec.md:1774-1793, hash 29d9f34a... in promise_list.json and the dfp-grade-t0 trace. Running test_promises_meta.py confirms it. Architecture-rules block present (profile shipwright-monorepo), no violations, not edited by the diff. Main-merged files (f0_wsl_results.py, test_f0_wsl_triage.py, F-10 files) not reviewed as instructed."
+}
+```

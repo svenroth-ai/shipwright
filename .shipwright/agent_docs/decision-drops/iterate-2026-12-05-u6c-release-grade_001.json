@@ -10,5 +10,6 @@
   "rejected": "Running the full audit from prepare; a new grade model field; committing intent-report.json.",
   "commit": "",
   "architecture_impact": "component",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u6c-release-grade-drift-sweep-and-grade-intent.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u6c-release-grade-drift-sweep-and-grade-intent.md",
+  "kind": "decision"
 }

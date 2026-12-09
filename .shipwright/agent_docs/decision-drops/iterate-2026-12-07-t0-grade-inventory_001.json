@@ -10,5 +10,6 @@
   "rejected": "",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-t0-grade-inventory.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-t0-grade-inventory.md",
+  "kind": "finished-work"
 }
