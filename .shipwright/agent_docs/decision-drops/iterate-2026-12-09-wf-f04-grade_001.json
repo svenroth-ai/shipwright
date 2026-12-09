@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-wf-f04-grade",
+  "date": "2026-12-09",
+  "section": "Iterate - change: grade report names everything sent off the machine (F-04)",
+  "title": "One recording wrapper lists every outgoing request",
+  "context": "The report listed a gh call only when it scored, never the visibility question or the clone, and the own-records path dropped the list (dfp-grade F-04).",
+  "decision": "Record every request in one wrapper (recording_gh) at the moment it is made, answered or not, and the fetch of an address. network_enrichments keeps its shape and now holds request names and the fetch.",
+  "consequences": "Entries name request kinds once per repository, so one kind can show both an answered and a no-answer line. A run that ends without a report has no list. The Command Center shows the list only when network_enabled is true; that needs a change there.",
+  "rationale": "The field is documented as exactly what left the machine. One seam cannot miss a new signal, per-signal record calls could.",
+  "rejected": "Per-signal record calls; a second new report field; counting every repeated call.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

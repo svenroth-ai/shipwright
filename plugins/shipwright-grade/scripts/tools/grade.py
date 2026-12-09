@@ -129,6 +129,8 @@ def run(
                 remote_url=target_remote,
                 gh=gh,
             )
+            if target.source_url:
+                policy.record_fetch(target.source_url)
             model = grade_context(context, policy=policy, gh=gh)
             # U6c: what the grade says about product intent. Read inside the `with` (a clone is purged on exit); it goes to the
             # text renderers beside the model, never into it, so the JSON wire shape gets no field.

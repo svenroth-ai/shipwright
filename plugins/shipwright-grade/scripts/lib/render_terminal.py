@@ -64,11 +64,11 @@ def render_terminal(model: ReportModel, *, intent_note: str | None = None) -> st
         for reason in model.reasons:
             lines.append(f"  - {one_line(reason, limit=120)}")
 
-    if model.network_enabled and model.network_enrichments:
-        left = ", ".join(one_line(e, limit=48) for e in model.network_enrichments)
-        lines.append(f"Network: enriched via {left}")
-    elif model.network_note:
+    if model.network_note:
         lines.append(f"Network: {one_line(model.network_note, limit=120)}")
+    if model.network_enrichments:
+        lines.append("Sent off this machine:")
+        lines.extend(f"  - {one_line(e, limit=200)}" for e in model.network_enrichments)
 
     if intent_note:
         lines.append(f"Intent: {one_line(intent_note, limit=240)}")

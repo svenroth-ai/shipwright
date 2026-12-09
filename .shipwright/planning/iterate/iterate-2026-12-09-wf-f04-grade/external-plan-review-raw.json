@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Review findings\n\n**Category: approach \u2014 Severity: high**\n**Finding:** The plan repurposes the existing wire field `network_enrichments` to carry a different kind of content (request names + the clone address instead of signal names), while explicitly rejecting a schema bump as \"a minor\" alternative. Reusing a documented field with changed semantics is silent schema drift: any consumer, golden trace differ, or downstream check keyed to the old meaning (\"exactly what left the machine\" as *enrichment names*) will now see different data with no version marker. The mini-plan even acknowledges its own documented meaning changes.\n**Suggestion:** Take the \"alternative considered\": add the new field (e.g. `network_requests`) and keep `network_enrichments` as-is, or bump the wire version if `network_enrichments` really must change meaning. Don't redefine a documented field as an implementation shortcut.\n\n**Category: risk \u2014 Severity: medium**\n**Finding:** Step 5 removes the three per-signal \"record on success\" calls on the argument that \"each dimension's provenance already says what the grade rests on.\" But provenance says *what was used*, not *what was attempted and returned nothing*. A request that ran but produced no score is exactly the case F-04 is about \u2014 removing the per-signal records while centralizing in the wrapper must be verified to actually capture those cases, or the fix partially regresses the finding's intent.\n**Suggestion:** Confirm the wrapper records requests that return no score (GH returns data but no grade signal), not only hard failures. Keep a golden-trace case for \"request succeeded, no score, still listed.\"\n\n**Category: edge-case \u2014 Severity: medium**\n**Finding:** Step 2 lists the clone \"without query string or fragment.\" The criterion promises the reader can tell *what was sent away* \u2014 the query string is part of what was sent. Stripping it is an information loss that contradicts the finding's goal (though it may be deliberate to avoid leaking tokens in the report). This trade-off is unstated.\n**Suggestion:** State the rationale explicitly (presumably credential redaction in query strings) and consider redacting only sensitive params rather than dropping the whole query string; if the operator's intent is \"everything sent,\" this needs a STRICT-STOP, not a silent choice.\n\n**Category: edge-case \u2014 Severity: low**\n**Finding:** \"A missing `gh` program is not listed because nothing was started\" is a defensible line but leaves a gap: the grade proceeding with zero network records when `gh` was absent looks identical to \"no network activity\" \u2014 a reader can't distinguish \"never sent\" from \"couldn't send.\"\n**Suggestion:** If cheap, record the missing-`gh` condition once (e.g. a note in the policy list or provenance) so the report stays honest about *why* nothing left the machine.\n\n**Category: dependency \u2014 Severity: low**\n**Finding:** Step 6 bundles criterion text, skill text, guide, and golden-trace updates, but the spec says the checker reads the commit and the conversion must be 1:1 with findings recorded. Trace/golden updates depend on the new field content being stable; if the F-04 disposition line closure requires the checker run, the ordering (code \u2192 traces \u2192 commit \u2192 check) isn't stated.\n**Suggestion:** State the commit/checkout order explicitly and run the conversion_wave check before final commit as the spec requires, per the Wf-F-04 unit definition.\n\n**Category: approach \u2014 Severity: low**\n**Finding:** The wrapper wraps \"the single `gh` runner\" \u2014 if any other path calls `gh` or the clone directly (e.g. a fallback command path, git clone invoked through subprocess rather than the runner), the recording guarantee breaks.\n**Suggestion:** Verify there is exactly one call site for `gh` and one for the clone; if not, route them through the wrapped path or note the exceptions in the finding disposition.\n\n## Overall assessment\n\nThe direction is right \u2014 record every outbound request centrally at the point it's made \u2014 but repurposing the documented `network_enrichments` field instead of adding a sibling is a schema-semantics shortcut that should be fixed before shipping, and the query-string stripping needs an explicit rationale tied to the finding's promise.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Security \u00b7 High**  \n   **Finding.** Stripping the query and fragment can still leave credentials in URL userinfo or secrets in path segments. Printing the clone entry in text reports and storing it in `network_enrichments` could expose those values.  \n   **Suggestion.** Record the operation and a sanitized host. Include repository identity only where the URL format is known to be safe. Use fixed operation labels for GitHub requests and keep raw arguments and stderr out of the report.\n\n2. **Edge-case \u00b7 Medium**  \n   **Finding.** \u201cNo answer\u201d conflates a timeout with an HTTP rejection, a command that failed before contacting GitHub, or a response the plugin could not parse. A subprocess result alone cannot establish what actually left the machine.  \n   **Suggestion.** Describe entries as outbound operations the plugin attempted. Distinguish launch failure, command failure, and timeout where the runner can observe them. Add a regression case for a failed clone, since that can terminate the run before the normal report is built.\n\n3. **Risk \u00b7 Medium**  \n   **Finding.** Keeping the field shape still changes its semantics. A consumer that matches existing signal names or treats a nonempty list as proof that external data contributed to the score could silently misinterpret the new entries.  \n   **Suggestion.** Check readers of `network_enrichments`, including text renderers and trace assertions. Move any scoring inference to dimension provenance and verify the authoritative path reports its outbound operations.\n\n4. **Dependency \u00b7 Medium**  \n   **Finding.** The plan mentions updated golden traces but leaves the P21 `change` item, the closed disposition, and the required `F-04` citations implicit. The checker reads the commit, and its inputs include campaign state outside the unit worktree.  \n   **Suggestion.** Make those deliverables explicit, resolve the campaign and state paths before editing, and run the specified checker after committing. Confirm the criterion, skill, and guide edits are all covered by the resolved disposition.\n\nRecording requests at the shared runner and reusing the existing report field is a proportionate approach. Before implementation, define safe report contents and observable failure semantics, and verify field consumers and campaign requirements. This review is based on the supplied plan because workspace inspection was blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-09-wf-f04-grade",
+    "at": "2026-12-08T23:35:47.757489+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

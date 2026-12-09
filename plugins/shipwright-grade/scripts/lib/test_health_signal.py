@@ -190,7 +190,6 @@ def compute_test_health_signal(
         owner, repo = policy.owner, policy.repo
         junit = tier1(gh, owner, repo)
         if junit is not None:
-            policy.record(f"CI JUnit ({owner}/{repo})")
             return TestHealthSignal(
                 measurable=True, passed=junit.passed, total=junit.total,
                 tier="ci-junit",
@@ -198,7 +197,6 @@ def compute_test_health_signal(
         checks = tier2(gh, owner, repo)
         if checks is not None and (checks[0] > 0 or has_test_infra):
             passed, total = checks
-            policy.record(f"PR check-runs ({owner}/{repo})")
             decayed = "" if passed else " — no CI test gate on recent merges"
             return TestHealthSignal(
                 measurable=True, passed=passed, total=total,

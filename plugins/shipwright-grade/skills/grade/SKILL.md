@@ -133,8 +133,8 @@ Exit codes: `0` report printed; `2` wrong arguments, or the target cannot be use
   the flag is only needed for a **local path**.
   Enrichment **auto-disables on a private / unverifiable remote** unless you also
   give the second consent, `--allow-network-private` (alone enough for such a
-  typed address). The report stamps exactly which enrichments ran (what left the
-  machine).
+  typed address). The report lists what the run sent off the machine: the fetch of
+  an address and every GitHub request, also one that brought nothing back.
 
 ## Targets and what leaves the machine
 

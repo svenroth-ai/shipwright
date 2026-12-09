@@ -1,0 +1,24 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "irreversible operations (outbound network calls to GitHub, clone of a remote) + boundary/contract (report JSON consumed by the WebUI)",
+  "doubts": [
+    {
+      "severity": "low",
+      "lens": "boundary & contract",
+      "claim_under_doubt": "the list names request kinds per repository once each",
+      "disproof_attempt": "NetworkPolicy.record dedupes on the full string, and recording_gh adds ' (no answer)' to a failed request. If the same kind of request is answered once and fails once in one run, both entries appear. That happens with 'default branch', which test_health_signal._tier1_ci_junit and provenance_signal both call through gh_bridge.default_branch, when a rate limit hits between them. It also happens with repeated 'code-scanning SARIF' or 'CI run artifacts' calls. The report would then show 'default branch (o/r)' and 'default branch (o/r) (no answer)' together. test_requests_that_produce_no_score_are_named only covers runs where every request fails, so it never sees the mixed case.",
+      "file": "plugins/shipwright-grade/scripts/lib/network_policy.py",
+      "what_would_resolve_it": "Dedupe on the request name, and let an answered entry replace a '(no answer)' entry (or the reverse, as you decide). Add a test where the same kind of request gets one answer and one failure. Or rebut: two lines for one kind are acceptable because both are true."
+    },
+    {
+      "severity": "low",
+      "lens": "reversibility",
+      "claim_under_doubt": "whatever consent was given, the report of a run names everything the run sent off the machine",
+      "disproof_attempt": "Some runs fetch the repository and then never produce a report. The clone can succeed and then break the size cap (clone.clone_repo raises TargetError after _run_clone, exit 2). The engine can be unavailable after resolve_network_policy has already asked GitHub for the visibility (EngineUnavailableError, exit 3). The clone, and possibly the visibility question, have then left the machine, but no report lists them. Strictly the claim only covers a report, so this is a scope edge, not a contradiction. Separately, and not new in this diff: the TargetError text that goes to stderr names the full raw URL, query string included ('clone exceeds the ... size cap: {url}', 'clone failed (...): {url}'). record_fetch strips the query string as a possible token carrier, but that error text does not.",
+      "file": "plugins/shipwright-grade/scripts/lib/clone.py; plugins/shipwright-grade/scripts/tools/grade.py",
+      "what_would_resolve_it": "State in the criterion note or SKILL.md that a run that ends without a report has no list. Optionally strip the query string and fragment from the URL in the clone error messages too, the same way record_fetch does. Or rebut: a stderr error message is not 'the report', and the user typed that URL themselves."
+    }
+  ],
+  "summary": "2 low doubts, no high or medium. Lenses I attacked: (1) Coverage of every outgoing call. The only places gh is called are resolve_network_policy (now wrapped in recording_gh), gh_bridge.default_branch, test_health_signal (run list and run download), security_signal (analyses and SARIF) and provenance_signal. All of them get the wrapped runner from grade_context_captured. There is no other network code in scripts/: no urllib, socket, git fetch or ls-remote, and the adopt detectors do not run package managers. Leaving out an error='not_found' result is correct, because run_gh returns it only on FileNotFoundError, when gh was never started. A request that raises is recorded before the exception is re-raised. (2) The grade from the repository's own records. In grade_context_captured, policy.enrichments already holds the visibility question and the fetch when it is handed over as sent=, and try_authoritative_grade makes no further gh call. (3) The credential lens: no credential can reach the report through the list. In clone._HTTPS_RE the host must be [A-Za-z0-9][\\w.-]* followed by an optional :digits and then '/'. So both https://user:token@host/... and https://token@host/... are rejected before any clone. The scp form has no secret part. record_fetch strips the query string and fragment. The gh entries contain only the owner/repo slug, which _SLUG_RE has already checked. A credential inside a local folder's remote URL never gets past owner_repo_from_remote. (4) Hidden coupling with the WebUI JSON contract. network_enrichments keeps its shape (a list of strings). SKILL.md:50 already defines the field as 'Exactly what left the machine', so the new content fulfils the documented meaning, and no SCHEMA_VERSION bump is needed. The claim holds apart from the two edges above."
+}

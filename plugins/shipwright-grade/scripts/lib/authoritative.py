@@ -103,12 +103,14 @@ def _eventlog_over_cap(root: Path) -> bool:
 
 def try_authoritative_grade(
     context: RepoContext, engine: Engine, routing: RoutingDecision,
+    *, sent: tuple[str, ...] = (),
 ) -> ReportModel | None:
     """Grade ``context`` from its own ``.shipwright/`` records, or ``None``.
 
     Returns ``None`` (→ heuristic fallback) on any adapter/collection failure,
     an oversize event log (untrusted-clone OOM guard), or records that carry
-    nothing gradeable.
+    nothing gradeable. ``sent`` is what already left the machine (the clone, the
+    visibility question): the report states it although it grades from records.
     """
     # Bound the cross-plugin exposure BEFORE handing the log to the unbounded
     # compliance reader — a hostile clone could otherwise OOM the process.
@@ -139,6 +141,7 @@ def try_authoritative_grade(
             static_test_inventory="",
             network_enabled=False,
             network_note="authoritative — graded from the target's own .shipwright/ records",
+            network_enrichments=sent,
         )
     except Exception:  # noqa: BLE001 — fail safe to the heuristic path on ANY error
         return None

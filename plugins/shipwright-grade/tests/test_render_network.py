@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from report_model import build_report_model
 from render_markdown import render_markdown
 from render_terminal import render_terminal
@@ -21,11 +23,12 @@ def _model(**net):
         head_sha="abc", events_truncated=False, **net)
 
 
+@pytest.mark.covers("FR-01.18/AC08")
 def test_enabled_shows_enrichments():
     model = _model(network_enabled=True,
                    network_enrichments=("code-scanning SARIF (o/r)", "CI JUnit (o/r)"))
     for text in (render_terminal(model), render_markdown(model)):
-        assert "enriched via" in text
+        assert "Sent off this machine:" in text
         assert "code-scanning SARIF (o/r)" in text
 
 
