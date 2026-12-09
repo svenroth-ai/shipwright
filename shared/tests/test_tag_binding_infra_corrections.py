@@ -72,7 +72,7 @@ def test_a_renamed_and_edited_stand_in_cannot_slip_the_correction_rule():
     assert {"lost-link", "lost-link-uncovered"} <= {k for k, _t, _w in v.findings}  # the lost-link pass sees it too
 
 
-def test_retiring_a_stand_in_beside_a_covered_requirement_leaves_only_its_lost_link():
+def test_retiring_a_stand_in_beside_a_covered_requirement_is_not_blocked():
     """The infra pass raises nothing; the retired stand-in's tag is a lost link the lost-link pass accounts for."""
     other = "tests/test_real.py::test_real"
     marked = MARK + "def test_probe2():\n    assert 1\n"
