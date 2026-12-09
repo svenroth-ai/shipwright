@@ -270,12 +270,15 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T23:25:44.489764+00:00",
-      "disposition": "The runner review cap denied the spec reviewer; the ordered internal cascade remains for campaign step 3f-bis.",
-      "recorded_by": "none",
+      "completed_at": "2026-12-09T23:51:59.666730+00:00",
+      "disposition": "Stage-1 REJECTED at 3f-bis: the mixed moved-and-removed case can suppress an unrelated lost binding; the strict table reader rejects trailing explanatory prose that the split writer preserves. Delivery stopped; PR left open.",
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "reason_code": "stage-1-rejected",
+      "verdict": "reject",
+      "reviewed_commit": "d37559f462f37babe7afb57eb6f8973dd15c0d26"
     },
     "plan_internal": {
       "review_type": "plan_internal",
