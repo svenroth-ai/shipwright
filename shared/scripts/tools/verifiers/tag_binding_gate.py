@@ -171,7 +171,7 @@ def check_test_tag_binding(project_root: Path, run_id: str, commit_hash: str = "
         head_text, _ = select_catalog_text(read, "head")
         migrating = bool((head_text or "").strip()) and read(LEGACY_CATALOG_PATH, "head") == ""
         base_text, base_legacy = select_catalog_text(read, "base", migrating)
-        catalog, catalog_warning = parse_catalog(base_text, vocab, base_legacy)
+        catalog, catalog_warning = parse_catalog(base_text, vocab, base_legacy, strict=False)
         if catalog is None:
             return _fail(f"cannot enforce: {CATALOG_PATH} could not be read at the merge-base - run "
                          "`git cat-file -p <merge-base>:" + CATALOG_PATH + "` and fix what it reports")

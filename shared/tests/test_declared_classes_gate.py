@@ -172,3 +172,12 @@ def test_a_catalog_entry_for_a_file_that_does_not_exist_at_head_warns(tmp_path):
     root, head = _repo(tmp_path, _ts_base(_ts_catalog()), {TS_PATH: TS_OLD + "\n// edit\n", **ghost})
     result = gate.check_test_tag_binding(root, RUN, head)
     assert "e2e/ghost.spec.ts, which does not exist at head" in result.detail
+
+
+def test_a_refused_class_already_in_the_merge_base_catalog_can_be_repaired_by_the_next_change(tmp_path):
+    root, head = _repo(tmp_path, _ts_base(_ts_catalog("browser")),
+                       {TS_PATH: TS_OLD + "\n" + TS_NEW, **_ts_catalog("tooling")})
+    result = gate.check_test_tag_binding(root, RUN, head)
+    assert not result.detail.startswith("cannot enforce:"), result.detail
+    assert "refuses, so it grants nothing" in result.detail  # the base entry grants nothing and says so
+    assert result.ok is False and "is not allowed for" in result.detail  # the same-change repair licenses nothing

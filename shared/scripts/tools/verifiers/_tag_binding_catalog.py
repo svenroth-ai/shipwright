@@ -64,14 +64,16 @@ def select_catalog_text(read: Reader, side: str, migrating: bool = False) -> tup
     return read(LEGACY_CATALOG_PATH, side), True
 
 
-def parse_catalog(text: str | None, vocab: dict[str, str] | None = None, legacy: bool = False
-                  ) -> tuple[Catalog | None, str | None]:
+def parse_catalog(text: str | None, vocab: dict[str, str] | None = None, legacy: bool = False,
+                  strict: bool = True) -> tuple[Catalog | None, str | None]:
     """``(catalog, warning)`` of the catalog text read at the merge-base: ``""`` (absent: a repo with no catalog
     counts as empty) is the silent empty case, ``None`` (unreadable) means nothing can be granted, a malformed or
     invalid file is empty plus a WARNING. Exact repo-relative test-file paths only - a wildcard would let a future
     file approve itself. The file maps each path to shipped class names; a class that is not shipped or whose rule
-    cannot be evaluated raises :class:`CatalogError` (fail closed). ``legacy``: the pre-S1b JSON list of paths,
-    each allowed every evaluable shipped class."""
+    cannot be evaluated raises :class:`CatalogError` (fail closed) when ``strict`` (the head catalog: a bad one must
+    not reach main); with ``strict`` off (the merge-base catalog) the refused class is dropped, so it grants nothing, and
+    a WARNING names it - otherwise a bad entry already on main could never be repaired. ``legacy``: the pre-S1b JSON
+    list of paths, each allowed exactly ``LEGACY_LABELS``."""
     if text is None:
         return None, None
     if not text.strip():
@@ -92,9 +94,10 @@ def parse_catalog(text: str | None, vocab: dict[str, str] | None = None, legacy:
                            "test-file path with a list of class names (no wildcard, '..', backslash or absolute "
                            "path); treated as empty")
     allowed: dict[str, frozenset[str]] = {}
+    refused = [f"{entry}: {refusal(c, vocab)}" for entry, classes in files.items() for c in classes if refusal(c, vocab)]
+    if refused and strict and not legacy:
+        raise CatalogError(f"{where} names a class the shipped vocabulary refuses - " + "; ".join(refused))
     for entry, classes in files.items():
-        refused = [f"{entry}: {refusal(c, vocab)}" for c in classes if refusal(c, vocab)]
-        if refused and not legacy:
-            raise CatalogError(f"{where} names a class the shipped vocabulary refuses - " + "; ".join(refused))
         allowed[entry] = frozenset(c for c in classes if not refusal(c, vocab))
-    return Catalog(allowed), None
+    note = f"{where} names a class the shipped vocabulary refuses, so it grants nothing - " + "; ".join(refused)
+    return Catalog(allowed), (note if refused and not legacy else None)

@@ -102,4 +102,4 @@ def class_marks(text: str, path: str, name: str) -> list[ClassMarks] | None:
         return py_infra_info(text, name)
     if language is None:
         return None
-    return ts_class_marks(text, name, language, path)
+    return ts_class_marks(text, name, language)

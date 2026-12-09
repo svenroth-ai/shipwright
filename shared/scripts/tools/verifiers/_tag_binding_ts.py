@@ -225,17 +225,18 @@ def _marker_lines(text: str):
             yield number, word, why
 
 
-def ts_class_marks(text: str, title: str, language: str = "typescript", path: str = "") -> list[ClassMarks]:
+def ts_class_marks(text: str, title: str, language: str = "typescript") -> list[ClassMarks]:
     """One :class:`ClassMarks` per declaration titled ``title``: the ``// @covers-none <class>`` marker on its
     own line or the line directly above it (grammar: ``lib/test_class_marks.py``). A marker is never inherited from
     a ``describe``; a second marker for the same declaration, a block-comment form or a malformed one is ``bad``.
     ``has_covers`` is the declaration's OWN requirement tag (the manifest check covers a ``describe``-level one)."""
+    lines = text.split("\n")
     markers = {n: (word, why) for n, word, why in _marker_lines(text)}
     tag_sets = ts_tag_sets(text, title)
     out: list[ClassMarks] = []
     for m, tags in zip(_decls(text, title), tag_sets):
         line = text.count("\n", 0, m.start()) + 1
-        found = [markers[n] for n in (line - 1, line) if n in markers and (n == line or _only_comment(text, n))]
+        found = [markers[n] for n in (line - 1, line) if n in markers and (n == line or _only_comment(lines, n))]
         bad = [why for word, why in found if why]
         if len(found) > 1:
             bad.append("two class markers for one declaration")
@@ -244,8 +245,8 @@ def ts_class_marks(text: str, title: str, language: str = "typescript", path: st
     return out
 
 
-def _only_comment(text: str, number: int) -> bool:
-    return text.split("\n")[number - 1].lstrip().startswith(("//", "/*", "*"))
+def _only_comment(lines: list[str], number: int) -> bool:
+    return lines[number - 1].lstrip().startswith(("//", "/*", "*"))
 
 
 _ANY_DECL = re.compile(r"(?m)^(?!\s*(?://|/\*|\*))[^\n]*?" + _CALLEE + r"(?P<title>.)")
@@ -257,8 +258,8 @@ def unattached_markers(text: str) -> list[int]:
     decl_lines = {text.count("\n", 0, m.start()) + 1 for m in _ANY_DECL.finditer(text)}
     out = []
     for number, _word, _why in _marker_lines(text):
-        own_is_decl = number in decl_lines and not _only_comment(text, number)
-        above_is_decl = number + 1 in decl_lines and number <= len(lines) and _only_comment(text, number)
+        own_is_decl = number in decl_lines and not _only_comment(lines, number)
+        above_is_decl = number + 1 in decl_lines and _only_comment(lines, number)
         if not (own_is_decl or above_is_decl):
             out.append(number)
     return out
