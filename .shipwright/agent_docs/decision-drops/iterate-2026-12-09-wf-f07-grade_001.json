@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-wf-f07-grade",
+  "date": "2026-12-09",
+  "section": "Iterate - bug: one commit, one grade (dfp-grade F-07)",
+  "title": "A repository grade is made from the commit, not from the folder",
+  "context": "A local folder was graded with its uncommitted and untracked files and its full history, a web address from a clone cut at 500 steps, so one commit could get two grades (finding F-07, FR-01.18/AC02).",
+  "decision": "A local folder is graded from a throwaway checkout of its commit that borrows the folder's objects; a web address is cloned with every commit and one commit's files (--filter=tree:0). Installed packages are still read from the named folder, and the report names what stays with the machine. The compliance dependency collector takes the installed packages from an optional second root.",
+  "consequences": "Uncommitted, untracked and git-ignored files, submodule contents and large-file content no longer count; for a Shipwright project the grader can differ from a dashboard that reads ignored files. Very long histories can exceed the clone time and size caps. A repository without a commit, or a folder the commit does not hold, is graded as it lies and says so. The new AC02 wording awaits the operator's confirmation.",
+  "rationale": "More determinism without changing scoring; a clean checkout grades as before. Review findings were fixed before delivery. Accepted as they are: no size cap on the local checkout beyond its timeout; the web clone checks out under the user git settings (as before); Windows line endings can differ between copy and clone next to byte caps; long paths can stay behind on a network temp folder.",
+  "rejected": "A deeper but still fixed clone depth (still differs by merges); a full clone; grading the working folder and only labelling it; scoring dependency hygiene without installed packages; a new report field.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

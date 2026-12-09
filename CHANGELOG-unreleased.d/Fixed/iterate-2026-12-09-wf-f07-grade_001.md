@@ -1,0 +1,1 @@
+shipwright-grade: a local folder and a fresh clone of the same commit now get the same grade. Only what the commit holds is graded and both read the same history; the report names what still depends on the machine.

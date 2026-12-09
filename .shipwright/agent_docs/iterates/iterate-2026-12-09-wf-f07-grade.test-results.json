@@ -1,0 +1,141 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-09-wf-f07-grade",
+    "date": "2026-12-09",
+    "unit": {
+      "status": "passed",
+      "passed": 32383,
+      "skipped": 95,
+      "total": 32478
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 715,
+      "skipped": 1,
+      "total": 716
+    },
+    "pgtap": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "e2e": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "design_fidelity": {
+      "status": "not_run",
+      "passed": 0,
+      "total": 0
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "a folder and a fetched copy of it read the same history, also with many merges",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_same_commit_same_grade.py::test_a_fetched_copy_reads_the_same_history_as_the_folder_it_was_fetched_from PASSED"
+        },
+        {
+          "behavior": "uncommitted and untracked files do not change a local grade",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_same_commit_same_grade.py::test_uncommitted_and_untracked_files_do_not_count PASSED"
+        },
+        {
+          "behavior": "an edited, uncommitted lockfile changes nothing",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_same_commit_same_grade.py::test_a_dirty_lockfile_does_not_count PASSED"
+        },
+        {
+          "behavior": "an untracked product intent is not read",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_same_commit_same_grade.py::test_an_untracked_product_intent_is_not_the_commits_intent PASSED"
+        },
+        {
+          "behavior": "licences from installed packages are named in every report form",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_same_commit_same_grade.py::test_installed_packages_are_named_as_staying_with_the_machine PASSED"
+        },
+        {
+          "behavior": "each workspace is completed from its own installed packages",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_same_commit_same_grade.py::test_each_workspace_is_completed_from_its_own_installed_packages PASSED"
+        },
+        {
+          "behavior": "a shallow copy says so",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_same_commit_same_grade.py::test_a_shallow_copy_says_so PASSED"
+        },
+        {
+          "behavior": "without a commit the folder is graded as it lies and says so",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_same_commit_same_grade.py::test_a_repository_without_a_commit_is_graded_as_it_lies PASSED"
+        },
+        {
+          "behavior": "a folder the commit does not hold is graded as it lies",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_same_commit_same_grade.py::test_a_folder_the_commit_does_not_hold_is_graded_as_it_lies PASSED"
+        },
+        {
+          "behavior": "a committed link cannot move the copy outside",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_same_commit_same_grade.py::test_a_link_in_the_commit_cannot_move_the_copy_outside PASSED"
+        },
+        {
+          "behavior": "a filter configured by the user does not run on the graded files",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_same_commit_same_grade.py::test_a_filter_the_user_configured_does_not_run_on_the_graded_files PASSED"
+        },
+        {
+          "behavior": "reading a fetched copy never fetches an old tree",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_same_commit_same_grade.py::test_reading_a_fetched_copy_never_fetches_an_old_tree PASSED"
+        },
+        {
+          "behavior": "a bare repository is graded like a fresh clone",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_same_commit_same_grade.py::test_a_bare_repository_is_graded_like_a_fresh_clone_of_it PASSED"
+        }
+      ],
+      "counts": {
+        "testable": 13,
+        "tested": 13,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run --directory plugins/shipwright-grade --extra dev pytest tests/test_same_commit_same_grade.py -v -p no:cacheprovider",
+      "exit_code": 0,
+      "tests_run": 23,
+      "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-dfp-grade--Wf-F-07\\.shipwright\\runs\\iterate-2026-12-09-wf-f07-grade\\surface_verification.log",
+      "timestamp": "2026-12-09T03:53:50.266Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-09-wf-f07-grade",
+    "commit": "24b85be89199bf5f9297b1137888c1c6a4b06f76",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}

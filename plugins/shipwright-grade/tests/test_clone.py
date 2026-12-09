@@ -75,6 +75,7 @@ class TestRealClone:
         with pytest.raises(TargetError, match="clone failed"):
             _run_clone(str(tmp_path / "nope"), tmp_path / "d", allow_local=True)
 
+    @pytest.mark.covers("FR-01.18/AC02")
     def test_run_clone_fetches_the_whole_history(self, tmp_path: Path, monkeypatch):
         # A URL grade must read the history a local folder's grade reads: every commit
         # (without its files), never a `--depth` cut that counts merges as steps.
@@ -125,6 +126,7 @@ class TestIsRemoteTarget:
 
 
 class TestOpenTarget:
+    @pytest.mark.covers("FR-01.18/AC01")
     def test_local_path_resolves_without_cloning(self, well_run_repo: Path):
         with open_target(str(well_run_repo)) as target:
             assert target.is_git is True
