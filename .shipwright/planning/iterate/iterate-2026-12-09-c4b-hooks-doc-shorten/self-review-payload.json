@@ -1,0 +1,10 @@
+{"items":[
+ {"name":"Spec Compliance","verdict":"pass","note":"Second half cut, ceiling lowered, no run-id history left in the document, two guide links and one first-half pointer updated, named headings kept."},
+ {"name":"Error Handling","verdict":"n/a","note":"Documentation and one test constant; no runtime path changed."},
+ {"name":"Security Basics","verdict":"pass","note":"No secrets, machine paths or private repository text in the diff."},
+ {"name":"Test Quality","verdict":"pass","note":"The ceiling test keeps its failing-case proof; no existing test was removed or weakened."},
+ {"name":"Performance Basics","verdict":"n/a","note":"No code path changed."},
+ {"name":"Naming & Structure","verdict":"pass","note":"No duplicate heading anchors; headings name their content."},
+ {"name":"Affected Boundaries","verdict":"pass","note":"Readers of the document (pinning tests, links, quoted section names) were searched and run or updated."},
+ {"name":"Rules Preserved","verdict":"pass","note":"Three sweeps over the whole range; lost items restored. Not a proof."}
+]}

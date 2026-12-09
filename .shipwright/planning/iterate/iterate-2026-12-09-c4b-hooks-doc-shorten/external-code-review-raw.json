@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "- Category: bug\n- Severity: medium\n- File:line \u2014 `docs/hooks-and-pipeline.md:2833`\n- Finding: The shim documentation says it stores a **quoted** launcher path in `hooks.json`. The original contract requires a bare path with no embedded quotes or arguments because Codex adds the outer quote pair on Windows. Following the rewritten instructions when repairing the config can make hooks silently fail to launch.\n- Suggestion: Restore \u201cbare launcher path, with no embedded quotes or arguments\u201d and state that Codex supplies the outer quotes.\n\n- Category: spec\n- Severity: medium\n- File:line \u2014 `docs/hooks-and-pipeline.md:4451`\n- Finding: The Canon Coverage matrix still credits F7 for iterate C1, while the rewritten Event Emission Points section correctly identifies F5b as the `work_completed` writer before the F6 commit and reserves F7 for replay and non-worktree flows. The matrix preserves superseded behavior as the primary path.\n- Suggestion: List F5b `work_completed` as the normal C1 producer and point to C1 Evidence Sources for the pending decision-drop fallback.\n\n- Category: spec\n- Severity: low\n- File:line \u2014 `shared/tests/test_hooks_reference_size_ceiling.py:12`\n- Finding: The diff records the before and after sizes and lowers the ceiling, but it contains no record of the required deletion sample or its result. The size assertion cannot show whether a deleted passage contained a rule still in force.\n- Suggestion: Record a sample of deleted passages in the review evidence and show where each sampled rule still in force is documented.\n\n**Overall assessment: ship-with-fixes.** Correct the operational instructions and record the deletion sample before merging. Workspace commands were blocked, so I could not run the ceiling test or verify inbound links and text pins across the repository.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "## Findings\n\n- Category: spec | Severity: medium\n  File: docs/hooks-and-pipeline.md (Finalization claim checks \u2192 \"Closed vocabularies and `spec_impact: none`\" refusal-code table)\n  Finding: The rewrite *adds* a refusal code `spec_impact_unclassified` (\"a feature/change/bug iterate records neither `affected_frs`/`new_frs` nor `spec_impact: none`\") that does not exist in the pre-cut text. The C4 rules say the cut removes history, not adds claims; if this code does not exist in `lib/fr_gates.py`, the document now states a rule that is not in force.\n  Suggestion: Verify against `shared/scripts/lib/fr_gates.py` (or delete the row). A shortening PR must not mint new behavior.\n\n- Category: spec | Severity: medium\n  File: docs/hooks-and-pipeline.md (same section, last line)\n  Finding: New sentence: \"F11 `check_spec_impact_recorded` **errors** on a recorded `none` with no one-line justification\". The original said only \"F11 `check_spec_impact_recorded` WARNs (does not fail) on a justified `none` without a closed code\" \u2014 the error-on-missing-justification claim is new and, if wrong, reverses a severity (warn \u2192 error) for every reader. Note the write-time gates already reject an unjustified `none`, so the F11 arm may genuinely be WARN-only.\n  Suggestion: Check `iterate_checks.py::check_spec_impact_recorded`; restore the original WARN-only wording unless an error arm is provably there.\n\n- Category: spec | Severity: low\n  File: docs/hooks-and-pipeline.md (\"`--force` and the override record\" bullet)\n  Finding: The rewrite adds a concrete value \"`MAX_VALIDATION_OVERRIDES` = 200\" where the original said only \"capped\". If the constant differs, the doc is now wrong in a way it wasn't before.\n  Suggestion: Confirm against `orchestrator_pkg/validation_record.py`, or drop the \"= 200\".\n\n- Category: spec | Severity: low\n  File: shared/tests/test_hooks_reference_size_ceiling.py:12\n  Finding: The spec asks to \"state the measured before and after\"; the new comment states only the after (449,359). The prior comment's before figure (597,126) was dropped, so the before/after record the spec requires lives only in the (unseen) unit report, not where C4 put it.\n  Suggestion: Add the before size to the comment, e.g. \"before 597,126 \u2192 after 449,359\".\n\n- Category: spec | Severity: low\n  File: docs/hooks-and-pipeline.md (\"Architecture Impact Tracking\", shape-gate bullet)\n  Finding: The surviving text still carries a dated-history fragment: \"full-corpus mode from 2026-12-14, `agent_doc_shape.CLOSED_FROM`\". The \"Done when\" now holds for the whole document (\"no dated or run-id history is left anywhere in it\").\n  Suggestion: Keep the constant name, drop the date: \"full-corpus mode (`agent_doc_shape.CLOSED_FROM`)\".\n\n- Category: test | Severity: low\n  File: shared/tests/test_hooks_reference_size_ceiling.py\n  Finding: The ceiling constant (465,000) is a fine ~3.5% above the stated 449,359, and the test does fail on an over-long document, so the ceiling AC is met. However nothing in this diff pins the two required surviving headings (\"CI test groups\", \"Diff-driven unit selection\") or the verbatim phrase \"Folding, quarantine and integrity\" (a changelog reference quotes it). If a later edit renames them, only out-of-diff tests would catch it \u2014 confirm such pins exist from C4/CLAUDE.md tests; if not, this diff was the natural place.\n  Suggestion: If no existing test pins those headings/phrase, add cheap assertions (e.g. in this ceiling test or a doc-pin test).\n\nPositives: the guide.md run-id anchor and the \"Canon Coverage - Iterate 12 Final State\" link are both correctly updated to the new anchors (`#host-resources-and-heavy-runs`, `#canon-coverage-per-phase`), the \"(R2)\"/\"(R2/M3)\"/iterate-12 run-id suffixes are stripped from headings and cross-references consistently, and the claim-checks table rewrite preserves every STOP/SKIP/severity rule I could cross-check against the original rows.\n\nOverall: the mechanical shortening and link updates are sound, but a doc-only PR must not introduce new behavioral claims; the three added/changed rule statements need verification against the code (or removal) before merge.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-09-c4b-hooks-doc-shorten",
+    "at": "2026-12-09T01:41:58.505198+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "revise"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-c4b-hooks-doc-shorten",
+  "risk_recheck": {
+    "changed_file_count": 10,
+    "diff_loc": 3846,
+    "risk_flags": [],
+    "diff_risk_flags": [],
+    "complexity_floor": "trivial",
+    "stage1_complexity": "medium",
+    "declared_complexity": null,
+    "effective_complexity": "medium",
+    "upgraded": false,
+    "plan_review_required": true,
+    "ci_ack_recorded": false,
+    "escalate": {
+      "required": false,
+      "reason_code": null,
+      "paths": []
+    }
+  }
+}

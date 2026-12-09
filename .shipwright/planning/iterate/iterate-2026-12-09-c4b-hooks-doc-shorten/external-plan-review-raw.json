@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "**Findings**\n\n- **Category: dependency \u2014 Severity: medium**\n  Finding: Step 2 only updates links in `docs/guide.md`. The spec itself notes CLAUDE.md and ci.yml name headings (\"CI test groups\", \"Diff-driven unit selection\"), and there is a \"frozen pin\" quoting \"Folding, quarantine and integrity\" plus a changelog reference. Any of these could also link to anchors in the second half of the document, not just guide.md.\n  Suggestion: Before rewriting, grep the whole repo (docs, tests, CLAUDE.md, ci.yml, changelog) for anchors/headings in the range `## Codex Plugin Bundle` to EOF, and list every pointer in the diff. Add that sweep explicitly as a step, not just guide.md.\n\n- **Category: edge-case \u2014 Severity: medium**\n  Finding: Pinned test phrases in the size-ceiling or other doc tests may quote second-half text that this PR shortens. The spec's rule (\"update a pinned phrase only when the fact it guards is still stated\") is carried from C4 but the mini-plan doesn't mention checking which pinned phrases live in the second half.\n  Suggestion: In step 1 or 3, enumerate tests that pin text from the second half and plan each: preserve the guarded fact or update the pin in the same diff, never delete.\n\n- **Category: edge-case \u2014 Severity: low**\n  Finding: \"Done when\" requires the ceiling test to *fail on an over-long document*, but the plan only lowers the number. If the test doesn't already assert failure behavior, that's an unhandled verification step.\n  Suggestion: Add an explicit verification: temporarily pad the doc (or set the ceiling to 1 byte) locally to confirm the test fails, before setting it to final value. Record the measured before/after sizes in the PR description or the sample file as the spec requires.\n\n- **Category: edge-case \u2014 Severity: low**\n  Finding: Step 2 mentions \"the one pointer in the first half to a renamed bullet\" \u2014 an intra-document cross-reference. These are easy to miss if headings/bullets in the second half are renamed wholesale per the \"headings that name their content\" rule.\n  Suggestion: Make the repo-wide anchor sweep (first finding) include intra-doc references too, so the first-half pointer isn't found by memory alone.\n\n- **Category: risk \u2014 Severity: low**\n  Finding: Step 1 says \"statements are checked against the code where they are rewritten\" \u2014 good, but the size ceiling gives an incentive to compress a rule into a vaguer sentence that still \"sort of\" holds. The mitigation (step 3a, condition/limit-word comparison) is reasonable.\n  Suggestion: When recording the deleted-text sample, note for each dropped rule-like sentence either \"still in force, restated at <heading>\" or \"history/superseded\" \u2014 a disposition table, not just counts, so the \"review sample shows no rule lost\" requirement is auditable.\n\n- **Category: approach \u2014 Severity: low**\n  Finding: `deleted-text-sample.md` is mentioned but its location/commit status is unspecified. If it's a new permanent file, it contradicts the no-new-artifacts spirit; if untracked, the spec's \"record the sample and its result\" isn't met in-repo.\n  Suggestion: Put the sample and disposition in the PR description, or commit it under a clearly temporary path and delete it once reviews pass \u2014 state which.\n\n**Overall assessment**: The approach is sound \u2014 full rewrite over line-deletion is the right call, the lost-fact sweep is concrete, and the rejected alternative is correctly reasoned. The main gap is that link/anchor and pinned-phrase discovery is scoped to guide.md and memory rather than a repo-wide sweep; fixing that makes this ready.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** dependency \u00b7 **Severity** medium  \n   **Finding.** The plan names two links in `docs/guide.md` and one internal pointer, but the acceptance criterion covers every inbound link and test pin. Shortening or renaming a heading can break references outside those known locations.  \n   **Suggestion.** Search the repository for references to `hooks-and-pipeline.md`, the old headings and anchors, and the pinned phrases. Verify each affected reference against the final document. Explicitly preserve `CI test groups`, `Diff-driven unit selection`, and `Folding, quarantine and integrity`.\n\n2. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding.** The deletion audit covers the rewrite range, while the specification requires the whole document to be free of dated and run-ID history. A leftover in the first half would pass the planned audit.  \n   **Suggestion.** Add a final whole-document scan for dated history and run IDs, including headings and link fragments. If it finds anything outside the rewrite range, record it and resolve the scope mismatch before declaring the change complete.\n\n3. **Category** risk \u00b7 **Severity** low  \n   **Finding.** Counts in `deleted-text-sample.md` do not show which deleted passages were reviewed or where their active rules survived.  \n   **Suggestion.** Record a small sample of actual deletions and the disposition of each. For a passage that mixed history with a current rule, point to where the rule remains in the shortened document.\n\n4. **Category** approach \u00b7 **Severity** low  \n   **Finding.** Lowering the byte ceiling does not by itself demonstrate the required failure on an oversized document. The plan also omits the requested before-and-after measurements.  \n   **Suggestion.** Measure both versions in bytes using the same method as the test and record the values and final ceiling. Run the test against the final document and verify that it fails with temporary content just above the ceiling.\n\nThe targeted rewrite is sound and proportional. The changes needed before approval are acceptance checks for references, residual history, retained rules, and the size ceiling. I found no security concern specific to the proposed documentation and test changes.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-09-c4b-hooks-doc-shorten",
+    "at": "2026-12-09T01:39:58.657225+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}
