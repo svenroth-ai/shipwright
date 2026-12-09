@@ -180,10 +180,9 @@ def _row_findings(
         for c in new_criteria:
             kind = fr_test_pointer.classify_correction(c, lost, head_pointers, test_exists)
             if kind == "unresolved":
-                token = fr_test_pointer.split_token(c)
+                _, path, name = fr_test_pointer.split_token(c)  # "unresolved" implies a token
                 findings.append(
-                    "`(T)` pointer correction names a test that does not exist at HEAD: "
-                    f"`{token[1]}::{token[2]}`" if token else "`(T)` pointer correction unresolved",
+                    f"`(T)` pointer correction names a test that does not exist at HEAD: `{path}::{name}`",
                 )
             elif kind != "ok":
                 to_judge.append(c)

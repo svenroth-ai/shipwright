@@ -48,9 +48,6 @@ _SENTINEL = "\x00T\x00"
 TOKEN_RE = re.compile(r"`(?P<path>[^`\s:]+)::(?P<name>[^`]+?)`")
 _MASK = "\x00TOKEN\x00"
 
-_PY_SUFFIX = ".py"
-_TS_SUFFIXES = (".ts", ".tsx", ".js", ".jsx", ".mts", ".cts")
-
 TestExists = Callable[[str, str], bool]
 
 
@@ -103,7 +100,10 @@ def test_names_in(path: str, source: str) -> list[str]:
     TS/JS) — so a pointer resolves exactly as a tag would, with no second copy."""
     if not _is_test_file(path):
         return []
-    return [name for name, _line, _indent in backfill_scan._enumerate(path, source)]
+    try:
+        return [name for name, _line, _indent in backfill_scan._enumerate(path, source)]
+    except (ValueError, RecursionError, MemoryError):
+        return []  # un-parseable source (NUL byte, absurd nesting): no tests, fail closed
 
 
 def classify_correction(

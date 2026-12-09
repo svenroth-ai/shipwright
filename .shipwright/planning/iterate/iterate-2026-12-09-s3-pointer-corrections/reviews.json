@@ -1,0 +1,244 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-s3-pointer-corrections",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T09:42:16.945073+00:00",
+      "disposition": "closed by reason_code independent-review-follows",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "independent-review-follows"
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 8,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "approach / risk",
+          "file": null,
+          "line": null,
+          "finding": "The sentinel-swap in `pointer_criteria()` (\"marker swapped for a sentinel so `criteria_texts` keeps it\") is a fragile coupling: it depends on the existing criteria reader dropping `(T)` lines, and any change to that reader silently breaks the pointer scan. Also, two readers of the same criterion text (the sentinel version and the real version) invite drift in whitespace/normalization between the masked comparison and what the shape check sees.",
+          "suggestion": "Prefer extending the criteria reader once to return `(T)` lines with a flag, rather than re-invoking it with a doctored marker. If the sentinel must stay, add a test asserting the reader still drops raw `(T)` and that `pointer_criteria()` output round-trips byte-identically with the unmasked line.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "test_names_in()` reimplements Python-AST / TS-decl-regex extraction \"the same as the binding gate.\" Duplicating name extraction is the classic way the format gate and binding gate diverge later (a test passes the format check under one extractor and fails binding under another — or worse, the opposite).",
+          "suggestion": "Extract or import the shared name-extraction from the binding-gate path (`_tag_binding_` / `_test_links_io.py`) rather than re-writing it. If extraction can't be shared cheaply, at minimum assert in tests that both extractors agree on the fixture test names.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "\"Equal after masking\" needs a precise definition of the token boundaries and whitespace: is `` `a::b` `` → `` `a ::b` `` a token-only change or a wording change? Same for the marker itself (`(T)` vs `(T) `). Without a stated rule, `(T)`-adjacent edits will be classified inconsistently, and the third acceptance criterion (\"any other wording change requires Given/When/Then\") depends on exactly this line.",
+          "suggestion": "State in the grammar: token-only change means the strings are equal after replacing exactly one backticked token with a fixed mask, with no other byte differences. Test both whitespace variants explicitly.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "classify_correction()` returning three values (ok / unresolved / None) plus the \"partition the malformed new criteria\" logic concentrates all semantics in `_row_findings` with an optional `test_exists` parameter. Optional callables on an existing function risk the old call sites (no `test_exists`) silently taking the conservative path — which is correct here, but \"unresolved = its own finding\" vs \"None = shape rule\" is easy to mis-wire, and the distinction (line matches grammar but token unresolved vs. line doesn't match grammar) leaks into the hygiene module.",
+          "suggestion": "Keep `fr_hygiene.py` as the only caller that constructs `test_exists`, and add a unit test that `_row_findings` without `test_exists` behaves exactly as today (golden test against current outputs on existing fixtures).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "test_exists` built \"from the blob at the head commit\": the plan doesn't say how it handles the token path being renamed in the same change (path exists only at head) or a test name present in the head manifest but the file deleted between base and head. The base/head asymmetry is the whole point of a \"correction,\" so this should be explicit.",
+          "suggestion": "Define: the token resolves if the path is readable in the head tree and the extracted names include the token's name. A renamed file in the same change resolving at head is acceptable and matches S1a's recorded-move rule; document that coverage validation (S1a) is still the thing that catches semantic mismatch.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The \"unsafe path\" test is mentioned but the behavior isn't specified: a token like `` `../../secrets.py::x` `` or a path outside the repo tree should resolve to unresolved, not to an os-path read.",
+          "suggestion": "Resolve tokens only against the head tree (git object read), never the filesystem; reject any path escaping the repo root as unresolved.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The mini-plan's test list covers the acceptance criteria well, including the pass-through case where the format check passes and the binding gate rejects — good. Missing: a case where the base line itself was already malformed (shape rule fired on base too) — is a pointer-only correction still ok? The acceptance criteria assume a well-formed base.",
+          "suggestion": "Decide and test: correction classification compares masked texts regardless of base shape, or requires the base to have passed. Pick the simpler (compare regardless) and note it.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "documentation",
+          "file": null,
+          "line": null,
+          "finding": "The common section requires updating `docs/hooks-and-pipeline.md` and a conventions drop; the mini-plan mentions both but should also state the red-before expectation per the review amendments (each criterion states which kind of red it is). For S3 the criteria are new machinery, so they must fail on a fixture before the change.",
+          "suggestion": "Make each acceptance test a red-on-fixture test as amended; note it in the plan.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-09T09:42:14.871984+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: approach / risk — Severity: medium**\n  **Finding:** The sentinel-swap in `pointer_criteria()` (\"marker swapped for a sentinel so `criteria_texts` keeps it\") is a fragile coupling: it depends on the existing criteria reader dropping `(T)` lines, and any change to that reader silently breaks the pointer scan. Also, two readers of the same criterion text (the sentinel version and the real version) invite drift in whitespace/normalization between the masked comparison and what the shape check sees.\n  **Suggestion:** Prefer extending the criteria reader once to return `(T)` lines with a flag, rather than re-invoking it with a doctored marker. If the sentinel must stay, add a test asserting the reader still drops raw `(T)` and that `pointer_criteria()` output round-trips byte-identically with the unmasked line.\n\n- **Category: risk — Severity: medium**\n  **Finding:** `test_names_in()` reimplements Python-AST / TS-decl-regex extraction \"the same as the binding gate.\" Duplicating name extraction is the classic way the format gate and binding gate diverge later (a test passes the format check under one extractor and fails binding under another — or worse, the opposite).\n  **Suggestion:** Extract or import the shared name-extraction from the binding-gate path (`_tag_binding_*` / `_test_links_io.py`) rather than re-writing it. If extraction can't be shared cheaply, at minimum assert in tests that both extractors agree on the fixture test names.\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** \"Equal after masking\" needs a precise definition of the token boundaries and whitespace: is `` `a::b` `` → `` `a ::b` `` a token-only change or a wording change? Same for the marker itself (`(T)` vs `(T) `). Without a stated rule, `(T)`-adjacent edits will be classified inconsistently, and the third acceptance criterion (\"any other wording change requires Given/When/Then\") depends on exactly this line.\n  **Suggestion:** State in the gramm […truncated]\n\n[openai] 1. **Category** dependency · **Severity** high  \n   **Finding** The specification requires the new pointer to resolve in the HEAD test manifest. The mini-plan checks whether a declaration can be extracted from a HEAD blob. That can accept a test in a file the collector excludes or a declaration the collector does not recognize under that ID. Copying the Python and TypeScript extraction logic also gives the two gates separate implementations of test identity.  \n   **Suggestion** Use the collector’s canonical HEAD test IDs for the lookup. If the format gate cannot access the manifest directly, reuse the collector’s discovery rules, including file eligibility, JavaScript support, and ID normalization. Add a fixture for a declaration in a file excluded from the manifest.\n\n2. **Category** edge-case · **Severity** medium  \n   **Finding** Masked text alone cannot identify a correction when multiple criteria have the same wording around their pointers. A lookup that reuses the same base match can classify an added criterion as a correction, even with the proposed brand-new-line test if that test uses unique wording. The sentinel substitution also makes marker recognition depend on a text rewrite before parsing.  \n   **Suggestion** Preserve the `(T)` marker through the existing criterion reader and compare within the same requirement. Consume exact matches first, then match remaining masked criteria one-to-one. Leave ambiguous matches under the shape rule. Test a net addition whose masked text is identical to an existing criterion.\n\n3. **Category** risk · **Severity** medium  \n   **Finding** The unrelated-test fixture only asserts that formatting passes. The S3 amendment also requires the binding gate to reject the change. This matters because the unit declares no dependencies while relying on coverage validation to enforce that second half.  \n   **Suggestion** Run both gates on the same fixture. Move the criterion’s pointer to an existing unrelated test and ass […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/lib/fr_test_pointer.py` (module docstring, ~line 22) vs test `test_class_qualified_token_is_not_supported_and_fails_closed",
+          "line": null,
+          "finding": "The docstring states `path::Class::method` tokens \"fail closed under the shape rule\" (i.e. return `None`), but the implementation happily matches them (`TOKEN_RE`'s name group `[^`]+?` permits `::`), and the test asserts the result is `\"unresolved\"`, not `None`. Both outcomes fail the gate, so behaviour is safe, but the documented contract and the enforced contract disagree — a future reader \"fixing\" the code to match the docstring would break the test, and vice versa.",
+          "suggestion": "Update the docstring to say class-qualified tokens are reported as an unresolved pointer (their own finding) rather than falling back to the shape rule, or make the name group reject `::` and adjust the test.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/tools/verifiers/_fr_hygiene_touched.py` — the `unresolved` finding line (`c.split(chr(96))[1]`)",
+          "line": null,
+          "finding": "The finding extracts the first backticked span of the criterion as \"the token\". If the criterion contains another backticked word before the token (e.g. ``- (T) uses `cfg` — `tests/test_x.py::t` ``), the message names the wrong text. Cosmetic-to-diagnostic impact only; the gate still fails correctly.",
+          "suggestion": "Use the `path::name` from `split_token(new_text)` for the message instead of splitting on backticks.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_check_fr_hygiene_test_pointer.py` — `test_unrelated_but_existing_test_passes_the_format_check",
+          "line": null,
+          "finding": "The S3 review amendment says an existing-but-unrelated test must \"pass the format check and be rejected by the binding gate\"; this test only asserts the format half (`res.ok is True` on the hygiene check) and never demonstrates the binding-gate rejection. That half belongs to S1a, so this may be intentional, but the amendment's second clause is unverified anywhere in this diff.",
+          "suggestion": "Either note in the test that binding-gate rejection is covered by S1a's tests, or add a cross-check if S1a already landed.  Notes on things I checked and found sound  - Spec ACs: token-only change to an existing test passes (covered), missing test fails with a distinct finding (covered), other wording changes stay under the shape rule (covered), grammar of exactly-one-token defined and enforced (covered), only format excepted (covered by the \"unrelated test\" test). Doc update to `hooks-and-pipeline.md` is present as required by the Common section. - Security: `_safe_path` is checked before `test_exists` is invoked, blocking `..`, absolute paths, and drive letters/colons before `spec_text_at` reads a blob; traversal test confirms. The `_is_test_file` gate also keeps non-test files from resolving. - Consumption semantics in `classify_correction` (each lost base line explains at most one new line) is correct and exercised by the net-addition test. - `_row_findings`' new parameter defaults to `None`, so any other callers keep the old behaviour — no regression risk. - Tests run through real git and the real verifier entry point, not just the pure function, so a wiring bug would be caught; error paths (missing test, unsafe path, excluded file, whitespace/wording change, net addition) are all exercised.  Overall: the implementation is faithful to the spec and fails closed in every edge I probed; the findings are documentation/diagnostic refinements, not behavioural defects. Ship-as-is.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line — `shared/scripts/tools/verifiers/fr_hygiene.py",
+          "line": 98,
+          "finding": "The resolver scans a Git blob for test declarations using the backfill scanner and a filename heuristic. The specification requires the target to appear in the head manifest. A declaration in a file that passes the filename heuristic but is omitted from manifest discovery can therefore receive the format exception.",
+          "suggestion": "Resolve `path::name` against the head manifest and add a fixture where the declaration exists in the commit but is absent from the manifest.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line — `shared/scripts/tools/verifiers/_fr_hygiene_touched.py",
+          "line": 167,
+          "finding": "Pointer validation runs only on criteria that fail the Given/When/Then check. A `(T)` line with Given/When/Then wording can change only its pointer to a nonexistent test and pass I7, contrary to the missing-target acceptance criterion.",
+          "suggestion": "Classify token-only corrections across all new criteria before checking the shape of the remaining criteria. Add a regression test with a well-formed `(T)` line whose replacement target is missing.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "line — `shared/tests/test_check_fr_hygiene_test_pointer.py",
+          "line": 77,
+          "finding": "The unrelated-test case asserts only that the format check passes. It would still pass if the binding gate accepted the unrelated pointer, leaving the explicit S3 review amendment unverified.",
+          "suggestion": "Seed the original criterion’s coverage link, then run both gates against the same head commit. Assert that I7 passes and that the binding gate rejects the change for the lost criterion coverage.  Overall assessment — ship-with-fixes. The diff implements the basic format exception, but target resolution and validation order leave acceptance gaps. The shell command was blocked, so this assessment is based on the supplied diff.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-09T09:42:16.463332+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] **Findings**\n\n- Category: bug\n  Severity: low\n  File: `shared/scripts/lib/fr_test_pointer.py` (module docstring, ~line 22) vs test `test_class_qualified_token_is_not_supported_and_fails_closed`\n  Finding: The docstring states `path::Class::method` tokens \"fail closed under the shape rule\" (i.e. return `None`), but the implementation happily matches them (`TOKEN_RE`'s name group `[^`]+?` permits `::`), and the test asserts the result is `\"unresolved\"`, not `None`. Both outcomes fail the gate, so behaviour is safe, but the documented contract and the enforced contract disagree — a future reader \"fixing\" the code to match the docstring would break the test, and vice versa.\n  Suggestion: Update the docstring to say class-qualified tokens are reported as an unresolved pointer (their own finding) rather than falling back to the shape rule, or make the name group reject `::` and adjust the test.\n\n- Category: bug\n  Severity: low\n  File: `shared/scripts/tools/verifiers/_fr_hygiene_touched.py` — the `unresolved` finding line (`c.split(chr(96))[1]`)\n  Finding: The finding extracts the first backticked span of the criterion as \"the token\". If the criterion contains another backticked word before the token (e.g. ``- (T) uses `cfg` — `tests/test_x.py::t` ``), the message names the wrong text. Cosmetic-to-diagnostic impact only; the gate still fails correctly.\n  Suggestion: Use the `path::name` from `split_token(new_text)` for the message instead of splitting on backticks.\n\n- Category: test\n  Severity: low\n  File: `shared/tests/test_check_fr_hygiene_test_pointer.py` — `test_unrelated_but_existing_test_passes_the_format_check`\n  Finding: The S3 review amendment says an existing-but-unrelated test must \"pass the format check and be rejected by the binding gate\"; this test only asserts the format half (`res.ok is True` on the hygiene check) and never demonstrates the binding-gate rejection. That half belongs to S1a, so this may be intentional, but the amendment's second  […truncated]\n\n[openai] - **Category:** spec\n- **Severity:** medium\n- **File:line** — `shared/scripts/tools/verifiers/fr_hygiene.py:98`\n- **Finding:** The resolver scans a Git blob for test declarations using the backfill scanner and a filename heuristic. The specification requires the target to appear in the head manifest. A declaration in a file that passes the filename heuristic but is omitted from manifest discovery can therefore receive the format exception.\n- **Suggestion:** Resolve `path::name` against the head manifest and add a fixture where the declaration exists in the commit but is absent from the manifest.\n\n- **Category:** spec\n- **Severity:** medium\n- **File:line** — `shared/scripts/tools/verifiers/_fr_hygiene_touched.py:167`\n- **Finding:** Pointer validation runs only on criteria that fail the Given/When/Then check. A `(T)` line with Given/When/Then wording can change only its pointer to a nonexistent test and pass I7, contrary to the missing-target acceptance criterion.\n- **Suggestion:** Classify token-only corrections across all new criteria before checking the shape of the remaining criteria. Add a regression test with a well-formed `(T)` line whose replacement target is missing.\n\n- **Category:** test\n- **Severity:** medium\n- **File:line** — `shared/tests/test_check_fr_hygiene_test_pointer.py:77`\n- **Finding:** The unrelated-test case asserts only that the format check passes. It would still pass if the binding gate accepted the unrelated pointer, leaving the explicit S3 review amendment unverified.\n- **Suggestion:** Seed the original criterion’s coverage link, then run both gates against the same head commit. Assert that I7 passes and that the binding gate rejects the change for the lost criterion coverage.\n\n**Overall assessment — ship-with-fixes.** The diff implements the basic format exception, but target resolution and validation order leave acceptance gaps. The shell command was blocked, so this assessment is based on the supplied diff.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T09:42:06.866234+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "63ad74ff27e2cf337f1a1341d92dd40a001e36a7"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T09:42:15.485298+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T09:42:15.948392+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

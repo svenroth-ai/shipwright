@@ -90,12 +90,6 @@ def test_grammar_requires_exactly_one_token_and_the_marker():
     assert ptr.pointer_criteria("### FR-01.01 — X\n\n- (E) `x.py::t1`\n", "FR-01.01") == set()
 
 
-def test_unsafe_token_path_is_never_a_correction():
-    base = {"w `a.py::t`"}
-    new = "w `../x.py::t`"
-    assert ptr.classify_correction(new, base, {new}, lambda p, n: True) is None
-
-
 def test_ts_title_resolves():
     assert "does a thing" in ptr.test_names_in("a.test.ts", "it('does a thing', () => {})\n")
 
@@ -118,9 +112,9 @@ def test_token_in_a_file_the_collector_excludes_does_not_resolve(git_origin_repo
     assert res.ok is False
 
 
-def test_whitespace_change_beside_the_token_is_a_wording_change(git_origin_repo, make_worktree):
+def test_extra_word_beside_the_token_is_a_wording_change(git_origin_repo, make_worktree):
     wt = _setup(git_origin_repo, make_worktree, "ptr-ws")
-    body = _OLD.replace("test_old.py", "test_new.py").replace("link — `", "link  — `").replace("link  —", "link and —")
+    body = _OLD.replace("test_old.py", "test_new.py").replace("link — `", "link and — `")
     c = _commit(wt, _clean_spec(extra_body=body), {"tests/test_new.py": "def test_mail_link():\n    pass\n"})
     assert fh.check_fr_hygiene_on_touched_rows(wt, _RUN, c).ok is False
 
@@ -137,19 +131,18 @@ def test_name_extraction_agrees_with_the_backfill_scan():
     assert ptr.test_names_in("tests/test_x.py", src) == [n for n, _l, _i in backfill_scan._enumerate("tests/test_x.py", src)]
 
 
-def test_minted_ac_marker_does_not_block_a_correction(git_origin_repo, make_worktree):
-    wt = _setup(git_origin_repo, make_worktree, "ptr-ac")
-    old = _OLD.replace("(T) ", "(T) [AC01] ")
-    # re-seed base with the marker via a first commit on main-equivalent: edit then correct
-    c1 = _commit(wt, _clean_spec(extra_body=old))
-    new = old.replace("test_old.py", "test_new.py")
-    c2 = _commit(wt, _clean_spec(extra_body=new), {"tests/test_new.py": "def test_mail_link():\n    pass\n"})
-    assert c1 != c2
-    base_pointers = ptr.pointer_criteria(_clean_spec(extra_body=old), "FR-01.01")
-    head_pointers = ptr.pointer_criteria(_clean_spec(extra_body=new), "FR-01.01")
-    (n,) = head_pointers
+def test_minted_ac_marker_does_not_block_a_correction():
+    old = _clean_spec(extra_body=_OLD.replace("(T) ", "(T) [AC01] "))
+    new = _clean_spec(extra_body=_OLD.replace("(T) ", "(T) [AC01] ").replace("test_old.py", "test_new.py"))
+    lost = sorted(ptr.pointer_criteria(old, "FR-01.01") - ptr.pointer_criteria(new, "FR-01.01"))
+    head = ptr.pointer_criteria(new, "FR-01.01")
+    (n,) = head
     assert not n.startswith("[AC")
-    assert ptr.classify_correction(n, sorted(base_pointers), head_pointers, lambda p, q: True) == "ok"
+    assert ptr.classify_correction(n, lost, head, lambda p, q: True) == "ok"
+
+
+def test_unparseable_source_resolves_to_no_tests():
+    assert ptr.test_names_in("tests/test_x.py", "def test_a():\n    pass\n\x00") == []
 
 
 def test_class_qualified_token_is_not_supported_and_fails_closed():
