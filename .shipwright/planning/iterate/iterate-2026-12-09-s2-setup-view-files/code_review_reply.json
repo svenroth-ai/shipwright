@@ -1,0 +1,1 @@
+{"section": "S2-setup-view-files", "verdict": "approve", "review": [{"severity": "low", "category": "readability", "file": "shared/tests/test_local_views.py", "line": 195, "finding": "Docstring points at a run-specific decision drop for the mutation check; suggest shortening."}], "notes": "Test-only, one concern, whole staged set compared; no blocking findings."}
