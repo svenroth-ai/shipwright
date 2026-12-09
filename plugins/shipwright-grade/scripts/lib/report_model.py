@@ -117,11 +117,12 @@ _LICENCE_CAVEAT = (
     "copy of the same commit can score dependency hygiene differently.")
 
 
-def machine_caveats(*, content: str, shallow: bool, has_dependencies: bool) -> tuple[str, ...]:
-    """The sentences that apply to this run (``content``: see ``ResolvedTarget``)."""
+def machine_caveats(target: Any, has_dependencies: bool) -> tuple[str, ...]:
+    """The sentences that apply to this run of ``target`` (a ``ResolvedTarget``)."""
     applies = (
-        (content == "commit", _COMMITTED_CAVEAT), (content == "folder", _FOLDER_CAVEAT),
-        (shallow, _SHALLOW_CAVEAT), (has_dependencies, _LICENCE_CAVEAT),
+        (target.content == "commit", _COMMITTED_CAVEAT),
+        (target.content == "folder", _FOLDER_CAVEAT),
+        (target.is_shallow, _SHALLOW_CAVEAT), (has_dependencies, _LICENCE_CAVEAT),
     )
     return tuple(sentence for holds, sentence in applies if holds)
 

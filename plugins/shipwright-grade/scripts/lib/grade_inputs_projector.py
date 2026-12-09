@@ -276,30 +276,16 @@ def grade_context_captured(
         "network_enabled": policy.enabled,
         "network_note": policy.note,
         "network_enrichments": list(policy.enrichments),
-        "caveats": list(machine_caveats(
-            content=context.target.content, shallow=context.target.is_shallow,
-            has_dependencies=bool(bundle.dependency.measurable
-                                  or bundle.dependency.excluded_not_installed))),
+        "caveats": list(machine_caveats(context.target, bundle.dependency.declares_any)),
         "routing": {
             "effective_mode": routing.effective_mode,
             "state": routing.state,
             "reason": routing.reason,
         },
     }
+    # every side input is a ``build_report_model`` argument; ``routing`` goes as the object
     model = build_report_model(
-        grade_report=report,
-        routing=routing,
-        target_display=report_extras["target_display"],
-        head_sha=report_extras["head_sha"],
-        events_truncated=report_extras["events_truncated"],
-        features_truncated=report_extras["features_truncated"],
-        detail_overrides=report_extras["detail_overrides"],
-        static_test_inventory=report_extras["static_test_inventory"],
-        provenance_overrides=report_extras["provenance_overrides"],
-        network_enabled=report_extras["network_enabled"],
-        network_note=report_extras["network_note"],
-        network_enrichments=tuple(report_extras["network_enrichments"]),
-        caveats=tuple(report_extras["caveats"]),
-    )
+        grade_report=report, routing=routing,
+        **{k: v for k, v in report_extras.items() if k != "routing"})
     return GradeComputation(
         report=model, grade_inputs=inputs, report_extras=report_extras)

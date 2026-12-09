@@ -146,9 +146,7 @@ def try_authoritative_grade(
             network_enabled=False,
             network_note="authoritative — graded from the target's own .shipwright/ records",
             network_enrichments=sent,
-            caveats=machine_caveats(
-                content=context.target.content, shallow=context.target.is_shallow,
-                has_dependencies=bool(data.dependencies)),
+            caveats=machine_caveats(context.target, bool(data.dependencies)),
         )
     except Exception:  # noqa: BLE001 — fail safe to the heuristic path on ANY error
         return None

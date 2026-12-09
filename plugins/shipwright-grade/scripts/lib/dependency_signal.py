@@ -34,6 +34,10 @@ class DependencySignal:
     detail: str
     excluded_not_installed: int
 
+    @property
+    def declares_any(self) -> bool:
+        return self.measurable or self.excluded_not_installed > 0
+
 
 def _na(detail: str, excluded: int = 0) -> DependencySignal:
     return DependencySignal(
