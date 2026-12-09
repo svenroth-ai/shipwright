@@ -1,0 +1,45 @@
+Verbatim reply of the spec-reviewer (reviewed commit 7e10ef59b05989a5b830f78b12af63506c5ab530). The JSON line is also stored as spec_review_reply.json.
+
+{"stage": "spec-compliance", "verdict": "PASS", "spec_citations": [], "summary": "Commit 7e10ef59b meets both ACs of Wf-F-11-finding-f-11.md and the operator's direction. Every claim I checked holds. Three low-severity findings follow; none blocks."}
+
+**Verdict: PASS.** The code-reviewer stage can run.
+
+I could not list the commit's files with git (I had no shell), so the scope check rests on diff.txt, a search of the worktree for files mentioning F-11, and a direct read of each file in the brief.
+
+**What I checked against the source**
+
+1. **AC "Finding F-11 is fixed and its disposition line is closed": met.** `dfp-grade-FINDINGS.md:89` now reads `Disposition: F-11: unit dfp-grade/Wf-F-11 (gate 1: contract section pinned as text that must stay: named in FR-01.18/AC01 and held by a test in the plugin)`. That matches the format of the closed lines F-01 to F-08. This is the finding's second proposed fix (line 88), which is the direction's choice.
+
+2. **AC "Every moved trace field or lock entry cites F-11": met.** The AC01 note in `promise_list.json` ends with "...checked by test_contract_section_pinned (F-11)". The refreshed `dfp-grade-t0/trace.json` carries the same note and the new hash `cb6d3d21...` at line 14. The old hash `db75645a...` no longer appears anywhere. `pins.json` is untouched (commit `7ee3443e`, `files: 0`), as the direction requires.
+
+3. **"Ten shared tests": true.** `shared/tests/test_cross_repo_contract_documented.py` has 10 tests that read the grade skill text:
+   - 1 in `TestTheSkillPointsAtTheConsumer`
+   - 7 in `TestSkillStatesTheContract` (grade parameter)
+   - 2 in `TestGradeDocumentsTheCloneCost`
+
+   `TestProducerCarriesTheWarning` reads `report_model.py`, so it is rightly left out. `_SHARED_TESTS` in the new test lists exactly these 10 (class, method) pairs. The finding's own evidence also says 10.
+
+4. **Markers: true.** Every entry in `_MARKERS`, plus the "tempdir" or "throwaway" check, is a string the shared tests assert. All of them are in `plugins/shipwright-grade/skills/grade/SKILL.md` after the heading at line 30, in lines 30 to 86. The test reads the text from that heading onward, just as the shared test does at line 138.
+
+5. **"Three other tests do not read the section": true.**
+   - `test_check_plugin_conversion_grade.py:65` only writes a fake bundle file.
+   - `test_check_prompt_mechanics.py:216-225` checks the path list and the commands.
+   - `test_check_prompt_mechanics_hardening.py:130-134` pins the command entry.
+
+6. **Criterion text: consistent everywhere.** `spec.md` AC01 has the added sentence. The run's AC record (`ac.json` and `plan.md` line 5) has `kind: change`, `confirmed: false`, `decided_by: auto`, and its `new_text` equals the spec text. `promise_list.json` carries a shorter sentence that says the same thing.
+
+7. **The new test itself is sound.** The repository root is resolved correctly (`parents[3]`). The marker `pytest.mark.covers("FR-01.18/AC01")` is used in the same way across 33 other test files of the plugin. Collecting methods with `ast` finds the methods inside each class. The changelog drop `CHANGELOG-unreleased.d/Changed/iterate-2026-12-09-wf-f11-grade_001.md` is one sentence and stays in scope.
+
+**Findings**
+
+1. **Low, outside this unit's power to fix.** The new test reads `SKILL.md` from inside this plugin's own test folder. A fresh pin search would now find it, but `pins.json` still records `pinned_files: {}`. `conversion_eligibility.py:65` and `conversion_panel.py:53` read that list to keep prose-pinning tests out of the removal candidates. So a later removal wave could offer `test_contract_section_pinned.py` as removable without the "prose decision" guard. Its link to AC01 is the only protection left. Not editing `pins.json` was a deliberate choice. Proposal: add one line to F-11 or a new finding so a later unit refreshes `pins.json` after T0.
+
+2. **Low.** The finding's evidence line (`FINDINGS.md:85`) still says "A text search of all test files finds no other one that names this file". That is false: the three tests in point 5 also name the file. The new test's docstring corrects it, but the findings record does not. Proposal: amend line 85 in the same commit, or accept it as a historical record.
+
+3. **Low, cosmetic.** The test calls its scope "the section", but `_section()` reads from the heading to the end of the file, not to the next heading. A marker moved further down the file would still pass. This copies the shared test's own reading (line 138), so the pin is exactly as strict as the tests it protects.
+
+Files:
+- C:\01_Development\shipwright\.worktrees\campaign-dfp-grade--Wf-F-11-a1\plugins\shipwright-grade\tests\test_contract_section_pinned.py
+- C:\01_Development\shipwright\.worktrees\campaign-dfp-grade--Wf-F-11-a1\shared\tests\test_cross_repo_contract_documented.py
+- C:\01_Development\shipwright\.worktrees\campaign-dfp-grade--Wf-F-11-a1\.shipwright\planning\campaigns\dfp-grade-FINDINGS.md
+- C:\01_Development\shipwright\.worktrees\campaign-dfp-grade--Wf-F-11-a1\.shipwright\planning\campaigns\dfp-grade-t0\pins.json

@@ -1,0 +1,1 @@
+{"stage": "spec-compliance", "verdict": "PASS", "spec_citations": [], "summary": "Commit 7e10ef59b meets both ACs of Wf-F-11-finding-f-11.md and the operator's direction. Every claim I checked holds. Three low-severity findings follow; none blocks."}

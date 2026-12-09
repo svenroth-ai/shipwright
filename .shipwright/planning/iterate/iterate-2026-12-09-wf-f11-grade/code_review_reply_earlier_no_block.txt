@@ -1,0 +1,45 @@
+Verbatim reply of the code-reviewer, round 2 (reviewed commit 8d7063f0c0f43b3f0bff2dd4fb2ae616abbbeefe).
+
+## Verdict: PASS (no blocking findings, three lows)
+
+Commit 8d7063f0c in C:\01_Development\shipwright\.worktrees\campaign-dfp-grade--Wf-F-11-a1. I read the files and ran nothing.
+
+### Checked and correct
+- **Test names match:** all ten (class, test) pairs in `_SHARED_TESTS` exist exactly in `shared/tests/test_cross_repo_contract_documented.py`:
+  - `TestTheSkillPointsAtTheConsumer` 1x
+  - `TestSkillStatesTheContract` 7x
+  - `TestGradeDocumentsTheCloneCost` 2x
+  - `TestProducerCarriesTheWarning` reads `report_model.py`, not the skill text, so it is rightly excluded.
+- **Search strings match:** all three exist verbatim in the shared file:
+  - `GRADE_SKILL = ...`: line 23
+  - `GRADE_CONTRACT = [GRADE_SKILL]`: line 42
+  - `[GRADE_SKILL, ADOPT_CONTRACT_REF]`: line 64
+- **Section markers:** the section is SKILL.md lines 30-87 (heading at 30, next `## ` at 88). All 14 markers and "throwaway"/"tempdir" are inside it, so the test is green today. The first occurrence of "Cross-repo contract" is the heading itself; line 124 comes later.
+- **No false green found:** if the heading were removed, `text.index` would land on the line-124 cross-reference. That span (124 to 138) lacks the markers, so the test still goes red.
+- **Windows:**
+  - Paths built with forward slashes on `Path` work.
+  - `parents[3]` resolves to the repo root.
+  - Files are read as utf-8, which covers the warning sign in the heading.
+  - With CRLF line endings `"\n## "` still matches, because `\n` comes right before `##`.
+  - The search strings each sit on one line, so CRLF does not affect them.
+- **Tagging:**
+  - `covers` is registered in `plugins/shipwright-grade/pyproject.toml:37`.
+  - The new file sits outside `golden/`, so `test_every_promise_test_is_bound_by_the_entry_of_its_criterion_and_only_by_that` (test_promises_meta.py:69) is not affected.
+  - The promise lock depends only on the AC-Move-Map, not on AC text (`shared/testkit/promise_lock.py:47-53`), so no lock rewrite is needed.
+- **Sentence and hash:**
+  - The new promise sentence matches the added spec text (spec.md:1779-1782).
+  - The trace.json changes are identical to the promise_list.json changes.
+  - I did not compute the sha256. It is checked mechanically by `test_promises_meta.py:64`, which whitespace-joins the AC text using the regex at lines 51-55. The AC01 block runs to line 1782, before `- (E) [AC02]`, so the new lines fall inside it. That test must be green in F0. Treat that as the proof, not this review.
+- **Test selection:** a later edit to the shared test file selects this grade test, because F0 also runs units that name a changed shared file.
+
+### Findings
+1. **Low (correctness, judgement call).** In `plugins/shipwright-grade/tests/test_contract_section_pinned.py:123-127`, the pin is stricter than the tests it protects for `network_enrichments` / `left the machine`.
+   - `test_the_network_receipt_is_named_load_bearing` (shared file lines 142-145) reads the whole file. The pin requires both strings inside the contract section.
+   - So if a later thinning moves the receipt row into "## Targets and what leaves the machine", the shared tests stay green and the pin goes red.
+   - This is defensible, because AC01 now says the section keeps it. Either keep it as intended and state it in the docstring, or check these two against the whole text.
+2. **Low (architecture, judgement call).** The new AC01 sentence (spec.md:1779-1782) overlaps FR-01.15/AC07 (spec.md:1643-1646). AC07 already promises the outside reader and the contract, and the ten shared tests already cover it.
+   - This follows the recorded gate-1 decision, so it is not a defect.
+   - Be aware that the requirement now lives in two ACs and an edit to either can drift from the other.
+3. **Low (readability).** `test_contract_section_pinned.py` has no newline at end of file (diff: "\ No newline at end of file"). It is cosmetic: W292 is not in the ruff `select` list in the root pyproject.toml, so CI does not gate on it.
+
+No security or performance concerns. The change is small (about 75 test lines plus spec and JSON edits) and addresses one concern.

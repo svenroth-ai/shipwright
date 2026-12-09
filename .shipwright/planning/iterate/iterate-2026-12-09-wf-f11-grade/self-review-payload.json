@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"AC01 names the outside reader and the skill text's section, the F-11 disposition line is closed, pins.json and the definition are untouched."},
+{"name":"Error Handling","verdict":"pass","note":"A missing heading, marker or shared test fails with a message naming what is gone."},
+{"name":"Security Basics","verdict":"pass","note":"The test only reads two repository files."},
+{"name":"Test Quality","verdict":"pass","note":"Markers are checked inside the section; the ten shared tests are checked by class and name and by the lists that feed them the grade skill."},
+{"name":"Performance Basics","verdict":"pass","note":"Two small file reads."},
+{"name":"Naming and Structure","verdict":"pass","note":"One new test file, tagged with FR-01.18/AC01."},
+{"name":"Boundary / Affected Surface","verdict":"pass","note":"No report field changes; promise list and T0 export carry the same sentence and hash, wave check exit 0."}
+]}

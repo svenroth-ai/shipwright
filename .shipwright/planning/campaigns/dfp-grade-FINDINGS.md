@@ -86,7 +86,7 @@ Disposition: F-10: later (awaiting the gate answer)
   - Effect: the gate document will show 0 tests. Whoever thins `SKILL.md` must keep the cross-repo contract section or move these ten tests with it.
   - Severity: gap.
   - Proposed fix: add the file to the pin search of this plugin, or treat the contract section as text that must stay.
-Disposition: F-11: later (awaiting the gate answer)
+Disposition: F-11: unit dfp-grade/Wf-F-11 (gate 1: contract section pinned as text that must stay: named in FR-01.18/AC01 and held by a test in the plugin)
 
 - **F-12: The usage line runs from the plugin folder, so "." grades the plugin instead of the user's project**
   - Today: `SKILL.md:137-142` says "From the plugin directory" and shows `grade.py .` as "a local repo". No `${CLAUDE_PLUGIN_ROOT}` is used.

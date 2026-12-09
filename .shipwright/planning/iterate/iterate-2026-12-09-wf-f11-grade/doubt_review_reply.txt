@@ -1,0 +1,50 @@
+Verbatim prose of the doubt-reviewer, round 2 (reviewed commit 8d7063f0c0f43b3f0bff2dd4fb2ae616abbbeefe). The JSON block of the same reply is stored as doubt_review_reply.json. Disposition of every doubt: see the ADR drop of this run.
+
+## Doubt review, stage 3 round 2: the code holds, the AC01 sentence does not
+
+**Verdict:** advisory, must be addressed before commit. The diff adds a new pin test and re-hashes the promise list and the T0 trace. That mechanical side holds: I found no false green and no break in the promise lock, the meta test or the wave allowlist. The weak point is the added AC01 sentence. It repeats FR-01.15/AC07, it does not fit AC01 under shared/fr-authoring.md section 3c, and its form under section 3b is weak. I ran nothing; everything below comes from reading files.
+
+Lenses I attacked: boundary and contract (the spec rules, the wave checker, the meta test), hidden coupling (the shared tests, the promise lock), and false green in the pin test.
+
+### Findings
+
+**1. MEDIUM: the AC01 sentence repeats FR-01.15/AC07, and that guarantee already binds the grade skill.**
+- FR-01.15/AC07 (spec.md:1643-1646) says: "the capability producing it states plainly that it has an outside reader and what the contract is."
+- `shared/tests/test_cross_repo_contract_documented.py` already marks the grade-parametrized tests for this guarantee with `covers("FR-01.15/AC07")`. Those are lines 46-61 (grade id) and lines 64-80.
+- The new text at spec.md:1779-1782 restates the same guarantee for one producer. The same promise now has two homes. If the two drift apart, the reader cannot tell which one counts.
+- What would resolve it: either keep the guarantee only in FR-01.15/AC07 and bind the pin test there, or give a reasoned rebuttal of what AC01 adds beyond AC07.
+
+**2. MEDIUM: the sentence fails the fold test in fr-authoring section 3c.**
+- Section 3c (lines 196-199): fold a criterion only if it "serve[s] the same purpose", and "a criterion that needs a different test setup and a different reader than its neighbours is a new function".
+- AC01's purpose is that the grade is read-only and honest about what it claims. The new sentence's purpose is that a document keeps its section on the outside reader.
+- Its check is a text pin, not a grading run, and its reader is a maintainer, not a graded repository. Those are exactly the two signals section 3c names.
+- AC01 now also fails the capability test (one plain sentence without "and"). It already carried two claims, and this makes a third.
+
+**3. LOW to MEDIUM: the shape is weak under fr-authoring section 3b.**
+- The sentence hangs under "Given any git repository, when it is graded, then ...". Grading a repository does not cause the skill text to keep a section, so the sentence has no trigger of its own.
+- It is a rule for maintainers ("text ... keeps its section"), not a product behaviour. The section 1 reader test is borderline: "keeps its section saying that and what a change of that shape requires" needs two readings to parse.
+- This is not the verification-note anti-pattern (the previous round removed that). It is still not a clean Given/when/then guarantee.
+
+**4. MEDIUM: binding the pin test to FR-01.18/AC01 contradicts the repo's own precedent.**
+- The shared file's docstring at lines 103-111 sets the rule. A doc sentence and a test that pins it, written in the same run, are "a self-fulfilling test". Such guards stay unmarked: "Drift guard only - NOT bound to FR-01.15/AC08".
+- `test_contract_section_pinned.py` is that class: the spec sentence and the pin were written together. Yet it carries `pytestmark = pytest.mark.covers("FR-01.18/AC01")`.
+- AC01 now counts as covered partly by a test that proves only that text survives.
+- What would resolve it: keep the guard and drop the `covers` mark, or bind it to FR-01.15/AC07, where the shared tests already sit. If you keep the mark, state the reason the precedent does not apply.
+
+**5. INFO, a dependency on how you fix 1 to 4: the wave checker may need the AC change.**
+- `shared/scripts/lib/conversion_wave.py:228-229` refuses a unit that has "no ac-at-start `change` or `remove` item in the diff (P21)".
+- If that item is satisfied by the AC01 text change, deleting the sentence could turn the unit red. I did not trace what fills `ac_items`. Check that before you pick a fix.
+- If the AC change is mandatory, the smallest fix is to reword the sentence as a guarantee and drop the `covers` mark (finding 4). The fallback is a written rebuttal for findings 1 and 2.
+
+**6. LOW: two residual blind spots in the pin test, not a false green today.**
+- (a) `_section()` uses the first occurrence of "Cross-repo contract". Today that is the heading at SKILL.md:30. The later mention at SKILL.md:124 comes after it, so it is harmless unless someone reorders the text.
+- (b) `test_the_ten_shared_tests_..._are_still_there` checks only that the names exist and that three source snippets are present. A shared test that is skipped, marked xfail or emptied keeps the pin green. That is acceptable for a drift guard; it is not proof that the ten tests still assert anything.
+
+### Claims I confirmed true
+- The ten shared tests named in the pin exist. Exactly ten read GRADE_SKILL: 1 in TestTheSkillPointsAtTheConsumer, 7 in TestSkillStatesTheContract, 2 in TestGradeDocumentsTheCloneCost.
+- The three "other" test files named in the docstring are exactly the remaining files that name the grade SKILL.md. I checked this with a grep over all `test_*.py`.
+- Every marker in `_MARKERS` and "tempdir"/"throwaway" lies inside the bounded section (SKILL.md:30-87, ending before `## How the mode is resolved` at line 88). The pin is stricter than the shared tests, which mostly read the whole file.
+- The meta test (`test_promises_meta.py:58-66`) re-hashes the AC text and requires a matching `content_hash`. The diff updates the hash in both promise_list.json and trace.json, with identical values, sentences and notes.
+- The promise lock reads the spec only through `golden_lock.promise_inputs`, which is used for the AC-Move-Map. The new test is not a `test_promise_*` file under golden/, so the meta binding test (line 69-71) and the lock key set are untouched.
+- The wave allowlist: the diff touches no definition file, no pins.json and no decisions file. The only change to the findings file is F-11's own disposition line, and trace.json is the allowed export.
+- I could not check the changelog freeze from the diff alone: the diff contains no CHANGELOG drop file.
