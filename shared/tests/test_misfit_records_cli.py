@@ -56,3 +56,13 @@ def test_operator_cli_reports_decisions_it_supersedes(tmp_path, capsys):
     assert record_misfit_pass.main([*base, "lost-link-share=change", "--reviewed-commit", "b" * 40]) == 0
     out = json.loads(capsys.readouterr().out)
     assert [i["scope"] for i in out["superseded"]] == ["change"]
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+def test_verdict_cli_refuses_two_different_verdicts_for_one_line_in_one_call(tmp_path, capsys):
+    from lib.review_record_core import new_record, write_record
+    write_record(tmp_path, "r-3", new_record("r-3"))
+    line = f"{T1}::FR-01.02"
+    args = ["verdict", "--project-root", str(tmp_path), "--run-id", "r-3"]
+    assert record_misfit_pass.main([*args, "--entry", f"{line}=accept", "--entry", f"{line}=refuse"]) == 1
+    assert json.loads(capsys.readouterr().out)["error"] == "conflict"  # not code_row_missing

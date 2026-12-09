@@ -102,9 +102,9 @@ def test_the_shipped_threshold_has_no_minimum_count_two_lost_of_four_needs_the_o
     two = ('import pytest\n\n\n@pytest.mark.covers("FR-02.01")\n@pytest.mark.covers("FR-02.02")\ndef test_x():\n    assert 1\n')
     other = ('import pytest\n\n\n@pytest.mark.covers("FR-02.01")\n@pytest.mark.covers("FR-02.02")\ndef test_y():\n    assert 2\n')
     base = {".shipwright/planning/app/spec.md": _SPEC, "tests/test_a.py": two, "tests/test_b.py": other}
-    root, head = _repo(tmp_path, base, {"tests/test_a.py": 'import pytest\n\n\n@pytest.mark.covers("FR-02.01")\ndef test_x():\n    assert 1\n'},
-                       exemptions=[SCOPE])
-    red = gate.check_test_tag_binding(root, RUN, _record(root, head, head, operator=False))  # 1 of 4 lost = 25% > 10%
+    drop = lambda src: src.replace('@pytest.mark.covers("FR-02.02")\n', "")  # noqa: E731 - both tests lose FR-02.02
+    root, head = _repo(tmp_path, base, {"tests/test_a.py": drop(two), "tests/test_b.py": drop(other)}, exemptions=[SCOPE])
+    red = gate.check_test_tag_binding(root, RUN, _record(root, head, head, operator=False))  # 2 of 4 lost = 50% > 10%
     assert red.ok is False and "lost-link-share" in red.detail, red.detail
 
 

@@ -49,3 +49,59 @@ def test_share_has_no_minimum_count_two_lost_of_four_needs_the_operator_record()
     assert _kinds(_run(base, head, src, src, ex, acc, share=0.1)) == [("lost-link-share", "change")]
     rec = _records([(f"{T1}::FR-01.01", "accept"), (f"{T3}::FR-01.01", "accept")], [("lost-link-share", "change")])
     assert _run(base, head, src, src, ex, rec, share=0.1).findings == []
+
+
+def _spec_manifest(*pairs, spec="spec.md"):
+    m = _links(*pairs)
+    for node in m["requirements"].values():
+        node["spec_path"] = spec
+    return m
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+def test_an_unreadable_head_spec_fails_closed_instead_of_reading_as_no_criteria():
+    from tools.verifiers._keystone_base_manifest import ReadError
+
+    head_m = _spec_manifest((T1, "FR-01.01"), (T2, "FR-01.01"))
+    files = {F: _src("one", "two")}
+
+    def read(path, side):
+        return None if path == "spec.md" else files.get(path, "")
+
+    with pytest.raises(ReadError):
+        evaluate(_links((T1, "FR-01.01/AC01"), (T2, "FR-01.01")), head_m, {F}, read, [], set(), frozenset(), None, 1.0)
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+def test_a_retired_and_a_live_dropped_criterion_on_two_tests_list_only_the_live_one():
+    spec = "### FR-01.01 — Log in\n\n- (E) [AC01] Given a user, then x.\n"  # AC09 is no longer written
+    base = [(T1, "FR-01.01/AC09"), (T1, "FR-01.01"), (T2, "FR-01.01/AC01"), (T2, "FR-01.01")]
+    head_m = _spec_manifest((T1, "FR-01.01"), (T2, "FR-01.01"))
+    files = {F: _src("one", "two"), "spec.md": spec}
+    v = evaluate(_links(*base), head_m, {F}, lambda p, s: files.get(p, ""), [], set(), frozenset(), None, 1.0)
+    assert v.lost == [f"{T2}::FR-01.01/AC01"]
+    assert ("lost-link", f"{T2}::FR-01.01/AC01") in _kinds(v)
+    assert all("AC09" not in t for _k, t in _kinds(v))
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+def test_the_spec_section_of_a_requirement_ends_at_the_next_heading_of_its_level_or_higher():
+    from tools.verifiers._tag_binding_lost_links import _spec_criteria
+
+    text = ("### FR-01.01 — Log in\n\n- (E) [AC01] x.\n\n#### Note\n\n- [AC02] still part of the requirement.\n\n"
+            "## AC-Move-Map\n\n| [AC07] | moved |\n\n## Provenance\n\n[AC08]\n")
+    assert _spec_criteria(text, "FR-01.01") == {"AC01", "AC02"}
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+def test_several_criterion_drops_on_one_test_stay_under_the_share_when_criteria_are_in_the_denominator():
+    crits = [f"FR-01.01/AC{n:02d}" for n in range(1, 21)]
+    base = [(T1, "FR-01.01"), *((T1, c) for c in crits), (T2, "FR-01.01"), (T2, crits[0]), (T2, crits[1]), (T3, "FR-01.02")]
+    head = [p for p in base if p not in {(T1, crits[0]), (T1, crits[1])}]  # T1 drops AC01 and AC02; T2 still carries both
+    src = _src("one", "two", "three")
+    lines = [f"{T1}::{crits[0]}", f"{T1}::{crits[1]}"]
+    ex = [_misfit(T1, crits[0]), _misfit(T1, crits[1])]
+    acc = _records([(ln, "accept") for ln in lines])
+    v = _run(base, head, src, src, ex, acc, share=0.1)  # 2 lost of 3 links + 22 criterion links = 8% <= 10%
+    assert v.lost == sorted(lines) and v.findings == []
+    assert _kinds(_run(base, head, src, src, ex, acc, share=0.07)) == [("lost-link-share", "change")]

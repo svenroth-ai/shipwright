@@ -54,7 +54,10 @@ def _cmd_verdict(args: argparse.Namespace) -> int:
         items.append({"kind": "verdict", "scope": pair[0], "reason_code": pair[1]})
     if (err := verdicts_error(items, "--entry")):
         return _fail("invalid_arguments", err, 2)
-    if len({i["scope"] for i in items}) != len(items) and len({(i["scope"], i["reason_code"]) for i in items}) != len({i["scope"] for i in items}):
+    codes: dict[str, set[str]] = {}
+    for item in items:
+        codes.setdefault(item["scope"], set()).add(item["reason_code"])
+    if any(len(c) > 1 for c in codes.values()):
         return _fail("conflict", "one scope is given two different verdicts in this call", 1)
     root = Path(args.project_root)
     with file_lock(lock_path(root, args.run_id), timeout_seconds=10.0):

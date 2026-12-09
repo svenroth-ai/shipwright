@@ -67,9 +67,9 @@ def test_a_renamed_and_edited_stand_in_cannot_slip_the_correction_rule():
     matching finds no origin, so the lost requirement is what refuses it."""
     marked = MARK + "def test_probe2():\n    assert 1\n"
     v = _run(_manifest(links=[TID]), _manifest([f"{F}::test_probe2"]), {F: PROBE}, {F: marked})
-    assert ("bad-infra-class", f"{F}::test_probe2") in _kinds(v) and v.infra == set()
+    assert v.infra == set()
     assert any("no linked test left" in why for k, _t, why in v.findings if k == "bad-infra-class")
-    assert {"lost-link", "lost-link-uncovered"} <= {k for k, _t, _w in v.findings}  # the lost-link pass sees it too
+    assert _kinds(v) == [("bad-infra-class", f"{F}::test_probe2"), ("lost-link", f"{TID}::FR-01.11"), ("lost-link-uncovered", "FR-01.11")]  # the lost-link pass sees it too
 
 
 def test_retiring_a_stand_in_beside_a_covered_requirement_is_not_blocked():

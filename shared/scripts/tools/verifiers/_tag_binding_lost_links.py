@@ -32,6 +32,7 @@ import re
 from types import SimpleNamespace
 from typing import Callable
 
+from ._keystone_base_manifest import ReadError
 from ._tag_binding_infra_pass import uncovered, units_by_test
 
 __all__ = ["apply_lost_links", "lost_link_lines", "pairs"]
@@ -55,10 +56,12 @@ def pairs(manifest: dict, is_test_id: Callable[[str], bool]) -> dict[Pair, froze
 
 def _spec_criteria(text: str, fr: str) -> set[str]:
     """The criterion ids ``[ACnn]`` written under ``### <fr>`` in a spec file (a criterion with no test is in no manifest)."""
-    start = re.search(rf"^#{{2,4}}\s*{re.escape(fr)}\b", text, re.M)
+    start = re.search(rf"^(#{{2,4}})\s*{re.escape(fr)}\b", text, re.M)
     if not start:
         return set()
-    end = re.search(r"^#{2,4}\s*FR-", text[start.end():], re.M)
+    # the section ends at the next requirement heading or at a heading of the same or a higher level
+    # (``## AC-Move-Map``, ``## Provenance``), never at the end of the file
+    end = re.search(rf"^(?:#{{1,{len(start.group(1))}}}\s|#{{2,4}}\s*FR-)", text[start.end():], re.M)
     section = text[start.end():start.end() + end.start()] if end else text[start.end():]
     return set(re.findall(r"\[(AC\d+)\]", section))
 
@@ -73,7 +76,10 @@ def _live_units(head: dict, read) -> set[str]:
             continue
         crits = set(node.get("acs") or {})
         if node.get("spec_path"):
-            crits |= _spec_criteria(read(str(node["spec_path"]), "head") or "", fr)
+            spec = read(str(node["spec_path"]), "head")
+            if spec is None:  # unreadable is not "no criteria": fail closed (the gate turns a ReadError into FAIL)
+                raise ReadError(f"the head spec {node['spec_path']} could not be read, so the live criteria are unknown")
+            crits |= _spec_criteria(spec, fr)
         units |= {fr, *(f"{fr}/{ac}" for ac in crits)}
     return units
 
@@ -116,14 +122,14 @@ def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set
             infra_lost.append((test, fr))
             continue
         if (test, fr) in head_pairs:
-            crit_loss += [(test, u) for u in sorted(crits - head_pairs[(test, fr)])]
+            crit_loss += [(test, u) for u in sorted(crits - head_pairs[(test, fr)]) if u in live]  # a retired one is no loss
             continue
         if fr not in live or _moved((test, fr), crits, head_pairs, base_ids, digests, claimed):
             continue
         lost.append((test, fr))
         carried[(test, fr)] = crits
     lines = lost_link_lines(lost)
-    crit_lines = [f"{t}::{u}" for t, u in crit_loss if u in live]  # a dropped criterion tag is a lost link of its own
+    crit_lines = [f"{t}::{u}" for t, u in crit_loss]  # a dropped criterion tag is a lost link of its own
     v.lost = sorted(lines + lost_link_lines(infra_lost) + crit_lines)
     records = records or SimpleNamespace(verdicts={}, operator=frozenset(), problems=[])
     v.operator_seen = sorted(f"{code}={scope}" for code, scope in records.operator)
@@ -134,7 +140,7 @@ def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set
     accepted: set[str] = set()
     muted: set[Pair] = set()
     reported = {t for k, t, _w in v.findings if k in ("bad-infra-class", "tag-removed")}  # own finding
-    for test, line in [*((t, ln) for (t, _fr), ln in zip(lost, lines)), *((t, ln) for (t, _u), ln in zip(crit_loss, crit_lines))]:
+    for test, line in [*((t, f"{t}::{fr}") for t, fr in lost), *((t, f"{t}::{u}") for t, u in crit_loss)]:
         verdict = records.verdicts.get(line)
         if line not in misfit and test in reported:
             muted.update(p for p in lost if p[0] == test)
@@ -148,13 +154,16 @@ def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set
         elif verdict == "refuse":
             v.findings.append(("lost-link", line, "the code-reviewer refused this tag-misfit: restore the tag"))
         else:
-            v.findings.append(("lost-link", line, "tag-misfit has no code-reviewer verdict (record_misfit_pass.py verdict)"))
+            v.findings.append(("lost-link", line, "tag-misfit has no code-reviewer verdict (record_misfit_pass.py verdict; re-recording the code row "
+                               "replaces its misfit_verdicts, so take them from the reviewer's new reply)"))
     v.warnings += [f"tag-misfit for {s} matches no lost link (unused)" for s in sorted(misfit - set(lines) - set(crit_lines))]
     done = {t for t, _ in lost if all(f"{t}::{fr}" in accepted for tt, fr in lost if tt == t)}
     v.findings = [f for f in v.findings if not (f[0] == "tag-removed" and f[1] in done)]
     _coverage(v, [p for p in lost if p not in muted], carried, crit_loss, head_pairs, live, records)
-    # ONE denominator: every eligible merge-base link of a real test (per change); lost links counted BEFORE any approval
-    eligible, count = len(base_pairs), len(v.lost)
+    # ONE unit: a link is a (test, requirement) pair OR a (test, criterion) tag. Denominator = every eligible merge-base
+    # pair of a real test plus every criterion tag those pairs carried; numerator = every lost line (counted BEFORE any approval)
+    eligible = len(base_pairs) + sum(len(c) for c in base_pairs.values())
+    count = len(v.lost)
     if count and eligible and count / eligible > share_max and (_SHARE, "change") not in records.operator:
         v.findings.append(("lost-link-share", "change", f"{count} of {eligible} merge-base links are lost "
                            f"({100 * count / eligible:.1f}% > {100 * share_max:.1f}%): the operator must record "

@@ -727,7 +727,7 @@ written before this rule carries codeless legacy rows and would fail if it were 
 a tag dropped, swapped or a tagged test deleted), put exactly those lines in the `code-reviewer` prompt and ask for one `accept` or
 `refuse` per line. After the `code` row is `completed` (`--recorded-by code-reviewer --verdict pass --reviewed-commit`), copy the
 answers verbatim with `tools/record_misfit_pass.py verdict` (the gate refuses a verdict that is not from that row). Never write
-a verdict the reviewer did not give. Operator decisions (`record_misfit_pass.py operator`) are the operator's, never yours.
+a verdict the reviewer did not give. After you re-record the `code` row, its `misfit_verdicts` are replaced: take them from the reviewer's new reply, never from the earlier one. Operator decisions (`record_misfit_pass.py operator`) are the operator's, never yours.
 
 ### Campaign sub-iterate rows
 
