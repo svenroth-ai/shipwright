@@ -1,0 +1,114 @@
+{
+  "run_id": "iterate-2026-12-09-f0-wsl-triage-copyback",
+  "date": "2026-12-09T07:19:17.124058Z",
+  "event_at": "2026-12-09T06:03:22.614893+00:00",
+  "type": "bug",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/f0-wsl-triage-copyback",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-09-f0-wsl-triage-copyback",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "a card the WSL run added to the tracked triage log is appended in the Windows tree and a card already there is skipped",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tests/test_f0_wsl_triage.py::test_new_cards_are_appended_and_known_ones_are_skipped PASSED"
+      },
+      {
+        "behavior": "a log without a final newline does not get two cards glued onto one line",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tests/test_f0_wsl_triage.py::test_a_file_without_trailing_newline_does_not_glue_two_cards PASSED"
+      },
+      {
+        "behavior": "copy_back run against a real git worktree returns the card added to the tracked log and leaves the existing one untouched",
+        "disposition": "tested",
+        "evidence": "shared/scripts/tests/test_f0_wsl_triage.py::test_copy_back_returns_cards_added_to_the_tracked_log PASSED (ran in F0 in WSL)"
+      }
+    ],
+    "counts": {
+      "testable": 3,
+      "tested": 3,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [],
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-09-f0-wsl-triage-copyback",
+    "date": "2026-12-09",
+    "unit": {
+      "status": "passed",
+      "passed": 32412,
+      "skipped": 95,
+      "total": 32507
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 715,
+      "skipped": 1,
+      "total": 716
+    },
+    "pgtap": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "e2e": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "design_fidelity": {
+      "status": "not_run",
+      "passed": 0,
+      "total": 0
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "a card the WSL run added to the tracked triage log is appended in the Windows tree and a card already there is skipped",
+          "disposition": "tested",
+          "evidence": "shared/scripts/tests/test_f0_wsl_triage.py::test_new_cards_are_appended_and_known_ones_are_skipped PASSED"
+        },
+        {
+          "behavior": "a log without a final newline does not get two cards glued onto one line",
+          "disposition": "tested",
+          "evidence": "shared/scripts/tests/test_f0_wsl_triage.py::test_a_file_without_trailing_newline_does_not_glue_two_cards PASSED"
+        },
+        {
+          "behavior": "copy_back run against a real git worktree returns the card added to the tracked log and leaves the existing one untouched",
+          "disposition": "tested",
+          "evidence": "shared/scripts/tests/test_f0_wsl_triage.py::test_copy_back_returns_cards_added_to_the_tracked_log PASSED (ran in F0 in WSL)"
+        }
+      ],
+      "counts": {
+        "testable": 3,
+        "tested": 3,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    }
+  }
+}

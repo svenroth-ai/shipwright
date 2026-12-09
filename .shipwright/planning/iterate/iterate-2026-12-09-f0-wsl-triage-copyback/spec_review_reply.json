@@ -1,0 +1,1 @@
+{"stage": "spec-compliance", "verdict": "PASS", "spec_citations": [], "summary": "AC146 is met: the copy-back script prints the lines added to the tracked triage log, they are appended in the Windows working tree, nothing is replaced, known lines are skipped. Nothing beyond AC146 is added. Stage 2 may run."}
