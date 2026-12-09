@@ -1,8 +1,9 @@
 """git_exec — the single hardened, read-only git runner for the grader.
 
-Every git call the grader makes itself goes through here (untrusted-repo threat model); the one
-exception is the compliance collector reused for a grade from the project's own records, which
-starts ``git log`` itself:
+Every git call the grader makes goes through here (untrusted-repo threat model); the compliance
+collector reused for a grade from the project's own records is handed this runner for its one
+``git log`` (``authoritative._hardened_git``, with the output cap below), and run on its own it
+starts git itself:
 
 - **list-arg, ``shell=False``** — never string-concatenated.
 - **named repository only** — inherited ``GIT_DIR``-style variables are dropped.

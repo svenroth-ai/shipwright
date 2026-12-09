@@ -47,3 +47,18 @@ def one_line(text: str, *, limit: int = 200) -> str:
     if len(cleaned) > limit:
         cleaned = cleaned[: limit - 1].rstrip() + "…"
     return cleaned
+
+
+def strip_tree(value):
+    """``value`` with :func:`strip_terminal` applied to every string in it, keys included.
+
+    For the JSON form of the report: repo-derived strings leave it as they leave the other
+    forms. Lists, tuples and dicts keep their shape; other values pass through unchanged.
+    """
+    if isinstance(value, str):
+        return strip_terminal(value)
+    if isinstance(value, dict):
+        return {strip_terminal(k) if isinstance(k, str) else k: strip_tree(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [strip_tree(v) for v in value]
+    return value

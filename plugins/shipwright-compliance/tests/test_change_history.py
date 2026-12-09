@@ -138,3 +138,20 @@ class TestCollectGitHistoryTrailers:
     def test_email_alone_does_not_count(self):
         c = CommitEntry("a", "feat", None, "x", "d", "Human", co_authors=("Ada <ada@claude.example>",))
         assert not c.is_ai_assisted
+
+    def test_an_injected_git_runner_runs_the_log_and_the_default_is_the_same_log(self, tmp_path: Path):
+        repo = self._repo(tmp_path)
+        seen: list[tuple[list[str], Path]] = []
+
+        def runner(args, cwd, *, timeout):
+            seen.append((args, cwd))
+            done = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, encoding="utf-8",
+                                  env=hook_env(tmp_path))
+            return done.returncode, done.stdout
+
+        injected = collect_git_history(repo, git_runner=runner)
+        assert injected == collect_git_history(repo)
+        assert len(seen) == 1 and seen[0][0][:2] == ["log", "--no-merges"] and seen[0][1] == repo
+
+    def test_an_injected_runner_that_fails_gives_no_commits(self, tmp_path: Path):
+        assert collect_git_history(tmp_path, git_runner=lambda args, cwd, *, timeout: (1, "")) == []

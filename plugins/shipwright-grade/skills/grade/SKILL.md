@@ -33,8 +33,9 @@ score, never faked) and are surfaced as *controls Shipwright would light up*.
 ([shipwright-webui](https://github.com/svenroth-ai/shipwright-webui)) renders the
 `ReportModel` graph **field-for-field** on its *"Grade your repo"* screen —
 deliberately, so that screen and the downloadable HTML report cannot tell different
-stories. It consumes `grade.py --format json`, which is literally
-`json.dumps(dataclasses.asdict(model))`, so **every field on `ReportModel` /
+stories. It consumes `grade.py --format json`, which is
+`json.dumps(dataclasses.asdict(model))` with the control characters stripped from every
+string in it (the shape is unchanged), so **every field on `ReportModel` /
 `DimensionView` / `DimensionProvenance` is on the wire**.
 
 **A change to this shape requires a corresponding WebUI change.** A field renamed or
@@ -178,9 +179,11 @@ These hold on every run. Hardening and caps in full:
 - **Read-only.** The graded repository is not changed.
 - **No shell.** `git` and `gh` are called with argument lists (`shell=False`), never
   with a command string.
-- **Repo-derived strings are untrusted input.** Terminal, Markdown and HTML output
-  strip ANSI and control characters from them; `--format json` carries them
-  unstripped.
+- **Repo-derived strings are untrusted input.** Every format strips ANSI and control
+  characters from them, `--format json` included; the HTML report also escapes them.
+- **One hardened git runner.** Every `git` call goes through it, the `git log` of the
+  compliance reader (used for a grade from the project's own records) included, and
+  that one is capped in how much output it reads.
 - **Clones are scheme-allowlisted:** `https://` and `git@host:owner/repo` (also as
   `ssh://git@…`), each written in full; anything else, a bare `owner/repo` included, is refused. A clone fetches no
   submodules, has the `ext` and `file` git transports disabled, and goes into a

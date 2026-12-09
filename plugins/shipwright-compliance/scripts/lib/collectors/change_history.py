@@ -14,6 +14,7 @@ import re
 import subprocess
 import warnings
 from pathlib import Path
+from typing import Callable
 
 from ._lib_loader import load_shared_lib
 from ._types import CommitEntry, TestRunEvent, WorkEvent
@@ -42,25 +43,39 @@ _LOG_FORMAT = (
 _FIELDS = 5
 
 
-def collect_git_history(project_root: Path) -> list[CommitEntry]:
-    """Parse git log for conventional commits."""
-    try:
-        result = subprocess.run(
-            ["git", "log", "--no-merges", "--no-show-signature", _LOG_FORMAT],
-            capture_output=True,
-            text=True,
-            cwd=str(project_root),
-            encoding="utf-8",
-            timeout=30,
-        )
-    except (subprocess.TimeoutExpired, FileNotFoundError):
-        return []
+def collect_git_history(
+    project_root: Path,
+    git_runner: Callable[..., tuple[int, str]] | None = None,
+) -> list[CommitEntry]:
+    """Parse git log for conventional commits.
 
-    if result.returncode != 0:
+    ``git_runner`` is for a caller that must run git under its own safeguards (the grade
+    of a repository that is not the user's own): it is called as
+    ``git_runner(args, cwd, timeout=...)`` with the arguments after ``git`` and returns
+    ``(returncode, stdout)``. Without it, git is started here as before.
+    """
+    args = ["log", "--no-merges", "--no-show-signature", _LOG_FORMAT]
+    if git_runner is not None:
+        returncode, stdout = git_runner(args, Path(project_root), timeout=30)
+    else:
+        try:
+            result = subprocess.run(
+                ["git", *args],
+                capture_output=True,
+                text=True,
+                cwd=str(project_root),
+                encoding="utf-8",
+                timeout=30,
+            )
+        except (subprocess.TimeoutExpired, FileNotFoundError):
+            return []
+        returncode, stdout = result.returncode, result.stdout
+
+    if returncode != 0:
         return []
 
     commits: list[CommitEntry] = []
-    fields = result.stdout.split("\x00")
+    fields = stdout.split("\x00")
     for n in range(0, len(fields) - _FIELDS + 1, _FIELDS):
         hash_, subject, author, date, trailers = fields[n:n + _FIELDS]
         hash_ = hash_.strip("\r\n")

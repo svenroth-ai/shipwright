@@ -117,7 +117,7 @@ class TestFailSafe:
         return RepoContext(target)
 
     def test_none_when_collect_all_raises(self, tmp_path: Path, monkeypatch):
-        def boom(_root):
+        def boom(_root, **_kw):
             raise RuntimeError("corrupt .shipwright/")
         monkeypatch.setattr(
             authoritative, "load_compliance_ingest",
@@ -130,7 +130,7 @@ class TestFailSafe:
         empty = SimpleNamespace(work_events=[], requirements=[])
         monkeypatch.setattr(
             authoritative, "load_compliance_ingest",
-            lambda: (lambda _root: empty, lambda data: None))
+            lambda: (lambda _root, **_kw: empty, lambda data: None))
         engine = load_engine()
         assert authoritative.try_authoritative_grade(
             self._ctx(tmp_path), engine, self._ROUTING) is None

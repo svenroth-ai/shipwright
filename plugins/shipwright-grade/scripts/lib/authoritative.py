@@ -23,10 +23,12 @@ from typing import Any
 
 from dependency_signal import committed_dependencies
 from engine_bridge import Engine
+from git_exec import run_git
 from report_model import ReportModel, build_report_model, machine_caveats
 from repo_context import RepoContext
 from reuse_bridge import load_collect_dependencies, load_compliance_ingest
 from routing import RoutingDecision, real_dir
+from synthetic_projection import _MAX_LOG_BYTES
 try:
     import sys as _sys, pathlib as _pl; _p = str(_pl.Path(__file__).resolve().parents[4] / "shared" / "scripts" / "lib"); _a = _p not in _sys.path; _a and _sys.path.append(_p); import shipwright_paths as _sp; _a and _sys.path.remove(_p)  # noqa: E402
 except ImportError:  # stale or absent shared tree: keep this module usable
@@ -102,6 +104,15 @@ def _eventlog_over_cap(root: Path) -> bool:
         return True
 
 
+def _hardened_git(args: list[str], cwd: Path, *, timeout: int = 30) -> tuple[int, str]:
+    """The compliance reader's one ``git log``, run by the grader's hardened runner.
+
+    Same flags as every other git call of the grader and the same output cap as the
+    history of a grade made from the outside, so a hostile history cannot buffer more.
+    """
+    return run_git(args, cwd, timeout=timeout, max_bytes=_MAX_LOG_BYTES)
+
+
 def try_authoritative_grade(
     context: RepoContext, engine: Engine, routing: RoutingDecision,
     *, sent: tuple[str, ...] = (),
@@ -119,7 +130,7 @@ def try_authoritative_grade(
         return None
     try:
         collect_all, build_grade_inputs = load_compliance_ingest()
-        data = collect_all(context.root)
+        data = collect_all(context.root, git_runner=_hardened_git)
         if not _has_gradeable_records(data):
             return None
         if context.installed_root != context.root:  # the copy has no installed packages
