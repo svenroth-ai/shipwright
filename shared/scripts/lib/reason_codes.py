@@ -21,6 +21,8 @@ Families
 ``test_exemption`` why a newly added test carries no requirement tag.
 ``surface_none``   why a medium+ run's F0.5 records ``surface: none``; the F11
                    check re-derives from the diff whether that is true.
+``verdict``        the code-reviewer's accept or refuse of one ``tag-misfit`` (lib/misfit_records.py); NOT an exemption.
+``operator_decision`` what only an operator may record about lost test links (lib/misfit_records.py); NOT an exemption.
 ``spec_impact_none`` why an iterate recording ``spec_impact: none`` leaves every
                    requirement untouched (``lib/spec_impact_gate.py``).
 """
@@ -65,6 +67,15 @@ REASON_CODES: Mapping[str, frozenset[str]] = MappingProxyType({
     "test_exemption": frozenset({
         "fixture-or-helper",    # a function the collector does not collect as a test
         "mechanical-refactor",  # body diff limited to renamed identifiers
+        "tag-misfit",           # a requirement tag a test carried at the merge-base does not describe it (scope `file::test::FR-xx.yy`)
+    }),
+    "verdict": frozenset({
+        "accept",  # the code-reviewer accepts one `tag-misfit` (scope `file::test::FR-xx.yy`)
+        "refuse",  # the code-reviewer refuses it; the gate fails
+    }),
+    "operator_decision": frozenset({
+        "deliberately-uncovered",  # scope `FR-xx.yy[/ACnn]`: the change leaves this unit without a linked test on purpose
+        "lost-link-share",         # scope `change`: the change loses more links than the share threshold allows
     }),
     "spec_impact_none": frozenset({
         "behavior-preserving",          # refactor / rename: nothing observable changes

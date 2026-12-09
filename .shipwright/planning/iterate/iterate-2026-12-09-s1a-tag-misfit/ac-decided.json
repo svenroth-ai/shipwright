@@ -1,0 +1,64 @@
+{
+  "unattended": true,
+  "resolved_items": [
+    {
+      "kind": "add",
+      "ac": "FR-01.11.AC148",
+      "owner_fr": "FR-01.11",
+      "new_text": "Given a change takes away a link between a test and a requirement that test carried (a requirement name dropped, swapped for another, or the whole test deleted), when the change is finished, then finishing lists every lost link and fails unless the link moved to another test that keeps the same requirement and criteria covered, or the author recorded the loss for that one link and the code reviewer accepted it; a requirement or criterion left without any other test needs the operator's record, and so does a loss above a stated share of all links.",
+      "files": [
+        "shared/scripts/tools/verifiers/_tag_binding_lost_links.py"
+      ],
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "ac_decisions": [
+    {
+      "ac": "FR-01.11.AC148",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "counts": {
+    "total": 1,
+    "auto": 1,
+    "asked": 0,
+    "exempt": 0,
+    "restore": 0,
+    "unchanged": 0,
+    "answered_inline": 0,
+    "unconfirmed": 0,
+    "exempt_share": 0.0,
+    "restore_share": 0.0
+  },
+  "status": "ok",
+  "ac_mode": {
+    "mode": "auto",
+    "source": "--ac-mode"
+  },
+  "run_id": "iterate-2026-12-09-s1a-tag-misfit",
+  "bind_id": "test-binding-classes--S1a@2026-12-09T08:01:19.361941+00:00",
+  "exemption_check": "tested against the current diff (30 file(s), 19 not observable)",
+  "surface": {
+    "observable": true,
+    "files": [
+      "plugins/shipwright-iterate/skills/iterate/references/F5c.md",
+      "plugins/shipwright-iterate/skills/iterate/references/campaign-step-3-7-internal-reviews.md",
+      "shared/config/conventions.json",
+      "shared/scripts/lib/exemption_record.py",
+      "shared/scripts/lib/misfit_records.py",
+      "shared/scripts/lib/reason_codes.py",
+      "shared/scripts/tools/record_misfit_pass.py",
+      "shared/scripts/tools/verifiers/_tag_binding_core.py",
+      "shared/scripts/tools/verifiers/_tag_binding_infra_pass.py",
+      "shared/scripts/tools/verifiers/_tag_binding_lost_links.py",
+      "shared/scripts/tools/verifiers/tag_binding_gate.py"
+    ],
+    "ignored": 19
+  }
+}

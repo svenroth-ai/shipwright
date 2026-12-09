@@ -1,0 +1,1 @@
+F11 tag gate: every (test, requirement) link a change loses (swap, dropped second tag, deleted test) is listed as file::test::FR-xx.yy and needs a move or a tag-misfit exemption with a code-reviewer verdict; coverage holes and large losses need an operator record (record_misfit_pass.py)

@@ -1,0 +1,183 @@
+"""The lost-link pass of the test-tag gate: every (test, requirement) link a change takes away is accounted for.
+
+``_tag_binding_core`` only saw a tag go when the test became UNTAGGED. A swap of FR-A for FR-B, one of two tags
+dropped, a deleted test: silent. This pass compares the links of the two regenerated manifests and reports
+every ``(test, requirement)`` pair present at the merge-base and absent at head as a LOST LINK, written
+``<file>::<test>::FR-xx.yy``. Findings (all hard):
+
+* ``lost-link``           the link is neither MOVED nor accepted. Accepted = the F5c entry carries a ``tag-misfit``
+                          exemption for exactly that line AND the code-reviewer recorded ``accept`` for it
+                          (``lib.misfit_records``); a missing verdict, a ``refuse`` or a conflicting record fails;
+* ``lost-link-uncovered`` a requirement or criterion the lost link carried has no OTHER linked test at head and the
+                          change does not record it as deliberately uncovered (operator record);
+* ``lost-link-share``     lost links / all eligible merge-base links exceeds ``tag_binding.lost_link_share_max`` of
+                          ``shared/config/conventions.json`` and no operator record accepts it;
+* ``bad-misfit-record``   a present verdict or operator record that was not honoured (wrong commit, wrong source,
+                          conflict, malformed).
+
+Moved = the lost link has a DISTINCT head link: a test that did not exist at base, whose normalised body equals the
+base test's, tagged with the same requirement and at least the same criteria. A renamed function or moved file is
+matched by that body rule only; a deleted test, or a test whose body changed, has no move and counts its links as
+lost. A move is one-to-one: a head link pays for one lost link, and a lost link needs its own. A link of a test the
+infrastructure pass reclassified is REPORTED and counted in the share (``_tag_binding_infra_pass`` judges it under
+its own correction rule, so it raises no finding here). Not counted: a link of a test file the diff did not touch,
+and a link to a requirement that no longer exists at head (the removal gate owns retirements).
+
+Coverage is checked at requirement level and at criterion level. Pure: no git, no filesystem.
+"""
+
+from __future__ import annotations
+
+import re
+from types import SimpleNamespace
+from typing import Callable
+
+from ._tag_binding_infra_pass import uncovered, units_by_test
+
+__all__ = ["apply_lost_links", "lost_link_lines", "pairs"]
+
+_MISFIT = "tag-misfit"  # == lib.misfit_records.MISFIT (not imported: this layer needs no sys.path of its own)
+_UNCOVERED = "deliberately-uncovered"
+_SHARE = "lost-link-share"
+Pair = tuple[str, str]  # (test id, requirement id)
+
+
+def pairs(manifest: dict, is_test_id: Callable[[str], bool]) -> dict[Pair, frozenset[str]]:
+    """``(test, FR) -> the criterion units (FR/ACnn) that test carries under that FR``."""
+    out: dict[Pair, frozenset[str]] = {}
+    for test, units in units_by_test(manifest).items():
+        if not test or not is_test_id(test):
+            continue
+        for fr in {u.split("/", 1)[0] for u in units}:
+            out[(test, fr)] = frozenset(u for u in units if u.startswith(fr + "/"))
+    return out
+
+
+def _spec_criteria(text: str, fr: str) -> set[str]:
+    """The criterion ids ``[ACnn]`` written under ``### <fr>`` in a spec file (a criterion with no test is in no manifest)."""
+    start = re.search(rf"^#{{2,4}}\s*{re.escape(fr)}\b", text, re.M)
+    if not start:
+        return set()
+    end = re.search(r"^#{2,4}\s*FR-", text[start.end():], re.M)
+    section = text[start.end():start.end() + end.start()] if end else text[start.end():]
+    return set(re.findall(r"\[(AC\d+)\]", section))
+
+
+def _live_units(head: dict, read) -> set[str]:
+    """Requirement and criterion units alive at head: a requirement moved under ``Removed Requirements`` (status
+    ``removed``) is not; a criterion counts when a head test is tagged with it OR the head spec still writes it."""
+    units: set[str] = set()
+    for key, node in (head.get("requirements") or {}).items():
+        fr = str(key).split("::")[-1]
+        if not isinstance(node, dict) or node.get("status") == "removed":
+            continue
+        crits = set(node.get("acs") or {})
+        if node.get("spec_path"):
+            crits |= _spec_criteria(read(str(node["spec_path"]), "head") or "", fr)
+        units |= {fr, *(f"{fr}/{ac}" for ac in crits)}
+    return units
+
+
+def _moved(lost: Pair, crits: frozenset[str], head_pairs: dict[Pair, frozenset[str]], base_ids: set[str],
+           digests: Callable[[str, str], "tuple | None"], claimed: set[Pair]) -> bool:
+    """One lost link pairs with ONE distinct head link, and a head link pays for one move only."""
+    before = set(digests(lost[0], "base") or ())
+    if not before:
+        return False
+    for (test, fr), head_crits in head_pairs.items():
+        if fr != lost[1] or test == lost[0] or test in base_ids or (test, fr) in claimed or not crits <= head_crits:
+            continue
+        if before & set(digests(test, "head") or ()):
+            claimed.add((test, fr))
+            return True
+    return False
+
+
+def lost_link_lines(lost: list[tuple[str, str]]) -> list[str]:
+    return [f"{t}::{fr}" for t, fr in lost]
+
+
+def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set[str], read, digests,
+                     is_test_id: Callable[[str], bool], split, exemptions: list[dict], records,
+                     share: tuple[float, int]) -> None:
+    """Fold the lost-link verdict into ``v`` (a ``TagVerdict``): findings, warnings and ``v.lost``."""
+    base_pairs, head_pairs = pairs(base, is_test_id), pairs(head, is_test_id)
+    live = _live_units(head, read)
+    skip = v.infra | v.infra_origins
+    claimed: set[Pair] = set()
+    lost: list[tuple[str, str]] = []
+    infra_lost: list[tuple[str, str]] = []  # judged by the infra pass; reported and counted, never a finding here
+    crit_loss: list[tuple[str, str]] = []  # (test, criterion unit) dropped while the requirement link stays
+    carried: dict[Pair, frozenset[str]] = {}
+    for (test, fr), crits in sorted(base_pairs.items()):
+        if split(test)[0] not in changed:
+            continue
+        if test in skip and (test, fr) not in head_pairs:
+            infra_lost.append((test, fr))
+            continue
+        if (test, fr) in head_pairs:
+            crit_loss += [(test, u) for u in sorted(crits - head_pairs[(test, fr)])]
+            continue
+        if fr not in live or _moved((test, fr), crits, head_pairs, base_ids, digests, claimed):
+            continue
+        lost.append((test, fr))
+        carried[(test, fr)] = crits
+    lines = lost_link_lines(lost)
+    crit_lines = [f"{t}::{u}" for t, u in crit_loss if u in live]  # a dropped criterion tag is a lost link of its own
+    v.lost = sorted(lines + lost_link_lines(infra_lost) + crit_lines)
+    records = records or SimpleNamespace(verdicts={}, operator=frozenset(), problems=[])
+    v.operator_seen = sorted(f"{code}={scope}" for code, scope in records.operator)
+    for problem in records.problems:
+        v.findings.append(("bad-misfit-record", "reviews.json", problem))
+    misfit = {str(i.get("scope", "")).replace("\\", "/") for i in exemptions
+              if i.get("kind") == "test_exemption" and i.get("reason_code") == _MISFIT}
+    accepted: set[str] = set()
+    muted: set[Pair] = set()
+    reported = {t for k, t, _w in v.findings if k in ("bad-infra-class", "tag-removed")}  # own finding
+    for test, line in [*((t, ln) for (t, _fr), ln in zip(lost, lines)), *((t, ln) for (t, _u), ln in zip(crit_loss, crit_lines))]:
+        verdict = records.verdicts.get(line)
+        if line not in misfit and test in reported:
+            muted.update(p for p in lost if p[0] == test)
+            continue
+        if line not in misfit:
+            v.findings.append(("lost-link", line, "a tag this test carried at the merge-base is gone and nothing records "
+                               "why: move it (same body, new id), or record a `tag-misfit` exemption for this line "
+                               "plus the code-reviewer's verdict"))
+        elif verdict == "accept":
+            accepted.add(line)
+        elif verdict == "refuse":
+            v.findings.append(("lost-link", line, "the code-reviewer refused this tag-misfit: restore the tag"))
+        else:
+            v.findings.append(("lost-link", line, "tag-misfit has no code-reviewer verdict (record_misfit_pass.py verdict)"))
+    v.warnings += [f"tag-misfit for {s} matches no lost link (unused)" for s in sorted(misfit - set(lines) - set(crit_lines))]
+    done = {t for t, _ in lost if all(f"{t}::{fr}" in accepted for tt, fr in lost if tt == t)}
+    v.findings = [f for f in v.findings if not (f[0] == "tag-removed" and f[1] in done)]
+    _coverage(v, [p for p in lost if p not in muted], carried, crit_loss, head_pairs, live, records)
+    # ONE denominator: every eligible merge-base link of a real test (per change); lost links counted BEFORE any approval
+    share_max, share_min = share
+    eligible, count = len(base_pairs), len(v.lost)
+    if count >= share_min and count and eligible and count / eligible > share_max and (_SHARE, "change") not in records.operator:
+        v.findings.append(("lost-link-share", "change", f"{count} of {eligible} merge-base links are lost "
+                           f"({100 * count / eligible:.1f}% > {100 * share_max:.1f}%): the operator must record "
+                           "the decision (record_misfit_pass.py operator --decision lost-link-share=change)"))
+
+
+def _coverage(v, lost, carried, crit_loss, head_pairs, live: set[str], records) -> None:
+    """The infra pass's own ``uncovered`` rule, applied to every unit a lost link or a dropped criterion carried."""
+    head_units: dict[str, set[str]] = {}
+    for (test, fr), crits in head_pairs.items():
+        head_units.setdefault(test, set()).update({fr, *crits})
+    wanted: dict[str, set[str]] = {}  # unit -> the tests that lost it
+    for (test, fr) in lost:
+        for unit in (fr, *carried[(test, fr)]):
+            wanted.setdefault(unit, set()).add(test)
+    for test, unit in crit_loss:
+        wanted.setdefault(unit, set()).add(test)
+    for unit in sorted(wanted):
+        if unit not in live or (_UNCOVERED, unit) in records.operator:
+            continue
+        if not uncovered({unit}, head_units, wanted[unit]):
+            continue
+        v.findings.append(("lost-link-uncovered", unit, f"no other test is linked to {unit} at head: tag a real test for "
+                           "it, or the operator records it as deliberately uncovered "
+                           f"(record_misfit_pass.py operator --decision {_UNCOVERED}={unit})"))

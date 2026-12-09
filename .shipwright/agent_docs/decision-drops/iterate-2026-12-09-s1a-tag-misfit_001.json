@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-s1a-tag-misfit",
+  "date": "2026-12-09",
+  "section": "Iterate — change: F11 tag gate lost links (campaign test-binding-classes S1a)",
+  "title": "A lost test-to-requirement link needs a move or tag-misfit plus a code-reviewer verdict",
+  "context": "The F11 tag gate saw a tag go only when a test became untagged; a swap, a dropped second tag or a deleted test lost links silently.",
+  "decision": "A pass diffs the (test, requirement) links of both manifests; a loss needs a one-to-one move or an author tag-misfit exemption plus an accept verdict in reviews.json; coverage holes and a share above tag_binding.lost_link_share_max need an operator record.",
+  "consequences": "Deleting or re-pointing a tagged test now needs records; verdicts and operator records are as authentic as the existing 3f-bis row attestation, not more (disclosed residual risk).",
+  "rationale": "Reuses exemption-record schema, the infra pass's uncovered rule and review_attestation commit binding; no second mechanism beside covers_none.",
+  "rejected": "Drop the verdict and the share threshold (OpenAI architecture reviewer, internal architect): both are binding spec clauses. Free-text AI judgement: breaks code decides.",
+  "commit": "",
+  "architecture_impact": "convention",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

@@ -909,6 +909,11 @@
         "{shared_root}/constitution.md",
         "CLAUDE.md"
       ]
+    },
+    "tag_binding": {
+      "description": "F11 tag gate, lost links (campaign test-binding-classes, unit S1a). lost_link_share_max is the share of the merge-base (test, requirement) links, counted per change over every eligible merge-base link, that a change may lose before the operator must record the decision (record_misfit_pass.py operator --decision lost-link-share=change). One denominator: all merge-base links of real tests (a repo-wide base keeps routine cleanups of a few links below it; a bulk loss in a small repo trips it). The share check applies only when at least lost_link_share_min_count links are lost, so one accepted correction in a small repo never needs an operator record. A change that loses exactly this share passes; a larger share needs the record; with no eligible link the share is 0.",
+      "lost_link_share_max": 0.1,
+      "lost_link_share_min_count": 3
     }
   }
 }

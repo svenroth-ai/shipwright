@@ -1,0 +1,63 @@
+{
+  "section": "S1a-tag-misfit",
+  "verdict": "pass",
+  "tag_misfit_lines": "no tag-misfit lines",
+  "review": [
+    {
+      "severity": "medium",
+      "category": "correctness",
+      "file": "plugins/shipwright-iterate/skills/iterate/references/iteration-reviews.md",
+      "line": 0,
+      "finding": "Only the campaign path tells anyone to collect tag-misfit verdicts; the standalone review reference and F11.md say nothing.",
+      "suggestion": "Add the paragraph to iteration-reviews.md and name the remedy in the gate text."
+    },
+    {
+      "severity": "low",
+      "category": "architecture",
+      "file": "shared/scripts/tools/verifiers/tag_binding_gate.py",
+      "line": 42,
+      "finding": "Imports the private helper _commit_is_current across a module boundary.",
+      "suggestion": "Make it public in a follow-up."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/scripts/tools/record_misfit_pass.py",
+      "line": 66,
+      "finding": "Two --entry values for the same scope in one call are both appended; the gate honours neither.",
+      "suggestion": "Detect a duplicate scope with a different code in the call."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/scripts/tools/record_misfit_pass.py",
+      "line": 95,
+      "finding": "_cmd_operator indexes block items before validating the stored block.",
+      "suggestion": "Validate first and return the JSON error."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "shared/scripts/lib/misfit_records.py",
+      "line": 75,
+      "finding": "_unique keys its dict by a 1-tuple that the caller unwraps.",
+      "suggestion": "Key by the scope string."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "shared/tests/test_tag_binding_lost_links.py",
+      "line": 219,
+      "finding": "A no-op replace call.",
+      "suggestion": "Drop it."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "shared/scripts/tools/verifiers/_tag_binding_core.py",
+      "line": 226,
+      "finding": "The file sits at exactly 300 lines.",
+      "suggestion": "Move logic out in the next change."
+    }
+  ]
+}
