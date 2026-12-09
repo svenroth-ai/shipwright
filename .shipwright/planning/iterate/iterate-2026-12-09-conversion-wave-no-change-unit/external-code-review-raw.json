@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "Overall the change is coherent: the AC95 wording was amended, AC145 added, `_clean_fallback` generalized into `_nothing_to_authorize` with the finding-fix exemption, the collector gained `required_touched`, and the tests cover both the pass-without-item and still-refused sides (including the CLI path). Findings:\n\n- Category: edge-case\n- Severity: low\n- File: shared/scripts/lib/conversion_wave_collect.py:146 (`required_touched`)\n- Finding: `required_touched` is computed as `p in old_r` \u2014 only files already in the base `REQUIRED` set count. A *newly added* harness file that the unit both registers in `REQUIRED` and edits (in a plugin without a freeze lock, where `moves` also won't see it) slips past both `_nothing_to_authorize` and the move check, so a no-item finding fix could smuggle in a new frozen harness file.\n- Suggestion: also treat a file added to the now-`REQUIRED` set (present in `new_r`, absent in `old_r`) as touched, or at minimum require an item whenever the `REQUIRED` set differs between base and head at all.\n\n- Category: edge-case\n- Severity: low\n- File: shared/scripts/lib/conversion_wave.py:225 (`check`)\n- Finding: a `Wf-F` unit with a completely empty diff now exits 0 \u2014 nothing requires the disposition line to actually be closed, only that no *other* line of the findings file changed. The unit can \"pass\" the checker while leaving its finding open (only the closure check catches it later).\n- Suggestion: if intended, fine (closure refuses open findings); otherwise add a refusal when a finding unit's own disposition line is unchanged.\n\n- Category: test\n- Severity: low\n- File: shared/tests/test_conversion_wave_no_change_unit.py (end of file)\n- Finding: Missing newline at EOF (trivial) and one test lacks a blank line separator \u2014 cosmetic only, no behavior impact.\n\n- Category: bug\n- Severity: low\n- File: shared/scripts/tools/conversion_wave.py:167 (`\"golden_dir\": golden`)\n- Finding: `golden` must be in scope at that point; the diff doesn't show its definition. If it's only assigned inside a branch (e.g. when the definition names a golden folder), this is a `NameError`/`None` path for definitions without one.\n- Suggestion: Confirm `golden` is unconditionally defined above; the CLI tests appear to exercise it, so likely fine, but verify the no-golden-folder definition case is covered by a test.\n\nNo security issues (checker is read-only, no new input sinks). The tests are behavioral: the `refused`/`ok` assertions check exact refusal text and exit codes, and the CLI tests walk real git repos, so a wrong implementation would fail them. Nothing here breaks existing callers beyond the intentionally updated tests.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- Category: spec\n- Severity: medium\n- File:line \u2014 `shared/scripts/lib/conversion_wave.py:225`\n- Finding: The AC-item check treats every changed path under the plugin\u2019s golden directory as requiring authorization. A finding fix that adds a new, unlocked promise test there and updates its disposition is therefore refused without an AC item, even when the promise list, export, lock entries, frozen files, and required harness files all stay unchanged. AC145 exempts that diff, and the conversion rules explicitly allow adding a promise test wherever it goes. The new tests cover a promise test edited in place but omit this addition case.\n- Suggestion: Use Git change status and the protected paths to distinguish new, unlocked tests from authorization-relevant edits. Add a Git-backed test that adds such a test inside the golden directory and verifies that the checker accepts it without an AC item.\n\nOverall assessment \u2014 **ship-with-fixes**. The disposition-only case works, but the directory-wide check also rejects an addition the conversion rules allow.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-09-conversion-wave-no-change-unit",
+    "at": "2026-12-09T06:07:18.029501+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}
