@@ -1,0 +1,1 @@
+shipwright-grade: a project that holds both an old event log and newer per-run event files is now read from the one with the newest recorded event, not the newest file date, so a folder and a fresh clone of one commit get the same grade.

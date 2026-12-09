@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "**Category: approach \u2014 Severity: medium**\n**Finding:** The brief says \"Convert 1:1: the plugin does what it does today, including what looks wrong; findings are recorded, not fixed here.\" Yet this unit *fixes* F-08. That's consistent with a findings-fix wave, but the acceptance criteria say the change item must cite F-08 and touch \"nothing else.\" The plan's step 3 rewrites FR-01.18/AC02 and re-hashes the trace \u2014 confirm the conversion checker treats a requirements/trace delta as in-scope for a fix wave; if the definition only expects code+tests deltas, the re-hash may cause a refusal.\n**Suggestion:** Verify against `conversion_wave.py` what delta types the F-08 fix unit allows before writing; if spec deltas aren't permitted in this unit, STRICT-STOP and record the answer needed.\n\n**Category: edge-case \u2014 Severity: medium**\n**Finding:** \"Read the newest `ts` of each candidate from its bounded tail\" \u2014 if a per-run file's newest event is older than the old log's newest event, the old log wins even though the per-run file may be the currently-active log (e.g., a run started, wrote a `run_started`, then stalled while the old log got newer events). Also: a bounded tail may miss the newest event if a file grew past the tail bound with newer entries at the end \u2014 tail reading must read from the *end* of the file, not the head.\n**Suggestion:** Specify tail reads anchored at EOF; document that \"frozen new log beside live old log\" (the rejected alternative) is now the accepted trade-off, and that this behavior change should be noted in the FR sentence.\n\n**Category: edge-case \u2014 Severity: low**\n**Finding:** Tie-breaking by file name between per-run files with equal newest-`ts` \u2014 file-name ordering (lexicographic vs numeric) is unspecified. Run IDs like `run-9` vs `run-10` sort wrongly lexicographically.\n**Suggestion:** State the comparison explicitly (e.g., natural/numeric sort of run IDs) in the module docstring and test it.\n\n**Category: risk \u2014 Severity: low**\n**Finding:** Behavior change for existing users: projects that relied on mtime ordering may now route to a different log. The old routing test \"now fixes the order by content\" \u2014 good \u2014 but any *other* tests or consumers that assume mtime behavior aren't inventoried.\n**Suggestion:** Grep the repo for other callers/tests of `_events_path` and mtime assumptions before finishing.\n\n**Category: dependency \u2014 Severity: low**\n**Finding:** The plan moves candidate collection into `event_log_pick.py` but says \"same bounds and symlink guards\" \u2014 if those guards live inside `_events_path` today, they must be preserved in the new module, not duplicated.\n**Suggestion:** Keep the candidate enumeration in `routing` and pass the list to the picker; only the comparison logic moves.\n\nOverall the approach is sound \u2014 choosing by newest event content rather than mtime is the right deterministic fix \u2014 but the spec-delta scope question and tail/tie semantics should be pinned down before writing code.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding:** The plan leaves timestamp parsing and mixed timestamped and untimestamped candidates underspecified. If existing logs use different UTC offsets or fractional-second precision, comparing raw strings can select the wrong log. A malformed timestamp or a partially written final record could also hide a usable timestamp earlier in the tail.  \n   **Suggestion:** Check the formats emitted by existing writers and reuse the project\u2019s timestamp parser if available. Compare parsed instants, skip malformed records, and define the outcome when only one candidate has a usable timestamp. Test that case separately from the all-untimestamped tie.\n\n2. **Category** risk \u00b7 **Severity** medium  \n   **Finding:** Preserving the existing candidate bounds only gives clone-independent results if the candidate shortlist is itself deterministic. If a capped scan uses mtime or directory enumeration order before comparing event timestamps, the winning file can still vary between checkouts.  \n   **Suggestion:** Check how the cap is applied and make any shortlist independent of mtime and enumeration order. If the cap can exclude the newest event, state that the rule applies to the bounded candidate set. Test the cap boundary if it can be reached in normal use.\n\n3. **Category** dependency \u00b7 **Severity** medium  \n   **Finding:** The plan names the acceptance-criterion edit and trace rehash, but omits the P21 ac-at-start `change` item, closure of the F-08 disposition, and F-08 citations on each affected delta, trace field, or lock entry. Those are required deliverables alongside the code.  \n   **Suggestion:** Add those steps explicitly, then run the specified wave checker against the commit and resolve every refusal before finishing.\n\n4. **Category** approach \u00b7 **Severity** low  \n   **Finding:** The new module has one planned caller, and the plan gives no reason to add a module boundary for file selection.  \n   **Suggestion:** Keep the selection in `routing`, using a small private helper if needed, and reuse any existing bounded-tail reader. Test the behavior through `_events_path` so candidate collection and ranking are exercised together.\n\nEvent timestamps are a sound basis for this change. The plan needs explicit timestamp and shortlist semantics, plus the required campaign records and checker gate. This review is based on the supplied specification and mini-plan because workspace inspection was blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-09-wf-f08-grade",
+    "at": "2026-12-09T04:31:14.449462+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

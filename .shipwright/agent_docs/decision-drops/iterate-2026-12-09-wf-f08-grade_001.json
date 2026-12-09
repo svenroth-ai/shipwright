@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-wf-f08-grade",
+  "date": "2026-12-09",
+  "section": "Iterate - bug: one commit, one event log (dfp-grade F-08)",
+  "title": "The event log is chosen by its newest recorded event, not by file date",
+  "context": "A project holding an old single event log and newer per-run event files was read from one or the other depending on file modification times, which a fresh clone sets anew, so one commit could be graded from its records or by estimate (finding F-08, FR-01.18/AC02).",
+  "decision": "A new module reads the newest ts inside each candidate (bounded tail, parsed instants, bad records skipped) and the file holding the newest event wins; the old log keeps a tie and a log without timestamps, per-run files tie by name. No file date is read.",
+  "consequences": "A per-run file whose newest event is older than the old log's no longer wins; per-run files that carry no timestamp never beat the old log. The shortlist of at most 5001 files per folder still comes from directory order past that bound. The new AC02 wording awaits the operator's confirmation.",
+  "rationale": "Plan review (GLM, GPT): timestamp parsing, mixed candidates and a skipped bad record are tested; a separate module is kept because routing.py sits at 297 of 300 lines; natural sort of run ids rejected, the file names carry a unique hash; spec delta in a fix unit is what F-07 did. Architecture review: both approve. Doubt review rebuttals: (1) staleness reading only the chosen file predates this change and does not differ between a folder and a clone; (2) a legacy log beside drops is frozen after migration, so its newest event stays inside the 64 KB tail, and the same bytes give the same choice in a folder and a clone; (3) the timestamp parser mirrors the shared reader for what Shipwright writes. Code review lows (read cost, directory order above 5001 files) accepted as bounded and pre-existing. External code review (GLM, GPT: revise): no OSError regression, since the tail reader returns an empty text on an unreadable file; the tail bound is the append-only log tail and the 5001 cap is the old bound (accepted, see above); no further change.",
+  "rejected": "Always prefer per-run files; compare only the newest work_completed; report that the choice depends on file dates.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}
