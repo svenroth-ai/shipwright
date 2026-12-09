@@ -137,6 +137,9 @@ def test_a_correction_warns_naming_the_dropped_tag_through_the_gate(tmp_path):
     tagged = '\n\nimport pytest\n\n\n@pytest.mark.covers("FR-02.01/AC01")\ndef test_probe():\n    assert True\n'
     base = {**_py_base(), **_catalog("tests/test_a.py")}
     base["tests/test_a.py"] = _OLD + tagged + real
+    # enough untouched tagged tests that the one reclassified link stays under the lost-link share threshold
+    base["tests/test_many.py"] = 'import pytest\n\n\n' + "".join(
+        f'@pytest.mark.covers("FR-02.01/AC01")\ndef test_m{i}():\n    assert {i} == {i}\n\n\n' for i in range(20))
     head = {"tests/test_a.py": _OLD + _MARKED + real}
     root, sha = _repo(tmp_path, base, head)
     result = gate.check_test_tag_binding(root, RUN, sha)

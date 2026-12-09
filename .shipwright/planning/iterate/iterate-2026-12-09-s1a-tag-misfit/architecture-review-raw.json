@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes, roughly as proposed \u2014 this is an extension of an existing standing mechanism (F11 and the exemption-record schema), not a new one, and the problem it closes (silent loss of traceability links) is invisible today and cannot be recovered later, which is exactly the class of failure a gate exists for.\n\n2. **The smallest thing that would do.** Option A's core: a merge-base/head diff of (test, requirement) links inside the existing F11 pass, reusing `lib.reason_codes` and the existing exemption-record schema for the `tag-misfit` acceptance. That is genuinely the smallest thing \u2014 options B (coverage ratchet) only notices loss when a requirement becomes fully uncovered, silently accepting swaps and partial drops; C removes a legitimate workflow; D violates the stated no-free-text constraint outright. Nothing smaller would see a lost link.\n\n3. **What it costs to keep.** The permanent obligation is conceptual, not operational: every future change to test tagging must reason about merge-base link state, and the `tag-misfit` reason code plus the verdict-record binding to a commit become part of the gate's correctness surface. No new scheduled job, service, credential, or data location \u2014 the S1b catalog move does add a config path migration, but it removes an old one, which is net-neutral.\n\n4. **What it forecloses.** Mostly none. One thing to note: binding verdict records to the reviewed commit makes rebase-driven tag edits slightly more friction, and the per-change share threshold adds a config knob someone must eventually justify changing. Neither is a reason to reshape.\n\n5. **Findings.**\n\n- Category: proportionality\n- Severity: low\n- Finding: The three-record stack (author exemption + code-reviewer verdict + operator record for coverage holes and above-threshold losses) makes a routine tag cleanup carry three recorded decisions, which will push contributors to avoid the gate rather than through it.\n- Suggestion: Confirm the verdict and operator records reuse the exemption-record schema as stated (they do, per amendments) and keep the per-change threshold denominator simple; do not add any further record kinds later \u2014 three is already the ceiling where \"record the reason\" stops feeling routine.\n\nNo findings on existence: the mechanism is a pass over state that already exists at gate time; nothing to keep alive beyond the gate itself.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Extend F11 to detect lost links, but drop the mandatory per-link reviewer verdict and the percentage-based escalation.\n\n**Smallest thing that would do.** Take a smaller version of option A. Diff the base and head manifests in F11 and report every lost link. Require a scoped `tag-misfit` record or a recorded move. Use the existing correction path to require an operator decision when a requirement or criterion loses its last linked test. The coverage ratchet alone would miss losses where other tests still cover the requirement.\n\n**What it costs to keep.** F11 maintainers own the definition of a lost or moved link. Authors record intentional losses, and operators own decisions to leave coverage gaps.\n\n**What it forecloses.** Bulk retagging and test consolidation must account for the links they remove, even when overall coverage is preserved.\n\n**Findings**\n\nCategory: proportionality  \nSeverity: medium  \nFinding: A commit-bound reviewer verdict adds a recurring approval step for each intentional removal, including removals that preserve coverage.  \nSuggestion: Require the scoped `tag-misfit` record and surface it in the existing review. Reserve a separate recorded decision for actual coverage gaps.\n\nCategory: simpler-alternative  \nSeverity: medium  \nFinding: A percentage threshold adds a configurable approval rule whose trigger depends on baseline size rather than whether coverage was lost.  \nSuggestion: Report all losses in F11 and use the last linked test for a requirement or criterion as the operator decision trigger.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-09-s1a-tag-misfit",
+    "at": "2026-12-09T09:43:42.899437+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

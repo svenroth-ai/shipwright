@@ -1,0 +1,1 @@
+{"run_id": "iterate-2026-12-09-s1a-tag-misfit", "goal": "The F11 tag gate lists every lost test-to-requirement link and accepts a loss only as a move or with tag-misfit plus a code-reviewer verdict.", "reason": "A swap, a dropped second tag or a deleted test lost links silently; campaign test-binding-classes unit S1a.", "ref": "campaign test-binding-classes S1a"}
