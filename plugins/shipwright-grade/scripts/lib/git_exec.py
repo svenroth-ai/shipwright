@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import threading
 from pathlib import Path
 from typing import Callable
 
@@ -124,10 +125,22 @@ def _run_bounded(
         cmd, cwd=str(cwd), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
         stdin=subprocess.DEVNULL, env=env,
     )
+    # A walk that prints little (a history of merges under --no-merges) never reaches the byte cap,
+    # so the wall clock is enforced here: past ``timeout`` the child is killed and the call fails.
+    timed_out = threading.Event()
+
+    def _expire() -> None:
+        timed_out.set()
+        proc.kill()
+
+    timer = threading.Timer(timeout, _expire)
+    timer.daemon = True
+    timer.start()
     try:
         assert proc.stdout is not None
         raw = proc.stdout.read(max_bytes)
     finally:
+        timer.cancel()
         if proc.stdout is not None:
             proc.stdout.close()
         proc.terminate()
@@ -135,5 +148,7 @@ def _run_bounded(
             proc.wait(timeout=5)
         except subprocess.TimeoutExpired:  # pragma: no cover - defensive
             proc.kill()
+    if timed_out.is_set():
+        return 1, ""
     text = raw.decode("utf-8", errors="replace") if raw else ""
     return (0 if raw else 1), text

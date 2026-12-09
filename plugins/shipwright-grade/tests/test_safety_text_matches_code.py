@@ -119,3 +119,21 @@ def test_both_texts_say_what_the_code_does():
     assert "none is made without the first consent: `--allow-network`, or a github.com address typed as the target" in safety
     assert "a github.com address typed as the target counts as that consent" in skill
     assert "gated behind" not in safety and "gated behind" not in skill
+
+
+def test_the_bounded_runner_enforces_its_time_limit_when_the_output_never_reaches_the_cap(tmp_path: Path):
+    # a walk that prints almost nothing never trips the byte cap; the wall clock must still end it
+    import sys
+    import time
+    cmd = [sys.executable, "-c", "import time; time.sleep(30)"]
+    started = time.monotonic()
+    code, out = git_exec._run_bounded(cmd, tmp_path, timeout=1, max_bytes=1000)
+    assert (code, out) == (1, "")
+    assert time.monotonic() - started < 15
+
+
+def test_the_bounded_runner_still_returns_the_output_it_read_within_the_time_limit(tmp_path: Path):
+    import sys
+    cmd = [sys.executable, "-c", "print('x' * 50)"]
+    code, out = git_exec._run_bounded(cmd, tmp_path, timeout=20, max_bytes=10)
+    assert code == 0 and out == "x" * 10
