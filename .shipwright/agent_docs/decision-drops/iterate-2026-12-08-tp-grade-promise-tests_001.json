@@ -10,5 +10,6 @@
   "rejected": "Locking the existing unit tests; relying on the recorded traces alone.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-tp-grade-promise-tests-grade-promise-tests.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-tp-grade-promise-tests-grade-promise-tests.md",
+  "kind": "decision"
 }

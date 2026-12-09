@@ -10,5 +10,6 @@
   "rejected": "Hand-editing the spec (no conservation check); splitting AC30-33 (plugin profile) out as a third part (kept with rules, as the brief's AC13-38 range).",
   "commit": "",
   "architecture_impact": "convention",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u7-split-fr-split-fr-01-01.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u7-split-fr-split-fr-01-01.md",
+  "kind": "finished-work"
 }

@@ -10,5 +10,6 @@
   "rejected": "Deleting both checks; judging list content forward-only; changing the merge driver of managed projects in this unit.",
   "commit": "",
   "architecture_impact": "convention",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-b4-distil-learnings.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-b4-distil-learnings.md",
+  "kind": "decision"
 }

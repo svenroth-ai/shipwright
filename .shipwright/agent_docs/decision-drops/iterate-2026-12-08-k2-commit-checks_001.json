@@ -10,5 +10,6 @@
   "rejected": "Checking all PR commits; a new trigger, permission or API read in CI.",
   "commit": "",
   "architecture_impact": "convention",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-k2-commit-checks-landed-line.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-k2-commit-checks-landed-line.md",
+  "kind": "decision"
 }

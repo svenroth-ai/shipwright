@@ -10,5 +10,6 @@
   "rejected": "Dropping both files now (breaks the WebUI Ship's Log and its e2e fixtures); committing sbom.cdx.json (widens the operator-pinned refresh set).",
   "commit": "",
   "architecture_impact": "data-flow",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u6d-report-cleanup-reports-after-cleanup.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u6d-report-cleanup-reports-after-cleanup.md",
+  "kind": "decision"
 }

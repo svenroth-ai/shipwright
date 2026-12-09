@@ -10,5 +10,6 @@
   "rejected": "Per-script inline dependency headers (a second list to keep in sync) and uv --with on each call. Exit 0 when the second pass recovers a failure: strict is the safe direction.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "finished-work"
 }

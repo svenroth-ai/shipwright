@@ -10,5 +10,6 @@
   "rejected": "Trusting the panel record alone; letting the unit merge main into its branch before the merge, which moves the reviewed head.",
   "commit": "",
   "architecture_impact": "component",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-g13-wave-report-test-removal-units.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-g13-wave-report-test-removal-units.md",
+  "kind": "decision"
 }

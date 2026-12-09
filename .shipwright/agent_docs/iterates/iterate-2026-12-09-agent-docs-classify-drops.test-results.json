@@ -1,0 +1,77 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-09-agent-docs-classify-drops",
+    "date": "2026-12-09",
+    "unit": {
+      "status": "passed",
+      "passed": 21739,
+      "skipped": 71,
+      "total": 21810
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 715,
+      "skipped": 1,
+      "total": 716
+    },
+    "pgtap": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "e2e": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "design_fidelity": {
+      "status": "not_run",
+      "passed": 0,
+      "total": 0
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "every waiting decision drop in the repository carries a valid kind",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_decision_drop_answers.py::test_every_waiting_drop_in_the_repository_carries_a_valid_kind PASSED"
+        },
+        {
+          "behavior": "a drop with only a kind added folds without being kept, and finished work stays out of the in-force index",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_decision_drop_answers.py::test_finished_work_keeps_its_text_and_stays_out_of_the_in_force_index PASSED"
+        }
+      ],
+      "counts": {
+        "testable": 2,
+        "tested": 2,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-09-agent-docs-classify-drops",
+    "commit": "8eb1c33646e8bffb6cac672e4a4afc7fd07d9040",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}

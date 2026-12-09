@@ -10,5 +10,6 @@
   "rejected": "Fixing suite_gating_paths and the test file in the same change: no realistic root sits under __pycache__.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "finished-work"
 }

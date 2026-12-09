@@ -10,5 +10,6 @@
   "rejected": "A hand-kept scenario to test list; a per-scenario level inside the F0 root selection; running all scenarios only in the release suite.",
   "commit": "",
   "architecture_impact": "convention",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u8a-bind-select-scenario-marker-and-selection.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u8a-bind-select-scenario-marker-and-selection.md",
+  "kind": "decision"
 }

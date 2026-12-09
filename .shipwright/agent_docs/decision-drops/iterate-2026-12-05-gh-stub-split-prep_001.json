@@ -10,5 +10,6 @@
   "rejected": "Moving the tests and listing the file in one merge: the gate refuses new tests in a file that was not cataloged at the base.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "finished-work"
 }

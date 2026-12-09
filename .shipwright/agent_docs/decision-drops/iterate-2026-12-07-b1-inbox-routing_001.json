@@ -10,5 +10,6 @@
   "rejected": "Dropping notes altogether; letting a model decide each note at release time; one shared answer file (merge conflicts).",
   "commit": "",
   "architecture_impact": "data-flow",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-b1-inbox-routing-doc-inbox-routing.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-b1-inbox-routing-doc-inbox-routing.md",
+  "kind": "decision"
 }

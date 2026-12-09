@@ -10,5 +10,6 @@
   "rejected": "A separate CLI driver for the golden tests: it would run the same command as the replay driver.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-t2-grade-extract-cli-one-call.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-08-t2-grade-extract-cli-one-call.md",
+  "kind": "finished-work"
 }

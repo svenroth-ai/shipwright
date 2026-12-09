@@ -10,5 +10,6 @@
   "rejected": "Copying the fixture unchanged; adding a repository-visibility axis, since the private-repository criterion already has its own test.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "finished-work"
 }

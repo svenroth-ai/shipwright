@@ -10,5 +10,6 @@
   "rejected": "Keeping them as repository rules; folding them into existing rules.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-b4b-constitution-rules.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-07-b4b-constitution-rules.md",
+  "kind": "decision"
 }

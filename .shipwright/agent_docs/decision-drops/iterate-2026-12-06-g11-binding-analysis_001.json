@@ -10,5 +10,6 @@
   "rejected": "Extending the coverage command (separate import graph needed); model-judged sorting (not evidence); doing nothing (skipped tests read as covered).",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-06-g11-binding-analysis-binding-analysis-and-classes.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-06-g11-binding-analysis-binding-analysis-and-classes.md",
+  "kind": "decision"
 }

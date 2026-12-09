@@ -10,5 +10,6 @@
   "rejected": "Deleting the stale worktree only: the next stale or long path would crash the gate again.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "finished-work"
 }

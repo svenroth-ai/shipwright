@@ -10,5 +10,6 @@
   "rejected": "Option B: page one only, defer JSON, schema and reader until the WebUI consumes it (glm revise, openai reject). Widening the refresh set to commit the report (operator-pinned, ripples into U6c).",
   "commit": "",
   "architecture_impact": "convention",
-  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u6b-report-intent-report.md"
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-05-u6b-report-intent-report.md",
+  "kind": "decision"
 }

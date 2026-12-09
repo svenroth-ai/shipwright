@@ -10,5 +10,6 @@
   "rejected": "A new status resolved; a reason code on dismiss only; keeping the permanent suppression of dismiss for fixed cards.",
   "commit": "",
   "architecture_impact": "none",
-  "spec_ref": ""
+  "spec_ref": "",
+  "kind": "decision"
 }
