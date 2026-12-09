@@ -1,0 +1,255 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-s2-setup-view-files",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T09:30:57.343528+00:00",
+      "disposition": "closed by reason_code independent-review-follows",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "independent-review-follows"
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The mini-plan expects the pinning test to pass on `main`, while the S2 review amendment requires it to fail there. A mutation run demonstrates that the test can catch a regression, but it does not establish the discrepancy on `main`.",
+          "suggestion": "Check the canonical plan and run the acceptance test against `main`. If it passes, reconcile the red-before requirement with the test-only scope before implementation. If it fails, identify the setup behavior that must change and resolve that scope conflict explicitly.  2. Edge-case | Medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Filtering staged changes to deletions of the two views can hide unrelated staged changes. The assertion could pass in the no-ignore case even if setup stages a different file, violating the requirement that nothing be staged.",
+          "suggestion": "Start with a clean index and compare the complete staged status against the expected deletions. Check that both view files remain on disk in every case.  3. Risk | Medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The four committed-ignore cases do not explicitly exercise a conflict between committed rules and effective local ignore rules. A regression that consults `.git/info/exclude` could pass all four cases if the fixture leaves it empty.",
+          "suggestion": "Add a case where the committed `.gitignore` covers neither view but a local exclude covers one. Make sure both views are tracked at the starting commit so the empty staged result cannot pass merely because Git had nothing to remove.  4. Dependency | Medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The mini-plan calls for pytest and Ruff but omits how the added test will pass the binding gate. If it needs a `covers_none(\"infra\")` marker, a catalog entry added in the same change cannot authorize it.",
+          "suggestion": "Check the existing module’s bindings and merge-base catalog eligibility, then verify the added test through the applicable binding gate.  A real-repository test through the setup entry point is proportionate, and the proposed test-only change raises no specific security concern. Workspace access was blocked, so this review relies on the supplied excerpts. Resolve the red-before conflict and tighten the fixture and index assertions before proceeding.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-09T09:30:48.958808+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: edge-case** — **Severity: medium** — The parametrized cases (both / handoff / inbox / none) test *committed* `.gitignore` coverage, but the most interesting failure mode named in the amendment — a *self-healed, uncommitted* `.gitignore` block, or coverage via a local exclude (`~/.gitignore_global`, `.git/info/exclude`) — is not a case. These are exactly the mutations the amendment worries about. Add cases: an uncommitted `.gitignore` that covers the views must stage nothing, and coverage via `.git/info/exclude` must stage nothing.\n\n- **Category: approach** — **Severity: medium** — The acceptance criterion says \"exactly these two removals are staged,\" but the mini-plan asserts only that the staged set *among the two views* equals the covered set. That would pass even if setup also staged deletions of unrelated files. Assert the full staged \"D\" path set (or at least that no other paths are staged) in the both-views case, matching the criterion's \"exactly.\"\n\n- **Category: edge-case** — **Severity: low** — Missing case: one or both view files not present on disk (fresh clone, or a repo that never had them). The sweep should stage nothing and not crash. If current code handles it, the pin should cover it; if it doesn't, that's a latent bug worth knowing before the WebUI-side W6 change lands.\n\n- **Category: risk** — **Severity: low** — The red-before claim (\"green on main, red under mutation\") is only as good as the mutation run. The amendment's phrasing is conditional — red on main *if* main stages under other conditions. The mini-plan should state the concrete evidence that main's `lib/local_views.py` (160-189) truly gates only on the committed `.gitignore` (e.g., quote the check or point to the mutation types tried: local exclude, self-healed block, blanket). Without that, \"green on main\" is asserted, not shown. The mutation list in the plan is a good start; just record the result.\n\n- **Category: edge-case** — **Severity: low** — […truncated]\n\n[openai] 1. **Approach | High**  \n   **Finding:** The mini-plan expects the pinning test to pass on `main`, while the S2 review amendment requires it to fail there. A mutation run demonstrates that the test can catch a regression, but it does not establish the discrepancy on `main`.  \n   **Suggestion:** Check the canonical plan and run the acceptance test against `main`. If it passes, reconcile the red-before requirement with the test-only scope before implementation. If it fails, identify the setup behavior that must change and resolve that scope conflict explicitly.\n\n2. **Edge-case | Medium**  \n   **Finding:** Filtering staged changes to deletions of the two views can hide unrelated staged changes. The assertion could pass in the no-ignore case even if setup stages a different file, violating the requirement that nothing be staged.  \n   **Suggestion:** Start with a clean index and compare the complete staged status against the expected deletions. Check that both view files remain on disk in every case.\n\n3. **Risk | Medium**  \n   **Finding:** The four committed-ignore cases do not explicitly exercise a conflict between committed rules and effective local ignore rules. A regression that consults `.git/info/exclude` could pass all four cases if the fixture leaves it empty.  \n   **Suggestion:** Add a case where the committed `.gitignore` covers neither view but a local exclude covers one. Make sure both views are tracked at the starting commit so the empty staged result cannot pass merely because Git had nothing to remove.\n\n4. **Dependency | Medium**  \n   **Finding:** The mini-plan calls for pytest and Ruff but omits how the added test will pass the binding gate. If it needs a `covers_none(\"infra\")` marker, a catalog entry added in the same change cannot authorize it.  \n   **Suggestion:** Check the existing module’s bindings and merge-base catalog eligibility, then verify the added test through the applicable binding gate.\n\nA real-repository test through the setup […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/tests/test_local_views.py",
+          "line": 208,
+          "finding": "Pins the sweep stage only, not setup() wiring; gap existed before.",
+          "suggestion": "Follow-up, not required for S2.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/tests/test_local_views.py",
+          "line": 196,
+          "finding": "Docstring points to a run-specific decision drop.",
+          "suggestion": "State the mutation in place.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "CHANGELOG-unreleased.d/Fixed/iterate-2026-12-09-s2-setup-view-files_001.md",
+          "line": 1,
+          "finding": "Test-only change filed under Fixed.",
+          "suggestion": "Fitting category.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": ".shipwright/planning/iterate/iterate-2026-12-09-s2-setup-view-files/reviews.json",
+          "line": 404,
+          "finding": "external_code row has disposition null.",
+          "suggestion": "Record a disposition.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T16:14:09.227991+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/tests/test_local_views.py:181-191",
+          "line": null,
+          "finding": "Claim under doubt: the pin pins the committed-.gitignore condition — an uncommitted .gitignore edit is not pinned at setup level",
+          "suggestion": "Rebuttal: test_local_views_rebuild.py:94 test_an_uncommitted_ignore_rule_stages_nothing guards that branch at function level; setup reaches the same function.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": "shared/tests/test_local_views.py:201-208",
+          "line": null,
+          "finding": "Claim under doubt: local-exclude-only is discriminating — no precondition asserted",
+          "suggestion": "Optional hardening; the recorded mutation run turned the case red.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/scripts/tools/setup_iterate_worktree.py:217",
+          "line": null,
+          "finding": "Claim under doubt: the test pins iterate setup — calls the sweep stage directly",
+          "suggestion": "Rebuttal: the unit scope (S2) names local_views called from worktree_setup_sweeps; the docstring states the pinned unit is the sweep stage; setup wiring is a pre-existing gap outside S2.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": "reviews.json",
+          "line": null,
+          "finding": "Claim under doubt: review record consistent — doubt row said not_applicable although a pass ran",
+          "suggestion": "Row re-recorded as completed at the reviewed commit by the orchestrator.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T16:14:09.497107+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "test |",
+          "file": "shared/tests/test_local_views.py` (new test, `covered = {rel for rel in LOCAL_VIEWS if f\"/{rel}\\n\" in committed_ignore}` line)",
+          "line": null,
+          "finding": "The expected staged set is re-derived inside the test using an exact-substring rule (`\"/{rel}\\n\" in committed_ignore`). This only pins one textual form of the ignore rule. The implementation (per the plan, `lib/local_views.py`) presumably answers \"does the committed `.gitignore` cover the view\" — gitignore matching also honors patterns like `.md`, `triage_inbox`, or `/dir/` entries. If a real repo's committed ignore covers a view by such a pattern, the implementation stages the removal but the test's own `covered` computation would not count it, and conversely the pin cannot detect a mutation that narrows matching to some other exact form. Worse, because `covered` is computed rather than fixed per case, the \"both-covered\" param only proves agreement between two independently-written substring matchers, not the pinned behavior.",
+          "suggestion": "Hardcode the expected staged set per `ids` param (e.g. `{\"D\\t.handwright/agent_docs/session_handoff.md\", \"D\\t...triage_inbox.md\"}` for `both-covered`, `set()` for the rest). That makes each case a genuine pin of the staged set.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test |",
+          "file": "same test, param `(\"\", \"\")` / `(\"\", RULES)",
+          "line": null,
+          "finding": "The two non-covered params pass `ignore=\"\"`, so it is not clear from the diff whether `project()` creates a committed empty `.gitignore` or no committed `.gitignore` at all. If the latter, the \"does the committed `.gitignore` cover the views\" check is exercised on a missing file path — which is valuable (the implementation must not crash or fall back to the local exclude), but the test doesn't distinguish the two states, so a regression where the implementation throws on a missing committed `.gitignore` would surface here only as an opaque error rather than a clear assertion. Also, a repo with a committed `.gitignore` that exists but doesn't cover the views (e.g. `\"/other\\n\"`) is not covered by any param — that's the actual AC2 wording (\"does not cover them\"), and it's only approximated by the empty-string cases.",
+          "suggestion": "Add a param with a committed `.gitignore` containing an unrelated rule, and assert an empty staged set.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test |",
+          "file": "same test, docstring",
+          "line": null,
+          "finding": "The red-before evidence required by the review amendments (\"must be red on main where setup stages removals under different conditions than the committed `.gitignore`\") is claimed as \"verified by hand, recorded in the run's decision drop\" — nothing in the diff demonstrates it. The `local-exclude-only` param does give the conditional red path if a mutation drops the committed-rule check, but that is not executable evidence.",
+          "suggestion": "Either include the mutation-fixture demonstration alongside the decision-drop reference, or note explicitly in the drop which param (`local-exclude-only`) carries the red-on-mutation property so the claim is auditable.  No security issues, no regressions to existing callers (the diff only adds a test), and the two ACs are functionally exercised (exactly-the-covered-views staged, files on disk, nothing staged when not covered).  Overall: the pin is a reasonable start but the expected-set re-derivation weakens it into \"two substring matchers agree\"; hardcode per-case expectations and add a committed-but-unrelated-ignore case. Ship-with-fixes, all low-to-medium effort.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-09T09:58:06.937905+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] **Findings**\n\n- Category: test | Severity: medium\n  File: `shared/tests/test_local_views.py` (new test, `covered = {rel for rel in LOCAL_VIEWS if f\"/{rel}\\n\" in committed_ignore}` line)\n  Finding: The expected staged set is re-derived inside the test using an exact-substring rule (`\"/{rel}\\n\" in committed_ignore`). This only pins one textual form of the ignore rule. The implementation (per the plan, `lib/local_views.py`) presumably answers \"does the committed `.gitignore` cover the view\" — gitignore matching also honors patterns like `*.md`, `triage_inbox*`, or `/dir/` entries. If a real repo's committed ignore covers a view by such a pattern, the implementation stages the removal but the test's own `covered` computation would not count it, and conversely the pin cannot detect a mutation that narrows matching to some other exact form. Worse, because `covered` is computed rather than fixed per case, the \"both-covered\" param only proves agreement between two independently-written substring matchers, not the pinned behavior.\n  Suggestion: Hardcode the expected staged set per `ids` param (e.g. `{\"D\\t.handwright/agent_docs/session_handoff.md\", \"D\\t...triage_inbox.md\"}` for `both-covered`, `set()` for the rest). That makes each case a genuine pin of the staged set.\n\n- Category: test | Severity: low\n  File: same test, param `(\"\", \"\")` / `(\"\", RULES)`\n  Finding: The two non-covered params pass `ignore=\"\"`, so it is not clear from the diff whether `project()` creates a committed empty `.gitignore` or no committed `.gitignore` at all. If the latter, the \"does the committed `.gitignore` cover the views\" check is exercised on a *missing file* path — which is valuable (the implementation must not crash or fall back to the local exclude), but the test doesn't distinguish the two states, so a regression where the implementation throws on a missing committed `.gitignore` would surface here only as an opaque error rather than a clear assertion. Also, a repo with a commi […truncated]\n\n[openai] - **Category** spec  \n  **Severity** medium  \n  **File:line** `shared/tests/test_local_views.py:189`  \n  **Finding** The S2 amendment requires the pinning test to fail on `main`. The test documents that all cases pass on `main` and that the local-exclude case fails only after a manual mutation. That mutation check does not satisfy the required baseline failure.  \n  **Suggestion** Find a fixture that reproduces the stated mismatch on `main` and verify that the pin fails there. If the baseline already satisfies the rule, reconcile the plan’s red-on-`main` requirement with that evidence.\n\n- **Category** test  \n  **Severity** medium  \n  **File:line** `shared/tests/test_local_views.py:202`  \n  **Finding** The test calls the sweep directly after creating a Git worktree. It would still pass if the normal iterate setup stopped invoking the sweep, even though fresh iterate worktrees would no longer stage the required removals.  \n  **Suggestion** Exercise the normal iterate setup entry point and keep the exact staged-set and on-disk assertions.\n\n**Overall assessment: ship-with-fixes.** The assertions check deletion status, unexpected staged paths, and file preservation, but the test bypasses the setup entry point and documents a baseline result that conflicts with the S2 amendment. This review is based on the supplied diff and plan excerpt because workspace access was blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T16:14:08.976700+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T09:32:33.664393+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T09:32:34.464851+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

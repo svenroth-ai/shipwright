@@ -175,3 +175,39 @@ def test_neither_the_restore_nor_the_carry_undoes_a_staged_removal(tmp_path):
 def test_a_fresh_checkout_without_the_note_is_a_warning_not_a_failure(tmp_path):
     result = check_session_handoff_fresh(tmp_path, "iterate-2026-01-01-x")
     assert result.ok is False and result.severity == "warning"
+
+
+@pytest.mark.covers("FR-01.11/AC130")
+@pytest.mark.parametrize(
+    ("committed_ignore", "local_exclude", "expected"),
+    [
+        (RULES, "", (HANDOFF, INBOX)),
+        (f"/{HANDOFF}\n", "", (HANDOFF,)),
+        (f"/{INBOX}\n", "", (INBOX,)),
+        ("", "", ()),
+        ("", RULES, ()),
+    ],
+    ids=["both-covered", "only-handoff", "only-inbox", "none-covered", "local-exclude-only"],
+)
+def test_iterate_setup_stages_exactly_the_views_the_committed_gitignore_covers(tmp_path, committed_ignore, local_exclude, expected):
+    """Pin: the staged set equals the view files the repo's own committed ``.gitignore`` covers (decision 6c-6).
+
+    The pin is green on ``main`` (the behaviour is correct there); a mutation that drops the committed-rule
+    check turns the local-exclude case red (verified by hand, recorded in the run's decision drop). The whole
+    staged set is compared (no unrelated path), the files stay on disk in every case, and the pinned unit is
+    the sweep stage of setup (``run_canon_and_outbox_sweeps``) on a repo the gitignore self-heal does not manage.
+    """
+    root = project(tmp_path, ignore=committed_ignore)
+    if local_exclude:
+        with (root / ".git" / "info" / "exclude").open("a", encoding="utf-8") as handle:
+            handle.write(local_exclude)
+    worktree = tmp_path / "wt"
+    git(root, "worktree", "add", "-q", "-b", "iterate/x", str(worktree))
+    assert git(worktree, "diff", "--cached", "--name-status") == ""  # a clean index at the start
+
+    run_canon_and_outbox_sweeps(root, worktree, "main", note=lambda _text: None)
+
+    staged = set(git(worktree, "diff", "--cached", "--name-status").splitlines())
+    assert staged == {f"D\t{rel}" for rel in expected}
+    for rel in LOCAL_VIEWS:
+        assert (worktree / rel).is_file()

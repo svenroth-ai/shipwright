@@ -1,0 +1,64 @@
+{
+ "iterate_latest": {
+  "run_id": "iterate-2026-12-09-s2-setup-view-files",
+  "date": "2026-12-09",
+  "unit": {
+   "status": "passed",
+   "passed": 16695,
+   "skipped": 57,
+   "total": 16752
+  },
+  "integration": {
+   "status": "not_run"
+  },
+  "pgtap": {
+   "status": "not_run"
+  },
+  "e2e": {
+   "status": "not_run"
+  },
+  "design_fidelity": {
+   "status": "not_run"
+  },
+  "smoke": {
+   "status": "not_run"
+  },
+  "degraded": [],
+  "test_completeness": {
+   "status": "complete",
+   "behaviors": [
+    {
+     "behavior": "setup stages exactly the view files the committed .gitignore covers (both, one, none covered), whole staged set compared, files stay on disk",
+     "disposition": "tested",
+     "evidence": "shared/tests/test_local_views.py::test_iterate_setup_stages_exactly_the_views_the_committed_gitignore_covers[both-covered|only-handoff|only-inbox|none-covered] PASSED"
+    },
+    {
+     "behavior": "a rule only in the local exclude file stages nothing",
+     "disposition": "tested",
+     "evidence": "shared/tests/test_local_views.py::test_iterate_setup_stages_exactly_the_views_the_committed_gitignore_covers[local-exclude-only] PASSED; mutation dropping committed_rule_covers made it fail"
+    }
+   ],
+   "counts": {
+    "testable": 2,
+    "tested": 2,
+    "untestable": 0,
+    "untested_testable": 0
+   },
+   "enumeration_basis": {
+    "acs": 2,
+    "covered_acs": 2
+   }
+  },
+  "surface_verification": {
+   "surface": "none",
+   "runner": "",
+   "exit_code": 0,
+   "tests_run": 0,
+   "evidence_path": "",
+   "timestamp": "2026-12-09T09:58:27.559Z",
+   "attempts": 0,
+   "justification": "test-only change: one pinning test, no runtime path changed; the test itself is run by F0",
+   "reason_code": "no-behavior-change"
+  }
+ }
+}

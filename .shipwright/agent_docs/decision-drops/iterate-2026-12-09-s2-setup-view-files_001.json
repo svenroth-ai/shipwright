@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-s2-setup-view-files",
+  "date": "2026-12-09",
+  "section": "Iterate - test: pin local-view staging at worktree setup",
+  "title": "Pin: setup stages exactly the views the committed gitignore covers",
+  "context": "A sibling repo self-test assumes the two local views stay tracked; Shipwright setup stages their removal only under a committed rule (decision 6c-6).",
+  "decision": "Added one parametrized test over run_canon_and_outbox_sweeps (both, one, none covered, local exclude only) comparing the whole staged set. No production change.",
+  "consequences": "Green on main by design; a mutation dropping committed_rule_covers turns the local-exclude case red (run by hand against this commit). Plan review: architecture reviewers approve/revise (partial case added), no reject.",
+  "rationale": "",
+  "rejected": "",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "finished-work",
+  "supersedes_none": true
+}
