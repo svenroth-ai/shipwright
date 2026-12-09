@@ -32,7 +32,7 @@ from snapshot import committed_copy
 _URL_RE = re.compile(r"^(?:https?|git|ssh|git\+ssh)://|^git@[\w.-]+:", re.IGNORECASE)
 # An input shaped ``name/name``. It is never fetched from the web (finding F-15); when no such
 # folder exists the error says that a web address must be written in full.
-_NAME_SLASH_NAME_RE =re.compile(r"^[A-Za-z0-9][\w.-]*/[A-Za-z0-9][\w.-]*?(?:\.git)?$")
+_NAME_SLASH_NAME_RE = re.compile(r"^[A-Za-z0-9][\w.-]*/[A-Za-z0-9][\w.-]*?(?:\.git)?$")
 
 
 class TargetError(ValueError):
