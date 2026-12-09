@@ -30,71 +30,80 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 1,
+      "findings_count": 3,
       "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-grade/tests/test_consent_matrix.py",
+          "line": 36,
+          "finding": "_names flattens the path segments of every argv element into one list before pairing them. That lets the last segment of one element pair with the first segment of the next. For example, a call ['gh', 'api', 'repos/other/example', 'secret'] counts as naming example/secret although no single argument names it. No current launcher answer produces such a call, so the 32 cases are not affected. It is still a looser match than the docstring promises ('neighbouring path segments').",
+          "suggestion": "Pair segments within each element only: `any(a == owner and b == name for element in argv for a, b in zip(element.split('/'), element.split('/')[1:]))`. Every real shape (`-R example/secret`, `repos/example/secret/...`) is a single element, so the expectations stay the same.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-grade/tests/test_consent_matrix.py",
+          "line": 59,
+          "finding": "The 'beyond' check proves that a gh call names the consented owner/name. It does not prove which host the call goes to. A run that sent `gh api --hostname github.example.invalid repos/example/secret/...` would pass the github.com cases. The company-server case (repository=None) still catches every non-ask call, so F-01 stays covered there. This is a gap in what the matrix proves, not a false pass in today's cases.",
+          "suggestion": "Optional: also assert `not any(x == '--hostname' or x.startswith('--hostname=') for x in a)` for the calls in beyond. Alternatively, say in the docstring that the check is per repository and does not check the host.",
+          "source": "code-reviewer"
+        },
         {
           "severity": "low",
           "category": "readability",
           "file": "plugins/shipwright-grade/tests/test_consent_matrix.py",
-          "line": 38,
-          "finding": "There is only one blank line between `_names` (line 33-37) and `def _shape` (line 39). PEP 8 asks for two blank lines between top-level functions (E302), and every other top-level def in the file has two. The repo's curated ruff set probably leaves E302 out, so this will not fail CI. It is hygiene only.",
-          "suggestion": "Add a second blank line before `def _shape`.",
+          "line": 61,
+          "finding": "There is only one blank line between _shape and _run (PEP 8 E302). The docstrings on lines 34 and 42 are also well past the line length used elsewhere in the file. This is cosmetic, and the curated ruff ruleset may not gate it.",
+          "suggestion": "Add the second blank line before `def _run` and wrap the two long docstring lines.",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-09T12:54:16.011925+00:00",
+      "completed_at": "2026-12-09T13:12:52.089954+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "e6a402ffe3ebad7f52ea1275aa58916ce6e42ff4",
-      "reviewer_notes": "Re-checked C:\\01_Development\\shipwright\\.worktrees\\campaign-dfp-grade--Wf-F-16\\plugins\\shipwright-grade\\tests\\test_consent_matrix.py against the launcher in C:\\01_Development\\shipwright\\.worktrees\\campaign-dfp-grade--Wf-F-16\\plugins\\shipwright-grade\\tests\\golden\\launcher.py and promise_support.py. I read the code; I did not run the tests. The case count is 8 + 16 + 8 = 32, which matches the brief. No vacuous passes found: (1) Every call that gets past the launcher's seams is logged with exit code 98: real gh, networked git outside the seam, any other program, shell strings and sockets. An unknown gh question is logged with 99 and a clone missing from the bench is logged with 128. All of these fail the exit-0 assertion on line 45, so anything leaving the machine unrecorded or outside the seams cannot pass. (2) If the visibility question changes shape, it falls into `beyond`. In the cases where nothing may be sent it then fails the gh-api requirement or the expected False, s […truncated]"
+      "reviewed_commit": "096bb0c803ed32200714f7a9adc8384056116a85",
+      "reviewer_notes": "Specific checks: (1) Vacuous passes. Every all(...) in _shape stays strict when its input is empty or None. address=None makes any clone fail (`address and ...`). repository=None empties `named`, so any visibility ask fails, and `repository and _names(...)` fails any other call. An empty `beyond` passes the all(...) checks trivially, but the expected tuple pins bool(beyond) and the test also asserts report.network_enabled. An empty-string repository is falsy, so it fails closed instead of passing. Line 58 requires at least one `gh api` call whenever `beyond` is non-empty. (2) No string-substring check on a URL-like value remains. `address in a`, `'clone' in a`, `f'owner={owner}' in argv` and `f'repo={name}' in argv` all test membership in a list of argv elements. `a[3] in named` tests membership in an explicit list. `url.split('/')[-2:]` splits the address and does not search it. (3) Every launcher record carries 'exit'. Unseamed calls, sockets and other programs are logge […truncated]"
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 3,
+      "findings_count": 2,
       "findings": [
         {
-          "severity": "medium",
+          "severity": "low",
           "category": "boundary & contract",
-          "file": "plugins/shipwright-grade/tests/test_consent_matrix.py:84",
+          "file": "plugins/shipwright-grade/tests/test_consent_matrix.py",
           "line": null,
-          "finding": "Claim under doubt: (1) the matrix covers every consent case of the target axis, so it would fail if a conversion sent anything extra without consent — The web-address axis uses only the https form (PUBLIC_URL, PRIVATE_URL, COMPANY_URL). But resolve_target.py:32 also treats ssh://, git://, git+ssh://, http:// and scp form git@host:owner/repo as typed addresses (input_kind='url'), and grade.py:128-129 makes any of them the first consent once is_github_com_remote() is true. Example: a conversion that parses `git@github.com:example/secret` differently (it enables enrichment before the visibility answer, or sends the scp string as the repository name in the question) changes what leaves the machine for a private repository with no flag. No matrix cell runs that input, so the matrix stays green. The local-folder axis has the same gap: its only remote is https://github.com/example/secret.git, with no scp-form github.com remote and no company-server remote on a local folder.",
-          "suggestion": "Add `git@github.com:example/secret` (and ideally `ssh://git@github.com/example/secret`) to the url parametrize. The stand-in clone in launcher.py:162 matches the url string exactly, so the clones mapping already supports this. Or narrow the module docstring and the F-16 disposition from 'every consent case' to 'https addresses', and hand the other forms to the closing iterate.",
+          "finding": "Claim under doubt: (1) _names proves every extra call is about the graded repository, so a conversion that sends data about another repository fails the matrix — _names accepts a call when the elements `owner=<owner>` and `repo=<name>` are both present (test_consent_matrix.py:38). For `gh api graphql`, the launcher logs the query text only as `query=<sha256:...>` (launcher.py:83-84), and its stand-in answers every graphql call with exit 0 (launcher.py:62-63, _graphql ignores owner/repo). So a conversion that keeps `-f owner=example -f repo=secret` but puts a different repository into the query text, for example `repository(owner:\"other\", name:\"x\")`, passes _names and _shape in the `both` and public rows. The matrix cannot see which repository a graphql query is about. This is not in the known list: the known blind spots are about the launcher missing calls, and here the call is recorded but its target is hashed. Damage is limited: the query hash sits in the frozen S-scenario traces, so a changed query should still show up there as a trace diff.",
+          "suggestion": "Either a one-line note in the _shape docstring that graphql is judged only by its owner=/repo= fields and the frozen query hash covers the query body, or have the matrix also compare each `query=<sha256:...>` against the set of hashes recorded in the frozen traces. Handing it to the closing iterate with the other launcher limits is fine.",
           "source": "doubt-reviewer"
         },
         {
-          "severity": "low",
-          "category": "hidden coupling",
-          "file": "plugins/shipwright-grade/tests/golden/launcher.py:92",
-          "line": null,
-          "finding": "Claim under doubt: (1) every networked git call outside the seam is recorded with exit 98, so the first assertion in _shape catches it — launcher.py:92-100 `_networked_git` excuses ANY git command that has ANY argument starting with `file://`. Example: `git fetch https://github.com/example/secret file:///x` or `git clone --reference-if-able file://... https://github.com/...` is not recorded. It also misses network subcommands outside its word list, such as `git fetch-pack <url>` and `git maintenance run --task=prefetch`. This is a different hole from the known 'only Popen and a few socket calls' gap: these calls do go through Popen and the classifier waves them through. The launcher is frozen, so this belongs with the closing iterate's launcher work, not this unit.",
-          "suggestion": "Add it to the closing iterate's list next to the known Popen/socket limits: exempt only the seam's own exact command shape (clone of the file:// source, followed by remote set-url), and log git subcommands by a denylist of local-only commands instead of an allowlist of network ones.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
+          "severity": null,
           "category": "boundary & contract",
-          "file": "plugins/shipwright-grade/tests/test_consent_matrix.py:33-37",
+          "file": "plugins/shipwright-grade/tests/test_consent_matrix.py",
           "line": null,
-          "finding": "Claim under doubt: (1) any extra call in a consented run must 'name the typed address or the repository it is about' (_shape docstring) — `_names` checks `name in joined` on the whole argv string, so a gh call about `example/secret-fork` or `example/secretX` counts as naming `example/secret`. In the web case, `owner={name.split('/')[0]}` for the url entry becomes `owner=https:`, which is harmless but dead. This only weakens the consented cells (expected beyond=True), where sending is allowed anyway. A call about a neighbouring repository still passes the check.",
-          "suggestion": "Match whole tokens: argv element equal to owner/repo, or contains `repos/owner/repo/` / ends with `/owner/repo`, or the owner=/repo= pair. Optional.",
+          "finding": "Claim under doubt: (1) the switch from substring to path segments removed every false accept in _names — test_consent_matrix.py:36 splits every element on '/' and joins all the pieces into one list before it looks for neighbouring pairs. So the last segment of one element and the first segment of the next element count as neighbours, and argv [..., '-R', 'other/example', 'secret', ...] would match example/secret. I could not build this from any argv grade produces today: -b is folded into `-b=<branch>` and every slug is a single element. So this is theory only. Every other parse ambiguity fails closed: `secret.git`, `secret?per_page=1` and `secret-fork` are all rejected, which is the correct direction and the purpose of the CodeQL fix.",
+          "suggestion": "Optional: zip the segments within each element only, e.g. any(... for element in argv for a, b in pairwise(element.split('/'))). Or rebut it as unreachable with today's argv shapes.",
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-09T12:55:38.966974+00:00",
+      "completed_at": "2026-12-09T13:14:10.738139+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "e6a402ffe3ebad7f52ea1275aa58916ce6e42ff4"
+      "reviewed_commit": "096bb0c803ed32200714f7a9adc8384056116a85"
     },
     "external_code": {
       "review_type": "external_code",
@@ -115,14 +124,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T12:54:15.808774+00:00",
+      "completed_at": "2026-12-09T13:12:51.977999+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "e6a402ffe3ebad7f52ea1275aa58916ce6e42ff4"
+      "reviewed_commit": "096bb0c803ed32200714f7a9adc8384056116a85"
     },
     "plan_internal": {
       "review_type": "plan_internal",
