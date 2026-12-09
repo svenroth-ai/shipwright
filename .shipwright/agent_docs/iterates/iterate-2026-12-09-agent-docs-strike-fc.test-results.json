@@ -1,0 +1,56 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-09-agent-docs-strike-fc",
+    "date": "2026-12-09",
+    "unit": {
+      "status": "passed",
+      "passed": 28911,
+      "skipped": 90,
+      "total": 29001
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 715,
+      "skipped": 1,
+      "total": 716
+    },
+    "pgtap": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "e2e": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "design_fidelity": {
+      "status": "not_run",
+      "passed": 0,
+      "total": 0
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "n/a",
+      "reason_code": "trivial-auto"
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-09-agent-docs-strike-fc",
+    "commit": "4482f7b85874ae458ba3af849dc64a364fd597d7",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}
