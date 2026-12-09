@@ -87,29 +87,34 @@
     },
     "code": {
       "review_type": "code",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T01:42:47.590932+00:00",
-      "disposition": "the launching orchestrator instructed that the internal cascade is run by the campaign orchestrator before merge",
-      "recorded_by": "none",
+      "completed_at": "2026-12-09T02:30:16.764387+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "363446d1d2c7fccf4407f754f5ff7c8efc527ac0",
+      "reviewer_notes": "Two wrong statements fixed. Accepted low: the test comment says 3 to 4 percent headroom, it is 2.9 percent; run records keep the first after-size."
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T01:42:47.761930+00:00",
-      "disposition": "Stage 3 runs only behind a Stage 2 pass, which the campaign orchestrator runs before merge",
-      "recorded_by": "none",
+      "completed_at": "2026-12-09T02:30:16.928894+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "363446d1d2c7fccf4407f754f5ff7c8efc527ac0"
     },
     "external_code": {
       "review_type": "external_code",
@@ -211,16 +216,18 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T01:42:47.425477+00:00",
-      "disposition": "the launching orchestrator instructed that the internal cascade is run by the campaign orchestrator before merge",
-      "recorded_by": "none",
+      "completed_at": "2026-12-09T02:30:16.626298+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "363446d1d2c7fccf4407f754f5ff7c8efc527ac0"
     },
     "plan_internal": {
       "review_type": "plan_internal",
