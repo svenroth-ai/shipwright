@@ -27,7 +27,7 @@
           "id": "plugins/shipwright-grade/tests/golden/test_promise_report.py::test_ac01_grading_leaves_every_file_of_the_repository_as_it_was"
         }
       ],
-      "note": "JSON and HTML name the source per dimension; terminal and markdown name it once for the whole report. HTML shows the detail of measured dimensions only. A web address that is not the repository the user meant (F-15) is not covered. The index of the repository is compared too: a git call added later that may rewrite it must run without optional locks. What the report says about its own limits is checked by test_report_claims (F-05), not by the locked promise tests."
+      "note": "JSON and HTML name the source per dimension; terminal and markdown name it once for the whole report. HTML shows the detail of measured dimensions only. A web address that is not the repository the user meant (F-15) is not covered. The index of the repository is compared too: a git call added later that may rewrite it must run without optional locks. That every report form carries the note on its limits (behaviour not established, an outside grade called an estimate) is checked by test_report_claims (F-05), not by the locked promise tests; that no wording claims the software is safe or replaces a person's examination is judged in review, not by a test."
     },
     {
       "id": "FR-01.18/AC02",
