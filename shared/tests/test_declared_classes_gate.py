@@ -181,3 +181,10 @@ def test_a_refused_class_already_in_the_merge_base_catalog_can_be_repaired_by_th
     assert not result.detail.startswith("cannot enforce:"), result.detail
     assert "refuses, so it grants nothing" in result.detail  # the base entry grants nothing and says so
     assert result.ok is False and "is not allowed for" in result.detail  # the same-change repair licenses nothing
+
+
+def test_the_catalog_widening_warning_is_never_cut_by_other_warnings(tmp_path):
+    strays = "".join(f"// @covers-none tooling\n\nconst x{i} = {i};\n" for i in range(15))
+    root, head = _repo(tmp_path, _ts_base(), {TS_PATH: TS_OLD + "\n" + strays + TS_NEW, **_ts_catalog()})
+    result = gate.check_test_tag_binding(root, RUN, head)
+    assert result.ok is False and "entries added now grant nothing" in result.detail

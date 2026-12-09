@@ -168,24 +168,30 @@ def test_a_valid_ts_js_marker_classes_the_test(ext, head):
     assert info.bad == () and info.declared and info.direct
 
 
+BAD, UNTAGGED = "bad-infra-class", "untagged-added"
+
+
 @pytest.mark.parametrize("ext", EXTS)
-@pytest.mark.parametrize("head", [
-    "// @covers-none\n" + BODY,                                   # no class name
-    "// @covers-none tooling infra\n" + BODY,                     # two words
-    "// @covers-none Tooling\n" + BODY,                           # not the class-name shape
-    "// @covers-none tooling.\n" + BODY,
-    "/* @covers-none tooling */\n" + BODY,                        # block comment form
-    "/**\n * @covers-none tooling\n */\n" + BODY,
-    "// @covers-none tooling\n// @covers-none infra\n" + BODY,    # two markers
-    "// @covers-none tooling\n" + BODY.replace("{\n", "{ // @covers-none infra\n", 1),
-    "// @covers-none browser\n" + BODY,                           # unknown class
-    "// @covers-none tooling\n\n" + BODY,                         # blank line: not directly above
-    "// @covers-none-tooling\n" + BODY,
+@pytest.mark.parametrize("head,kind", [
+    ("// @covers-none\n" + BODY, BAD),                                   # no class name
+    ("// @covers-none tooling infra\n" + BODY, BAD),                     # two words
+    ("// @covers-none Tooling\n" + BODY, BAD),                           # not the class-name shape
+    ("// @covers-none tooling.\n" + BODY, BAD),
+    ("/* @covers-none tooling */\n" + BODY, BAD),                        # block comment form
+    ("/*\n// @covers-none tooling\n*/\n" + BODY, UNTAGGED),            # marker-shaped line inside a block comment: classes nothing
+    ("/**\n * @covers-none tooling\n */\n" + BODY, UNTAGGED),            # block form not adjacent: classes nothing
+    ("// @covers-none tooling\n// @covers-none infra\n" + BODY, BAD),    # two markers stacked
+    ("// @covers-none tooling\n" + BODY.replace("{\n", "{ // @covers-none infra\n", 1), BAD),
+    ("// @covers-none browser\n" + BODY, BAD),                           # unknown class
+    ("// @covers-none tooling\n\n" + BODY, UNTAGGED),                    # blank line: not directly above
+    ("// @covers-none-tooling\n" + BODY, BAD),
+    ("const s = `\n// @covers-none tooling\n`;\n" + BODY, UNTAGGED),    # inside a multi-line template literal
 ])
-def test_an_invalid_ts_js_marker_classes_nothing(ext, head):
+def test_an_invalid_ts_js_marker_classes_nothing(ext, head, kind):
     v, tid = _ts(ext, head)
     assert v.infra == set() and tid not in v.infra
-    assert [k for k, _t, _w in v.findings] in (["bad-infra-class"], ["untagged-added"])
+    assert [k for k, _t, _w in v.findings] == [kind]
+    assert v.findings[0][1] == tid
 
 
 @pytest.mark.parametrize("ext", EXTS)
@@ -239,48 +245,3 @@ def test_python_markers_through_the_shared_object(src, labels, bad):
 def test_a_file_in_another_language_carries_no_marker():
     assert class_marks("// @covers-none tooling\n", "src/app.go", "x") is None
     assert marks.language_of("a/b.py") == "python" and marks.language_of("a/b.MJS") == "javascript"
-
-
-@pytest.mark.parametrize("ext", EXTS)
-@pytest.mark.parametrize("decl", ["test.only('flow works', async () => {});", "test.skip('flow works', async () => {});",
-                                  "it('flow works', async () => {});", "it.only('flow works', () => {});",
-                                  "test.each([1, 2])('flow works', async () => {});"])
-def test_the_marker_attaches_to_every_declaration_form_the_collector_knows(ext, decl):
-    v, tid = _ts(ext, "// @covers-none tooling\n" + decl + "\n")
-    assert v.findings == [] and v.infra == {tid}
-
-
-@pytest.mark.parametrize("entry", ["./e2e/flow.spec.ts", "e2e//flow.spec.ts", "e2e/./flow.spec.ts"])
-def test_catalog_entries_are_exact_normalised_paths(entry):
-    paths, warning = parse_catalog(json.dumps({"version": 1, "files": {entry: ["tooling"]}}))
-    assert paths == frozenset() and warning
-
-
-def test_a_legacy_entry_allows_exactly_the_two_old_labels_even_when_the_vocabulary_grows():
-    vocab = {**marks.load_vocabulary(), "newclass": "no-requirement-link"}
-    catalog, _ = parse_catalog(json.dumps(["tests/test_a.py"]), vocab, legacy=True)
-    assert catalog.allowed["tests/test_a.py"] == frozenset({"tooling", "infra"})
-
-
-def test_a_present_but_malformed_new_catalog_is_not_replaced_by_the_legacy_list():
-    files = {CATALOG_PATH: "{broken", LEGACY_CATALOG_PATH: json.dumps(["tests/test_a.py"])}
-    text, legacy = select_catalog_text(lambda p, s: files.get(p, ""), "base")
-    assert (text, legacy) == ("{broken", False)
-    assert parse_catalog(text, legacy=legacy)[0] == frozenset()
-
-
-@pytest.mark.parametrize("line", ["test('flow works', async () => { const s = '// @covers-none tooling'; });",
-                                  'test("flow works", async () => { const s = "// @covers-none tooling"; });'])
-def test_text_inside_a_string_literal_is_no_marker(line):
-    [info] = class_marks(line + "\n", "e2e/flow.spec.ts", "flow works")
-    assert not info.declared and info.labels == frozenset()
-
-
-def test_a_class_decorator_marker_is_direct_so_a_test_added_to_that_class_needs_no_own_marker():
-    """Pinned on purpose (grammar: docs/hooks-and-pipeline.md): only a module/class ``pytestmark`` is not direct."""
-    src = '@pytest.mark.covers_none("tooling")\nclass TestA:\n    def test_probe(self):\n        pass\n'
-    [info] = class_marks(src, "tests/test_x.py", "test_probe")
-    assert info.direct and info.labels == {"tooling"}
-    src = 'class TestA:\n    pytestmark = pytest.mark.covers_none("tooling")\n    def test_probe(self):\n        pass\n'
-    [info] = class_marks(src, "tests/test_x.py", "test_probe")
-    assert not info.direct

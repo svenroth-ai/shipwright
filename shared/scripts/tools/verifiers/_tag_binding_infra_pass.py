@@ -105,9 +105,10 @@ def _class_refusal(infos, path: str, catalog, vocab) -> str | None:
 def _verdict(path: str, name: str, read: Reader, catalog: frozenset[str] | None, vocab: dict[str, str],
              is_new: bool = False, linked: set[str] | None = None, head_catalog=frozenset(),
              warnings: list[str] | None = None) -> tuple[str | None, bool]:
-    """``(why not, declared)`` for one test: ``None`` = the declaration is valid at head. A declaration in a file
-    the merge-base catalog does not name is IGNORED (``declared`` False, a warning says why): the test keeps
-    whatever finding it had - unless it also carries a requirement tag, which is a contradiction either way."""
+    """``(why not, declared)`` for one test: ``None`` = the declaration is valid at head. A WELL-FORMED declaration of
+    a shipped class in a file the merge-base catalog does not name is IGNORED (``declared`` False, a warning says why):
+    the test keeps whatever finding it had. A requirement tag beside it, a malformed marker and an unknown or
+    unevaluable class are refused either way."""
     text = read(path, "head")
     infos = class_marks(text, path, name) if text else None
     if not infos or not any(i.declared for i in infos):
@@ -117,14 +118,17 @@ def _verdict(path: str, name: str, read: Reader, catalog: frozenset[str] | None,
     if linked or any(i.has_covers for i in infos):
         shown = f"the manifest links it to {', '.join(sorted(linked))}: " if linked else "carries a requirement tag as well as a class marker: "
         return shown + "a test proves a requirement or none, not both", True
+    for info in infos:  # grammar and class vocabulary are judged whether or not the file is catalogued
+        if info.bad:
+            return "; ".join(info.bad), True
+    why = next((refusal(label, vocab) for info in infos for label in sorted(info.labels) if refusal(label, vocab)), None)
+    if why:
+        return why, True
     if _norm(path) not in catalog:
         note = _not_granted(path, head_catalog)
         if warnings is not None and note not in warnings:
             warnings.append(note)
         return None, False
-    for info in infos:
-        if info.bad:
-            return "; ".join(info.bad), True
     why = _class_refusal(infos, path, catalog, vocab)
     if why:
         return why, True
@@ -177,7 +181,8 @@ def classify(
         else:
             res.bad.append((test, why))
             res.refused.add(origin or "")
-    _refuse_quiet_loss(res, gone, base_units, live, lambda t: _declared_at_base(read, t))
+    _refuse_quiet_loss(res, gone, base_units, live,
+                       lambda t: _declared_at_base(read, t) and _norm(t.split("::", 1)[0]) in (catalog or frozenset()))
     return res
 
 

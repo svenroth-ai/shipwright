@@ -187,11 +187,14 @@ def check_test_tag_binding(project_root: Path, run_id: str, commit_hash: str = "
         if None not in (base_text, head_text) and (
                 set(head_catalog) != set(catalog) or (not base_legacy and head_catalog.allowed != catalog.allowed)):
             added = sorted(set(head_catalog) - set(catalog))
-            verdict.warnings += [f"{CATALOG_PATH} names {e}, which does not exist at head - an entry for a file that "
-                                 "is not there yet would license a later change to add it" for e in added if read(e, "head") == ""]
-            verdict.warnings.append(
+            # first, so the widening is never cut from the listed warnings: in a consumer repo it is the only signal
+            ghosts = [f"{CATALOG_PATH} names {e}, which does not exist at head - an entry for a file that is not "
+                      "there yet would license a later change to add it"
+                      for e in added if read(e, "head") == "" and read(e, "base") == ""]
+            verdict.warnings[0:0] = [
                 f"{CATALOG_PATH} differs between the merge-base and this change: only the merge-base catalog licenses "
-                "tests in this run" + (f" (entries added now grant nothing: {', '.join(added)})" if added else ""))
+                "tests in this run" + (f" (entries added now grant nothing: {', '.join(added)})" if added else ""),
+                *ghosts]
     except (ReadError, VocabularyError, CatalogError) as exc:
         return _fail(f"cannot enforce: {exc}")
     except Exception as exc:  # noqa: BLE001 - an enforcing gate that crashes must read RED

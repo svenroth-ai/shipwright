@@ -217,8 +217,24 @@ def ts_tag_sets(text: str, title: str) -> list[frozenset[str]]:
 
 def _marker_lines(text: str):
     """``(line number from 1, class name or None, why not)`` for every class-marker comment line."""
+    in_block = in_template = False
     for number, raw in enumerate(text.split("\n"), 1):
         line = _STR_RE.sub(lambda s: " " * len(s.group(0)), raw)  # text inside a string literal is no comment
+        if in_template:  # inside a multi-line template literal: text, never a comment
+            in_template = line.count("`") % 2 == 0
+            continue
+        if in_block:  # inside a multi-line block comment: a marker-shaped line is the unsupported block form
+            m = TS_MARKER_RE.search(line)
+            if m or marker_is_block(line):
+                yield number, *parse_ts_marker("", block=True)
+            in_block = "*/" not in line
+            continue
+        cut = line.find("//")
+        code = line if cut < 0 else line[:cut]  # a `/*` or a backtick inside a line comment opens nothing
+        in_template = code.count("`") % 2 == 1
+        in_block = code.rfind("/*") > code.rfind("*/") and not in_template
+        if in_template:  # text after the opening backtick is template text, not a comment
+            line = line[:code.index("`")]
         m = TS_MARKER_RE.search(line)
         if m or marker_is_block(line):
             word, why = parse_ts_marker(m.group("rest") if m else "", block=not m)
@@ -236,10 +252,14 @@ def ts_class_marks(text: str, title: str, language: str = "typescript") -> list[
     out: list[ClassMarks] = []
     for m, tags in zip(_decls(text, title), tag_sets):
         line = text.count("\n", 0, m.start()) + 1
-        found = [markers[n] for n in (line - 1, line) if n in markers and (n == line or _only_comment(lines, n))]
+        stacked = line - 2 in markers and line - 1 in markers and _only_comment(lines, line - 2)
+        found = [markers[n] for n in ((line - 2, line - 1, line) if stacked else (line - 1, line))
+                 if n in markers and (n == line or _only_comment(lines, n))]
         bad = [why for word, why in found if why]
         if len(found) > 1:
             bad.append("two class markers for one declaration")
+        if line in markers and len(list(re.finditer(_CALLEE, lines[line - 1]))) > 1:
+            bad.append("a marker on a line that starts several tests attaches to none of them - put it above one test")
         labels = frozenset(word for word, why in found if word and not why)
         out.append(ClassMarks(labels, tuple(dict.fromkeys(bad)), bool(tags), bool(found), True, language))
     return out
