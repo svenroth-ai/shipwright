@@ -1,0 +1,14 @@
+{
+  "section": "iterate-2026-12-09-dfp-grade-closing-b (freeze of plugins/shipwright-grade/tests/golden)",
+  "review": [
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "plugins/shipwright-grade/tests/golden/test_trace_freeze.py",
+      "line": 3,
+      "finding": "Optional. The module docstring still describes the time before the freeze: 'Before the operator's stop 2 there is no lock: the tree is unfrozen and the checks here only prove that the freeze would bite.' It is not false, because it is worded as a condition, but now that golden.lock.json exists, someone reading it gets the old state first. This file is itself in the lock, so rewording it later needs an approved delta. This change is the last cheap chance to fix it.",
+      "suggestion": "Change it to something like: 'The lock (golden.lock.json, written by shared/testkit/golden_lock.py from REQUIRED) freezes the tree; without it the tree reads as unfrozen and these checks only prove that the freeze would bite.' Then run golden_lock.py again so the lock hash is updated."
+    }
+  ],
+  "notes": "I checked the lock and found no problem. golden.lock.json has 35 entries: the 30 REQUIRED paths in test_trace_freeze.py lines 24-51 plus S1-S5.trace.json. Every REQUIRED path is in it, and every file on disk under tests/golden is listed except golden.lock.json itself and __pycache__, which test_every_python_and_data_file_of_the_harness_is_listed excludes as intended. There are no extra or missing paths, and approved_deltas.json does not exist, so freeze_problems is the only check that runs.\n\nLine endings: file_sha256 (shared/testkit/golden_trace.py:280-281) turns CRLF into LF before hashing, so checking the tree out with autocrlf cannot break the freeze. .gitattributes has no eol rule for the golden folder, and none is needed.\n\nOther checks: the oracle.py comment at lines 108-109, the scenarios.py docstring at lines 3-5 and the test_promise_consent.py docstring at lines 1-13 all match the code. F-03 matches the url-private-flag-alone assertion at oracle.py:110. F-15 matches the 'shorthand' run in scenarios.py:78-79 and oracle.py:137-139, and resolve_target.py:33. The lines I read show no executable change.\n\nThe freeze will break by design whenever any of these frozen files outside the golden folder changes: shared/testkit/golden_lock.py, golden_trace.py, promise_hash.py, promise_lock.py, the repo-root conftest.py and .shipwright/planning/campaigns/dfp-grade-t0/inventory.json. Each such change then needs an approved delta. This is intended under P9, but it is the most likely source of unexpected red runs later.\n\nArchitecture rules: not checked. I did not read .shipwright/agent_docs/conventions.md, so the rules block was not compared. The diff adds only comments and a lock file. I had no git, so the 'comment-only' claim rests on reading the current files, not on a byte diff."
+}

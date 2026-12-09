@@ -1,0 +1,16 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "summary": "Comment text only, as the plan says. oracle.py: only the comment at line 108 changed, from 'Today, recorded and not endorsed (finding F-03)' to 'Finding F-03, operator decision at gate 1'. scenarios.py: only the module docstring (lines 3-5) changed; it now calls S5's private-flag-alone enrichment the behaviour the conversion keeps (F-03, gate 1). test_promise_consent.py: only the module docstring (lines 8-12) changed; it now says an owner/name input that is no folder is not fetched (F-15, scenario S3). Every executable line in the three files matches the reference tree. The new comments are true. dfp-grade-FINDINGS.md:31 records the gate-1 disposition for F-03 ('a typed github.com address is the first consent'), and dfp-grade-FINDINGS.md:121 records it for F-15 ('shorthand is dropped ... a name/name that is no folder stops with an error and fetches nothing'). The code agrees: oracle.py:110 asserts url-private-flag-alone enriches, and oracle.py:137-140 with scenarios.py:78-79 asserts the S3 shorthand run exits 2 with no calls. golden.lock.json is new: the reference tree has no such file, and it lists every golden file plus the shared testkit helpers. promise.lock.json is byte-identical to the reference. Nothing outside the scope changed among the files I compared.",
+  "ac_verdicts": [
+    {
+      "ac": "item-1",
+      "verdict": "matches",
+      "diff_location": "plugins/shipwright-grade/tests/golden/oracle.py:108",
+      "reason": "The only code changes are a comment and two module docstrings, plus a new test-only lock file, so nothing a user or operator can see changes; doubt: I could not run git, so I compared against a sibling checkout rather than reading the real diff against base cb67e4c6.",
+      "weakens": false
+    }
+  ],
+  "review_limits": "My tools are read-only and include no git, so I could not run 'git diff origin/main...HEAD'. Instead I compared the three edited files and promise.lock.json against the same files in C:\\01_Development\\shipwright\\.worktrees\\campaign-dfp-grade (HEAD a222f1f76). The claims file names base cb67e4c6, which may be a different commit. I did not see the full list of changed files. So I could not confirm from git that approved_deltas.json, golden_trace.py, golden_lock.py and test_trace_freeze.py are untouched. Run 'git diff --stat origin/main...HEAD' to confirm. Side note: pinned_prose/SKILL.md.pin:112,144 still mentions the owner/repo shorthand. That file deliberately keeps the old skill text as it was, and it was correctly left alone."
+}
