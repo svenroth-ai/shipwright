@@ -47,14 +47,15 @@ class ClassSet(NamedTuple):
     warnings: list[str]
 
 
-def load_catalogs(read: Reader, vocab: dict[str, str]) -> Catalogs:
+def load_catalogs(read: Reader, vocab: dict[str, str], *, strict_head: bool = True) -> Catalogs:
     """The merge-base catalog (granting) and the head catalog (explaining), the way the gate has always read them.
-    A refused class in the HEAD catalog raises :class:`CatalogError` (a bad head catalog must not reach main)."""
+    A refused class in the HEAD catalog raises :class:`CatalogError` (a bad head catalog must not reach main) unless
+    ``strict_head`` is off (the tree read as ``head`` is itself the merge-base: a refused class already on main is dropped)."""
     head_text, _ = select_catalog_text(read, "head")
     migrating = bool((head_text or "").strip()) and read(LEGACY_CATALOG_PATH, "head") == ""
     base_text, base_legacy = select_catalog_text(read, "base", migrating)
     catalog, catalog_warning = parse_catalog(base_text, vocab, base_legacy, strict=False)
-    head_catalog, head_warning = parse_catalog(head_text, vocab)
+    head_catalog, head_warning = parse_catalog(head_text, vocab, strict=strict_head)
     head_catalog = head_catalog if head_catalog is not None else parse_catalog("", vocab)[0]
     return Catalogs(catalog, catalog_warning, head_catalog, head_warning, base_text, head_text, base_legacy)
 
@@ -74,7 +75,7 @@ def memo_reader(read: Reader) -> Reader:
 def marked_files(run_git: Callable[..., tuple[int, str, str]], rev: str) -> set[str] | None:
     """The files of commit ``rev`` that contain a class marker, by ONE ``git grep`` instead of a ``git show`` per test
     file. ``None`` = git could not answer (the caller then reads every file, as before)."""
-    args = ["grep", "-l", "-z", "-F"]
+    args = ["-c", "grep.fullName=false", "grep", "-l", "-z", "-F", "--full-name"]
     for marker in _MARKERS:
         args += ["-e", marker]
     rc, out, _ = run_git(*args, rev)

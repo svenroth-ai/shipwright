@@ -204,3 +204,41 @@ def test_the_bootstrap_baseline_must_keep_or_retire_what_the_merge_base_honoured
                    for p in judge({A: "tooling"}, base, _b({A: "tooling"}), honoured_base={A: "tooling"})[0])
     assert not any("no baseline at the merge-base" in p
                    for p in judge({}, base, _b({}, retired={A: 1}), honoured_base={A: "tooling"})[0])
+
+
+def test_a_test_honoured_at_base_but_missing_from_the_base_baseline_may_be_retired_or_moved_in_the_same_change():
+    base = _b({B: "tooling"})  # the base baseline never listed A (a catalog entry added in an earlier change)
+    honoured_base = {A: "tooling", B: "tooling"}
+    retired = judge({B: "tooling"}, base, _b({B: "tooling"}, retired={A: "no longer a harness probe"}), honoured_base=honoured_base)[0]
+    assert not any("out of sync" in p for p in retired)
+    stale = judge({B: "tooling"}, _b({B: "tooling"}, retired={A: "old"}), _b({B: "tooling"}, retired={A: "old"}),
+                  honoured_base=honoured_base)[0]
+    assert any(p.startswith(A) and "out of sync" in p for p in stale)  # an unchanged record is history, no licence
+    c = "tests/c.py::test_c"
+    move = (A, c, "renamed")
+    moved = judge({c: "tooling", B: "tooling"}, base, _b({c: "tooling", B: "tooling"}, moves=[move]),
+                  same_body=lambda _o, _n: True, still_there=lambda _t: False, existed_at_base=lambda _t: False,
+                  honoured_base=honoured_base)[0]
+    assert not any("out of sync" in p for p in moved)
+    unrelated = judge({c: "tooling", B: "tooling"}, base, _b({c: "tooling", B: "tooling"}, moves=[move]),
+                      same_body=lambda _o, _n: False, honoured_base=honoured_base)[0]
+    assert any(p.startswith(A) and "out of sync" in p for p in unrelated)
+
+
+def test_a_bootstrap_move_away_is_validated_like_any_move():
+    c = "tests/c.py::test_c"
+    move = (A, c, "renamed")
+    honoured_base = {A: "tooling"}
+    ok = judge({c: "tooling"}, _b({}), _b({c: "tooling"}, moves=[move]), same_body=lambda _o, _n: True,
+               still_there=lambda _t: False, existed_at_base=lambda _t: False, honoured_base=honoured_base)[0]
+    assert not any("no baseline at the merge-base" in p for p in ok)
+    ghost = judge({}, _b({}), _b({}, moves=[move]), honoured_base=honoured_base)[0]  # the target does not exist
+    assert any(p.startswith(A) and "no baseline at the merge-base" in p for p in ghost)
+    other_class = judge({c: "infra"}, _b({}), _b({c: "infra"}, moves=[move]), honoured_base=honoured_base)[0]
+    assert any(p.startswith(A) and "no baseline at the merge-base" in p for p in other_class)
+    body = judge({c: "tooling"}, _b({}), _b({c: "tooling"}, moves=[move]), same_body=lambda _o, _n: False,
+                 honoured_base=honoured_base)[0]
+    assert any(p.startswith(A) and "no baseline at the merge-base" in p for p in body)
+    there = judge({c: "tooling"}, _b({}), _b({c: "tooling"}, moves=[move]), still_there=lambda t: t == A,
+                  honoured_base=honoured_base)[0]
+    assert any(p.startswith(A) and "no baseline at the merge-base" in p for p in there)

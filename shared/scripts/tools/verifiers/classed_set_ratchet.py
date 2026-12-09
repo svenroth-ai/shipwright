@@ -57,7 +57,7 @@ def _honoured_at_base(read, base: dict, vocab: dict[str, str], marked: set[str] 
 
     if not declaring_ids(base_read, base, marked):
         return ClassSet({}, [], []).classed
-    return class_set(base_read, base, load_catalogs(base_read, vocab), vocab, marked=marked).classed
+    return class_set(base_read, base, load_catalogs(base_read, vocab, strict_head=False), vocab, marked=marked).classed
 
 
 def check_classed_set_ratchet(project_root: Path, run_id: str, commit_hash: str = "") -> CheckResult:

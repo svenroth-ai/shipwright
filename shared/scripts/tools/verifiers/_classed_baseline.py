@@ -132,7 +132,8 @@ def judge(honoured: dict[str, str], base: Baseline, head: Baseline,
                  if t not in head.retired and t not in head.classed]
     if honoured_base is not None:
         bootstrap = not (base.classed or base.moves or base.retired)
-        problems += _base_out_of_sync(honoured, honoured_base, base, head, bootstrap)
+        problems += _base_out_of_sync(honoured, honoured_base, base, head, bootstrap, same_body, still_there,
+                                      existed_at_base)
     dropped = [t for t in removed if t not in moved_from]
     fresh = {t for t, why in head.retired.items() if base.retired.get(t) != why}  # a record from an earlier change is history
     unrecorded = [t for t in dropped if t not in fresh]
@@ -156,22 +157,36 @@ def judge(honoured: dict[str, str], base: Baseline, head: Baseline,
 
 
 def _base_out_of_sync(honoured: dict[str, str], honoured_base: dict[str, str], base: Baseline, head: Baseline,
-                      bootstrap: bool) -> list[str]:
+                      bootstrap: bool, same_body: Callable[[str, str], bool] | None = None,
+                      still_there: Callable[[str], bool] | None = None,
+                      existed_at_base: Callable[[str], bool] | None = None) -> list[str]:
     """A test the code honoured at the merge-base that the base baseline never listed is the one loss ``judge`` cannot
-    see from the two baselines alone. Where a base baseline exists it fails when the test is gone or reclassed at head;
-    with no base baseline (the bootstrap change) the head baseline must keep it, retire it or record a move away."""
+    see from the two baselines alone. It must stay classed at head (same class), or be recorded in THIS change: a fresh
+    ``retired`` record, or a move away that passes the same checks as any move (same body, the old id gone, a new id
+    that is in the head set with the same class). The base baseline may have been empty (the bootstrap change) or
+    merely incomplete (a catalog entry added in an earlier change does not grant it in that change)."""
     where = "bootstrap: no baseline at the merge-base" if bootstrap else "baseline out of sync at the merge-base"
-    moved_away = {f for f, _t, _r in head.moves}
+
+    def moved_away(test: str, label: str) -> bool:
+        return any(f == test and (f, t, r) not in base.moves and t in head.classed and head.classed[t][0] == label
+                   and not (still_there is not None and still_there(f))
+                   and not (existed_at_base is not None and existed_at_base(t))
+                   and (same_body is None or same_body(f, t)) for f, t, r in head.moves)
+
     out = []
     for test, label in sorted(honoured_base.items()):
         if test in base.classed:
             continue
+        if honoured.get(test) == label and (test in head.classed and head.classed[test][0] == label or not bootstrap):
+            continue
+        if test in head.retired and base.retired.get(test) != head.retired[test]:
+            continue
+        if moved_away(test, label):
+            continue
         if bootstrap:
-            kept = test in head.classed and head.classed[test][0] == label
-            if not (kept or test in head.retired or test in moved_away):
-                out.append(f"{test} was honoured as {label!r} at the merge-base ({where}) but the recorded set at head "
-                           "neither keeps it nor lists it as retired with a reason")
-        elif honoured.get(test) != label:
+            out.append(f"{test} was honoured as {label!r} at the merge-base ({where}) but the recorded set at head "
+                       "neither keeps it nor lists it as retired with a reason, nor records a valid move")
+        else:
             out.append(f"{test} was honoured as {label!r} at the merge-base but is missing from the base baseline "
-                       f"({where}) and is gone or reclassed at head - the loss was never recorded")
+                       f"({where}) and is gone or reclassed at head - record it as retired or as a move in this change")
     return out
