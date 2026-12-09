@@ -39,9 +39,12 @@ nothing exports at shell-expansion time (see ``codex_hook_merge._rewrite_command
 - ``${CLAUDE_PLUGIN_ROOT}/...`` (a plugin's own script) ->
   ``${CLAUDE_PLUGIN_ROOT}/origin/<plugin-name>/...``
 
-This only rewrites bundled **hook command** paths — the machine-executed
-integration point. It does not rewrite path templates embedded in each
-``SKILL.md``'s own prose; see the iterate spec's Out of Scope for why.
+The same rewrite is applied to the markdown of every bundled skill
+(``SKILL.md`` and its ``references/``), so a skill's own command line
+(``uv run --project "${CLAUDE_PLUGIN_ROOT}" "${CLAUDE_PLUGIN_ROOT}/scripts/tools/x.py"``)
+points at the command inside the bundle; each plugin's ``pyproject.toml`` and
+``uv.lock`` are shipped to ``origin/<plugin-name>/`` for that ``--project``
+(``codex_skill_paths``).
 
 Dedup and collision rule (M1: "declares deduplication keys... and fail
 policy instead of concatenating fourteen manifests"): after rewriting, two
@@ -81,6 +84,7 @@ from codex_bundle_safety import (
     refuse_unsafe_output_path,
 )
 from codex_hook_inventory import BundleCollisionError, build_hook_inventory
+from codex_skill_paths import rewrite_skill_prose, ship_project_files
 
 # Applied to every copied source tree (skills, per-origin scripts, and
 # shared/), not only shared/: a developer's local __pycache__ under any
@@ -193,6 +197,7 @@ def build_bundle(*, project_root: Path, out_dir: Path) -> BuildResult:
                 )
             skill_origins[skill_dir.name] = plugin_dir.name
             _copy_tree(skill_dir, skills_root / skill_dir.name, exclude_dirnames=SOURCE_EXCLUDE_DIRS)
+            rewrite_skill_prose(skills_root / skill_dir.name, plugin_dir.name)
             skill_count += 1
 
     origin_root = out_dir / "origin"
@@ -203,6 +208,7 @@ def build_bundle(*, project_root: Path, out_dir: Path) -> BuildResult:
                 src_scripts, origin_root / plugin_dir.name / "scripts",
                 exclude_dirnames=SOURCE_EXCLUDE_DIRS,
             )
+        ship_project_files(plugin_dir, origin_root / plugin_dir.name)
 
     shared_src = project_root / "shared"
     if shared_src.is_dir():

@@ -1968,6 +1968,12 @@ A nested run uses its parent's grant.
   bundle's mandatory lifecycle step the way AC05 alone would still allow. A
   session whose first prompt did not arm it is never denied, regardless of
   what it calls first.
+- (E) [AC07] Given the Codex plugin bundle is built, when the command line that one of
+  its skills tells the assistant to run is read, then every path that line names
+  points at a file that exists in the bundle and the project definition that
+  command runs under is shipped with it, so the command runs as written - shown
+  by building the bundle and running the grade skill's own command from it
+  against a small test repository.
 
 <a id="fr-0122"></a>
 ### FR-01.22 — Operator reminders

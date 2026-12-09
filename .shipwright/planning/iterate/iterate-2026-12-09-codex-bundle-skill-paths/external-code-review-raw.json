@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "Review:\n\nThe change is scoped correctly and the tests are unusually strong (they build the real repo bundle, resolve every concrete path against it, and actually execute the grade line with `CLAUDE_PLUGIN_ROOT` set). Findings below are refinements, not blockers.\n\n- Category: test\n  Severity: low\n  File: `shared/scripts/tools/tests/test_build_codex_skill_paths.py:~78-90` (`test_every_skill_command_path_in_the_real_bundle_exists`)\n  Finding: Paths containing the literal `/...` placeholder (e.g. `${CLAUDE_PLUGIN_ROOT}/.../x.py` in skill prose) are skipped, as are tails containing `{`, `<`, or `*`. So the AC's \"every path that line names\" is verified only for paths the test deems concrete. If a skill line names a real path that happens to look like a template (or uses the `{plugin_root}` / `SHIPWRIGHT_PLUGIN_ROOT` shapes the docs admit are not covered), it slips through unverified.\n  Suggestion: At minimum assert that every skipped match is genuinely a placeholder (e.g. its tail matches a documented placeholder pattern) rather than silently `continue`, so a new concrete path shape can't pass unnoticed.\n\n- Category: test\n  Severity: low\n  File: `shared/scripts/tools/tests/test_build_codex_skill_paths.py:~120` (`line.split(\" <path-or-url>\")[0]`)\n  Finding: The run-the-grade-line test depends on the exact literal ` <path-or-url>` appearing in the bundled SKILL.md. If the prose is reworded, `split` returns the whole line and the extra placeholders get appended as stray arguments \u2014 likely failing loudly, but possibly producing a confusing false pass if the line tolerates them. Similarly `startswith(\"uv run --project\")` fails on indented lines via `StopIteration` rather than a clear message.\n  Suggestion: Parse the line with a small regex that extracts the command up to the first documented placeholder and asserts exactly one match found, raising a clear error otherwise.\n\n- Category: edge-case\n  Severity: low\n  File: `shared/scripts/tools/codex_skill_paths.py:32-38` (`rewrite_skill_prose`)\n  Finding: The `/skills/` sentinel preserves `${CLAUDE_PLUGIN_ROOT}/skills/...` verbatim, which is right because the bundle flattens all skills under one root \u2014 but only if skill names don't collide across plugins at bundle build time. If two plugins ship a skill with the same directory name, `build_bundle` presumably errors or overwrites earlier in the pipeline; this module can't distinguish. Worth confirming the builder rejects name collisions before this rewrite silently keeps a path pointing at the wrong skill.\n  Suggestion: Verify (or assert in a test) that `build_bundle` fails on duplicate skill names across plugins.\n\n- Category: spec\n  Severity: low\n  File: `shared/scripts/tools/codex_skill_paths.py:41-49` (`ship_project_files`)\n  Finding: `ship_project_files` silently skips a missing `pyproject.toml`/`uv.lock`. The AC says \"the project definition that command runs under is shipped with it\" \u2014 if a plugin whose skill invokes `uv run --project \"${CLAUDE_PLUGIN_ROOT}\"` lacks these files, the bundle builds fine but the command fails at runtime, and nothing flags it.\n  Suggestion: Either log/raise when a plugin ships skills but no `pyproject.toml`, or cover this in the drift verifier so a missing project file for a skill-carrying plugin is reported rather than silently absent.\n\n- Category: edge-case\n  Severity: low\n  File: `shared/scripts/tools/codex_skill_paths.py:26-28`\n  Finding: `rewrite_skill_prose` applies `_rewrite_command` \u2014 a function built for single hook-command lines \u2014 to entire markdown files. If that function's regex assumes line/command-shaped input (e.g. anchors, word boundaries tuned to commands), prose occurrences inside code blocks vs. running text are rewritten identically, which is intended here, but any future tightening of `_rewrite_command` for hook syntax could silently change skill-prose behavior. The private-import coupling is the accepted cost; a shared public wrapper in `codex_hook_merge` would make that contract explicit.\n  Suggestion: Add a brief comment/test pinning `_rewrite_command`'s behavior on arbitrary prose text so hook-side changes can't regress skill rewrites unnoticed.\n\nNo security issues, no regressions to existing callers (`rewrite_skill_prose`/`ship_project_files` are new, additive calls inside `build_bundle`; source trees are written to copies, and the byte-in/byte-out handling preserves CRLF, which the test explicitly checks).\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category:** spec\n  **Severity:** high\n  **File:** `shared/scripts/tools/tests/test_build_codex_skill_paths.py:135`\n  **Finding:** The AC07 smoke test injects `CLAUDE_PLUGIN_ROOT` into Bash. The generated skill command still relies on that variable, and Codex documents it for plugin hooks. In a skill shell where it is unset, the command targets `/origin/shipwright-grade/...` and fails. The test passes even in that configuration because it supplies the missing value itself. [Codex plugin documentation](https://developers.openai.com/plugins/build/plugins)\n  **Suggestion:** Generate a skill invocation that resolves the installed bundle root through a mechanism available to skill execution. Run the bundled grade command against a small repository through the normal Codex skill execution path without injecting the variable in the test.\n\n- **Category:** test\n  **Severity:** medium\n  **File:** `shared/scripts/tools/tests/test_build_codex_skill_paths.py:123`\n  **Finding:** The smoke test discards everything from `<path-or-url>` onward and appends its own arguments. A broken option, invalid quoting, or nonexistent path in the discarded portion would pass the test.\n  **Suggestion:** Substitute only the documented placeholder tokens, preserve the rest of the line, and assert that each expected placeholder was present.\n\n- **Category:** regression\n  **Severity:** medium\n  **File:** `shared/scripts/tools/tests/test_build_codex_skill_paths.py:133`\n  **Finding:** Running the command creates `.venv` inside the bundle, which the drift verifier reports as undeclared. A successful grade run therefore makes a previously clean bundle fail verification. The test runs on a disposable copy and never checks the tree after execution.\n  **Suggestion:** Set `UV_PROJECT_ENVIRONMENT` to a writable location outside the bundle for generated `uv` commands, then verify the same bundle after the grade run.\n\n**Overall assessment: ship-with-fixes.** The path rewrite and project-file copy address the bundle layout, but AC07 still needs verification in the installed skill environment. Local command execution was blocked, so this review is based on the supplied diff and Codex documentation.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-09-codex-bundle-skill-paths",
+    "at": "2026-12-09T14:57:04.788827+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}
