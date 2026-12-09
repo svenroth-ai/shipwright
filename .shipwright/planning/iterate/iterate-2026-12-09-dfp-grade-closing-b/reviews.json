@@ -43,12 +43,14 @@
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-09T16:58:44.360189+00:00",
+      "completed_at": "2026-12-09T17:02:39.905483+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "01c422cec7cc90404fd564199c53f26450d4c413",
       "reviewer_notes": "I checked the lock and found no problem. golden.lock.json has 35 entries: the 30 REQUIRED paths in test_trace_freeze.py lines 24-51 plus S1-S5.trace.json. Every REQUIRED path is in it, and every file on disk under tests/golden is listed except golden.lock.json itself and __pycache__, which test_every_python_and_data_file_of_the_harness_is_listed excludes as intended. There are no extra or missing paths, and approved_deltas.json does not exist, so freeze_problems is the only check that runs.\n\nLine endings: file_sha256 (shared/testkit/golden_trace.py:280-281) turns CRLF into LF before hashing, so checking the tree out with autocrlf cannot break the freeze. .gitattributes has no eol rule for the golden folder, and none is needed.\n\nOther checks: the oracle.py comment at lines 108-109, the scenarios.py docstring at lines 3-5 and the test_promise_consent.py docstring at lines 1-13 all match the code. F-03 matches the url-private-flag-alone assertion at oracle.py:110. F-15 matche […truncated]"
     },
     "doubt": {
@@ -85,12 +87,14 @@
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-09T17:02:16.166462+00:00",
+      "completed_at": "2026-12-09T17:02:40.066566+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "model_tier": "opus"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "01c422cec7cc90404fd564199c53f26450d4c413"
     },
     "external_code": {
       "review_type": "external_code",
@@ -111,12 +115,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T16:57:57.445747+00:00",
+      "completed_at": "2026-12-09T17:02:39.758141+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "01c422cec7cc90404fd564199c53f26450d4c413",
       "ac_verdicts": [
         {
           "ac": "item-1",
