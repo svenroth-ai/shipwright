@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "claude_cli",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **Answer:** No new standing mechanism is needed \u2014 this is a rule change inside the existing test-tag verifier, and the proposed option (reuse existing catalog and collector) is the right, smallest shape.\n\n2. **Smallest thing that would do:** Extend the existing gate's binding rule: accept the recorded canonical move row as proof when test ID, criterion number, and criterion text all match between actual base and head catalogs and the live inventory confirms the source is gone. No new data, no new persisted artifacts, no re-parsing test source.\n\n3. **What it costs to keep:** One more rule in the gate's reasoning that every future change to criterion binding must understand \u2014 plus reliance on the canonical move table being maintained correctly. That is comparable in size to existing rules (same-body rename), so proportionate.\n\n4. **What it forecloses:** None identified.\n\n5. **Findings:**\n\n- Category: simpler-alternative\n- Severity: low\n- Finding: Recording per-link exceptions (option 1) would create a standing exception list that must be pruned and reasoned about forever; rejecting that in favor of a rule tied to the already-standing canonical move table is correct, and worth stating so the exception route is not revisited later.\n- Suggestion: None beyond confirming option 3 as the choice; no mechanism change needed.\n\nNo findings beyond the above.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "opus": {
+      "feedback": "1. **Should this mechanism exist?** Nothing new and permanent is being added. The third option extends machinery that already exists (the catalog, the collector, the canonical move table and the test-tag gate) with one more recognized case, and that is the right move.\n\n2. **The smallest thing that would do** is the third option as briefed:\n   - The collector exposes bare-link evidence only in memory.\n   - The gate accepts continuity only when all of these hold:\n     - the test ID is the same;\n     - the destination criterion is the same;\n     - the criterion number and text are unchanged;\n     - the source criterion is absent from the live inventory;\n     - the canonical move table has exactly one new, unambiguous row for it.\n   - The rename rule and the persisted manifest stay untouched.\n\n   The other two options are worse:\n   - **Per-link exceptions** would create a new standing ledger. Someone would have to curate it forever, and entries would quietly outlive the splits that justified them.\n   - **Re-parsing test source in the gate** would create a second parser that must agree with the collector. That is a permanent source of drift.\n\n3. **What it costs to keep:** one more branch in the gate's loss logic, and an in-memory field on the collector's output that the gate now depends on. Anyone changing the move table format or the collector's link inference will have to remember this consumer. The obligation is small and lives inside code that is already maintained together.\n\n4. **What it forecloses:** none identified. Keeping the evidence out of the persisted manifest leaves the manifest free to change later.\n\n5. **Findings:** No findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "claude_cli",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "codex",
+  "driver_requested": "codex",
+  "codextender_active": true,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-10-k0-recognise-criterion-moves",
+    "at": "2026-12-09T23:24:16.173629+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "opus": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "opus": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, opus=approve"
+  }
+}

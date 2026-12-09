@@ -303,3 +303,4 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_adr_index.py --project
 - [Conversion check of shipwright-grade (campaign dfp-grade, unit Tz)](iterate-2026-12-08-tz-grade-conversion-check-conversion-check.md)
 - [The grade asks github.com only about github.com remotes](iterate-2026-12-08-wf-f02-grade-github-com-only.md)
 - [The second half of the hooks and pipeline reference states what is in force (C4b)](iterate-2026-12-09-c4b-hooks-doc-shorten-hooks-reference-second-half.md)
+- [A recorded split preserves only the verified criterion binding](iterate-2026-12-10-k0-recognise-criterion-moves-proof.md)

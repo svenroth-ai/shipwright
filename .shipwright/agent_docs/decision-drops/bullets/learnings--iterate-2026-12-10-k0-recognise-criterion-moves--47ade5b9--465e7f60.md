@@ -1,0 +1,1 @@
+- (2026-12-10) Finishing: use the existing live catalog for source absence even when the split reader is stricter about wording. No new service, persisted schema, or file path is involved; the collector adds in-memory proof only.

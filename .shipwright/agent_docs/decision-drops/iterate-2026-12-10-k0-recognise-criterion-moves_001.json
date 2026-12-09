@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-10-k0-recognise-criterion-moves",
+  "date": "2026-12-10",
+  "section": "Iterate - bug: criterion move continuity",
+  "title": "A recorded split preserves only the verified criterion binding",
+  "context": "Moving an unchanged criterion to a new requirement previously looked like loss of coverage even when the exact same test retained the criterion.",
+  "decision": "Require actual catalog evidence, a canonical append to the move table, and the same test at the destination. Use the live inventory to veto a surviving source and check independently declared bare requirement tags separately.",
+  "consequences": "Valid split links keep coverage. Invalid moves and separate or unrelated losses remain governed by the existing loss check. The published manifest and same-requirement rename rule are unchanged.",
+  "rationale": "The split reader proves wording; the existing live inventory proves absence. Collector evidence distinguishes bare tags before aggregation.",
+  "rejected": "Per-link exceptions and a second test parser both duplicate existing proof and can hide unrelated losses.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-10-k0-recognise-criterion-moves-proof.md",
+  "kind": "decision",
+  "supersedes_none": true
+}
