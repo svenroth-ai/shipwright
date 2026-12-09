@@ -1,0 +1,5 @@
+Goal: Curated agent documents merge as text, not union, in managed projects
+Reason: Operator decision 9 December 2026: nothing appends to them since agent-docs B4 and union silently keeps both versions of an edited sentence
+Reference: origin/main
+AC item: {"confirmed": false, "decided_by": "code", "files": ["shared/scripts/lib/gitattributes_union.py", "shared/templates/gitattributes-union.template"], "kind": "add", "new_text": "Given a project managed with Shipwright, when two branches each edit the same sentence of the project's conventions or architecture document and are merged locally, then the merge reports a conflict instead of silently keeping both versions, in a new project from the start and in an older project after its next iterate has repaired the attribute rules, while the event log and the triage log still merge by keeping both sides' lines.", "owner_fr": "FR-01.11"}
+AC decisions: [{"ac": "FR-01.11.new", "mode": "auto", "answer": "auto", "kind": "add", "answered_via": "none", "decided_by": "code", "confirmed": false}]

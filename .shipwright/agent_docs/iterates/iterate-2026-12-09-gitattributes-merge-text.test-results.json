@@ -1,0 +1,107 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-09-gitattributes-merge-text",
+    "date": "2026-12-09",
+    "unit": {
+      "status": "passed",
+      "passed": 33148,
+      "skipped": 96,
+      "total": 33244
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "the shipped fragment declares merge=text for the two curated docs and merge=union only for the two JSONL logs",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_gitattributes_union.py::test_template_exists_and_declares_every_union_line PASSED; ::test_curated_doc_text_paths_are_the_two_agent_docs PASSED; ::test_union_paths_match_churn_allowlist_append_logs PASSED"
+        },
+        {
+          "behavior": "a fresh project gets text for the docs and a same-sentence edit in two branches conflicts (real git)",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_gitattributes_curated_docs.py::test_shipped_fragment_makes_a_same_sentence_edit_conflict PASSED"
+        },
+        {
+          "behavior": "the old merge=union file merges silently (negative control: the attribute is the mechanism)",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_gitattributes_curated_docs.py::test_negative_control_old_union_line_keeps_both_versions_silently PASSED"
+        },
+        {
+          "behavior": "an old project gets a later merge=text line, the old line stays, a second run changes nothing, and its same-sentence edit conflicts",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_gitattributes_curated_docs.py::test_old_union_line_gets_a_later_text_line_and_the_union_line_stays PASSED; ::test_healed_old_project_conflicts_on_a_same_sentence_edit PASSED; test_gitattributes_curated_selfheal.py::test_self_heal_appends_text_lines_to_a_project_with_the_old_union_lines PASSED"
+        },
+        {
+          "behavior": "a driver the project chose (exact line, -merge, binary, anchored, glob via git check-attr) is never overridden; !merge is healed",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_gitattributes_curated_docs.py::test_a_driver_the_project_chose_itself_is_left_alone PASSED; ::test_unset_binary_and_anchored_choices_are_left_alone PASSED; ::test_bang_merge_resets_to_unspecified_and_is_healed PASSED; test_gitattributes_curated_selfheal.py::test_self_heal_leaves_a_glob_rule_with_another_driver_alone PASSED"
+        },
+        {
+          "behavior": "a deliberately re-added union is repaired once and then stable",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_gitattributes_curated_selfheal.py::test_self_heal_repairs_a_deliberate_union_again_and_then_stays_stable PASSED"
+        },
+        {
+          "behavior": "existing bytes (CRLF, trailing blank lines) stay an exact prefix; a missing root file writes only what git does not already resolve",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_gitattributes_curated_selfheal.py::test_self_heal_keeps_crlf_gitattributes_and_only_appends PASSED; test_gitattributes_curated_docs.py::test_existing_trailing_blank_lines_stay_byte_for_byte PASSED; ::test_no_root_file_but_git_gives_a_doc_another_driver_writes_only_the_rest PASSED"
+        },
+        {
+          "behavior": "this repository's own attributes resolve merge: text for both docs and the self-heal leaves them",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_agent_docs_this_repo.py::test_the_agent_doc_merges_normally_and_the_self_heal_leaves_it_so PASSED"
+        },
+        {
+          "behavior": "the adopt scaffolder treats a file with the text lines as complete",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-adopt/tests/test_gitattributes_scaffold.py::test_already_present_is_noop PASSED"
+        },
+        {
+          "behavior": "integration: serial drain of parallel branches resolves JSONL (union) and churn snapshots with the curated doc as text, and a same-sentence edit blocks the drain naming the doc",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_parallel_merge_cascade_integration.py (3 scenarios) PASSED; test_curated_doc_conflict_blocks_drain.py::test_same_sentence_edit_of_a_curated_doc_blocks_the_drain PASSED",
+          "category": "integration"
+        }
+      ],
+      "counts": {
+        "testable": 10,
+        "tested": 10,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-09-gitattributes-merge-text",
+    "commit": "b1adbae8b700776b80b2999423887323b32da344",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}

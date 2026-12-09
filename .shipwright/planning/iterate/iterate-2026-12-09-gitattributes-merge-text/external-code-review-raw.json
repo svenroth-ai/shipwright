@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "- Category: spec\n- Severity: low\n- File: shared/scripts/lib/gitattributes_selfheal.py:188 (`subject = \"chore: scaffold append-log union merge driver into .gitattributes\"`)\n- Finding: The heal commit subject still says \"union merge driver\" while it now also appends `merge=text` lines. The spec explicitly documents this as accepted (cosmetic, renaming touches every matcher), so it is not a blocker.\n- Suggestion: Leave as-is per the spec's Doubt Review, or rename in a separate follow-up that updates all subject matchers.\n\n- Category: edge-case\n- Severity: low\n- File: shared/scripts/lib/gitattributes_union.py (`missing_text_paths`, resolved handling)\n- Finding: When the text declares `merge=text` for a doc but a later glob rule makes git resolve `union`, the text check short-circuits (`_effective_merge` == \"text\" \u2192 path skipped) before `resolved` is consulted, so `resolved` can never re-add a path. That direction (glob=union beating an exact text line) is not healed. This is consistent with the documented \"the heal does not fight it\" stance and with the deliberate-union-repair test, and is the project's own glob choice.\n- Suggestion: Documented limitation; no change required. If desired later, consult `resolved` even when the text check passes.\n\nEverything else checks out:\n\n- AC147 is implemented on both legs: real-git tests cover the fresh fragment (`test_shipped_fragment_makes_a_same_sentence_edit_conflict`), the healed old project (`test_healed_old_project_conflicts_on_a_same_sentence_edit`), and JSONL logs still union (`test_negative_control_old_union_line_keeps_both_versions_silently` plus the cascade tests' event-log legs). The negative controls prove the attribute is the mechanism, so the tests would fail on a broken implementation.\n- `_effective_merge` correctly takes the last matching exact/`/`-anchored line, skips comments, and handles `-merge`/`binary`/`!merge`; `_resolved_merge_drivers` falls back to `None` on probe failure, which `missing_text_paths` handles by text-only check. Second-run stability is directly tested (deliberate-union repair test).\n- CRLF: both callers now read with `newline=\"\"` so `merge_into` sees real EOLs, and the byte-level CRLF test (`raw.count(b\"\\r\\n\") == raw.count(b\"\\n\")`) would catch mixed-EOL appends.\n- The removed `ALL_UNION_PATHS`/renamed `CURATED_DOC_UNION_PATHS` exports are updated at every visible call site (tests, self-heal imports, docs); the scaffolder, template, monorepo `.gitattributes`, and self-heal all declare the same two `merge=text` lines consistently.\n- No security issues: no new input flows, subprocess calls use fixed argument lists against `check-attr`.\n\nOverall: ship-as-is. The change is faithful to the spec, well-tested with real-git positive and negative controls, and the two residual items are explicitly documented-and-accepted limitations rather than defects.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category:** spec\n- **Severity:** medium\n- **File:** `shared/scripts/lib/gitattributes_union.py:182`\n- **Finding:** The self-heal can leave `merge=union` active even when a later rule in the root `.gitattributes` could fix it. If an exact `merge=text` rule is followed by `.shipwright/agent_docs/*.md merge=union`, Git reports `union`, but the exact-path parser sees `text` and skips the repair. Same-sentence edits still merge silently, violating AC147.\n- **Suggestion:** When `git check-attr` succeeds, use its result as the authority. To preserve idempotency for higher-priority rules, check whether an existing managed override is already the final root rule before appending another.\n\n- **Category:** bug\n- **Severity:** medium\n- **File:** `shared/scripts/lib/gitattributes_union.py:211`\n- **Finding:** When the root `.gitattributes` is missing or whitespace-only, `merge_into` installs the full template and ignores the resolved drivers. For example, with no root file and a nested `.shipwright/agent_docs/.gitattributes` containing `*.md merge=ours`, the heal still writes both root `merge=text` rules. The nested rule wins initially, but if the project later removes it, the root rule takes effect even though the heal was supposed to preserve the project's driver choice. The commit's `added` list also omits rules the heal actually wrote.\n- **Suggestion:** Filter the template through the same missing-rule calculation used for a populated file. Add a self-heal test with no root `.gitattributes` and a nested custom driver.\n\n- **Category:** spec\n- **Severity:** low\n- **File:** `shared/scripts/lib/gitattributes_union.py:224`\n- **Finding:** The migration strips all trailing line breaks before appending. An older `.gitattributes` that ends in several blank lines loses existing bytes, despite the append-only requirement. The CRLF test checks a file with only one final line break, so it misses this case.\n- **Suggestion:** Keep the existing contents as an exact prefix and add only the separator needed before the new rules. Extend the byte-preservation test with multiple trailing blank lines.\n\n**Overall assessment \u2014 ship-with-fixes.** The standard fresh and legacy files get the intended text merge behavior, and the JSONL rules remain intact. The self-heal needs to honor Git\u2019s effective driver consistently and preserve existing file bytes.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-09-gitattributes-merge-text",
+    "at": "2026-12-09T08:12:47.499130+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

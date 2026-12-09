@@ -203,6 +203,8 @@ Writes — **in order**:
     `.shipwright/triage.jsonl`), sourced from
     `shared/templates/gitattributes-union.template` (SSoT
     `shared/scripts/lib/gitattributes_union.py`). The fragment also marks
+    `.shipwright/agent_docs/architecture.md` and `conventions.md` `merge=text` (edited
+    prose: a same-sentence edit in two branches conflicts instead of being unioned), and
     `.shipwright/agent_docs/iterates/*.test-results.json` `-text -diff`, preserving
     exact evidence bytes even when `core.autocrlf` is enabled and keeping
     byte-preserved CRLF evidence out of text whitespace checks. `merge=union` is git's

@@ -1,0 +1,265 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-gitattributes-merge-text",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T08:06:38.847672+00:00",
+      "disposition": "closed by reason_code independent-review-follows",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "independent-review-follows"
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case ·",
+          "file": null,
+          "line": null,
+          "finding": "missing_text_paths` matches the literal `.shipwright/agent_docs/.md` paths, but git attribute resolution is glob-based. A user (or an older heal) may declare union via an equivalent pattern — `/architecture.md`, `.md merge=union`, or a pattern with a trailing slash/space variations — which the literal-line check won't see. In the \"absent → append\" case that's actually fine (the appended literal line is later and wins), but in the \"any other driver = leave alone\" case a glob-form union line would be classified as \"absent/other,\" so the heal fires and appends text — which is the desired outcome — while the detection semantics and the code's classification disagree. More concerning: a glob-form `merge=union` plus a literal existing `merge=text` line would read as \"already healed\" and never be repaired if the glob line comes later in the file and overrides the text line.",
+          "suggestion": "Either use `git check-attr merge -- <path>` (the probe already used it on this repo) as the authoritative \"what would git resolve\" check in `missing_text_paths`, or document explicitly that only literal-path declarations are honored. Using check-attr is strictly more correct and is a small change to the existing function.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case ·",
+          "file": null,
+          "line": null,
+          "finding": ".git/info/attributes` (highest precedence) and nested `.gitattributes` are documented as not read by the heal, but git does honor them. If a previous tool or user placed `merge=union` for these docs in `.git/info/attributes`, the healed `.gitattributes` `merge=text` line loses and the union silently persists — exactly the behavior this change is meant to eliminate, with no test or warning.",
+          "suggestion": "At minimum add a note to the docs where the limitation is already recorded, and consider having the heal emit a warning when `git check-attr` still resolves `union` after the append.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk ·",
+          "file": null,
+          "line": null,
+          "finding": "The `newline=\"\"` fix means the append writes whatever line endings the code emits (presumably `\\n`) regardless of the file's existing convention. On a CRLF `.gitattributes` the heal produces a mixed-ending file. Git tolerates this, and the spec says callers read with universal newlines, but the write side now preserves nothing.",
+          "suggestion": "Confirm the byte-for-byte test covers a file whose existing lines are CRLF and the appended line matches, or explicitly accept mixed endings in a comment/test.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach ·",
+          "file": null,
+          "line": null,
+          "finding": "Repeated self-heal runs are claimed idempotent (\"second run changes nothing\") — make sure the test covers the case where a user adds their own line for these paths between heals (e.g., re-declares union deliberately). The heal should not fight the user or loop; the never-override check reading `-merge`, `binary`, `!merge` suggests this is handled, but the \"user re-adds union intentionally\" case should be an explicit test since the healing commit path is now a recurring background behavior.",
+          "suggestion": "Add a test: user line `merge=union` for the doc path → heal result (append text overriding, or leave alone) matches whatever the contract says, and is stable across runs.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach ·",
+          "file": null,
+          "line": null,
+          "finding": "The append-never-rewrite choice is correct; rewriting user-owned `.gitattributes` lines would be a worse contract break, and \"later line wins\" is real git semantics (verified by probes). The alternative was rightly rejected. No over-production here — the change is minimal and matches the spec.  Overall: the approach is sound, well-probed with real git, and the append-only contract is the right call; the only substantive gap is that the heal's detection uses literal-path line matching while git resolves by glob, where `git check-attr` would give the authoritative answer for near-zero extra cost.  SHIPWRIGHT_VERDICT: approve",
+          "suggestion": null,
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-09T08:06:31.520148+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: edge-case · Severity: medium**\n  **Finding:** `missing_text_paths` matches the literal `.shipwright/agent_docs/*.md` paths, but git attribute resolution is glob-based. A user (or an older heal) may declare union via an equivalent pattern — `**/architecture.md`, `*.md merge=union`, or a pattern with a trailing slash/space variations — which the literal-line check won't see. In the \"absent → append\" case that's actually fine (the appended literal line is later and wins), but in the \"any other driver = leave alone\" case a glob-form union line would be classified as \"absent/other,\" so the heal fires and appends text — which is the desired outcome — while the *detection* semantics and the code's classification disagree. More concerning: a glob-form `merge=union` plus a literal existing `merge=text` line would read as \"already healed\" and never be repaired if the glob line comes later in the file and overrides the text line.\n  **Suggestion:** Either use `git check-attr merge -- <path>` (the probe already used it on this repo) as the authoritative \"what would git resolve\" check in `missing_text_paths`, or document explicitly that only literal-path declarations are honored. Using check-attr is strictly more correct and is a small change to the existing function.\n\n- **Category: edge-case · Severity: low**\n  **Finding:** `.git/info/attributes` (highest precedence) and nested `.gitattributes` are documented as not read by the heal, but git *does* honor them. If a previous tool or user placed `merge=union` for these docs in `.git/info/attributes`, the healed `.gitattributes` `merge=text` line loses and the union silently persists — exactly the behavior this change is meant to eliminate, with no test or warning.\n  **Suggestion:** At minimum add a note to the docs where the limitation is already recorded, and consider having the heal emit a warning when `git check-attr` still resolves `union` after the append.\n\n- **Category: risk · Severity […truncated]\n\n[openai] 1. **Approach · Medium**\n   - **Finding** — The self-heal can overwrite a project’s custom merge policy in effect while preserving every line on disk. A root rule such as `.shipwright/agent_docs/*.md merge=custom` is invisible to the proposed matcher, so the appended `merge=text` rule takes precedence. Conversely, a nested `.gitattributes` or `.git/info/attributes` rule can keep `union` active after the heal reports success. [Git attributes documentation](https://git-scm.com/docs/gitattributes.html)\n   - **Suggestion** — In the repository-aware self-heal, use one `git check-attr merge -- <both doc paths>` call to resolve the current attributes before appending. Preserve effective custom drivers and verify the resulting attributes before reporting success. Keep the scaffold template explicit and add a regression test for a wildcard custom rule and a higher-precedence `union` rule.\n\n2. **Edge case · Low**\n   - **Finding** — AC147 omits a rollout prerequisite. A merge performed from a checkout that still resolves the docs to `union` can silently combine both edits, even if another branch already carries the heal. [Git attributes documentation](https://git-scm.com/docs/gitattributes.html)\n   - **Suggestion** — State that AC147 applies when the checkout performing the merge resolves the docs to `text`, and document that long-lived branches need to pick up the heal before merging from them.\n\nThe explicit `merge=text` rules and append-only migration are proportionate. Resolve attributes through Git at the self-heal boundary so the migration preserves project policy and can verify that it took effect.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-adopt/scripts/lib/gitattributes_scaffolder.py",
+          "line": null,
+          "finding": "Scaffolder does not run git check-attr, so a glob rule with another driver is overridden at adopt time. Fixed: difference stated in the docstring.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/lib/gitattributes_selfheal.py",
+          "line": null,
+          "finding": "Docstrings still said union-only backfill. Fixed.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T08:08:29.240408+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewer_notes": "Import purity, check-attr parsing, idempotency, never-clobber, CRLF and the real-git tests checked OK."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "hidden coupling & blast radius",
+          "file": "shared/tests/test_parallel_merge_cascade_integration.py",
+          "line": null,
+          "finding": "Claim under doubt: nothing else depends on the curated docs merging with union — shared/tests/test_parallel_merge_cascade_integration.py seeded main with the fragment and prepended at one anchor in parallel; under merge=text integrate returns blocked.",
+          "suggestion": "Rewritten so each branch edits its own section, plus a same-sentence block test; 4 passed.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "concurrency & ordering",
+          "file": "shared/scripts/lib/gitattributes_union.py",
+          "line": null,
+          "finding": "Claim under doubt: the heal converges across the fleet — An old-cache session can re-add union for a project that holds only merge=text lines; bounded ping-pong.",
+          "suggestion": "Documented; sync the cache right after the merge.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/gitattributes_union.py",
+          "line": null,
+          "finding": "Claim under doubt: explicit merge=text equals the default — merge.default is overridden by an explicit attribute.",
+          "suggestion": "Documented in hooks-and-pipeline.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling & blast radius",
+          "file": "shared/scripts/lib/gitattributes_selfheal.py",
+          "line": null,
+          "finding": "Claim under doubt: the heal commit is self-describing — Subject still says union merge driver.",
+          "suggestion": "Rebutted: a commit-checks test lists the subject; cosmetic.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T08:12:22.227571+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": "shared/scripts/lib/gitattributes_selfheal.py:188 (`subject = \"chore: scaffold append-log union merge driver into .gitattributes\"`)",
+          "line": null,
+          "finding": "The heal commit subject still says \"union merge driver\" while it now also appends `merge=text` lines. The spec explicitly documents this as accepted (cosmetic, renaming touches every matcher), so it is not a blocker.",
+          "suggestion": "Leave as-is per the spec's Doubt Review, or rename in a separate follow-up that updates all subject matchers.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/gitattributes_union.py (`missing_text_paths`, resolved handling)",
+          "line": null,
+          "finding": "When the text declares `merge=text` for a doc but a later glob rule makes git resolve `union`, the text check short-circuits (`_effective_merge` == \"text\" → path skipped) before `resolved` is consulted, so `resolved` can never re-add a path. That direction (glob=union beating an exact text line) is not healed. This is consistent with the documented \"the heal does not fight it\" stance and with the deliberate-union-repair test, and is the project's own glob choice.",
+          "suggestion": "Documented limitation; no change required. If desired later, consult `resolved` even when the text check passes.  Everything else checks out:  - AC147 is implemented on both legs: real-git tests cover the fresh fragment (`test_shipped_fragment_makes_a_same_sentence_edit_conflict`), the healed old project (`test_healed_old_project_conflicts_on_a_same_sentence_edit`), and JSONL logs still union (`test_negative_control_old_union_line_keeps_both_versions_silently` plus the cascade tests' event-log legs). The negative controls prove the attribute is the mechanism, so the tests would fail on a broken implementation. - `_effective_merge` correctly takes the last matching exact/`/`-anchored line, skips comments, and handles `-merge`/`binary`/`!merge`; `_resolved_merge_drivers` falls back to `None` on probe failure, which `missing_text_paths` handles by text-only check. Second-run stability is directly tested (deliberate-union repair test). - CRLF: both callers now read with `newline=\"\"` so `merge_into` sees real EOLs, and the byte-level CRLF test (`raw.count(b\"\\r\\n\") == raw.count(b\"\\n\")`) would catch mixed-EOL appends. - The removed `ALL_UNION_PATHS`/renamed `CURATED_DOC_UNION_PATHS` exports are updated at every visible call site (tests, self-heal imports, docs); the scaffolder, template, monorepo `.gitattributes`, and self-heal all declare the same two `merge=text` lines consistently. - No security issues: no new input flows, subprocess calls use fixed argument lists against `check-attr`.  Overall: ship-as-is. The change is faithful to the spec, well-tested with real-git positive and negative controls, and the two residual items are explicitly documented-and-accepted limitations rather than defects.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "shared/scripts/lib/gitattributes_union.py",
+          "line": 182,
+          "finding": "The self-heal can leave `merge=union` active even when a later rule in the root `.gitattributes` could fix it. If an exact `merge=text` rule is followed by `.shipwright/agent_docs/.md merge=union`, Git reports `union`, but the exact-path parser sees `text` and skips the repair. Same-sentence edits still merge silently, violating AC147.",
+          "suggestion": "When `git check-attr` succeeds, use its result as the authority. To preserve idempotency for higher-priority rules, check whether an existing managed override is already the final root rule before appending another.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/lib/gitattributes_union.py",
+          "line": 211,
+          "finding": "When the root `.gitattributes` is missing or whitespace-only, `merge_into` installs the full template and ignores the resolved drivers. For example, with no root file and a nested `.shipwright/agent_docs/.gitattributes` containing `.md merge=ours`, the heal still writes both root `merge=text` rules. The nested rule wins initially, but if the project later removes it, the root rule takes effect even though the heal was supposed to preserve the project's driver choice. The commit's `added` list also omits rules the heal actually wrote.",
+          "suggestion": "Filter the template through the same missing-rule calculation used for a populated file. Add a self-heal test with no root `.gitattributes` and a nested custom driver.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": "shared/scripts/lib/gitattributes_union.py",
+          "line": 224,
+          "finding": "The migration strips all trailing line breaks before appending. An older `.gitattributes` that ends in several blank lines loses existing bytes, despite the append-only requirement. The CRLF test checks a file with only one final line break, so it misses this case.",
+          "suggestion": "Keep the existing contents as an exact prefix and add only the separator needed before the new rules. Extend the byte-preservation test with multiple trailing blank lines.  Overall assessment — ship-with-fixes. The standard fresh and legacy files get the intended text merge behavior, and the JSONL rules remain intact. The self-heal needs to honor Git’s effective driver consistently and preserve existing file bytes.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-09T08:15:06.636044+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] - Category: spec\n- Severity: low\n- File: shared/scripts/lib/gitattributes_selfheal.py:188 (`subject = \"chore: scaffold append-log union merge driver into .gitattributes\"`)\n- Finding: The heal commit subject still says \"union merge driver\" while it now also appends `merge=text` lines. The spec explicitly documents this as accepted (cosmetic, renaming touches every matcher), so it is not a blocker.\n- Suggestion: Leave as-is per the spec's Doubt Review, or rename in a separate follow-up that updates all subject matchers.\n\n- Category: edge-case\n- Severity: low\n- File: shared/scripts/lib/gitattributes_union.py (`missing_text_paths`, resolved handling)\n- Finding: When the text declares `merge=text` for a doc but a later glob rule makes git resolve `union`, the text check short-circuits (`_effective_merge` == \"text\" → path skipped) before `resolved` is consulted, so `resolved` can never re-add a path. That direction (glob=union beating an exact text line) is not healed. This is consistent with the documented \"the heal does not fight it\" stance and with the deliberate-union-repair test, and is the project's own glob choice.\n- Suggestion: Documented limitation; no change required. If desired later, consult `resolved` even when the text check passes.\n\nEverything else checks out:\n\n- AC147 is implemented on both legs: real-git tests cover the fresh fragment (`test_shipped_fragment_makes_a_same_sentence_edit_conflict`), the healed old project (`test_healed_old_project_conflicts_on_a_same_sentence_edit`), and JSONL logs still union (`test_negative_control_old_union_line_keeps_both_versions_silently` plus the cascade tests' event-log legs). The negative controls prove the attribute is the mechanism, so the tests would fail on a broken implementation.\n- `_effective_merge` correctly takes the last matching exact/`/`-anchored line, skips comments, and handles `-merge`/`binary`/`!merge`; `_resolved_merge_drivers` falls back to `None` on probe failure, which `missing_text_ […truncated]\n\n[openai] - **Category:** spec\n- **Severity:** medium\n- **File:** `shared/scripts/lib/gitattributes_union.py:182`\n- **Finding:** The self-heal can leave `merge=union` active even when a later rule in the root `.gitattributes` could fix it. If an exact `merge=text` rule is followed by `.shipwright/agent_docs/*.md merge=union`, Git reports `union`, but the exact-path parser sees `text` and skips the repair. Same-sentence edits still merge silently, violating AC147.\n- **Suggestion:** When `git check-attr` succeeds, use its result as the authority. To preserve idempotency for higher-priority rules, check whether an existing managed override is already the final root rule before appending another.\n\n- **Category:** bug\n- **Severity:** medium\n- **File:** `shared/scripts/lib/gitattributes_union.py:211`\n- **Finding:** When the root `.gitattributes` is missing or whitespace-only, `merge_into` installs the full template and ignores the resolved drivers. For example, with no root file and a nested `.shipwright/agent_docs/.gitattributes` containing `*.md merge=ours`, the heal still writes both root `merge=text` rules. The nested rule wins initially, but if the project later removes it, the root rule takes effect even though the heal was supposed to preserve the project's driver choice. The commit's `added` list also omits rules the heal actually wrote.\n- **Suggestion:** Filter the template through the same missing-rule calculation used for a populated file. Add a self-heal test with no root `.gitattributes` and a nested custom driver.\n\n- **Category:** spec\n- **Severity:** low\n- **File:** `shared/scripts/lib/gitattributes_union.py:224`\n- **Finding:** The migration strips all trailing line breaks before appending. An older `.gitattributes` that ends in several blank lines loses existing bytes, despite the append-only requirement. The CRLF test checks a file with only one final line break, so it misses this case.\n- **Suggestion:** Keep the existing contents as an exact prefix an […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T08:07:13.655145+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T08:04:35.569596+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T08:02:27.747606+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}
