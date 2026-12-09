@@ -24,9 +24,10 @@ from __future__ import annotations
 import hashlib
 import re
 
+from lib.test_class_marks import TS_MARKER_RE, ClassMarks, marker_is_block, parse_ts_marker
 from lib.ts_lexer import lex
 
-__all__ = ["ts_shapes", "ts_tag_sets"]
+__all__ = ["ts_class_marks", "ts_shapes", "ts_tag_sets", "unattached_markers"]
 
 _NOT_TESTS = r"(?:describe|step|beforeEach|afterEach|beforeAll|afterAll|use|extend)\b"
 #: ``.each(table)`` / ``.each`table``: the table is lazily bounded so a multi-line array or
@@ -212,3 +213,73 @@ def ts_tag_sets(text: str, title: str) -> list[frozenset[str]]:
                 found |= set(_FR_RE.findall(ids))
         out.append(found)
     return [frozenset(s) for s in out]
+
+
+def _marker_lines(text: str):
+    """``(line number from 1, class name or None, why not)`` for every class-marker comment line."""
+    in_block = in_template = False
+    for number, raw in enumerate(text.split("\n"), 1):
+        line = _STR_RE.sub(lambda s: " " * len(s.group(0)), raw)  # text inside a string literal is no comment
+        if in_template:  # inside a multi-line template literal: text, never a comment
+            in_template = line.count("`") % 2 == 0
+            continue
+        if in_block:  # inside a multi-line block comment: a marker-shaped line is the unsupported block form
+            m = TS_MARKER_RE.search(line)
+            if m or marker_is_block(line):
+                yield number, *parse_ts_marker("", block=True)
+            in_block = "*/" not in line
+            continue
+        cut = line.find("//")
+        code = line if cut < 0 else line[:cut]  # a `/*` or a backtick inside a line comment opens nothing
+        in_template = code.count("`") % 2 == 1
+        in_block = code.rfind("/*") > code.rfind("*/") and not in_template
+        if in_template:  # text after the opening backtick is template text, not a comment
+            line = line[:code.index("`")]
+        m = TS_MARKER_RE.search(line)
+        if m or marker_is_block(line):
+            word, why = parse_ts_marker(m.group("rest") if m else "", block=not m)
+            yield number, word, why
+
+
+def ts_class_marks(text: str, title: str, language: str = "typescript") -> list[ClassMarks]:
+    """One :class:`ClassMarks` per declaration titled ``title``: the ``// @covers-none <class>`` marker on its
+    own line or the line directly above it (grammar: ``lib/test_class_marks.py``). A marker is never inherited from
+    a ``describe``; a second marker for the same declaration, a block-comment form or a malformed one is ``bad``.
+    ``has_covers`` is the declaration's OWN requirement tag (the manifest check covers a ``describe``-level one)."""
+    lines = text.split("\n")
+    markers = {n: (word, why) for n, word, why in _marker_lines(text)}
+    tag_sets = ts_tag_sets(text, title)
+    out: list[ClassMarks] = []
+    for m, tags in zip(_decls(text, title), tag_sets):
+        line = text.count("\n", 0, m.start()) + 1
+        stacked = line - 2 in markers and line - 1 in markers and _only_comment(lines, line - 2)
+        found = [markers[n] for n in ((line - 2, line - 1, line) if stacked else (line - 1, line))
+                 if n in markers and (n == line or _only_comment(lines, n))]
+        bad = [why for word, why in found if why]
+        if len(found) > 1:
+            bad.append("two class markers for one declaration")
+        if line in markers and len(list(re.finditer(_CALLEE, lines[line - 1]))) > 1:
+            bad.append("a marker on a line that starts several tests attaches to none of them - put it above one test")
+        labels = frozenset(word for word, why in found if word and not why)
+        out.append(ClassMarks(labels, tuple(dict.fromkeys(bad)), bool(tags), bool(found), True, language))
+    return out
+
+
+def _only_comment(lines: list[str], number: int) -> bool:
+    return lines[number - 1].lstrip().startswith(("//", "/*", "*"))
+
+
+_ANY_DECL = re.compile(r"(?m)^(?!\s*(?://|/\*|\*))[^\n]*?" + _CALLEE + r"(?P<title>.)")
+
+
+def unattached_markers(text: str) -> list[int]:
+    """Line numbers of class markers that sit next to no ``test(``/``it(`` declaration (they class nothing)."""
+    lines = text.split("\n")
+    decl_lines = {text.count("\n", 0, m.start()) + 1 for m in _ANY_DECL.finditer(text)}
+    out = []
+    for number, _word, _why in _marker_lines(text):
+        own_is_decl = number in decl_lines and not _only_comment(lines, number)
+        above_is_decl = number + 1 in decl_lines and _only_comment(lines, number)
+        if not (own_is_decl or above_is_decl):
+            out.append(number)
+    return out

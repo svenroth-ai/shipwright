@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 a generalised `covers_none` should exist, because Option B pushes every TS tooling test into a per-test exemption record, which is a larger standing cost than the catalog it avoids; but Option A as specified carries a rule-evaluation layer that should be cut.\n\n2. **The smallest thing that would do.** The per-repo catalog at `.shipwright/config/` read at the merge-base, plus a TS/JS marker beside the Python one, plus a fixed shipped list of class *names* with only the existing `bad-infra-class` contradiction check \u2014 **no per-class rule engine**. A class name that isn't in the shipped list fails; that is the whole vocabulary check.\n\n3. **What it costs to keep.** The catalog per repo (repo owners), the marker grammar in three languages, the merge-base read, the migration window from `infra_test_paths.json`, and \u2014 if the rule engine is built \u2014 Shipwright maintainers keeping rules for every class correct and evaluable in Python *and* TS/JS, forever, plus explaining \"class whose rule cannot be evaluated\" to every consumer.\n\n4. **What it forecloses.** A rule engine tied to shipped class names makes adding a class a plugin release; `browser`/`module` are already deferred for exactly this reason. The catalog itself forecloses little \u2014 it generalises an existing mechanism rather than adding a second one.\n\n**Findings**\n\n- Category: proportionality\n  Severity: medium\n  Finding: The per-class rule vocabulary (\"each class has a rule the code checks for Python and TS/JS, refused when not evaluable\") is new permanent machinery with no stated problem it solves: today `tooling` and `infra` carry no code-checked rules \u2014 they are labels that unlock `covers_none`. The rule engine makes every future class a cross-language correctness obligation for the plugin maintainers.\n  Suggestion: Ship a fixed list of class names with no attached rules. Unknown name \u2192 fail, as specified. If a class someday needs a checkable rule, add the rule then, with the reason in hand.\n\n- Category: simpler-alternative\n  Severity: low\n  Finding: Option B (per-test exemption records for TS repos) is the natural \"smaller\" candidate but is not smaller in standing cost: every tooling test in every consumer repo needs its own record kept correct and bound to a commit, forever, versus one catalog line per file.\n  Suggestion: Reject B and C; keep A's catalog-and-marker shape.\n\n- Category: forecloses\n  Severity: low\n  Finding: Reading the catalog only at the merge-base (same-change entry grants nothing, warns) is the right safety property but means the migration window from `infra_test_paths.json` needs its stated one-change bridge; without it, the change that moves the catalog would strip coverage from every existing entry in the same diff.\n  Suggestion: Keep the merge-base fallback to the old path exactly as the amendment specifies, then drop it with the negative test.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "Yes, extend the existing `covers_none` mechanism to consumer repositories, with the class vocabulary defined by the verifier.\n\nKeep the two existing classes, add a TS/JS marker, and read exact file-to-class mappings from the consuming repo\u2019s merge-base catalog. This gives recurring harness and tooling tests a truthful classification and avoids repeated per-test exemptions.\n\nShipwright maintainers own the two class rules across Python and TS/JS. Repository owners keep catalog entries current as test files move or change purpose.\n\nRepository-specific classes require a Shipwright release. That constraint is appropriate because Shipwright owns the meaning of each classification.\n\nCategory: simpler-alternative  \nSeverity: medium  \nFinding: Option A\u2019s standalone vocabulary file creates a required runtime artifact that must stay in sync with the verifier\u2019s class rules.  \nSuggestion: Use the verifier\u2019s rule registry as the shipped vocabulary. A class is declarable only when its rule is registered.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-09-s1b-declared-classes",
+    "at": "2026-12-09T17:44:23.401121+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

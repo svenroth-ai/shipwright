@@ -170,7 +170,7 @@
           "shared/scripts/tools/verifiers/_changelog_heading.py",
           "shared/config/gate_catalog.json",
           "shared/scripts/lib/gate_policy.py",
-          "shared/config/infra_test_paths.json",
+          ".shipwright/config/shipwright_test_classes.json",
           ".shipwright/planning/01-adopted/spec.md",
           "shared/templates/shipwright-gitignore.template",
           "docs/guide.md",

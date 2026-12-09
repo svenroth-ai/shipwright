@@ -1,0 +1,4 @@
+{"stage":"doubt","gating":"advisory-must-address","trigger":"round-2 delta: one added covers tag","doubts":[
+{"severity":"low","lens":"boundary","claim_under_doubt":"the bound test alone proves AC149's positive clause","disproof_attempt":"asserts only ok and no untagged-added","file":"shared/tests/test_declared_classes_gate.py:52","what_would_resolve_it":"Rebuttal: the sibling test at line 45 asserts '1 infrastructure-classed' on the same setup and the refusal test at line 69 fails without the catalog entry, which guards the not-scanned case."},
+{"severity":"low","lens":"blast radius","claim_under_doubt":"AC149 is fully bound","disproof_attempt":"one test carries the AC149 tag, the other clauses carry AC55 only","file":"shared/tests/test_declared_classes_gate.py:55-126","what_would_resolve_it":"Rebuttal: a one-test binding is the ratchet minimum; the other clause tests exist and are real end-to-end tests."}],
+"summary":"No must-address doubt."}

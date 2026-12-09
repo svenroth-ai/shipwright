@@ -1,34 +1,45 @@
-"""The infrastructure pass of the test-tag gate: which tests of a diff are legitimately classed infrastructure.
+"""The declared-class pass of the test-tag gate: which tests of a diff are legitimately classed "proves no requirement".
 
-A Python test declares ``@pytest.mark.covers_none("tooling"|"infra")`` (see :mod:`._tag_binding_infra`); this pass
-decides whether the declaration is HONOURED. It judges every test of a changed file that carries one, not only
+A test declares a class marker - Python ``@pytest.mark.covers_none("<class>")``, TS/JS ``// @covers-none <class>``
+(grammar: ``lib/test_class_marks.py``; reader: :mod:`._tag_binding_infra`); this pass decides whether the
+declaration is HONOURED. It judges every test of a changed file that carries one, not only
 the ones the gate would have flagged, so a tagged test, a legacy test and a new test meet one rule:
 
-* the file is named EXACTLY in the catalog as it stood at the merge-base (a catalog edited in the same diff
-  licenses nothing), and the catalog was readable;
-* every same-named declaration carries the same single valid label and no ``covers`` mark anywhere in reach;
+* the file is named EXACTLY in the repo catalog (``.shipwright/config/shipwright_test_classes.json``) as it stood at
+  the merge-base - an entry added in the same diff grants nothing: the marker is ignored, the test keeps its
+  ``untagged-added`` finding and a warning says why (a warning alone never satisfies the gate) - and the catalog
+  was readable. On the one change that introduces the new path the legacy ``shared/config/infra_test_paths.json``
+  of the merge-base is the base; afterwards that file is not consulted;
+* every class is SHIPPED (``shared/config/test_classes.json``, read from the plugin root), its rule can be
+  evaluated for the test's language, and the catalog allows it for that file;
+* every same-named declaration carries the same single valid class and no requirement tag anywhere in reach;
 * a test that was requirement-tagged at base (same id, or moved with the same normalised body) is a stand-in
   CORRECTION: both its paths are in the catalog and every requirement / criterion it carried keeps another
   linked test at head - a correction never quietly drops the last proof of anything. It WARNs naming the tag.
 
-Pure: no git, no filesystem; the caller hands in ``read`` and the two manifests' links.
+No git; the caller hands in ``read`` and the two manifests' links (the only file read here is the shipped
+vocabulary, when the caller passes none).
 """
 
 from __future__ import annotations
 
-import json
 from typing import Callable, NamedTuple
 
-from ._tag_binding_infra import py_infra_info
+from lib.test_class_marks import language_of, load_vocabulary, refusal, rule_failure
 
-__all__ = ["CATALOG_PATH", "InfraResult", "apply_infra", "classify", "parse_catalog", "uncovered", "units_by_test"]
+from ._tag_binding_catalog import (  # noqa: F401 - re-exported: the gate and tests import the catalog from here
+    CATALOG_PATH, LEGACY_CATALOG_PATH, Catalog, CatalogError, parse_catalog, select_catalog_text)
+from ._tag_binding_infra import class_marks
+from ._tag_binding_ts import unattached_markers
+
+__all__ = ["CATALOG_PATH", "LEGACY_CATALOG_PATH", "Catalog", "CatalogError", "InfraResult", "apply_infra", "classify",
+           "parse_catalog", "select_catalog_text", "uncovered", "units_by_test"]
 
 Reader = Callable[[str, str], "str | None"]
 Digests = Callable[[str, str], "tuple | None"]  # (test id, side) -> body digests
-CATALOG_PATH = "shared/config/infra_test_paths.json"
 #: Findings a judged ``covers_none`` declaration supersedes (valid: the test is infrastructure; invalid: ``bad-infra-class``).
 _SUPERSEDED = frozenset({"untagged-added", "untagged-modified", "tag-removed", "ambiguous-name"})
-_NEXT_STEP = "add its exact path to shared/config/infra_test_paths.json in its own earlier merge"
+_NEXT_STEP = f"add its exact path to {CATALOG_PATH} in its own earlier merge"
 
 
 class InfraResult(NamedTuple):
@@ -66,58 +77,66 @@ def uncovered(units, live: dict[str, set[str]], exclude=frozenset()) -> list[str
     return sorted(u for u in units if u not in others)
 
 
-def _valid_entry(entry: object) -> bool:
-    if not isinstance(entry, str) or not entry.endswith(".py") or entry.startswith("/") or entry[1:2] == ":":
-        return False
-    name = entry.rsplit("/", 1)[-1]
-    if not (name.startswith("test_") or name.endswith("_test.py")):
-        return False  # a catalog lists test files, never production modules
-    return not any(c in entry for c in "*?[]\\") and ".." not in entry.split("/")
-
-
-def parse_catalog(text: str | None) -> tuple[frozenset[str] | None, str | None]:
-    """``(paths, warning)`` of the catalog text read at the merge-base: ``""`` (absent) is the silent empty
-    case, ``None`` (unreadable) means nothing can be granted, a malformed or invalid file is empty plus a WARNING.
-    Exact repo-relative file paths only - a wildcard would let a future file approve itself."""
-    if text is None:
-        return None, None
-    if not text.strip():
-        return frozenset(), None
-    try:
-        data = json.loads(text)
-    except ValueError:
-        data = None
-    if not isinstance(data, list) or not all(_valid_entry(e) for e in data):
-        return frozenset(), (f"{CATALOG_PATH} is malformed or holds an entry that is not an exact repo-relative "
-                             "test-file path (no wildcard, '..', backslash or absolute path); treated as empty")
-    return frozenset(data), None
-
-
 def _norm(path: str) -> str:
     return path.replace("\\", "/")
 
 
-def _verdict(path: str, name: str, read: Reader, catalog: frozenset[str] | None,
-             is_new: bool = False) -> tuple[str | None, bool]:
-    """``(why not, declared)`` for one test: ``None`` = the declaration is valid at head."""
+def _not_granted(path: str, head_catalog) -> str:
+    if _norm(path) in (head_catalog or frozenset()):
+        return (f"{path}: its catalog entry is new in this change and grants nothing (only the catalog as it stood "
+                f"at the merge-base counts) - its tests stay unclassed; {_NEXT_STEP}, then declare the class")
+    return (f"{path}: declares a class but is not in {CATALOG_PATH} at the merge-base - its tests stay unclassed; "
+            f"{_NEXT_STEP}")
+
+
+def _class_refusal(infos, path: str, catalog, vocab) -> str | None:
+    allowed = getattr(catalog, "allowed", {}).get(_norm(path))
+    for info in infos:
+        for label in sorted(info.labels):
+            why = refusal(label, vocab)
+            if why is None and allowed is not None and label not in allowed:
+                why = f"class {label!r} is not allowed for {path} in {CATALOG_PATH} (allowed: {', '.join(sorted(allowed))})"
+            why = why or rule_failure(label, vocab, info)
+            if why:
+                return why
+    return None
+
+
+def _verdict(path: str, name: str, read: Reader, catalog: frozenset[str] | None, vocab: dict[str, str],
+             is_new: bool = False, linked: set[str] | None = None, head_catalog=frozenset(),
+             warnings: list[str] | None = None) -> tuple[str | None, bool]:
+    """``(why not, declared)`` for one test: ``None`` = the declaration is valid at head. A WELL-FORMED declaration of
+    a shipped class in a file the merge-base catalog does not name is IGNORED (``declared`` False, a warning says why):
+    the test keeps whatever finding it had. A requirement tag beside it, a malformed marker and an unknown or
+    unevaluable class are refused either way."""
     text = read(path, "head")
-    infos = py_infra_info(text, name) if text else None
+    infos = class_marks(text, path, name) if text else None
     if not infos or not any(i.declared for i in infos):
         return None, False
     if catalog is None:
-        return "the infrastructure-test catalog could not be read at the merge-base, so nothing can be granted", True
-    if _norm(path) not in catalog:
-        return f"{path} is not in the infrastructure-test catalog at the merge-base - {_NEXT_STEP}", True
-    for info in infos:
+        return "the declared-class catalog could not be read at the merge-base, so nothing can be granted", True
+    if linked or any(i.has_covers for i in infos):
+        shown = f"the manifest links it to {', '.join(sorted(linked))}: " if linked else "carries a requirement tag as well as a class marker: "
+        return shown + "a test proves a requirement or none, not both", True
+    for info in infos:  # grammar and class vocabulary are judged whether or not the file is catalogued
         if info.bad:
             return "; ".join(info.bad), True
-        if info.has_covers:
-            return "carries a covers tag as well as covers_none - a test proves a requirement or none, not both", True
+    why = next((refusal(label, vocab) for info in infos for label in sorted(info.labels) if refusal(label, vocab)), None)
+    if why:
+        return why, True
+    if _norm(path) not in catalog:
+        note = _not_granted(path, head_catalog)
+        if warnings is not None and note not in warnings:
+            warnings.append(note)
+        return None, False
+    why = _class_refusal(infos, path, catalog, vocab)
+    if why:
+        return why, True
     if is_new and not all(i.direct for i in infos):
         return ("a test added after the file's module-level covers_none needs its own @pytest.mark.covers_none - "
                 "the module-level declaration only classes the tests already there"), True
     if not all(i.declared and len(i.labels) == 1 for i in infos) or len({i.labels for i in infos}) != 1:
-        return f"{len(infos)} tests share this name and not all carry the same single valid covers_none label", True
+        return f"{len(infos)} tests share this name and not all carry the same single valid class marker", True
     return None, True
 
 
@@ -136,7 +155,9 @@ def classify(
     ids: list[str], read: Reader, digests: Digests, catalog: frozenset[str] | None,
     base_units: dict[str, set[str]], head_units: dict[str, set[str]],
     head_ids: set[str], changed: set[str], is_test_id: Callable[[str], bool],
+    vocab: dict[str, str] | None = None, head_catalog=frozenset(),
 ) -> InfraResult:
+    vocab = vocab if vocab is not None else load_vocabulary()
     res = InfraResult(set(), [], [], {}, set())
     gone = [o for o in sorted(base_units) if o not in head_ids and is_test_id(o) and o.split("::", 1)[0] in changed]
     vanished: dict[str, list[str]] = {}  # digest -> tagged base ids gone at head, to find a move
@@ -146,12 +167,10 @@ def classify(
     live = {t: u for t, u in head_units.items() if is_test_id(t)}  # a fixture tree never keeps a requirement
     for test in ids:
         path, _, name = test.partition("::")
-        why, declared = _verdict(path, name, read, catalog, is_new=not (digests(test, "base") or ()))
+        why, declared = _verdict(path, name, read, catalog, vocab, not (digests(test, "base") or ()),
+                                 head_units.get(test), head_catalog, res.warnings)
         if not declared:
             continue
-        if why is None and head_units.get(test):
-            why = (f"the manifest links it to {', '.join(sorted(head_units[test]))}: a test proves a "
-                   "requirement or none, not both")
         origin = test if test in base_units else _claim_origin(vanished, digests(test, "head") or (), name)
         if why is None and origin is not None:
             why = _correction(test, origin, catalog, base_units, live, res.warnings)
@@ -162,14 +181,15 @@ def classify(
         else:
             res.bad.append((test, why))
             res.refused.add(origin or "")
-    _refuse_quiet_loss(res, gone, base_units, live, lambda t: _declared_at_base(read, t))
+    _refuse_quiet_loss(res, gone, base_units, live,
+                       lambda t: _declared_at_base(read, t) and _norm(t.split("::", 1)[0]) in (catalog or frozenset()))
     return res
 
 
 def _declared_at_base(read: Reader, test: str) -> bool:
     path, _, name = test.partition("::")
     text = read(path, "base")
-    infos = py_infra_info(text, name) if text else None
+    infos = class_marks(text, path, name) if text else None
     return bool(infos) and all(i.declared for i in infos)
 
 
@@ -206,13 +226,19 @@ def _correction(test: str, origin: str, catalog, base_units, live, warnings: lis
 
 
 def apply_infra(v, base: dict, head: dict, head_ids: set[str], changed: set[str], read: Reader, digests: Digests,
-                catalog: frozenset[str] | None, is_test_id, split) -> None:
-    """Judge every Python test of a changed file that declares ``covers_none`` and fold the verdict into ``v``
-    (a ``TagVerdict``). Runs BEFORE the exemption loop, so an infrastructure test never needs an exemption."""
+                catalog: frozenset[str] | None, is_test_id, split, vocab: dict[str, str] | None = None,
+                head_catalog=frozenset()) -> None:
+    """Judge every test (Python, TypeScript, JavaScript) of a changed file that declares a class and fold the
+    verdict into ``v`` (a ``TagVerdict``). Runs BEFORE the exemption loop, so a classed test never needs an
+    exemption. ``head_catalog`` (the catalog at head) only explains why an entry added in this change did not apply."""
     ids = sorted(t for t in head_ids if is_test_id(t) and split(t)[1] and split(t)[0] in changed
-                 and split(t)[0].endswith(".py"))
+                 and language_of(split(t)[0]))
     res = classify(ids, read, digests, catalog, units_by_test(base), units_by_test(head), head_ids, changed,
-                   is_test_id)
+                   is_test_id, vocab, head_catalog)
+    for path in sorted(p for p in changed if language_of(p) not in (None, "python")):
+        text = read(path, "head")
+        v.warnings += [f"{path}:{n}: class marker next to no test declaration - it classes nothing"
+                       for n in (unattached_markers(text) if text else [])]
     decided = res.classed | {t for t, _ in res.bad}
     v.findings = [f for f in v.findings if not (f[1] in decided and f[0] in _SUPERSEDED)]
     v.findings += [("bad-infra-class", t, why) for t, why in res.bad]

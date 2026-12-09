@@ -1,0 +1,98 @@
+{
+  "run_id": "iterate-2026-12-09-s1b-declared-classes",
+  "date": "2026-12-09T18:23:45.387618Z",
+  "event_at": "2026-12-09T18:23:22.884505+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "keyword",
+  "branch": "iterate/campaign-test-binding-classes--S1b",
+  "spec": ".shipwright/planning/iterate/campaigns/test-binding-classes/sub-iterates/S1b-declared-classes.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-09-s1b-declared-classes",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "the vocabulary loads from the plugin root and the repo catalog from .shipwright/config in a consumer repo without shared/",
+        "disposition": "tested",
+        "evidence": "test_declared_classes_gate.py::test_a_consumer_repo_without_shared_loads_the_vocabulary_from_the_plugin_root_and_the_catalog_from_config PASSED"
+      },
+      {
+        "behavior": "a catalog entry added in the same change grants nothing: untagged-added plus a warning that says why",
+        "disposition": "tested",
+        "evidence": "test_declared_classes_gate.py::test_a_catalog_entry_added_with_its_test_in_the_same_change_grants_nothing_and_warns PASSED; test_the_catalog_widening_warning_is_never_cut_by_other_warnings PASSED"
+      },
+      {
+        "behavior": "a new test file with no tag and no catalog entry fails untagged-added; a TS test with the marker and a base entry is classed",
+        "disposition": "tested",
+        "evidence": "test_declared_classes_gate.py::test_a_new_test_file_with_no_tag_and_no_catalog_entry_fails_untagged_added PASSED; test_a_ts_test_with_the_marker_and_a_base_catalog_entry_is_classed_not_untagged PASSED"
+      },
+      {
+        "behavior": "an unknown class or one whose rule cannot be evaluated fails, in the marker, in the catalog and in an uncatalogued file",
+        "disposition": "tested",
+        "evidence": "test_declared_classes.py::test_an_unevaluable_class_in_a_marker_fails_the_check PASSED; test_declared_classes_gate.py::test_an_unknown_class_in_the_catalog_fails_the_check PASSED; test_declared_classes_forms.py::test_an_unknown_class_in_an_uncatalogued_file_fails_instead_of_only_warning PASSED"
+      },
+      {
+        "behavior": "a test with a tag and a class together still fires bad-infra-class (Python, TypeScript, JavaScript)",
+        "disposition": "tested",
+        "evidence": "test_declared_classes_gate.py::test_a_python_test_with_a_tag_and_a_class_together_still_fires_bad_infra_class PASSED; test_declared_classes.py::test_a_ts_js_test_with_a_tag_and_a_class_together_is_a_contradiction PASSED"
+      },
+      {
+        "behavior": "a missing or malformed shipped vocabulary fails hard, also in the installed package; the project cannot supply one",
+        "disposition": "tested",
+        "evidence": "test_declared_classes.py::test_a_missing_or_malformed_vocabulary_is_a_hard_failure_never_an_empty_one PASSED; test_declared_classes_gate.py::test_a_missing_vocabulary_in_the_installed_package_fails_hard PASSED; test_the_project_cannot_supply_or_override_the_vocabulary PASSED"
+      },
+      {
+        "behavior": "catalog migration: legacy list only in the migration change; a stale old-path entry grants nothing afterwards; no catalog counts as empty",
+        "disposition": "tested",
+        "evidence": "test_declared_classes_gate.py::test_the_migration_change_reads_the_legacy_catalog_as_its_base PASSED; test_after_the_migration_the_old_path_is_no_longer_consulted PASSED; test_a_repo_with_no_catalog_at_its_merge_base_counts_as_empty PASSED"
+      },
+      {
+        "behavior": "marker grammar valid and invalid in Python, TypeScript and JavaScript (five suffixes), attachment, stacked, block, template, string cases",
+        "disposition": "tested",
+        "evidence": "test_declared_classes.py::test_a_valid_ts_js_marker_classes_the_test PASSED; test_an_invalid_ts_js_marker_classes_nothing PASSED; test_python_markers_through_the_shared_object PASSED; test_declared_classes_forms.py PASSED"
+      },
+      {
+        "behavior": "exact catalog paths only: globs, ./, .., absolute, directories refused; a bad class in the head catalog fails and one already on main stays repairable",
+        "disposition": "tested",
+        "evidence": "test_declared_classes.py::test_ts_catalog_entries_are_exact_paths_to_test_files_without_globs PASSED; test_declared_classes_gate.py::test_a_head_catalog_naming_a_refused_class_fails_so_it_never_reaches_main PASSED; test_a_refused_class_already_in_the_merge_base_catalog_can_be_repaired_by_the_next_change PASSED"
+      },
+      {
+        "behavior": "the traceability output reads the same classification (reporting)",
+        "disposition": "untestable",
+        "reason_code": "requires-manual-visual-judgment",
+        "reason": "reporting is unit S1c; this unit exposes the object (ClassMarks via class_marks) and the honoured set (InfraResult.classed)"
+      }
+    ],
+    "counts": {
+      "testable": 9,
+      "tested": 9,
+      "untestable": 1,
+      "untested_testable": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_declared_classes_gate.py shared/tests/test_declared_classes.py shared/tests/test_declared_classes_forms.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 199,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-test-binding-classes--S1b\\.shipwright\\runs\\iterate-2026-12-09-s1b-declared-classes\\surface_verification.log",
+    "timestamp": "2026-12-09T18:23:07.601Z",
+    "attempts": 1
+  },
+  "declared_removals": [
+    {
+      "path": "shared/config/infra_test_paths.json",
+      "reason": "moved to .shipwright/config/shipwright_test_classes.json (S1b catalog migration)"
+    }
+  ],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_auth",
+    "touches_io_boundary",
+    "touches_migrations"
+  ]
+}

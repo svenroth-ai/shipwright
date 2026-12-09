@@ -1,4 +1,4 @@
-"""The infrastructure-test catalog (`shared/config/infra_test_paths.json`) is valid and names real files.
+"""The infrastructure-test catalog (`.shipwright/config/shipwright_test_classes.json`) is valid and names real files.
 
 The F11 tag gate reads this file at the merge-base, so a typo or a vanished file would silently stop
 licensing a ``covers_none`` declaration. Both directions are checked: every entry parses as an exact path
@@ -32,5 +32,7 @@ def test_catalog_parses_without_warning_and_every_entry_is_a_real_file():
 def test_catalog_has_no_duplicate_entries():
     import json
 
-    entries = json.loads((_ROOT / CATALOG_PATH).read_text(encoding="utf-8"))
+    raw = (_ROOT / CATALOG_PATH).read_text(encoding="utf-8")
+    pairs = json.loads(raw, object_pairs_hook=lambda kv: kv)  # a repeated key survives as a repeated pair
+    entries = [key for key, _ in dict(pairs)["files"]]
     assert len(entries) == len(set(entries))

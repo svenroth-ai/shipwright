@@ -1,0 +1,372 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-s1b-declared-classes",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T17:47:53.964375+00:00",
+      "disposition": "closed by reason_code independent-review-follows",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "independent-review-follows"
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 11,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "Step 3 emits \"warnings\" (same-change entry ignored, catalog-differs, marker-beside-no-declaration), but the plan doesn't say where warnings go in F11's structured output. The S1a amendment mentions structured output lines for lost links and an exemption-record schema, but no warning channel is named for S1b. If S1a's F11 output changes are in scope of a different unit and land after this one, S1b has nowhere to put these warnings without touching that output format.",
+          "suggestion": "Pin down the warning representation now (e.g., reuse the S1a structured-output record with a `warning` kind) and confirm S1a's output structure is already merged or is in this unit's critical path; `depends_on: S1a` covers code, but the output schema is the real dependency here.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The TS/JS marker grammar keys on `test(`/`it(` declarations, but common forms are `test.each(`, `it.each(`, and `it.skip`/`test.only` variants. A marker above `it.each(...)[\"name\"](...)` would hit the \"marker beside no declaration warns\" branch — which is correct behavior but means legitimate users get warnings for idiomatic code, and a test that does get tagged via `.each` remains `untagged-added` with only a warning.",
+          "suggestion": "Explicitly enumerate the accepted declaration forms in the grammar (including `.each` wrappers and modifiers), or at minimum list the enumerated forms in the plan and add valid/invalid tests for `.each` and `.only` in all five suffixes. If `.each` is deliberately out of scope, say so and document it in `docs/hooks-and-pipeline.md` to avoid user confusion.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Step 4 changes the Python reader (\"unchanged apart from dropping the hard-coded label set\"). That reader serves the existing, checked `covers_none` mechanism in this repo today. The vocabulary file is a new runtime dependency for an already-working gate — if the shipped `test_classes.json` is missing at a plugin install location the plan derives by module path, the existing gate stops with `cannot enforce` where it previously passed.",
+          "suggestion": "Add a red-on-main regression test that the current Shipwright repo's existing infra paths continue to classify identically after the vocabulary is introduced, and verify the module-path derivation works for the actual installed package layout (editable install, wheel install, plugin checkout) before relying on it. Also confirm the plan file location `shared/config/test_classes.json` vs \"installed plugin root\" are the same directory in practice — the plan says plugin root but names a `shared/` path, which only exists in this repo.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Catalog path matching: exact repo-relative paths with no normalization specified. `./tests/foo_test.ts` vs `tests/foo_test.ts`, Windows separators, and symlinked/renamed-case paths will silently fail to match (marker ignored → `untagged-added` with a confusing warning).",
+          "suggestion": "Specify normalization (POSIX separators, strip leading `./`, exact-match otherwise) in the catalog reader and test a `./`-prefixed entry as a negative case.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Migration state \"merge-base has no content at the new path\" doesn't cover a merge-base where the new path exists but is empty or malformed — versus absent. `cannot enforce` (malformed) and \"empty catalog\" (absent) produce different gate outcomes, and the legacy-path fallback is only defined for the absent case.",
+          "suggestion": "State explicitly: new path present-but-malformed → hard failure (no legacy fallback); new path present-and-valid → legacy ignored, even if the new catalog is `{}`. Add a migration test for present-but-empty `{}` at merge-base.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The plan is otherwise well-scoped: building on the existing mechanism rather than beside it, fail-closed vocabulary, merge-base-only reads, no globs — all match the spec and amendments, and each acceptance criterion maps to concrete work items. The `bad-infra-class` contradiction check extending to out-of-catalog files is a sensible tightening consistent with the spec's \"(d)\".",
+          "suggestion": "None — note it as approval of the overall shape.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "Security ·",
+          "file": null,
+          "line": null,
+          "finding": "The legacy fallback applies whenever the new catalog has no content at the merge-base. That gives any consumer repo with a legacy file a second approval path and can revive stale exemptions after the new catalog is deleted. Granting every label per legacy path also extends those approvals automatically when the shipped vocabulary grows.",
+          "suggestion": "Limit the fallback to the Shipwright migration and map legacy entries to the two existing labels explicitly. Treat a present but empty or malformed new catalog as an enforcement error. Test that a consumer repo with only the legacy path gains no exemptions.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "Dependency ·",
+          "file": null,
+          "line": null,
+          "finding": "The review amendment requires F11 and traceability to consume the same classification object, while the mini-plan defers traceability to S1c. A combined rollout can satisfy that requirement, but S1b currently has no integration check that ties the two units together.",
+          "suggestion": "Make S1c’s use of `ClassMarks` and an end-to-end gate/report consistency test explicit release criteria for consumer adoption. Include a case where a declared class is refused so both outputs agree.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "Risk ·",
+          "file": null,
+          "line": null,
+          "finding": "The `no-requirement-link` rule needs a defined source of evidence. Checking only the current marker and inline tags would miss manifest links and could accept a classification after an existing test loses its last link to a criterion while the requirement still has other coverage.",
+          "suggestion": "Evaluate contradictions against the collector’s resolved links, including manifest links, and keep S1a’s merge-base link-loss check in force for classed tests. Add a gate case that replaces the last link to a criterion with an otherwise valid declaration.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "Edge-case ·",
+          "file": null,
+          "line": null,
+          "finding": "A marker “directly above” a declaration and a marker “on its own line” leave different attachment behavior possible. The proposed `test(`/`it(` grammar also leaves unclear how the marker behaves with declaration forms the collector may already recognize, such as `test.each` or `it.only`.",
+          "suggestion": "Attach the marker to one declaration recognized by the existing collector, using the collector’s declaration boundaries. Specify what intervening lines are allowed and test that malformed or unattached markers cannot classify a neighboring test.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "Dependency ·",
+          "file": null,
+          "line": null,
+          "finding": "Resolving the vocabulary relative to the module only works if the installed plugin ships `shared/config/test_classes.json` at that location. A source-tree fixture can pass while every installed F11 run fails.",
+          "suggestion": "Verify the package includes the vocabulary and run the no-`shared/` consumer fixture using the actual installed artifact. Keep the missing-vocabulary test as a separate failure case.  Extending the existing marker and retaining merge-base approval is a sound approach. Resolve the legacy fallback, link checks, and S1c integration before consumer rollout. This review is based on the supplied specification and mini-plan because workspace access was blocked.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-09T17:45:48.850489+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: dependency — Severity: medium**\n  **Finding:** Step 3 emits \"warnings\" (same-change entry ignored, catalog-differs, marker-beside-no-declaration), but the plan doesn't say where warnings go in F11's structured output. The S1a amendment mentions structured output lines for lost links and an exemption-record schema, but no warning channel is named for S1b. If S1a's F11 output changes are in scope of a different unit and land after this one, S1b has nowhere to put these warnings without touching that output format.\n  **Suggestion:** Pin down the warning representation now (e.g., reuse the S1a structured-output record with a `warning` kind) and confirm S1a's output structure is already merged or is in this unit's critical path; `depends_on: S1a` covers code, but the *output schema* is the real dependency here.\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** The TS/JS marker grammar keys on `test(`/`it(` declarations, but common forms are `test.each(`, `it.each(`, and `it.skip`/`test.only` variants. A marker above `it.each(...)[\"name\"](...)` would hit the \"marker beside no declaration warns\" branch — which is correct behavior but means legitimate users get warnings for idiomatic code, and a test that *does* get tagged via `.each` remains `untagged-added` with only a warning.\n  **Suggestion:** Explicitly enumerate the accepted declaration forms in the grammar (including `.each` wrappers and modifiers), or at minimum list the enumerated forms in the plan and add valid/invalid tests for `.each` and `.only` in all five suffixes. If `.each` is deliberately out of scope, say so and document it in `docs/hooks-and-pipeline.md` to avoid user confusion.\n\n- **Category: risk — Severity: medium**\n  **Finding:** Step 4 changes the Python reader (\"unchanged apart from dropping the hard-coded label set\"). That reader serves the existing, checked `covers_none` mechanism in this repo today. The vocabulary file is a new runtime dependenc […truncated]\n\n[openai] 1. **Category:** Security · **Severity:** High  \n   **Finding:** The legacy fallback applies whenever the new catalog has no content at the merge-base. That gives any consumer repo with a legacy file a second approval path and can revive stale exemptions after the new catalog is deleted. Granting every label per legacy path also extends those approvals automatically when the shipped vocabulary grows.  \n   **Suggestion:** Limit the fallback to the Shipwright migration and map legacy entries to the two existing labels explicitly. Treat a present but empty or malformed new catalog as an enforcement error. Test that a consumer repo with only the legacy path gains no exemptions.\n\n2. **Category:** Dependency · **Severity:** Medium  \n   **Finding:** The review amendment requires F11 and traceability to consume the same classification object, while the mini-plan defers traceability to S1c. A combined rollout can satisfy that requirement, but S1b currently has no integration check that ties the two units together.  \n   **Suggestion:** Make S1c’s use of `ClassMarks` and an end-to-end gate/report consistency test explicit release criteria for consumer adoption. Include a case where a declared class is refused so both outputs agree.\n\n3. **Category:** Risk · **Severity:** Medium  \n   **Finding:** The `no-requirement-link` rule needs a defined source of evidence. Checking only the current marker and inline tags would miss manifest links and could accept a classification after an existing test loses its last link to a criterion while the requirement still has other coverage.  \n   **Suggestion:** Evaluate contradictions against the collector’s resolved links, including manifest links, and keep S1a’s merge-base link-loss check in force for classed tests. Add a gate case that replaces the last link to a criterion with an otherwise valid declaration.\n\n4. **Category:** Edge-case · **Severity:** Medium  \n   **Finding:** A marker “directly above” a declaration and a marker “ […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "plugins/shipwright-changelog/pyproject.toml",
+          "line": 27,
+          "finding": "Two frozen pyproject.toml files still cite the deleted catalog path. Disposition: not changed, frozen golden-trace files; editing them turns F0 red; named follow-up.",
+          "suggestion": "Update with the next golden-trace refresh.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "readability",
+          "file": "shared/tests/test_golden_trace.py",
+          "line": 12,
+          "finding": "16 catalogued test files carry a comment naming the deleted list. Disposition: comment-only, frozen files, follow-up.",
+          "suggestion": "Separate comment-only change.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "docs/hooks-and-pipeline.md",
+          "line": 2913,
+          "finding": "Marker-grammar bullet says 'in a listed file' although a malformed marker is refused in any file.",
+          "suggestion": "Follow-up wording fix.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_infra_pass.py",
+          "line": 93,
+          "finding": "getattr fallback reachable only from tests.",
+          "suggestion": "Type as Catalog | None.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T18:57:39.544412+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "boundary",
+          "file": "shared/tests/test_declared_classes_gate.py:52",
+          "line": null,
+          "finding": "Claim under doubt: the bound test alone proves AC149's positive clause — asserts only ok and no untagged-added",
+          "suggestion": "Rebuttal: the sibling test at line 45 asserts '1 infrastructure-classed' on the same setup and the refusal test at line 69 fails without the catalog entry, which guards the not-scanned case.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "blast radius",
+          "file": "shared/tests/test_declared_classes_gate.py:55-126",
+          "line": null,
+          "finding": "Claim under doubt: AC149 is fully bound — one test carries the AC149 tag, the other clauses carry AC55 only",
+          "suggestion": "Rebuttal: a one-test binding is the ratchet minimum; the other clause tests exist and are real end-to-end tests.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T18:57:39.678904+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 11,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "shared/tests/test_declared_classes.py` (`test_an_invalid_ts_js_marker_classes_nothing`)",
+          "line": null,
+          "finding": "The assertion `[_k for k,...] in ([\"bad-infra-class\"], [\"untagged-added\"])` accepts either outcome for every invalid marker in a cataloged file. An implementation that never parses TS markers at all (declares nothing, classes nothing) yields `untagged-added` in all twelve parameter cases and this test still passes. The spec says an invalid marker in a listed file is `bad-infra-class`; the test never pins that.",
+          "suggestion": "For the cases where the file is in the catalog (which `_ts` sets up by default), assert `bad-infra-class` (and the specific reason: block form, two markers, malformed word, blank line) rather than accepting the untagged fallback.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_catalog.py` (`_valid_entry`)",
+          "line": null,
+          "finding": "The fallback branch `language_of(entry) != \"python\" and _TEST_DIRS & set(entry.split(\"/\")[:-1])` accepts any TS/JS file located under a directory named `tests`/`test`/`__tests__`/etc., not only test-named files — e.g. `tests/helper.ts` or `tests/index.ts` (a production module colocated under a tests dir) parses as a valid catalog entry, contradicting the module's own \"a catalog lists test files, never production modules\" rule and the spec's \"exact test-file paths\".",
+          "suggestion": "Require `_TEST_NAMED` for TS/JS entries too, or at minimum reject obviously non-test basenames (`index`, `setup`, `helpers`) under test dirs; the risk is bounded (a grant still needs a `test(`/`it(` declaration), hence low.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/verifiers/tag_binding_gate.py` (ghost-entry warning loop)",
+          "line": null,
+          "finding": "The \"does not exist at head\" warning fires for any head entry absent at head, including a file the same change deleted (entry kept, file removed). The wording — \"an entry for a file that is not there yet would license a later change to add it\" — is wrong/misleading for deletions, and deleting a cataloged test file while leaving its entry now produces a spurious warning on every subsequent run.",
+          "suggestion": "Skip entries whose file existed at the merge-base (`read(e, \"base\")` non-empty) and only warn for genuinely never-existing paths.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_ts.py` (`_marker_lines`)",
+          "line": null,
+          "finding": "String-literal stripping uses the pre-existing `_STR_RE`; if it only covers `'`/`\"` quotes, a `// @covers-none tooling` sequence inside a template literal (backticks) or a regex literal is treated as a real marker line. A template literal spanning the line above a `test(` declaration containing that text would attach a class to a test whose author wrote none. Worth a one-line test pinning `_STR_RE`'s coverage; if backticks are handled, ignore.",
+          "suggestion": "Add a case like `` const s = `// @covers-none tooling`; `` above a test and assert `declared` is False.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_infra.py` (`class_marks`)",
+          "line": null,
+          "finding": "The amendment says the classification result is \"one shared object that F11 and the traceability output both read\". The shared `ClassMarks`/`class_marks` reader exists, but no traceability caller is switched to it in this diff — Python-only reporting presumably still calls `py_infra_info`, so a classed TS test will not appear there until S1c. The decision drop records this as a residual, and S1c is the reporting unit, so this is a deferral rather than a gap — but the traceability consumer must not be forgotten when S1c lands.",
+          "suggestion": "None needed now; ensure S1c's acceptance criteria name the traceability caller explicitly.  Checked and sound: the migration-change detection (legacy read only when the merge-base lacks the new catalog and head dropped the legacy file, with a negative test for a stale legacy file); same-change entries granting nothing with the specific warning; `bad-infra-class` still firing for tag+class in both languages, in and out of the catalog; vocabulary fail-closed on missing/malformed/project-supplied files; `evaluate`'s new parameters are trailing-with-defaults, so existing positional callers are unaffected; the duplicate-key check in `test_infra_test_paths_catalog.py` correctly survives `object_pairs_hook`.  Overall: ship-with-fixes — the implementation is thorough and well-tested against the acceptance criteria; tighten the loose invalid-marker assertion and the two small validation/warning gaps before merge.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "line — `docs/hooks-and-pipeline.md",
+          "line": 2914,
+          "finding": "The amendment requires F11 and traceability to consume the same classification result. This diff wires `ClassMarks` into F11, leaves the traceability consumer unchanged, and explicitly defers reporting to S1c. `ClassMarks` also describes the marker before the gate decides whether to grant the class, so sharing that object alone would leave traceability unaware of catalog and coverage checks.",
+          "suggestion": "Expose the final per-test classification to both consumers and add a traceability test that distinguishes a granted declaration from one refused by F11.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "bug",
+          "file": "line — `shared/scripts/tools/verifiers/_tag_binding_ts.py",
+          "line": 222,
+          "finding": "Marker detection scans individual lines without tracking JavaScript or TypeScript lexical context. A `// @covers-none tooling` line inside a multiline block comment immediately above a real test is accepted as a declaration. In a base-listed file, this clears `untagged-added` even though the test has no valid marker.",
+          "suggestion": "Use lexer comment spans to identify actual line and block comments, then validate the original comment text. Add gate tests for marker-shaped text inside multiline block comments and template literals.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "line — `shared/scripts/tools/verifiers/_tag_binding_ts.py",
+          "line": 237,
+          "finding": "Two consecutive class comments above a test are reduced to the one on the immediately preceding line. The test gets classed and the other marker is merely warned as unattached. This contradicts the documented duplicate-marker rule and the new test case at `shared/tests/test_declared_classes.py:175`, which expects the test to remain unclassed.",
+          "suggestion": "Detect stacked class-marker comments as duplicates and keep the gate test asserting that F11 refuses the declaration.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "line — `shared/scripts/tools/verifiers/_tag_binding_infra_pass.py",
+          "line": 121,
+          "finding": "The missing-catalog branch returns before validating the class name or rule. If a changed file contains an existing untagged test that otherwise has no F11 finding, adding an unknown class marker produces only a warning and can pass. The acceptance criterion requires an unknown or unevaluable class to fail.",
+          "suggestion": "Validate marker syntax and shipped class rules before checking catalog eligibility. Keep the warning and existing `untagged-added` behavior for a valid declaration whose entry is absent at the merge-base.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line — `shared/scripts/tools/verifiers/_tag_binding_catalog.py",
+          "line": 61,
+          "finding": "Migration uses nonblank content as a proxy for path existence. If the new catalog already exists at the merge-base as an empty or whitespace-only file and the old catalog is still present, a change that populates the new file and deletes the old one can revive legacy grants. The amendment says to stop consulting the legacy path once the new path exists at the merge-base.",
+          "suggestion": "Distinguish a missing Git path from an existing empty blob and make migration depend on path presence. Add a real-Git regression test with both paths at the merge-base and a whitespace-only new catalog.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "line — `shared/tests/test_declared_classes_gate.py",
+          "line": 63,
+          "finding": "The bare untagged-file fixture checks the existing `untagged-added` behavior, so its assertion does not demonstrate a behavioral failure before S1b. The new test module’s dependency on new imports can make the old checkout fail at collection without exercising this criterion.",
+          "suggestion": "Run the fixture through the public F11 entry point on both revisions and record the behavioral result. If both revisions pass the assertion, retain it as regression coverage and correct the red-before claim.  Overall assessment — ship-with-fixes. Marker parsing can grant classes to invalid declarations, and the required traceability integration is missing. Local command execution was blocked, so the review is based on the supplied diff and specification, with the plan file and test execution unverified.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-09T18:07:26.129848+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] **Findings**\n\n- Category: test\n  Severity: medium\n  File: `shared/tests/test_declared_classes.py` (`test_an_invalid_ts_js_marker_classes_nothing`)\n  Finding: The assertion `[_k for k,...] in ([\"bad-infra-class\"], [\"untagged-added\"])` accepts either outcome for every invalid marker in a *cataloged* file. An implementation that never parses TS markers at all (declares nothing, classes nothing) yields `untagged-added` in all twelve parameter cases and this test still passes. The spec says an invalid marker in a listed file is `bad-infra-class`; the test never pins that.\n  Suggestion: For the cases where the file is in the catalog (which `_ts` sets up by default), assert `bad-infra-class` (and the specific reason: block form, two markers, malformed word, blank line) rather than accepting the untagged fallback.\n\n- Category: bug\n  Severity: low\n  File: `shared/scripts/tools/verifiers/_tag_binding_catalog.py` (`_valid_entry`)\n  Finding: The fallback branch `language_of(entry) != \"python\" and _TEST_DIRS & set(entry.split(\"/\")[:-1])` accepts *any* TS/JS file located under a directory named `tests`/`test`/`__tests__`/etc., not only test-named files — e.g. `tests/helper.ts` or `tests/index.ts` (a production module colocated under a tests dir) parses as a valid catalog entry, contradicting the module's own \"a catalog lists test files, never production modules\" rule and the spec's \"exact test-file paths\".\n  Suggestion: Require `_TEST_NAMED` for TS/JS entries too, or at minimum reject obviously non-test basenames (`index`, `setup`, `helpers`) under test dirs; the risk is bounded (a grant still needs a `test(`/`it(` declaration), hence low.\n\n- Category: edge-case\n  Severity: low\n  File: `shared/scripts/tools/verifiers/tag_binding_gate.py` (ghost-entry warning loop)\n  Finding: The \"does not exist at head\" warning fires for any head entry absent at head, including a file the *same change deleted* (entry kept, file removed). The wording — \"an entry for a file that is not […truncated]\n\n[openai] - Category: spec\n- Severity: high\n- File:line — `docs/hooks-and-pipeline.md:2914`\n- Finding: The amendment requires F11 and traceability to consume the same classification result. This diff wires `ClassMarks` into F11, leaves the traceability consumer unchanged, and explicitly defers reporting to S1c. `ClassMarks` also describes the marker before the gate decides whether to grant the class, so sharing that object alone would leave traceability unaware of catalog and coverage checks.\n- Suggestion: Expose the final per-test classification to both consumers and add a traceability test that distinguishes a granted declaration from one refused by F11.\n\n- Category: bug\n- Severity: high\n- File:line — `shared/scripts/tools/verifiers/_tag_binding_ts.py:222`\n- Finding: Marker detection scans individual lines without tracking JavaScript or TypeScript lexical context. A `// @covers-none tooling` line inside a multiline block comment immediately above a real test is accepted as a declaration. In a base-listed file, this clears `untagged-added` even though the test has no valid marker.\n- Suggestion: Use lexer comment spans to identify actual line and block comments, then validate the original comment text. Add gate tests for marker-shaped text inside multiline block comments and template literals.\n\n- Category: bug\n- Severity: medium\n- File:line — `shared/scripts/tools/verifiers/_tag_binding_ts.py:237`\n- Finding: Two consecutive class comments above a test are reduced to the one on the immediately preceding line. The test gets classed and the other marker is merely warned as unattached. This contradicts the documented duplicate-marker rule and the new test case at `shared/tests/test_declared_classes.py:175`, which expects the test to remain unclassed.\n- Suggestion: Detect stacked class-marker comments as duplicates and keep the gate test asserting that F11 refuses the declaration.\n\n- Category: bug\n- Severity: medium\n- File:line — `shared/scripts/tools/verifiers/_tag_b […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T18:57:39.426377+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T17:47:53.818449+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T17:45:51.263724+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

@@ -1,0 +1,1 @@
+- (2026-12-09) iterate S1b - classify_complexity read the bare word "migration" in a catalog-move amendment as a large estimate and a touches_migrations flag; the declared medium floor and the diff re-check decided. [-> iterate-2026-12-09-s1b-declared-classes]

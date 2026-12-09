@@ -1,0 +1,1 @@
+feat(tag-gate): repos can declare tests that prove no requirement - shipped class vocabulary, a per-repo catalog under .shipwright/config/ read at the merge-base, and a // @covers-none marker for TypeScript and JavaScript beside the Python one

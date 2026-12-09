@@ -41,12 +41,13 @@ from lib.exemption_record import entry_exemptions_error  # noqa: E402
 from lib.iterate_entry import find_entry_by_run_id  # noqa: E402
 from lib.misfit_records import parse_records  # noqa: E402
 from lib.review_attestation import _commit_is_current, record_rel  # noqa: E402
+from lib.test_class_marks import VocabularyError, load_vocabulary  # noqa: E402
 
 from ._keystone_base_manifest import ReadError, require_manifest_shape  # noqa: E402
 from ._layer_coverage_ac import spec_text_at  # noqa: E402
 from ._layer_coverage_regen import _merge_base, regenerate_base_head  # noqa: E402
 from ._tag_binding_core import TagVerdict, evaluate  # noqa: E402
-from ._tag_binding_infra_pass import CATALOG_PATH, parse_catalog  # noqa: E402
+from ._tag_binding_infra_pass import CATALOG_PATH, LEGACY_CATALOG_PATH, CatalogError, parse_catalog, select_catalog_text  # noqa: E402
 from .common import CheckResult, Severity, read_events_jsonl  # noqa: E402
 from .git_helpers import _run_git, git_context  # noqa: E402
 
@@ -68,8 +69,9 @@ _HOW = (
     "(tools/record_misfit_pass.py; the reviewer's answer, never your own)"
 )
 _INFRA_HOW = (
-    "; a Python test of the test harness itself, in a file listed in shared/config/infra_test_paths.json, may "
-    "instead carry `@pytest.mark.covers_none(\"tooling\")` (or \"infra\") - it then proves no requirement"
+    f"; a test that proves no requirement, in a file named exactly in {CATALOG_PATH} (as it stood at the merge-base), "
+    "may instead declare a shipped class - Python `@pytest.mark.covers_none(\"tooling\")`, TS/JS "
+    "`// @covers-none tooling` directly above the test (classes: shared/config/test_classes.json)"
 )
 _MAX_LISTED = 12
 _CONVENTIONS = Path(__file__).resolve().parents[3] / "config" / "conventions.json"
@@ -165,20 +167,35 @@ def check_test_tag_binding(project_root: Path, run_id: str, commit_hash: str = "
             return texts[(path, side)]
 
         exemptions = list((entry.get("exemptions") or {}).get("items") or [])
-        base_catalog = read(CATALOG_PATH, "base")
-        catalog, catalog_warning = parse_catalog(base_catalog)
+        vocab = load_vocabulary()  # the shipped vocabulary, from the plugin root: a missing one is a hard failure
+        head_text, _ = select_catalog_text(read, "head")
+        migrating = bool((head_text or "").strip()) and read(LEGACY_CATALOG_PATH, "head") == ""
+        base_text, base_legacy = select_catalog_text(read, "base", migrating)
+        catalog, catalog_warning = parse_catalog(base_text, vocab, base_legacy, strict=False)
         if catalog is None:
             return _fail(f"cannot enforce: {CATALOG_PATH} could not be read at the merge-base - run "
                          "`git cat-file -p <merge-base>:" + CATALOG_PATH + "` and fix what it reports")
+        # The head catalog grants nothing, but a bad one must not reach main: it would stop every later run.
+        head_catalog, head_warning = parse_catalog(head_text, vocab)  # CatalogError -> cannot enforce
+        head_catalog = head_catalog if head_catalog is not None else parse_catalog("", vocab)[0]
         verdict = evaluate(base, head, changed, read, exemptions, _expected_frs(project_root, run_id), catalog,
-                           _records(project_root, run_id, commit_hash, read), _share())
-        head_catalog = read(CATALOG_PATH, "head")
+                           _records(project_root, run_id, commit_hash, read), _share(), vocab, head_catalog)
         if catalog_warning:
             verdict.warnings.append(catalog_warning)
-        if None not in (base_catalog, head_catalog) and base_catalog != head_catalog:
-            verdict.warnings.append(f"{CATALOG_PATH} differs between the merge-base and this change: only the "
-                                    "merge-base catalog licenses tests in this run")
-    except ReadError as exc:
+        if head_warning and head_warning != catalog_warning:
+            verdict.warnings.append(head_warning)
+        if None not in (base_text, head_text) and (
+                set(head_catalog) != set(catalog) or (not base_legacy and head_catalog.allowed != catalog.allowed)):
+            added = sorted(set(head_catalog) - set(catalog))
+            # first, so the widening is never cut from the listed warnings: in a consumer repo it is the only signal
+            ghosts = [f"{CATALOG_PATH} names {e}, which does not exist at head - an entry for a file that is not "
+                      "there yet would license a later change to add it"
+                      for e in added if read(e, "head") == "" and read(e, "base") == ""]
+            verdict.warnings[0:0] = [
+                f"{CATALOG_PATH} differs between the merge-base and this change: only the merge-base catalog licenses "
+                "tests in this run" + (f" (entries added now grant nothing: {', '.join(added)})" if added else ""),
+                *ghosts]
+    except (ReadError, VocabularyError, CatalogError) as exc:
         return _fail(f"cannot enforce: {exc}")
     except Exception as exc:  # noqa: BLE001 - an enforcing gate that crashes must read RED
         return _fail(f"cannot enforce: {type(exc).__name__}: {exc}")
