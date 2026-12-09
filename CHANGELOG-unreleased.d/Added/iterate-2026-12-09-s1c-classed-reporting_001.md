@@ -1,0 +1,1 @@
+feat(tag-gate): the traceability report lists declared-class tests under their class and under no requirement, and a new F11 ratchet keeps the set of classed test ids in a recorded baseline (rename = recorded move, swap refused, every change needs a written reason)

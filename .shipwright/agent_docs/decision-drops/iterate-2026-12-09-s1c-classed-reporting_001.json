@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-s1c-classed-reporting",
+  "date": "2026-12-09",
+  "section": "Iterate - feat: classed tests in the traceability report, ratchet on the set",
+  "title": "Traceability reports declared-class tests; ratchet on the set of classed test ids",
+  "context": "S1b let tests declare a class, but the traceability output still listed them as untagged gaps and nothing stopped the classed set from drifting (a count cannot see a swap).",
+  "decision": "The report and the new F11 ratchet read the gate's own honoured result (class_set over classify). The ratchet keeps file::test ids with written reasons in a baseline; rename = body-verified move, swap refused.",
+  "consequences": "Product repos adopt S1b together with the baseline (F11 fails until seeded). Residuals: reasons are self-asserted (trust = 3f-bis attestation, no signature); this repo's baseline is seeded with one bootstrap reason; on a branch the report regenerates the merge-base manifest.",
+  "rationale": "One decision for gate, ratchet and report so they cannot disagree; a set ratchet catches the swap a count misses. Reviews: external plan GLM+GPT revise (move body check, retired history, red-before statements adopted), architecture GLM+GPT approve, internal architecture approve (F1 one-file-vs-two kept: catalog grants, baseline records), opus plan revise (adopted).",
+  "rejected": "Collector parses markers itself (second reader can drift); count-only ratchet (blind to swaps); folding the baseline into the catalog (the catalog grants at the merge-base, the baseline records the set); doing nothing.",
+  "commit": "",
+  "architecture_impact": "convention",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

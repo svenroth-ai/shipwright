@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- **Category: edge-case \u2014 Severity: medium**\n  The ratchet treats \"rename = recorded move\" but the report/gate classification distinguishes base and head manifests only per changed path. A rename changes *two* paths (old removed, new added); if the moved test's `file::test name` id is path-stable per the id scheme, a file rename produces a removal at the old path and an addition at the new \u2014 the baseline `moves` record must be matched against path-level removals before the swap rule fires. The plan doesn't state the matching order. Suggestion: specify that move resolution runs before the retire/add pair check in the same change, and test a file rename (not just test rename).\n\n- **Category: risk \u2014 Severity: medium**\n  `apply_classed` mutates the manifest by moving ids from `untagged_tests` into `classed_tests`, but \"the manifests F11 regenerates are built without it.\" That means F11's regenerated manifest and the report can disagree on whether a test is untagged \u2014 any other consumer of `untagged_tests` (e.g. the untagged-added check, S1b same-change handling) will still see classed ids as untagged when run against a regenerated manifest. Suggestion: confirm no gate reads `untagged_tests` after regeneration, or apply the classing consistently in the manifest builder rather than as a post-hoc mutation.\n\n- **Category: dependency \u2014 Severity: medium**\n  `class_set()` reuses the gate's `classify` for the \"whole tree\" case by letting the head manifest stand for both sides, and the report regenerates the merge-base manifest on branches. This depends on S1b's marker grammar/classification object being the single shared source (\"one shared object that F11 and the traceability output both read\"). The mini-plan introduces a second classification path (`tree_class_report`) \u2014 verify it imports the same classifier, not a re-implementation, or the \"do not build a second one beside it\" rule is violated at the report level.\n\n- **Category: edge-case \u2014 Severity: low**\n  Baseline rule \"head baseline equals the honoured set with the honoured class\" \u2014 the honoured set is computed per-diff (merge-base-relative) but a baseline update may be authored on a branch whose merge-base differs from main's. A change that adds a classed test and updates the baseline, then rebases, can produce a stale honoured set vs. baseline mismatch. Suggestion: state that the baseline is checked against the change's actual merge-base at run time (as `check_ac_coverage_ratchet.py` does), and add a test for rebase/recomputed-merge-base.\n\n- **Category: edge-case \u2014 Severity: low**\n  \"No-baseline\" ratchet case is listed, but the inverse migration case isn't: a repo with classed tests (catalog entries) at merge-base and no baseline file. Per the S1b amendment, product repos adopt S1b only together with S1c, so the baseline must be seeded from the honoured set at first run, not fail. Suggestion: make first-run behavior explicit (auto-seed or refuse with a seeding instruction) and test it.\n\n- **Category: risk \u2014 Severity: low**\n  Moving `load_catalogs` out of the gate is a refactor of checked behaviour. Suggestion: keep the gate's existing tests running unchanged (pure refactor) to prove \"same behaviour\" before the report depends on the moved code.\n\n- **Category: reducibility \u2014 Severity: low**\n  Two new verifier modules (`_tag_binding_class_set.py`, `_tag_binding_class_report.py`) plus `_classed_baseline.py` plus the check script is four files for one feature. Consider whether `_tag_binding_class_report.py` is a separate concern from `class_set` or just a thin wrapper; if the latter, fold it in. Not a blocker \u2014 the separation (pure baseline logic vs. check entry) mirrors existing conventions.\n\n**Overall assessment:** The approach builds on the existing `covers_none` mechanism rather than duplicating it, and the amendment list (swap fails, moves recorded, reasons required) is well covered by tests. Main revisions needed: clarify move-resolution ordering against the swap rule, and ensure the manifest mutation in `apply_classed` can't leave F11-regenerated manifests inconsistent with the report.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "I reviewed the supplied specification and mini-plan. The workspace command was blocked, so I couldn\u2019t verify the canonical plan or the current implementation.\n\n1. **Category** `approach` \u00b7 **Severity** `high`  \n   **Finding** \u2014 The report post-processing only populates `classed_tests` and removes IDs from `untagged_tests`. It leaves any requirement and criterion links already collected for those IDs in place. A report can therefore list a test under its class while still counting it toward coverage.  \n   **Suggestion** \u2014 Apply the shared classification before building the report\u2019s requirement and criterion indexes, then calculate coverage from those indexes. In the last-link fixture, assert both that the test ID is absent from every requirement and that the affected requirement is uncovered.\n\n2. **Category** `risk` \u00b7 **Severity** `high`  \n   **Finding** \u2014 The plan defines different comparison contexts for the gate, the working-tree report, and the whole-tree ratchet. In particular, treating the head manifest as both sides erases any loss of coverage the classifier detects by comparing base and head. Agreement on one fixture leaves room for disagreement in CI or after a branch is merged.  \n   **Suggestion** \u2014 Reuse the gate\u2019s base/head inputs for all three consumers when evaluating the same change. Define what a standalone report evaluates when there is no active diff. Test a refused classification caused by loss of the last link, and compare the gate, report, and ratchet on the same Git fixture.\n\n3. **Category** `edge-case` \u00b7 **Severity** `high`  \n   **Finding** \u2014 The recorded-move exception can let a swap through if a move is accepted solely because it pairs a removed ID with an added ID. The plan also leaves open how a valid rename retains eligibility when the destination path is absent from the merge-base catalog.  \n   **Suggestion** \u2014 Reuse the existing rename evidence and define how a verified move carries base eligibility to the destination. Require a one-to-one move between a base classed ID and a head classed ID of the same class. Add a case where an unrelated replacement is labeled as a move and must fail.\n\n4. **Category** `dependency` \u00b7 **Severity** `medium`  \n   **Finding** \u2014 The compliance collector would temporarily set aside its own packages to load the verifier. That creates an import-order dependency in long-running compliance sessions. An installed plugin also needs a supported way to locate the classifier and its vocabulary.  \n   **Suggestion** \u2014 Expose one package-qualified S1b classification entry point and have the consumers import it directly. Test the installed layout and a missing-vocabulary failure. Wire the ratchet into the same product-repo adoption path as S1b so the gate, report, and ratchet ship together.\n\n5. **Category** `dependency` \u00b7 **Severity** `medium`  \n   **Finding** \u2014 The deliverables name a `tests.md` template and an F5c reference, while the scope explicitly calls for both the adopt and iterate templates. The test plan also omits which checks must fail on `main` and which use a before-change fixture.  \n   **Suggestion** \u2014 Name both template entry points and verify each explains the marker and catalog. Mark the existing lost-link scenario as red on `main` and the new class-report and ratchet behavior as red on a before-change fixture, per the amendment.\n\nShared classification and a set-based ratchet fit this change. Before implementation, resolve the coverage-filtering order, the comparison context, and how the ratchet verifies a genuine move.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-09-s1c-classed-reporting",
+    "at": "2026-12-09T19:45:26.220642+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}
