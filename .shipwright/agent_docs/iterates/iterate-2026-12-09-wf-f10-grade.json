@@ -1,0 +1,34 @@
+{
+  "run_id": "iterate-2026-12-09-wf-f10-grade",
+  "date": "2026-12-09T07:22:44.602683Z",
+  "event_at": "2026-12-09T07:21:26.587368+00:00",
+  "type": "change",
+  "complexity": "small",
+  "prior_source": "default",
+  "branch": "iterate/campaign-dfp-grade--Wf-F-10",
+  "spec": ".shipwright/planning/iterate/iterate-2026-12-09-wf-f10-grade/plan.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-09-wf-f10-grade",
+  "test_completeness": {
+    "status": "n/a",
+    "justification": "Docs-only: one disposition line in the findings file closes F-10 with no behaviour and no test added; the promise test it asks for already exists on main.",
+    "behaviors": [],
+    "counts": {
+      "testable": 0,
+      "tested": 0,
+      "untestable": 0,
+      "untested_testable": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "none",
+    "justification": "Docs-only change to one line of the findings file; no executable surface.",
+    "exit_code": 0,
+    "tests_run": 0
+  },
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

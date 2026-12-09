@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-wf-f10-grade",
+  "date": "2026-12-09",
+  "section": "Iterate - change: close finding F-10 of the grade conversion",
+  "title": "F-10 needs no new test",
+  "context": "Finding F-10 asked for one promise test that hashes every file around a whole grading run for both grading paths.",
+  "decision": "Nothing was added: golden/test_promise_report already snapshots every file, .git included, of a heuristic and an authoritative repository around a full run; only the disposition line changed.",
+  "consequences": "The wave checker accepts a finding fix that locks nothing (FR-01.11/AC145).",
+  "rationale": "",
+  "rejected": "",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "finished-work",
+  "supersedes_none": true
+}
