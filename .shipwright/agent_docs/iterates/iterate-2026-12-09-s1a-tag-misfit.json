@@ -67,11 +67,16 @@
         "behavior": "an unreadable head spec fails closed; a retired criterion is no loss; a spec section ends at the next heading of its level; criterion tags count in the share denominator",
         "disposition": "tested",
         "evidence": "test_tag_binding_lost_links_coverage.py::test_an_unreadable_head_spec_fails_closed_instead_of_reading_as_no_criteria PASSED; test_a_retired_and_a_live_dropped_criterion_on_two_tests_list_only_the_live_one PASSED; test_the_spec_section_of_a_requirement_ends_at_the_next_heading_of_its_level_or_higher PASSED; test_several_criterion_drops_on_one_test_stay_under_the_share_when_criteria_are_in_the_denominator PASSED"
+      },
+      {
+        "behavior": "a bold-anchored or twice-named requirement in the head spec is read; an empty head spec and an untrustworthy marker fail closed; a lost link counts as 1 plus its live criterion tags in the share; a move keeps only the live criteria",
+        "disposition": "tested",
+        "evidence": "test_tag_binding_lost_links_coverage.py::test_a_bold_anchored_spec_still_shows_the_criterion_that_lost_its_last_test PASSED; test_a_spec_that_names_the_requirement_twice_pools_both_blocks PASSED; test_an_untrustworthy_marker_in_the_head_spec_fails_closed PASSED; test_an_empty_head_spec_fails_closed_instead_of_reading_as_no_criteria PASSED; test_two_deleted_tests_with_two_criteria_each_count_in_the_unit_of_the_denominator PASSED; test_a_move_keeps_only_the_criteria_still_alive_at_head PASSED"
       }
     ],
     "counts": {
-      "testable": 10,
-      "tested": 10,
+      "testable": 11,
+      "tested": 11,
       "untestable": 1,
       "untested_testable": 0
     }
