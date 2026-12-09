@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-wf-f16-grade",
+  "date": "2026-12-09",
+  "section": "Iterate - change: close finding F-16 of the grade conversion",
+  "title": "F-16 is carried by a consent matrix test, not a table axis",
+  "context": "Finding F-16: the behaviour table has no consent axis, so a change in what is sent without consent would not show. The operator chose that the promise tests alone carry FR-01.18/AC08.",
+  "decision": "Added plugins/shipwright-grade/tests/test_consent_matrix.py: 32 cases over consent flags, target (local, github.com address, company server) and visibility, judged from every call the launcher recorded. The definition and the golden folder are untouched. Open for the closing iterate: lock the private-flag-alone web address case in a promise test (the matrix sits outside the lock), and a consent axis.",
+  "consequences": "A change in what is sent without consent now fails a plugin test. The matrix is unlocked, so a later unit could edit its expectations without an item; the doubt reviewer named this and it is handed to the closing iterate.",
+  "rationale": "",
+  "rejected": "",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "finished-work",
+  "supersedes_none": true
+}

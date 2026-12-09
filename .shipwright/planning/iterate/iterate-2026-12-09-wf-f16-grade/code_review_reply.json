@@ -1,0 +1,22 @@
+{
+    "section": "wf-f16",
+    "review": [
+      {
+        "severity": "low",
+        "category": "correctness",
+        "file": "plugins/shipwright-grade/tests/test_consent_matrix.py",
+        "line": 36,
+        "finding": "_names uses a plain substring test (`name in joined`), so a call that names a different repository sharing the prefix (for example `example/secret-mirror` or `example/secretx`) would pass as being about `example/secret`. For URL entries, `owner=https:` is also built from `name.split('/')[0]`, which can never match. This does not hide a current leak, but it is the one repository check that is looser than the others: asks use exact `a[3] in repository`, and clones match the typed address.",
+        "suggestion": "Match whole tokens instead of substrings. Either check that one argv element equals the name or ends with `/<name>` (for example `repos/example/secret`), or split the joined string on `/` and spaces and compare the pieces exactly. Run the owner=/repo= branch only for the bare owner/name entry."
+      },
+      {
+        "severity": "low",
+        "category": "readability",
+        "file": "plugins/shipwright-grade/tests/test_consent_matrix.py",
+        "line": 33,
+        "finding": "_names is a dense one-line any() with two conditions and a filter, and the filter (`'/' in name and not name.startswith('github.com')`) quietly depends on how each caller builds `repository`. Only one blank line separates it from _shape. The docstring of _shape on line 40 is also very long. Taste only: no behaviour impact.",
+        "suggestion": "Pass _names the bare `owner/name` explicitly instead of filtering the repository tuple, write the check as two plain conditions, and add the second blank line before _shape."
+      }
+    ],
+    "notes": "I checked the fixes from earlier rounds and they hold. Line 45 asserts exit 0 for every recorded call, which also rules out UNSEAMED records (the launcher records sockets and stray programs with exit 98). Line 52 limits calls beyond clones and questions to gh. Line 54 requires a gh api call when anything else was sent. Clones, questions and other calls are each checked against the repository. The return value is exact counts plus one bool. The matrix has 8 + 16 + 8 = 32 cases, which matches the brief. Line 128 of the FINDINGS file records the F-16 disposition and leaves a consent axis to the closing iterate. I found no security or performance issues: the tests run in tmp_path and the launcher refuses sockets. I did not run the architecture-rules check, because I did not read .shipwright/agent_docs/conventions.md in this pass. I did not run an external LLM review either."
+  }

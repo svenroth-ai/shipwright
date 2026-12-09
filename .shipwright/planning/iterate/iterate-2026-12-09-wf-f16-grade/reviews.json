@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-wf-f16-grade",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T11:31:35.103348+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T11:31:35.293373+00:00",
+      "disposition": "small unit, no risk flag, one new test file: plan review not required (Step 3.4)",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-grade/tests/test_consent_matrix.py",
+          "line": 36,
+          "finding": "_names uses a plain substring test (`name in joined`), so a call that names a different repository sharing the prefix (for example `example/secret-mirror` or `example/secretx`) would pass as being about `example/secret`. For URL entries, `owner=https:` is also built from `name.split('/')[0]`, which can never match. This does not hide a current leak, but it is the one repository check that is looser than the others: asks use exact `a[3] in repository`, and clones match the typed address.",
+          "suggestion": "Match whole tokens instead of substrings. Either check that one argv element equals the name or ends with `/<name>` (for example `repos/example/secret`), or split the joined string on `/` and spaces and compare the pieces exactly. Run the owner=/repo= branch only for the bare owner/name entry.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-grade/tests/test_consent_matrix.py",
+          "line": 33,
+          "finding": "_names is a dense one-line any() with two conditions and a filter, and the filter (`'/' in name and not name.startswith('github.com')`) quietly depends on how each caller builds `repository`. Only one blank line separates it from _shape. The docstring of _shape on line 40 is also very long. Taste only: no behaviour impact.",
+          "suggestion": "Pass _names the bare `owner/name` explicitly instead of filtering the repository tuple, write the check as two plain conditions, and add the second blank line before _shape.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T11:42:58.343628+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "6265588b1b87c417797f8d819c1f37b19314ea85",
+      "reviewer_notes": "I checked the fixes from earlier rounds and they hold. Line 45 asserts exit 0 for every recorded call, which also rules out UNSEAMED records (the launcher records sockets and stray programs with exit 98). Line 52 limits calls beyond clones and questions to gh. Line 54 requires a gh api call when anything else was sent. Clones, questions and other calls are each checked against the repository. The return value is exact counts plus one bool. The matrix has 8 + 16 + 8 = 32 cases, which matches the brief. Line 128 of the FINDINGS file records the F-16 disposition and leaves a consent axis to the closing iterate. I found no security or performance issues: the tests run in tmp_path and the launcher refuses sockets. I did not run the architecture-rules check, because I did not read .shipwright/agent_docs/conventions.md in this pass. I did not run an external LLM review either."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "hidden coupling & blast radius",
+          "file": "plugins/shipwright-grade/tests/test_consent_matrix.py; .shipwright/planning/campaigns/dfp-grade-FINDINGS.md:128",
+          "line": null,
+          "finding": "Claim under doubt: (1) the matrix would fail if a later conversion sent something extra without consent; F-16 counts as closed — The matrix sits in plugins/shipwright-grade/tests/, outside the golden folder. Three things follow. First, the promise lock and promise list only see GOLDEN_DIR (test_promises_meta.py:37-38 `GOLDEN_DIR.glob(gl.PROMISE_GLOB)`, :94-97). Second, the matrix is tied to AC08 only by `pytest.mark.covers` and is not named in promise_list.json. Third, conversion_wave.py:13 and :194-196 (`_nothing_to_authorize`) require an approved item only for lock, trace, export or golden-folder changes. So a later conversion unit can change consent behaviour and update the expected tuples in test_consent_matrix.py in the same diff, with no item and no approved delta. That is exactly the F-16 effect (FINDINGS.md:125: 'a conversion could change what is sent without consent and the approved table would still read the same'). The guard holds for most cases, because the locked golden test_promise_consent.py also covers them. It does not hold for the case F-16 names explicitly: a web address with the private flag alone (FINDINGS.md:124). The locked test runs a web address only with no flags, with --allow-network, and with both flags (test_promise_consent.py:75-82). It never runs --allow-network-private alone. That case, which sends full enrichment for a private repository (matrix expected (1,1,True)), is held only by the unlocked file. The disposition line also says the matrix 'is named in FR-01.18/AC08'. In fact only the pytest marker names it: neither the spec nor the promise list mentions test_consent_matrix.py (grep finds it only in FINDINGS.md and spec_review_reply.json).",
+          "suggestion": "Either (a) rebut by citing the gate-1 decision that deliberately placed the matrix outside the golden folder and accepted that it is unlocked, and reword 'named in FR-01.18/AC08' to 'marked as covering FR-01.18/AC08'. Or (b) leave a note for the closing iterate to add the private-flag-alone web-address case to a locked promise test, with its item.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-grade/tests/golden/launcher.py:103-143",
+          "line": null,
+          "finding": "Claim under doubt: (1) the matrix records 'every call the run made (gh, networked git, any other program, any socket)', so it cannot pass vacuously — I built a bypass. launcher.py guards only subprocess.Popen (:104-118), plus getaddrinfo, gethostbyname(_ex), connect, connect_ex and sendto (:142-143). A conversion that starts `gh api ...` through os.system, os.popen, os.posix_spawn, os.spawn* or os.exec*, or that sends with socket.sendmsg, leaves no record. In a no-consent case `beyond` then stays empty and the matrix passes while data left. No current failure: grep of plugins/shipwright-grade/scripts finds no os.system, posix_spawn, spawn, exec, popen, urllib.request, http.client or requests (only urllib.parse.quote). The weakness is in the frozen launcher and predates this change. The claim's wording overstates it.",
+          "suggestion": "Scope the docstring claim to 'every subprocess.Popen start and every socket connect/sendto'. Optionally, a later iterate adds a static test that the grade scripts use none of the unguarded calls (the launcher itself is frozen).",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-grade/tests/test_consent_matrix.py:7-9, 66, 82, 98",
+          "line": null,
+          "finding": "Claim under doubt: (2) the matrix covers every consent case of AC08 — The visibility axis is only public and private (lines 66, 82, 98). AC08 says 'non-public'. The golden test checks internal, unverifiable and absent, but for web addresses only with no flags and with --allow-network. The private-flag-alone and both-flags cells for internal or unverifiable visibility, and the 'gh absent' cell for a web address, are untested. Today they follow the same branch as private (network_policy.py:157-164, `not is_public`), so the gap is real but harmless as long as that branch stays. The owner/name shorthand target (F-15) is also absent from the matrix. Its own test covers it, so no defect, but the docstring 'Cases (target x consent flags x visibility)' implies a complete set of targets.",
+          "suggestion": "Either extend visibility to ('public', 'private', 'internal', 'unverifiable'), which is cheap, or rebut: the branch is shared and the golden test holds the not-public variants. Name F-15 as covered elsewhere in the docstring.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T11:44:20.732600+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "6265588b1b87c417797f8d819c1f37b19314ea85"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T11:31:35.518919+00:00",
+      "disposition": "small unit, 92 changed lines, no risk flag",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T11:42:58.226357+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "6265588b1b87c417797f8d819c1f37b19314ea85"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T11:31:35.658267+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T11:31:35.804890+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}
