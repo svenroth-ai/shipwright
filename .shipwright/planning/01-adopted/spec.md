@@ -1776,6 +1776,11 @@ A nested run uses its parent's grant.
   for an examination by a person. Every form of the report says that the grade
   does not establish that the software behaves correctly, and a grade made
   without the project's own records is also called an estimate from the outside.
+  The report has an outside reader, the Command Center, which draws its screens
+  from the shape the report is published in, so the text that tells the skill's
+  users and maintainers what the report is keeps its section saying that and what
+  a change of that shape requires; the shared contract tests read that section,
+  so when the text is thinned or moved the section stays, or the tests move with it.
 - (E) [AC02] Given the same repository at the same point in its history, when it is
   graded twice and GitHub enrichment is on in neither run, then the same grade
   comes out — the judgement is derived rather than formed, so two people
