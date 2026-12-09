@@ -30,37 +30,28 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 2,
+      "findings_count": 1,
       "findings": [
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "plugins/shipwright-grade/tests/test_consent_matrix.py",
-          "line": 36,
-          "finding": "_names uses a plain substring test (`name in joined`), so a call that names a different repository sharing the prefix (for example `example/secret-mirror` or `example/secretx`) would pass as being about `example/secret`. For URL entries, `owner=https:` is also built from `name.split('/')[0]`, which can never match. This does not hide a current leak, but it is the one repository check that is looser than the others: asks use exact `a[3] in repository`, and clones match the typed address.",
-          "suggestion": "Match whole tokens instead of substrings. Either check that one argv element equals the name or ends with `/<name>` (for example `repos/example/secret`), or split the joined string on `/` and spaces and compare the pieces exactly. Run the owner=/repo= branch only for the bare owner/name entry.",
-          "source": "code-reviewer"
-        },
         {
           "severity": "low",
           "category": "readability",
           "file": "plugins/shipwright-grade/tests/test_consent_matrix.py",
-          "line": 33,
-          "finding": "_names is a dense one-line any() with two conditions and a filter, and the filter (`'/' in name and not name.startswith('github.com')`) quietly depends on how each caller builds `repository`. Only one blank line separates it from _shape. The docstring of _shape on line 40 is also very long. Taste only: no behaviour impact.",
-          "suggestion": "Pass _names the bare `owner/name` explicitly instead of filtering the repository tuple, write the check as two plain conditions, and add the second blank line before _shape.",
+          "line": 38,
+          "finding": "There is only one blank line between `_names` (line 33-37) and `def _shape` (line 39). PEP 8 asks for two blank lines between top-level functions (E302), and every other top-level def in the file has two. The repo's curated ruff set probably leaves E302 out, so this will not fail CI. It is hygiene only.",
+          "suggestion": "Add a second blank line before `def _shape`.",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-09T11:42:58.343628+00:00",
+      "completed_at": "2026-12-09T12:54:16.011925+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "6265588b1b87c417797f8d819c1f37b19314ea85",
-      "reviewer_notes": "I checked the fixes from earlier rounds and they hold. Line 45 asserts exit 0 for every recorded call, which also rules out UNSEAMED records (the launcher records sockets and stray programs with exit 98). Line 52 limits calls beyond clones and questions to gh. Line 54 requires a gh api call when anything else was sent. Clones, questions and other calls are each checked against the repository. The return value is exact counts plus one bool. The matrix has 8 + 16 + 8 = 32 cases, which matches the brief. Line 128 of the FINDINGS file records the F-16 disposition and leaves a consent axis to the closing iterate. I found no security or performance issues: the tests run in tmp_path and the launcher refuses sockets. I did not run the architecture-rules check, because I did not read .shipwright/agent_docs/conventions.md in this pass. I did not run an external LLM review either."
+      "reviewed_commit": "e6a402ffe3ebad7f52ea1275aa58916ce6e42ff4",
+      "reviewer_notes": "Re-checked C:\\01_Development\\shipwright\\.worktrees\\campaign-dfp-grade--Wf-F-16\\plugins\\shipwright-grade\\tests\\test_consent_matrix.py against the launcher in C:\\01_Development\\shipwright\\.worktrees\\campaign-dfp-grade--Wf-F-16\\plugins\\shipwright-grade\\tests\\golden\\launcher.py and promise_support.py. I read the code; I did not run the tests. The case count is 8 + 16 + 8 = 32, which matches the brief. No vacuous passes found: (1) Every call that gets past the launcher's seams is logged with exit code 98: real gh, networked git outside the seam, any other program, shell strings and sockets. An unknown gh question is logged with 99 and a clone missing from the bench is logged with 128. All of these fail the exit-0 assertion on line 45, so anything leaving the machine unrecorded or outside the seams cannot pass. (2) If the visibility question changes shape, it falls into `beyond`. In the cases where nothing may be sent it then fails the gh-api requirement or the expected False, s […truncated]"
     },
     "doubt": {
       "review_type": "doubt",
@@ -69,41 +60,41 @@
       "findings": [
         {
           "severity": "medium",
-          "category": "hidden coupling & blast radius",
-          "file": "plugins/shipwright-grade/tests/test_consent_matrix.py; .shipwright/planning/campaigns/dfp-grade-FINDINGS.md:128",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-grade/tests/test_consent_matrix.py:84",
           "line": null,
-          "finding": "Claim under doubt: (1) the matrix would fail if a later conversion sent something extra without consent; F-16 counts as closed — The matrix sits in plugins/shipwright-grade/tests/, outside the golden folder. Three things follow. First, the promise lock and promise list only see GOLDEN_DIR (test_promises_meta.py:37-38 `GOLDEN_DIR.glob(gl.PROMISE_GLOB)`, :94-97). Second, the matrix is tied to AC08 only by `pytest.mark.covers` and is not named in promise_list.json. Third, conversion_wave.py:13 and :194-196 (`_nothing_to_authorize`) require an approved item only for lock, trace, export or golden-folder changes. So a later conversion unit can change consent behaviour and update the expected tuples in test_consent_matrix.py in the same diff, with no item and no approved delta. That is exactly the F-16 effect (FINDINGS.md:125: 'a conversion could change what is sent without consent and the approved table would still read the same'). The guard holds for most cases, because the locked golden test_promise_consent.py also covers them. It does not hold for the case F-16 names explicitly: a web address with the private flag alone (FINDINGS.md:124). The locked test runs a web address only with no flags, with --allow-network, and with both flags (test_promise_consent.py:75-82). It never runs --allow-network-private alone. That case, which sends full enrichment for a private repository (matrix expected (1,1,True)), is held only by the unlocked file. The disposition line also says the matrix 'is named in FR-01.18/AC08'. In fact only the pytest marker names it: neither the spec nor the promise list mentions test_consent_matrix.py (grep finds it only in FINDINGS.md and spec_review_reply.json).",
-          "suggestion": "Either (a) rebut by citing the gate-1 decision that deliberately placed the matrix outside the golden folder and accepted that it is unlocked, and reword 'named in FR-01.18/AC08' to 'marked as covering FR-01.18/AC08'. Or (b) leave a note for the closing iterate to add the private-flag-alone web-address case to a locked promise test, with its item.",
+          "finding": "Claim under doubt: (1) the matrix covers every consent case of the target axis, so it would fail if a conversion sent anything extra without consent — The web-address axis uses only the https form (PUBLIC_URL, PRIVATE_URL, COMPANY_URL). But resolve_target.py:32 also treats ssh://, git://, git+ssh://, http:// and scp form git@host:owner/repo as typed addresses (input_kind='url'), and grade.py:128-129 makes any of them the first consent once is_github_com_remote() is true. Example: a conversion that parses `git@github.com:example/secret` differently (it enables enrichment before the visibility answer, or sends the scp string as the repository name in the question) changes what leaves the machine for a private repository with no flag. No matrix cell runs that input, so the matrix stays green. The local-folder axis has the same gap: its only remote is https://github.com/example/secret.git, with no scp-form github.com remote and no company-server remote on a local folder.",
+          "suggestion": "Add `git@github.com:example/secret` (and ideally `ssh://git@github.com/example/secret`) to the url parametrize. The stand-in clone in launcher.py:162 matches the url string exactly, so the clones mapping already supports this. Or narrow the module docstring and the F-16 disposition from 'every consent case' to 'https addresses', and hand the other forms to the closing iterate.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": "plugins/shipwright-grade/tests/golden/launcher.py:92",
+          "line": null,
+          "finding": "Claim under doubt: (1) every networked git call outside the seam is recorded with exit 98, so the first assertion in _shape catches it — launcher.py:92-100 `_networked_git` excuses ANY git command that has ANY argument starting with `file://`. Example: `git fetch https://github.com/example/secret file:///x` or `git clone --reference-if-able file://... https://github.com/...` is not recorded. It also misses network subcommands outside its word list, such as `git fetch-pack <url>` and `git maintenance run --task=prefetch`. This is a different hole from the known 'only Popen and a few socket calls' gap: these calls do go through Popen and the classifier waves them through. The launcher is frozen, so this belongs with the closing iterate's launcher work, not this unit.",
+          "suggestion": "Add it to the closing iterate's list next to the known Popen/socket limits: exempt only the seam's own exact command shape (clone of the file:// source, followed by remote set-url), and log git subcommands by a denylist of local-only commands instead of an allowlist of network ones.",
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
           "category": "boundary & contract",
-          "file": "plugins/shipwright-grade/tests/golden/launcher.py:103-143",
+          "file": "plugins/shipwright-grade/tests/test_consent_matrix.py:33-37",
           "line": null,
-          "finding": "Claim under doubt: (1) the matrix records 'every call the run made (gh, networked git, any other program, any socket)', so it cannot pass vacuously — I built a bypass. launcher.py guards only subprocess.Popen (:104-118), plus getaddrinfo, gethostbyname(_ex), connect, connect_ex and sendto (:142-143). A conversion that starts `gh api ...` through os.system, os.popen, os.posix_spawn, os.spawn* or os.exec*, or that sends with socket.sendmsg, leaves no record. In a no-consent case `beyond` then stays empty and the matrix passes while data left. No current failure: grep of plugins/shipwright-grade/scripts finds no os.system, posix_spawn, spawn, exec, popen, urllib.request, http.client or requests (only urllib.parse.quote). The weakness is in the frozen launcher and predates this change. The claim's wording overstates it.",
-          "suggestion": "Scope the docstring claim to 'every subprocess.Popen start and every socket connect/sendto'. Optionally, a later iterate adds a static test that the grade scripts use none of the unguarded calls (the launcher itself is frozen).",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "boundary & contract",
-          "file": "plugins/shipwright-grade/tests/test_consent_matrix.py:7-9, 66, 82, 98",
-          "line": null,
-          "finding": "Claim under doubt: (2) the matrix covers every consent case of AC08 — The visibility axis is only public and private (lines 66, 82, 98). AC08 says 'non-public'. The golden test checks internal, unverifiable and absent, but for web addresses only with no flags and with --allow-network. The private-flag-alone and both-flags cells for internal or unverifiable visibility, and the 'gh absent' cell for a web address, are untested. Today they follow the same branch as private (network_policy.py:157-164, `not is_public`), so the gap is real but harmless as long as that branch stays. The owner/name shorthand target (F-15) is also absent from the matrix. Its own test covers it, so no defect, but the docstring 'Cases (target x consent flags x visibility)' implies a complete set of targets.",
-          "suggestion": "Either extend visibility to ('public', 'private', 'internal', 'unverifiable'), which is cheap, or rebut: the branch is shared and the golden test holds the not-public variants. Name F-15 as covered elsewhere in the docstring.",
+          "finding": "Claim under doubt: (1) any extra call in a consented run must 'name the typed address or the repository it is about' (_shape docstring) — `_names` checks `name in joined` on the whole argv string, so a gh call about `example/secret-fork` or `example/secretX` counts as naming `example/secret`. In the web case, `owner={name.split('/')[0]}` for the url entry becomes `owner=https:`, which is harmless but dead. This only weakens the consented cells (expected beyond=True), where sending is allowed anyway. A call about a neighbouring repository still passes the check.",
+          "suggestion": "Match whole tokens: argv element equal to owner/repo, or contains `repos/owner/repo/` / ends with `/owner/repo`, or the owner=/repo= pair. Optional.",
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-09T11:44:20.732600+00:00",
+      "completed_at": "2026-12-09T12:55:38.966974+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "6265588b1b87c417797f8d819c1f37b19314ea85"
+      "reviewed_commit": "e6a402ffe3ebad7f52ea1275aa58916ce6e42ff4"
     },
     "external_code": {
       "review_type": "external_code",
@@ -124,14 +115,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T11:42:58.226357+00:00",
+      "completed_at": "2026-12-09T12:54:15.808774+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "6265588b1b87c417797f8d819c1f37b19314ea85"
+      "reviewed_commit": "e6a402ffe3ebad7f52ea1275aa58916ce6e42ff4"
     },
     "plan_internal": {
       "review_type": "plan_internal",
