@@ -1,0 +1,87 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-09-wf-f08-grade",
+    "date": "2026-12-09",
+    "unit": {
+      "status": "passed",
+      "passed": 564,
+      "skipped": 3,
+      "total": 567
+    },
+    "integration": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "pgtap": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "e2e": {
+      "status": "not_run",
+      "passed": 0,
+      "skipped": 0,
+      "total": 0
+    },
+    "design_fidelity": {
+      "status": "not_run",
+      "passed": 0,
+      "total": 0
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "the newer recorded event decides whatever the file dates say",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_event_log_choice.py::test_newer_event_decides_whatever_the_file_dates_say PASSED"
+        },
+        {
+          "behavior": "an older per-run file never hides the newer old log",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_event_log_choice.py::test_older_drop_never_hides_the_newer_old_log PASSED"
+        },
+        {
+          "behavior": "files without a timestamp are ordered by name and the old log keeps the tie",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_event_log_choice.py::test_drops_without_a_timestamp_are_ordered_by_name_and_the_old_log_keeps_the_tie PASSED"
+        },
+        {
+          "behavior": "a candidate with a timestamp beats one without, a bad record is skipped",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-grade/tests/test_event_log_choice.py::test_one_candidate_with_a_timestamp_beats_one_without_and_a_bad_record_is_skipped PASSED"
+        }
+      ],
+      "counts": {
+        "testable": 4,
+        "tested": 4,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-09-24-r5b-merge-lane",
+    "commit": "032d1ebbf0ef9c99eb98f240c8f1110e981a32a5",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}
