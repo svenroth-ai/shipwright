@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-wf-f10-grade",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T07:05:58.046471+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T07:05:30.527724+00:00",
+      "disposition": "small unit, no risk flag, docs-only: plan review not required (Step 3.4)",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": ".shipwright/planning/campaigns/dfp-grade-FINDINGS.md",
+          "line": 81,
+          "finding": "The note says the test 'hashes every file'. The test does not hash anything. _snapshot (plugins/shipwright-grade/tests/golden/test_promise_report.py:26-33) compares the raw bytes, the modification time and the mode of every entry, and that is a stronger check than a hash. The word comes from F-10's 'Proposed fix' (line 80), so a reader will understand it, but the statement is not literally true.",
+          "suggestion": "Optional: replace 'hashes every file' with 'compares the bytes, time and mode of every file'. This is a judgement call and does not block.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T07:05:45.848267+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "13547c60fe524a7cd2dce846c132b8bf616ce48f",
+      "reviewer_notes": "Parse check (shared/scripts/lib/findings_disposition.py): I traced the line through the parser by hand. I did not run it. _LINE matches 'Disposition: F-10: ...'. The value contains no ';', so it is a single value. 'dfp-grade/Wf-F-10' fits the unit pattern [A-Za-z0-9][A-Za-z0-9._/-]*. The note is one parenthetical with no nested parentheses, and the allowed depth is one. Nothing follows the closing ')'. The line is the only Disposition line for F-10, so F-10 closes and is listed under 'assigned'. It is not deferred, because 'later' no longer appears.\n\nShape: the line has the same structure as F-09 (line 74), 'unit dfp-grade/Wf-F-NN (gate 1: take along, and no promise test was missing on main: <what proves it>, named in FR-01.18/ACnn)'. It fits with F-08 (line 68) as well.\n\nClaim: true. test_ac01_grading_leaves_every_file_of_the_repository_as_it_was (test_promise_report.py:65-89) is marked covers('FR-01.18/AC01'). It takes a snapshot of the targets tree and the origin before […truncated]"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-grade/tests/golden/test_promise_report.py:66-89",
+          "line": null,
+          "finding": "Claim under doubt: test_ac01_grading_leaves_every_file_of_the_repository_as_it_was proves both grading paths, including the F-07 throwaway-checkout path, leave the folder unchanged — open_target (plugins/shipwright-grade/scripts/lib/resolve_target.py:184-189) has three local-folder paths, not two: (a) a committed_copy of the repository top, (b) a committed_copy of a SUBFOLDER (snapshot.py:34,44,60, non-empty --show-prefix, top named 'repo', graded = top/prefix), and (c) the in-place fallback 'content=folder' whenever _materialise returns None (no HEAD, bare repo, failed checkout, a link that leaves the copy, a commit that does not hold the folder). The test drives (a) on dirty 'sample'/'managed' and '.', and (c) only on 'empty', which has no commit and no files, so it is not dirty. Path (b) is never graded in the test, and path (c) is never graded on a repository that has files. In both, the grade reads in place or through a prefix, which is exactly where a write to the user's folder would land. Nothing in the test pins (b) or (c) with content. I did not check whether test_same_commit_same_grade.py or test_resolve_target.py snapshot a subfolder run.",
+          "suggestion": "Either narrow the disposition text to the paths actually proven (repository top via the committed copy, a URL clone, a commit-less repository in place), or rebut by citing a test that snapshots a subfolder grade and an in-place grade of a repository with files. Failing both, F-10 is not fully answered by an existing test.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling & blast radius",
+          "file": "plugins/shipwright-grade/tests/golden/test_promise_report.py:26-33",
+          "line": null,
+          "finding": "Claim under doubt: the test 'hashes every file' of the repository — _snapshot (test_promise_report.py:26-33) records bytes, mtime and mode for files, but only ('dir', mode) for directories, so directory mtime is not compared. A lock file that is created and then removed (for example .git/index.lock) leaves no trace in the snapshot. The fixtures also contain no .gitignore'd file and no symlink: path.stat() follows links, and an ignored-only cleanup (git clean -X) would not show. Mitigation found: the grade runs only read-only git on the source (rev-parse, remote, log via git_exec; no status, stash, clean or update-index), so I found no code path that exercises these gaps today.",
+          "suggestion": "Accept it as a known limit in one clause of the disposition (directory metadata, ignored files and links are not covered), or rebut that 'every file' means file content and metadata only.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-grade/tests/golden/world.py:126-135",
+          "line": null,
+          "finding": "Claim under doubt: the driver oracle ac01 (oracle.py:39) is an equally strong second proof — The oracle relies on targets_unchanged = tree_digest(scratch.root) (world.py:126-135). That hashes names and file bytes only: no mtime, no mode, no directory metadata. It covers more roots than the pytest snapshot (fake home, clone source, all targets), but it would miss a rewrite that keeps the same bytes, or a change of mode. Only the pytest test checks mtime and mode, and only for the paths named in doubt 1.",
+          "suggestion": "If the disposition cites the oracle as well, say it proves content only; otherwise no action.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T07:07:19.819208+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "13547c60fe524a7cd2dce846c132b8bf616ce48f"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T07:06:07.338075+00:00",
+      "disposition": "small unit, one changed line, no risk flag",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T07:05:30.164637+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "13547c60fe524a7cd2dce846c132b8bf616ce48f"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T07:05:58.441860+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T07:05:58.665343+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

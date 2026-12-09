@@ -1385,6 +1385,8 @@ _Where the work detail lives_ at the end of this document.
 
 - (E) [AC145] Given a fix-wave unit that fixes one finding of a plugin conversion campaign and whose change touches nothing that an acceptance-criterion change or removal could authorize (no moved lock entry, frozen file or required harness file, no change to the plugin's promise list or its exported copy, no approved delta, no removal), such as a finding whose promise tests already exist so that only its own disposition line changes, when the wave checker runs, then it accepts the unit without that item; given the same unit with any such change but no item, it still refuses, and so does a unit for a gate row that changes nothing (a conditional row falls back to later).
   (iterate-2026-12-09-conversion-wave-no-change-unit)
+- (E) [AC146] Given a local test run of this repository is certified in its Linux mirror and files a follow-up card in the tracked triage log there, when the run's results are copied back to the Windows working tree, then that card is appended to the triage log in the working tree, so it ships with the change, and entries already in the log are neither replaced nor duplicated.
+  (iterate-2026-12-09-f0-wsl-triage-copyback)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user

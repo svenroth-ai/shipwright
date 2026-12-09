@@ -78,7 +78,7 @@ Disposition: F-09: unit dfp-grade/Wf-F-09 (gate 1: take along, and no promise te
   - Evidence that the behaviour holds today: one full run on a clone of this repository, graded from its own records, left all 11201 files byte-identical.
   - Severity: test-gap.
   - Proposed fix: one promise test hashing every file before and after a full run, for both grading paths.
-Disposition: F-10: later (awaiting the gate answer)
+Disposition: F-10: unit dfp-grade/Wf-F-10 (gate 1: take along, and no promise test was missing on main: test_ac01_grading_leaves_every_file_of_the_repository_as_it_was hashes every file, .git included, of a heuristic and an authoritative repository around a full run, named in FR-01.18/AC01)
 
 - **F-11: The list of tests that read the instruction text says none, but ten shared tests do**
   - Today: `.shipwright/planning/campaigns/dfp-grade-t0/pins.json` reports 0 files, because the search runs only the definition's test root (`plugins/shipwright-grade/tests`). `shared/tests/test_cross_repo_contract_documented.py` reads `skills/grade/SKILL.md`.
