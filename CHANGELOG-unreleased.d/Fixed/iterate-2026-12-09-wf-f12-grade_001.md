@@ -1,0 +1,1 @@
+shipwright-grade: the grade skill text now says that the grading script runs in the folder the session is in, so a dot is the project to grade, and what a relative path means there; the grade requirement names it and a test holds it.

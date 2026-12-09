@@ -71,7 +71,7 @@ Disposition: F-08: unit dfp-grade/Wf-F-08 (gate 1: the old and the newer event l
   - Today: the FR-01.18/AC08 tests check only the resulting setting; their stand-in `gh` accepts any call (`tests/test_network_policy.py:13-53`). The FR-01.18/AC02 test grades one local folder twice in one process without network (`tests/test_projector_fixtures.py:217-221`).
   - Severity: test-gap.
   - Proposed fix: promise tests that record every outgoing call, and that grade a second clone of the same commit.
-Disposition: F-09: later (awaiting the gate answer)
+Disposition: F-09: unit dfp-grade/Wf-F-09 (gate 1: take along, and no promise test was missing on main: the consent promise is judged from every recorded outgoing call and a folder and a second clone of one commit are compared, named in FR-01.18/AC02 and FR-01.18/AC08)
 
 - **F-10: No test proves that a whole grading run leaves the repository unchanged**
   - Today: two tests compare the top-level file names around two internal steps (`tests/test_reused_collector_audit.py:61-90`); the other FR-01.18/AC01 tests check report content.
@@ -93,7 +93,7 @@ Disposition: F-11: unit dfp-grade/Wf-F-11 (gate 1: contract section pinned as te
   - Expected: `docs/guide.md`, Appendix B: `/shipwright-grade <path|url>` grades the given repository.
   - Severity: gap.
   - Proposed fix: call the script by the plugin root path and pass the project path explicitly. See F-15 for what a relative path does today.
-Disposition: F-12: later (awaiting the gate answer)
+Disposition: F-12: unit dfp-grade/Wf-F-12 (gate 1: the skill text starts the script by its plugin path and says where it runs and what a relative path means, named in FR-01.18/AC01 and held by a test in the plugin)
 
 - **F-13: The optional questions in a session have nowhere to put the answer**
   - Today: `SKILL.md:196-203` allows up to two questions (example: "do you have a CI run to point at?") and promises provenance-stamped answers. `grade.py` has no option that accepts either; the override mode is described as future.

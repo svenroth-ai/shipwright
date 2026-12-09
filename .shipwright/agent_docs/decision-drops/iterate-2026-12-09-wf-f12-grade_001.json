@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-wf-f12-grade",
+  "date": "2026-12-09",
+  "section": "Iterate - change: grade skill says where the script runs",
+  "title": "Grade skill text says where the grading script runs and what a relative path means",
+  "context": "Finding F-12: the usage line was read as running from the plugin folder, so a dot would grade the plugin. PR 1254 already calls the script by its plugin path.",
+  "decision": "The usage section says the command runs in the session's folder, a dot is the project, a relative path is read from there, and name/name with no folder is a GitHub shorthand; FR-01.18/AC01 names it and a test holds it.",
+  "consequences": "No code changes; the shorthand effect stays as described and is settled by F-15.",
+  "rationale": "The text is what the model follows, so stating where uv run --project leaves the working folder removes the wrong reading.",
+  "rejected": "Changing resolve_target for the shorthand here, because F-15 owns that behaviour.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}
