@@ -1,0 +1,38 @@
+{
+    "stage": "doubt",
+    "gating": "advisory-must-address",
+    "trigger": "irreversible-claim (closing a finding as already proven, no new test)",
+    "doubts": [
+      {
+        "severity": "medium",
+        "lens": "boundary & contract",
+        "claim_under_doubt": "test_ac01_grading_leaves_every_file_of_the_repository_as_it_was proves both grading paths, including the F-07 throwaway-checkout path, leave the folder unchanged",
+        "disproof_attempt": "open_target (plugins/shipwright-grade/scripts/lib/resolve_target.py:184-189) has three local-folder paths, not two: (a) a committed_copy of the repository top, (b) a committed_copy of a SUBFOLDER (snapshot.py:34,44,60, non-empty --show-prefix, top named 'repo', graded = top/prefix), and (c) the in-place fallback 'content=folder' whenever _materialise returns None (no HEAD, bare repo, failed checkout, a link that leaves the copy, a commit that does not hold the folder). The test drives (a) on dirty 'sample'/'managed' and '.', and (c) only on 'empty', which has no commit and no files, so it is not dirty. Path (b) is never graded in the test, and path (c) is never graded on a repository that has files. In both, the grade reads in place or through a prefix, which is exactly where a write to the user's folder would land. Nothing in the test pins (b) or (c) with content. I did not check whether test_same_commit_same_grade.py or test_resolve_target.py snapshot a subfolder run.",
+        "file": "plugins/shipwright-grade/tests/golden/test_promise_report.py:66-89",
+        "what_would_resolve_it": "Either narrow the disposition text to the paths actually proven (repository top via the committed copy, a URL clone, a commit-less repository in place), or rebut by citing a test that snapshots a subfolder grade and an in-place grade of a repository with files. Failing both, F-10 is not fully answered by an existing test."
+      },
+      {
+        "severity": "low",
+        "lens": "hidden coupling & blast radius",
+        "claim_under_doubt": "the test 'hashes every file' of the repository",
+        "disproof_attempt": "_snapshot (test_promise_report.py:26-33) records bytes, mtime and mode for files, but only ('dir', mode) for directories, so directory mtime is not compared. A lock file that is created and then removed (for example .git/index.lock) leaves no trace in the snapshot. The fixtures also contain no .gitignore'd file and no symlink: path.stat() follows links, and an ignored-only cleanup (git clean -X) would not show. Mitigation found: the grade runs only read-only git on the source (rev-parse, remote, log via git_exec; no status, stash, clean or update-index), so I found no code path that exercises these gaps today.",
+        "file": "plugins/shipwright-grade/tests/golden/test_promise_report.py:26-33",
+        "what_would_resolve_it": "Accept it as a known limit in one clause of the disposition (directory metadata, ignored files and links are not covered), or rebut that 'every file' means file content and metadata only."
+      },
+      {
+        "severity": "low",
+        "lens": "boundary & contract",
+        "claim_under_doubt": "the driver oracle ac01 (oracle.py:39) is an equally strong second proof",
+        "disproof_attempt": "The oracle relies on targets_unchanged = tree_digest(scratch.root) (world.py:126-135). That hashes names and file bytes only: no mtime, no mode, no directory metadata. It covers more roots than the pytest snapshot (fake home, clone source, all targets), but it would miss a rewrite that keeps the same bytes, or a change of mode. Only the pytest test checks mtime and mode, and only for the paths named in doubt 1.",
+        "file": "plugins/shipwright-grade/tests/golden/world.py:126-135",
+        "what_would_resolve_it": "If the disposition cites the oracle as well, say it proves content only; otherwise no action."
+      }
+    ],
+    "attacked_and_not_found": [
+      "Untracked files: covered (untracked.txt written into both repositories before the snapshot).",
+      "Clone source: covered (world.origin is a snapshot root; the URL run clones from it).",
+      "Throwaway copy writing back into the source: the copy borrows objects through alternates (read-only), checks out with own_config_only and no attribute filters, and lives in TEMP, which is root/tmp and lies outside both snapshot roots. scratch_purged is checked per step by the oracle, but by the pytest test only for the clone run.",
+      "Bytecode or caches masked by PYTHONDONTWRITEBYTECODE=1 in build_env: the grade starts no target code (subprocess only for git and gh), so this setting hides nothing."
+    ],
+    "summary": "1 medium, 2 low. Lenses attacked: boundary & contract, hidden coupling, reversibility (TEMP and alternates), concurrency (not applicable, the test runs one step at a time). The test is sound for the top-of-repository committed copy, the URL clone and the clone source. The disposition claims more than that: subfolder grading through a non-empty prefix and the in-place fallback for a repository with files are untested. Narrow the disposition or cite the test that covers them."
+}
