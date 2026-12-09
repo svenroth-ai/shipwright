@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "1. **Category:** approach \u00b7 **Severity:** medium  \n   **Finding:** The plan fixes the ceiling at 600,000 bytes before measuring the C4 result. That could leave enough room for substantial regrowth or pressure the editor to cut current rules to meet an arbitrary target. The recorded baseline is in raw bytes, while the test uses normalized line endings.  \n   **Suggestion:** Measure the full document before and after C4 using the same normalized UTF-8 byte count as the test. Set the ceiling from the measured result with a small, explicit margin, and have C4b recalculate it after its cut. Exercise the same size check with an input one byte over the limit.\n\n2. **Category:** risk \u00b7 **Severity:** medium  \n   **Finding:** Preserving heading text alone can still break deep links. Removing or reordering duplicate headings can change generated anchor suffixes, including for headings in the untouched C4b range. Tests that look for pinned text may still pass.  \n   **Suggestion:** Check inbound fragments and links within the document against the rendered anchors after the rewrite. Update affected links in the same diff and verify that `Folding, quarantine and integrity` remains verbatim.\n\n3. **Category:** edge-case \u00b7 **Severity:** medium  \n   **Finding:** The token inventory can catch a vanished flag or status code, but it misses changes to meaning when the identifiers survive. A rewrite can retain a hook name and its status codes while dropping when it fires, an exception, or the order in which it runs.  \n   **Suggestion:** Focus the recorded before-and-after sample on rewritten passages that combine history with live behavior. Check trigger conditions, ordering, read and write ownership, limits, and failure handling. Verify that each pinned phrase still states the fact its test is meant to guard.\n\nThe two-unit approach is sound for a documentation-only change. Before merging C4, make the ceiling measurement-driven and verify both deep links and live rules after the rewrite.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "**Findings**\n\n- **Category: edge-case / dependency \u2014 Severity: high**\n  The split note requires keeping the phrase \"Folding, quarantine and integrity\" *verbatim* (a changelog reference and a frozen pin quote it). The mini-plan's step 3 covers generic pinned phrases, but this specific hard requirement is not called out. If it lands in the C4 range and gets rephrased during the rewrite, the frozen pin breaks.\n  **Suggestion:** Add an explicit step: verify \"Folding, quarantine and integrity\" survives byte-for-byte (or confirm it lives in the C4b range and note that in the unit handoff).\n\n- **Category: approach \u2014 Severity: medium**\n  The ceiling is set to a fixed 600,000 bytes, but the spec says it must be \"set a little above what remains after the cut\" and requires stating the measured before/after sizes. The mini-plan never measures. If the post-C4 document (cut first half + untouched second half) is, say, 450,000 bytes, a 600,000 ceiling is not \"a little above\" and gives C4b no signal \u2014 C4b could cut nothing and still pass.\n  **Suggestion:** After step 2, measure the document size and set the ceiling to measured + ~5\u201310%. Record before/after numbers in the PR as the spec requires.\n\n- **Category: risk \u2014 Severity: medium**\n  Step 3 says \"run all tests that read the document,\" but cross-file *links* (anchors other docs point to) are not covered by running tests unless a link-checker exists. The spec explicitly allows updating links in the same diff; the mini-plan only mentions keeping headings, with no search step for inbound references.\n  **Suggestion:** Add a grep across the repo for `hooks-and-pipeline.md#` anchors (and bare heading quotes) before renaming or restructuring any heading.\n\n- **Category: risk \u2014 Severity: low**\n  Step 2 converts long table cells and paragraphs into lists. Tables are a common source of pinned test phrases and are easier to rewrite destructively than prose. The good mitigation (fact diff in step 4) exists, but pinned phrases inside rewritten tables may survive as facts while the exact pinned string changes.\n  **Suggestion:** In step 4, also diff the set of pinned test strings against the new text, not just env vars / flags / status codes.\n\n- **Category: approach \u2014 Severity: low**\n  The split note says ~70% of the document must change; the mini-plan doesn't state what fraction of the C4 range is expected to change, making \"done\" harder to judge for this unit.\n  **Suggestion:** Note the expected reduction for the first half (roughly proportional) so reviewers can tell an under-cut from a faithful rewrite.\n\nSecurity: no concerns \u2014 this is documentation plus one size test; the test file should use a path relative to the repo so it can't be tricked, which is standard.\n\n**Overall assessment:** The approach is sound and the fact-preservation step is a genuinely good mitigation, but two spec-mandated requirements are unaddressed \u2014 the verbatim frozen phrase and the measured, \"a little above\" ceiling \u2014 plus a link-check for cross-file anchors. Fix those and this is ready.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-08-c4-hooks-doc-shorten",
+    "at": "2026-12-08T22:15:36.987716+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "revise"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

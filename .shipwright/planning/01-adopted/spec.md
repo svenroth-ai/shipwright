@@ -1380,6 +1380,8 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-08-audit-hook-texts-mechanics)
 - (E) [AC143] Given a change is handed to one of the five Claude reviewer agents that Shipwright ships, when that reviewer runs without an effort level being asked for, then it works at medium effort whatever level the session itself uses.
   (iterate-2026-12-08-audit-hook-texts-mechanics)
+- (E) [AC144] Given the Shipwright repository's hooks and pipeline reference, when a change makes it larger than its agreed size ceiling, then the repository's tests fail and say how large it is, what the ceiling is, and that history and reasons belong in the decision records instead.
+  (iterate-2026-12-08-c4-hooks-doc-shorten)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user

@@ -1,0 +1,10 @@
+{"items":[
+ {"name":"Spec Compliance","verdict":"pass","note":"First half cut, ceiling test added, no run-id or date history left in the range, pointers resolve."},
+ {"name":"Error Handling","verdict":"n/a","note":"Documentation and a test; no runtime path changed."},
+ {"name":"Security Basics","verdict":"pass","note":"No secrets, machine paths or new input handling in the diff."},
+ {"name":"Test Quality","verdict":"pass","note":"Ceiling test has a failing-case proof and a line-ending case; no existing test was changed or removed."},
+ {"name":"Performance Basics","verdict":"n/a","note":"One file read in one test."},
+ {"name":"Naming & Structure","verdict":"pass","note":"Test sits next to the read-rule test; headings name their content."},
+ {"name":"Affected Boundaries","verdict":"pass","note":"Text readers of the document (pinning tests, links, quoted section names) were found and run or updated."},
+ {"name":"Rules Preserved","verdict":"pass","note":"Mechanical identifier check plus side-by-side sample; one lost definition restored. A sample, not a proof."}
+]}

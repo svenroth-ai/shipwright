@@ -1,0 +1,1 @@
+- (2026-12-08) docs — Condensing a reference loses qualifiers ("after the run started"), not names; an identifier check misses them, so compare conditions side by side. [-> iterate-2026-12-08-c4-hooks-doc-shorten]

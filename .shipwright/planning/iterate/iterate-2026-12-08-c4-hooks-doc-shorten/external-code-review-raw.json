@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "**Findings**\n\n- Category: spec | Severity: medium\n  File: docs/hooks-and-pipeline.md (whole diff, e.g. hunks at old lines 24\u2013126 and 3300\u20134700)\n  Finding: The split decision scopes C4 to \"from the start of the document up to, not including, `## Codex Plugin Bundle`\", with C4b owning the rest. This diff edits the entire document (release CLI, compliance gates, adopt, grade sections \u2014 well past the Codex bundle heading). That collides with the C4b unit's territory and violates the \"no other unit edits the document meanwhile\" dependency assumption.\n  Suggestion: Either re-scope the diff to end before `## Codex Plugin Bundle` (as approved), or record an explicit amendment superseding the split so C4b doesn't re-edit/conflict.\n\n- Category: spec | Severity: medium\n  File: (diff-wide; the \"Done when\" clause)\n  Finding: \"Done when\" requires \"a review sample of the deleted text shows no rule in force was lost (record the sample and its result)\". No sample, and no record of its result, appears anywhere in the diff or a companion artifact.\n  Suggestion: Add the sampled deleted passages and the per-sample verdict (rule retained / rationale only) to the run's decision record or the unit spec before closing.\n\n- Category: spec | Severity: low\n  File: shared/tests/test_hooks_reference_size_ceiling.py:16 (comment)\n  Finding: The spec asks to \"state the measured before and after\". Only the after size (588,283) is stated; the before measurement (784,334 per the split) is not stated in this diff, so the unit's own measurement record is incomplete.\n  Suggestion: State both numbers (e.g. in the test comment or the run's decision record).\n\n- Category: regression | Severity: medium\n  File: docs/hooks-and-pipeline.md (renamed headings: \"### Refreshing the compliance evidence (release, `--refresh-pr`, adopt)\", \"### Main-tree triage drift reconcile (`reconcile_main_triage`)\", new \"### Phase context tool\" replacing \"### Shared Phase-Session Hooks (v2) \u2014 REMOVED\")\n  Finding: Several `###` headings are renamed or replaced. Only one external pin (`conversion_baseline.py` \u2192 \"The lock\") was updated in the diff. Other tests are documented to scrape this document by heading (e.g. `test_churn_merge_doc_sync` scrapes the churn section by heading and fails if two path-keyed tables share one heading). If any test or doc links to the old \"Refreshing the compliance evidence (iterate-2026-07-31-\u2026)\" anchor, it now silently reads the wrong section or nothing.\n  Suggestion: Grep the repo for every renamed heading string before merge and update the pointers, or keep the old heading text.\n\n- Category: test | Severity: low\n  File: shared/tests/test_hooks_reference_size_ceiling.py:44\u201349\n  Finding: `test_windows_line_endings_do_not_count_twice` writes 930,000 raw bytes and passes only because `Path.read_text` performs universal-newline translation to `\\n` before re-encoding. That is the intended behavior, but the test would also pass if `_over_ceiling` measured raw bytes *minus* CRLF globally (any scheme that normalizes); it doesn't pin the \"same file measures the same everywhere\" property independently of the real document. Minor, not blocking.\n  Suggestion: Optionally assert that the normalised measurement equals `2 * (CEILING_BYTES // 2)` exactly, so a scheme that over- or under-counts newlines fails.\n\nPositive checks: the frozen phrase \"Folding, quarantine and integrity\" is kept verbatim; the ceiling (620,000) is ~5.4% above the stated after-size (588,283), matching \"a little above\"; the AC140 test genuinely fails on an over-long document (message asserts sizes and remedy text); the churn and refresh tables remain under distinct `###` headings, preserving the heading-scraped drift guard.\n\nOverall: the shortening itself is careful and largely rule-preserving, but the unit exceeds its approved split boundary, and two \"Done when\" items (recorded deletion-review sample, stated before/after measurement) are missing \u2014 fix those before closing.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category:** spec\n- **Severity:** medium\n- **File:** `docs/hooks-and-pipeline.md:1928`\n- **Finding:** The autonomous stop-guard rewrite drops the requirement that the PR must have merged **after the current run started**. The new description says a merged PR releases the guard without that time condition. An agent relying on the reference could treat a prior merged PR for the same head branch as completion of the current run.\n- **Suggestion:** Restore the time condition in the stop-guard section.\n\n- **Category:** spec\n- **Severity:** low\n- **File:** `docs/hooks-and-pipeline.md:1348`\n- **Finding:** The session-context section retains the historical rollout marker `iterate 14.8+` inside the C4 range. The preceding text already states the current condition for emitting the loop variables.\n- **Suggestion:** Remove the rollout marker and keep the condition that the parent runner must set the variables.\n\n- **Category:** spec\n- **Severity:** medium\n- **File:** `.shipwright/planning/01-adopted/spec.md:1372`\n- **Finding:** The supplied diff does not record the required review sample of deleted text or its result. The ceiling tests cover document size, while the sample is a separate acceptance criterion that checks whether the cut preserved rules in force.\n- **Suggestion:** Record the sampled passages and where each current rule survives, or why the deleted passage was historical. Include the autonomous stop-guard passage after restoring its time condition.\n\n**Overall assessment: ship-with-fixes.** The ceiling test exercises an oversized file through the same check used for the reference. Repository test results and inbound anchors could not be verified from the supplied diff.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-08-c4-hooks-doc-shorten",
+    "at": "2026-12-08T22:17:33.472884+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

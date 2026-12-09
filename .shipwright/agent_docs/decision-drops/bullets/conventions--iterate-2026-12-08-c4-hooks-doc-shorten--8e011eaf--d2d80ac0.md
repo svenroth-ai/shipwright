@@ -1,0 +1,1 @@
+- **iterate-2026-12-08-c4-hooks-doc-shorten** (2026-12-08): Convention — docs/hooks-and-pipeline.md states only what is in force (no run ids, dates or reasons) and is capped in size by shared/tests/test_hooks_reference_size_ceiling.py. → decision_log (ADR via Run-ID: iterate-2026-12-08-c4-hooks-doc-shorten)

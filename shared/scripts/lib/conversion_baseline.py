@@ -2,7 +2,7 @@
 
 **Enforcement baseline** (brief G9): the required checks of ``ci.yml``, the guards ``verify_local.py`` mirrors, the hooks of ``hooks.json``, every
 constitution rule's enforcing gate, the CODEOWNERS sensitive paths, and the frozen ``REQUIRED`` set of the pilot's freeze test
-(``docs/hooks-and-pipeline.md``, "The lock (stop 2, P2-op)"). :func:`baseline_hits` says which of those a weight entry belongs to; the wave checker
+(``docs/hooks-and-pipeline.md``, "The lock"). :func:`baseline_hits` says which of those a weight entry belongs to; the wave checker
 refuses a removal that hits any of them unless a promise test replaces it and a probe record proves that test goes red when the gate's condition is
 broken. It recomputes the hits itself, from the repository and the entry, and does not trust T0's ``removable`` flag.
 
