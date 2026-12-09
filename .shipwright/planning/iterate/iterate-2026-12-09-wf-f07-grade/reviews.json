@@ -1,0 +1,314 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-wf-f07-grade",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T03:27:40.905757+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 12,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "A `--filter=tree:0` clone does not actually hold \"the files of one commit\" at clone time — it holds no trees or blobs. The checkout (and any later `git` access the grader does to files) triggers lazy fetches from the promisor remote. This means (a) grading a remote now depends on network availability after clone, and (b) a repository with many files in the target commit will issue one fetch per blob/tree, which can be dramatically slower than a depth-500 clone and can blow time caps in a way the current plan doesn't account for.",
+          "suggestion": "Use `--filter=tree:0` plus an explicit `git checkout` followed by `git rev-list --objects --missing=allow-any`-style verification, or simply do `--filter=blob:none` + checkout (one fetch of the commit's blobs in bulk) — or pre-fetch trees for the target commit. Add a size/time guard and a documented fallback if the lazy fetch fails mid-grade.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Servers without filter support silently fall back to a full clone (git does not error when the server ignores the filter). The plan names this as a risk but doesn't say what the code does: the clone proceeds, potentially hitting caps partway through and producing a half-graded result or a crash.",
+          "suggestion": "Detect the fallback explicitly (e.g., check `.git/promisor-remote` / `git config remote.origin.partialclonefilter` after the clone) and either cap-and-abort with a clear reason or proceed with a recorded limitation, rather than discovering it via timeout.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The local snapshot path (\"check the HEAD commit out via alternates\") is undefined for several states the grader will encounter in practice: a folder that is not a git repo at all, a repo with an unborn branch (no HEAD commit), a repo with no commits but staged/untracked files, and a bare/shallow repo whose `shallow` file references objects the alternates borrow needs. The plan only has one fallback (\"grade the folder and say so\") — it should be stated that this covers the non-git and unborn-HEAD cases, and the shallow-copy step needs a test for a shallow folder with packed refs.",
+          "suggestion": "Enumerate the failure modes of `snapshot.py` explicitly in tests: non-repo folder, unborn HEAD, shallow clone, and confirm each lands in the folder-fallback path with the honest note appended.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Behavior change beyond F-07's letter: remotes now see the full history window (all commits) where before the depth-500 clone cut at 500 including merges. That's the intended fix, but any detector or score keyed to history length may now return different grades for unchanged repos — a grading-output regression, not just a bug fix. This should be called out and covered by a test comparing old-depth vs new-window behavior on a merge-heavy history.",
+          "suggestion": "Add a before/after test asserting which grades shift and that the shift is the only difference, so the change is auditable as an F-07 delta.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "The alternates snapshot borrows the folder's object store read-only, which is good, but a concurrently-running `git gc` in the graded folder can prune objects the snapshot is reading, causing a torn checkout. Unlikely but produces a nondeterministic grade.",
+          "suggestion": "If the checkout fails with a missing-object error, fall back to grading the folder with the note (same fallback path), and mention gc in the fallback sentence.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "\"Drop inherited `GIT_DIR`-style variables and skip large-file smudging\" is correct, but dropping the whole environment (other than a small allowlist) is simpler and safer than enumerating GIT_ variables one by one; new git versions add variables (e.g. `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_` injection is a real config-override vector).",
+          "suggestion": "In the snapshot runner, pass an explicit minimal env (PATH, HOME) rather than filtering out known GIT_ names; include `GIT_CONFIG_COUNT` in the test.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "filter` requires git ≥ 2.19 on both client and (for support) server; if the tool pins an older git or runs on old distros, this silently degrades per the fallback above. Worth stating the minimum client git version.",
+          "suggestion": "Note the client git version requirement; optionally probe `git clone --filter` support once.  Overall assessment: The direction is right — same commit must grade the same regardless of transport — and the alternates snapshot is a clean way to grade the folder without mutating it. But the promisor/lazy-fetch behavior of `tree:0` clones and the silent no-filter-server fallback are real failure modes the plan currently treats as footnotes; specify the fallback mechanics and the history-window regression check before landing.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "approach ·",
+          "file": null,
+          "line": null,
+          "finding": "The plan still allows different grades for the same commit when the local folder and the fresh clone use different installed package metadata. Reading dependency names from the commit stabilizes the package list, but licence inputs can still differ.",
+          "suggestion": "Define the parity test with identical installed metadata and add a case where the metadata differs or is absent. If F-07 requires parity across installation states, resolve that conflict through the brief’s STRICT-STOP rule before closing the finding.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case ·",
+          "file": null,
+          "line": null,
+          "finding": "Copying the shallow boundary preserves the local repository’s incomplete history. A shallow local copy can therefore yield fewer eligible commits than the remote clone for the same HEAD. The folder fallback can also reintroduce dirty and untracked files after a snapshot failure.",
+          "suggestion": "Specify when a grade qualifies as a same-commit comparison. Report truncated history and live-folder fallback distinctly, include the snapshot failure reason, and assert the actual history and file inputs in the tests alongside the report text.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "security ·",
+          "file": null,
+          "line": null,
+          "finding": "Clearing repository-routing variables and skipping Git LFS smudging leaves checkout hooks and other configured filters active. Global or system Git configuration can change the files being graded or run external programs during checkout.",
+          "suggestion": "Apply the same checkout isolation to both paths. Disable hooks, suppress external checkout filters and inherited attributes, and keep any Git configuration needed for remote authentication scoped to the fetch. [Git configuration documentation](https://git-scm.com/docs/git-config)",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk ·",
+          "file": null,
+          "line": null,
+          "finding": "The remote clone can fetch history for every advertised branch and fall back to a full transfer when the server ignores filtering. That can make repositories that fit the current depth-500 budget time out under the new plan.",
+          "suggestion": "Fetch only the selected branch or ref, preserve the existing time and size limits through checkout, and test a server that ignores filtering. Surface a bounded acquisition failure without presenting a grade based on a different history window. [Git clone documentation](https://git-scm.com/docs/git-clone)",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "dependency ·",
+          "file": null,
+          "line": null,
+          "finding": "The mini-plan omits the required P21 `change` item, disposition closure, F-07 citations on changed trace fields and lock entries, and the post-commit wave check. Passing the proposed tests alone would leave the unit incomplete.",
+          "suggestion": "Add those closeout steps explicitly, including running the supplied checker against the commit and resolving every refusal before finishing.  The snapshot approach addresses dirty local files and the merge-heavy history mismatch. Before implementation, define where parity holds, isolate checkout behavior, and make the remote acquisition and campaign closeout steps explicit.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-09T03:27:41.016833+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: edge-case — Severity: high**\n  **Finding:** A `--filter=tree:0` clone does not actually hold \"the files of one commit\" at clone time — it holds no trees or blobs. The checkout (and any later `git` access the grader does to files) triggers lazy fetches from the promisor remote. This means (a) grading a remote now depends on network availability *after* clone, and (b) a repository with many files in the target commit will issue one fetch per blob/tree, which can be dramatically slower than a depth-500 clone and can blow time caps in a way the current plan doesn't account for.\n  **Suggestion:** Use `--filter=tree:0` plus an explicit `git checkout` followed by `git rev-list --objects --missing=allow-any`-style verification, or simply do `--filter=blob:none` + checkout (one fetch of the commit's blobs in bulk) — or pre-fetch trees for the target commit. Add a size/time guard and a documented fallback if the lazy fetch fails mid-grade.\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** Servers without filter support silently fall back to a full clone (git does not error when the server ignores the filter). The plan names this as a risk but doesn't say what the code does: the clone proceeds, potentially hitting caps partway through and producing a half-graded result or a crash.\n  **Suggestion:** Detect the fallback explicitly (e.g., check `.git/promisor-remote` / `git config remote.origin.partialclonefilter` after the clone) and either cap-and-abort with a clear reason or proceed with a recorded limitation, rather than discovering it via timeout.\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** The local snapshot path (\"check the HEAD commit out via alternates\") is undefined for several states the grader will encounter in practice: a folder that is not a git repo at all, a repo with an unborn branch (no HEAD commit), a repo with no commits but staged/untracked files, and a bare/shallow repo whose `shallow` file  […truncated]\n\n[openai] 1. **Category:** approach · **Severity:** high  \n   **Finding:** The plan still allows different grades for the same commit when the local folder and the fresh clone use different installed package metadata. Reading dependency names from the commit stabilizes the package list, but licence inputs can still differ.  \n   **Suggestion:** Define the parity test with identical installed metadata and add a case where the metadata differs or is absent. If F-07 requires parity across installation states, resolve that conflict through the brief’s STRICT-STOP rule before closing the finding.\n\n2. **Category:** edge-case · **Severity:** medium  \n   **Finding:** Copying the shallow boundary preserves the local repository’s incomplete history. A shallow local copy can therefore yield fewer eligible commits than the remote clone for the same HEAD. The folder fallback can also reintroduce dirty and untracked files after a snapshot failure.  \n   **Suggestion:** Specify when a grade qualifies as a same-commit comparison. Report truncated history and live-folder fallback distinctly, include the snapshot failure reason, and assert the actual history and file inputs in the tests alongside the report text.\n\n3. **Category:** security · **Severity:** medium  \n   **Finding:** Clearing repository-routing variables and skipping Git LFS smudging leaves checkout hooks and other configured filters active. Global or system Git configuration can change the files being graded or run external programs during checkout.  \n   **Suggestion:** Apply the same checkout isolation to both paths. Disable hooks, suppress external checkout filters and inherited attributes, and keep any Git configuration needed for remote authentication scoped to the fetch. [Git configuration documentation](https://git-scm.com/docs/git-config)\n\n4. **Category:** risk · **Severity:** medium  \n   **Finding:** The remote clone can fetch history for every advertised branch and fall back to a full transfer when the server  […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T03:27:41.639216+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "b1013b075324bb3b12efe9f30a414e228a6121f1",
+      "reviewer_notes": "I reviewed delta.diff against the call sites at HEAD b1013b075 and found no real defects. I did not run the tests. Checked:\n\n(1) sbom.py: the new installed_root parameter defaults to None, so the dashboard path and the existing compliance tests (collect_dependencies(tmp_path)) behave as before. manifest_dir.relative_to(project_root) is safe because _find_manifests walks from project_root. Lockfiles and manifests are still read from the committed copy; only node_modules and site-packages are read from the installed tree. Each npm workspace now reads its own node_modules, which replaces the old first-folder-wins overlay, and the new test checks this ('/2 inspected' plus '1 copyleft').\n\n(2) dependency_signal.committed_dependencies: the 2-argument collect call only happens when installed != committed. authoritative.py passes the real collector. The one-argument test lambdas in test_dependency_signal.py never pass installed_root, so they still get a single argument. No leftover […truncated]"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "reversibility",
+          "file": "plugins/shipwright-grade/scripts/lib/snapshot.py",
+          "line": null,
+          "finding": "Claim under doubt: the temporary copy is always purged, long paths included — snapshot.py:79 builds \"\\\\?\\\\\" + tmp. If TEMP/TMP is a UNC path (\\\\server\\share\\...), this gives \\\\?\\\\\\server\\... instead of \\\\?\\UNC\\server\\.... That path is invalid, so ignore_errors swallows the failure. TemporaryDirectory's own cleanup then runs without the long-path prefix and leaves the >260-char files behind in TEMP. Nothing outside the copy is deleted (the prefix only lengthens tmp, which mkdtemp/gettempdir already made absolute), so the 'deletes outside' claim holds. Only the purge is incomplete.",
+          "suggestion": "map a leading \\\\ to \\\\?\\UNC\\, or accept it and note that leftovers are possible on a network TEMP",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-grade/scripts/lib/dependency_signal.py",
+          "line": null,
+          "finding": "Claim under doubt: the collect callable contract is consistent — committed_dependencies now calls collect(committed, installed) whenever the two differ, but compute_dependency_signal still annotates collect as Callable[[Path], list[Any]] (dependency_signal.py:67). An injected one-argument collect then raises TypeError, and the broad except at line 75 turns that silently into n/a ('manifest could not be parsed'). The current tests only inject collect without installed_root, so nothing fails today, but a future test or fake would degrade without notice instead of failing.",
+          "suggestion": "change the annotation to Callable[..., list[Any]] to match committed_dependencies, or rebut as cosmetic",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T03:27:41.765983+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "b1013b075324bb3b12efe9f30a414e228a6121f1"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "(whole diff)",
+          "line": null,
+          "finding": "The acceptance criteria require closing F-07's disposition line and writing the P21 change item plus deltas citing `F-07`. The diff contains no change to `dfp-grade-FINDINGS.md`, no campaign iterate deltas, and no change item — none of the AC-mandated bookkeeping is visible. If those live in the campaign worktree (gitignored, per the brief) this may be fine, but from this diff the first AC cannot be confirmed as done.",
+          "suggestion": "Confirm the disposition closure and the P21/delta entries exist in the committed campaign worktree; if they were supposed to ship with this unit, they are missing.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "plugins/shipwright-grade/scripts/lib/snapshot.py` (`_materialise`)",
+          "line": null,
+          "finding": "An unborn repository (git init, no commits) with files in the working tree yields `head = None`, so the copy is an empty directory graded with `content=\"commit\"` — the commit doesn't exist, the caveat \"only what the commit holds was graded\" is false, and the folder's actual files (previously graded) are silently dropped. The `if head:` comment says \"holds nothing\", but the commit holds nothing while the folder holds files.",
+          "suggestion": "When `head` is None, treat it as \"cannot be set up\" — return `None` so the target degrades to `content=\"folder\"`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "plugins/shipwright-grade/scripts/lib/snapshot.py` (`rev-parse --path-format=absolute`, `--show-object-format`)",
+          "line": null,
+          "finding": "path-format=absolute` requires git ≥ 2.31; `--show-object-format` ≥ 2.22. On an older git, every one of these `_line` calls fails and every local git repo silently falls back to `content=\"folder\"` — the exact determinism F-07 was filed to restore quietly vanishes on such machines, and the fallback caveat (\"the commit could not be set up\") would be printed on every run, which is also wrong messaging at scale.",
+          "suggestion": "Either check the git version once and hard-fail/differ, or use `--absolute-git-dir`/`--git-common-dir` (available much longer) to build the objects path; at minimum test the fallback on a simulated old git.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "plugins/shipwright-grade/scripts/lib/clone.py` (`_HISTORY_FILTER`)",
+          "line": null,
+          "finding": "A `--filter=tree:0` clone is a promisor clone: any later git command in the clone that needs a tree or blob (e.g. a projector that ever asks for per-commit file lists, a diff, or reads a file git thinks it lacks) triggers a lazy on-demand fetch from the untrusted remote during grading, i.e. network to the attacker-controlled host after the hardened clone window, potentially many round-trips under the grader's ~60s traversal budget. Today's projector reads log messages only, so it happens not to trip, but nothing pins that.",
+          "suggestion": "Set `remote.origin.promisor=false`-style protection or `remote.origin.partialclonefilter` handling — concretely, run `git -C dest fetch --refetch`-free guard or verify no post-clone command can fetch; at minimum add a test asserting the projector's git invocations never need trees, and document the residual.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "plugins/shipwright-grade/scripts/lib/report_model.py` (`machine_caveats`)",
+          "line": null,
+          "finding": "The licence caveat is added whenever `has_dependencies`, including for URL clones where `installed_root == root` (no packages from \"this machine\" are involved — licences come from the clone's own committed files). For a URL target the sentence \"another copy of the same commit can score dependency hygiene differently\" is inaccurate (deterministic) and contradicts the report's own determinism claim.",
+          "suggestion": "Only add `_LICENCE_CAVEAT` when `target.source_path is not None` (a local folder whose installed packages were borrowed), or pass `installed != committed` into `machine_caveats`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "plugins/shipwright-grade/tests/test_same_commit_same_grade.py` (`test_a_commit_that_cannot_be_set_up...`)",
+          "line": null,
+          "finding": "The fallback path is tested by monkeypatching `_materialise` to return `None`, so none of the real failure modes (old git flags, `OSError` on the alternates write, checkout timeout/failure, unreadable objects) are exercised — a regression in any of those branches (e.g. an exception type not caught, breaking out of `_materialise` entirely) would still pass this test.",
+          "suggestion": "Add at least one real-failure test (e.g. a repo whose alternates target is unreadable, or a checkout that fails via a broken object) so the `None`-return path is proven, not stubbed.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-grade/scripts/lib/snapshot.py` (checkout)",
+          "line": null,
+          "finding": "The checkout borrows objects via `alternates`; if the source repo is itself a promisor/partial clone (increasingly common — `git clone --filter` by users), checking out its HEAD can lazily fetch from the source's remote over the network, and with `GIT_LFS_SKIP_SMUDGE` the working tree differs from what the user sees (LFS pointer files are graded, not content). Both make \"the copy holds what the commit holds\" only approximately true, unmentioned in any caveat.",
+          "suggestion": "Detect a promisor source (`.git/objects/info/promisor`) and degrade to `folder` or add a caveat; consider noting the LFS-pointer case in the report or docs.  Overall: the core mechanism (committed copy + treeless clone + caveats) is coherent and the main test (`test_uncommitted_and_untracked_files_do_not_count`) genuinely pins the F-07 behavior, but the empty-HEAD repo case grades the wrong thing, the old-git fallback silently undoes the fix, and the campaign bookkeeping required by the AC is not visible here — ship with fixes.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-09T03:27:41.392863+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] Reviewing against the F-07 fix spec (deterministic same-commit grading, caveats in every report form, disposition closed, deltas citing F-07).\n\n## Findings\n\n- **Category: spec** — Severity: medium\n  **File:** (whole diff)\n  **Finding:** The acceptance criteria require closing F-07's disposition line and writing the P21 change item plus deltas citing `F-07`. The diff contains no change to `dfp-grade-FINDINGS.md`, no campaign iterate deltas, and no change item — none of the AC-mandated bookkeeping is visible. If those live in the campaign worktree (gitignored, per the brief) this may be fine, but from this diff the first AC cannot be confirmed as done.\n  **Suggestion:** Confirm the disposition closure and the P21/delta entries exist in the committed campaign worktree; if they were supposed to ship with this unit, they are missing.\n\n- **Category: bug** — Severity: medium\n  **File:** `plugins/shipwright-grade/scripts/lib/snapshot.py` (`_materialise`)\n  **Finding:** An unborn repository (git init, no commits) with files in the working tree yields `head = None`, so the copy is an *empty* directory graded with `content=\"commit\"` — the commit doesn't exist, the caveat \"only what the commit holds was graded\" is false, and the folder's actual files (previously graded) are silently dropped. The `if head:` comment says \"holds nothing\", but the commit holds nothing while the *folder* holds files.\n  **Suggestion:** When `head` is None, treat it as \"cannot be set up\" — return `None` so the target degrades to `content=\"folder\"`.\n\n- **Category: edge-case** — Severity: medium\n  **File:** `plugins/shipwright-grade/scripts/lib/snapshot.py` (`rev-parse --path-format=absolute`, `--show-object-format`)\n  **Finding:** `--path-format=absolute` requires git ≥ 2.31; `--show-object-format` ≥ 2.22. On an older git, every one of these `_line` calls fails and *every* local git repo silently falls back to `content=\"folder\"` — the exact determinism F-07 was filed to restore quietly van […truncated]\n\n[openai] - **Category** spec · **Severity** high  \n  **Location** `plugins/shipwright-grade/tests/golden/promise_list.json:52`  \n  **Finding** The updated promise note cites F-07, but the diff omits the required P21 `change` item, its F-07-cited deltas, and the closed disposition in `dfp-grade-FINDINGS.md`. The acceptance criteria require those records alongside the implementation.  \n  **Suggestion** Add the P21 change item and its deltas, close the F-07 disposition, and run the prescribed conversion-wave check against the resulting commit.\n\n- **Category** bug · **Severity** medium  \n  **Location** `plugins/shipwright-grade/scripts/lib/dependency_signal.py:68`  \n  **Finding** Installed licence lookup still depends on the dirty folder’s manifests. Removing a committed dependency from an uncommitted `pyproject.toml` can keep `collect(installed)` from returning its installed licence. The fallback then uses the declaration from the clean snapshot, which has no installed metadata. This can change dependency hygiene while HEAD and the installed packages stay identical. The new tests cover an extra untracked declaration and an installed package, but miss an installed package whose declaration was removed from the working tree.  \n  **Suggestion** Use declarations from the snapshot to look up licence metadata directly under the installed root. Add a regression test that removes the declaration without changing HEAD or the installed package and verifies that the score stays the same.\n\n- **Category** security · **Severity** high  \n  **Location** `plugins/shipwright-grade/scripts/lib/snapshot.py:55`  \n  **Finding** The subfolder path comes from the source working tree, but `mkdir(parents=True)` follows symlinks in the checked-out commit. If a source directory corresponds to a committed symlink that points outside the snapshot, grading a descendant can create directories outside the temporary checkout and then grade files there.  \n  **Suggestion** Resolve the subfolder and v […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T03:27:41.513016+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "b1013b075324bb3b12efe9f30a414e228a6121f1"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T03:27:41.143725+00:00",
+      "disposition": "Complexity small: the internal plan reviewer applies from medium.",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T03:27:41.261429+00:00",
+      "disposition": "Complexity small: the internal architecture reviewer applies from medium.",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

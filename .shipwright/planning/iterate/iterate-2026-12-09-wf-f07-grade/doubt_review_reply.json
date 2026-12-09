@@ -1,0 +1,45 @@
+```json
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "cross-plugin imports (grade -> compliance collector signature), irreversible operations (rmtree of temp copy), git env handling",
+  "doubts": [
+    {
+      "severity": "low",
+      "lens": "reversibility",
+      "claim_under_doubt": "the temporary copy is always purged, long paths included",
+      "disproof_attempt": "snapshot.py:79 builds \"\\\\?\\\\\" + tmp. If TEMP/TMP is a UNC path (\\\\server\\share\\...), this gives \\\\?\\\\\\server\\... instead of \\\\?\\UNC\\server\\.... That path is invalid, so ignore_errors swallows the failure. TemporaryDirectory's own cleanup then runs without the long-path prefix and leaves the >260-char files behind in TEMP. Nothing outside the copy is deleted (the prefix only lengthens tmp, which mkdtemp/gettempdir already made absolute), so the 'deletes outside' claim holds. Only the purge is incomplete.",
+      "file": "plugins/shipwright-grade/scripts/lib/snapshot.py",
+      "what_would_resolve_it": "map a leading \\\\ to \\\\?\\UNC\\, or accept it and note that leftovers are possible on a network TEMP"
+    },
+    {
+      "severity": "low",
+      "lens": "boundary & contract",
+      "claim_under_doubt": "the collect callable contract is consistent",
+      "disproof_attempt": "committed_dependencies now calls collect(committed, installed) whenever the two differ, but compute_dependency_signal still annotates collect as Callable[[Path], list[Any]] (dependency_signal.py:67). An injected one-argument collect then raises TypeError, and the broad except at line 75 turns that silently into n/a ('manifest could not be parsed'). The current tests only inject collect without installed_root, so nothing fails today, but a future test or fake would degrade without notice instead of failing.",
+      "file": "plugins/shipwright-grade/scripts/lib/dependency_signal.py",
+      "what_would_resolve_it": "change the annotation to Callable[..., list[Any]] to match committed_dependencies, or rebut as cosmetic"
+    }
+  ],
+  "summary": "No concrete failure of the main claim. Two low doubts: an incomplete purge on a UNC TEMP, and a stale collect annotation that could hide a TypeError as n/a."
+}
+```
+
+I tried to disprove the change along these four lines, and none of them broke the main claim.
+
+- **Compliance dashboard unchanged.** `installed_root` and `modules_dir` both default to `None`. That makes `modules_dir or manifest_dir` and `installed_root or project_root` the old values. The one other caller is in `sbom.py`, around line 224 (`detect_npm_license(manifest_dir, name)`); it is untouched. `collect_all` in `collectors/__init__.py:104` calls the function without `installed_root`.
+- **Folder and clone grade the same.**
+  - **Per-folder installed packages:** `manifest_dir.relative_to(project_root)` always works, because the manifests come from walking `project_root` itself. Lockfiles and manifests are still read from the copy, and only `node_modules` and `.venv` come from the live folder.
+  - **Authoritative mode:** it replaces only `data.dependencies`. The two counters that stay committed-only (`dependencies_deduped`, `dependencies_lock_resolved`) are read only by `sbom_generator.py`, not by the grade.
+  - **Clean checkout and URL clone:** when the two roots are the same, `committed_dependencies` calls the single-argument form, so their result is unchanged.
+  - **The new workspace test:** it gives versions 3.0.0 and 7.0.0, which are two separate rows, so it really checks per-folder lookup (the removed overlay took the first folder's package).
+- **Nothing writes into the graded folder.** The dependency collectors only read. The commit's symlinks resolve the same way in the live folder, read-only, exactly as the dashboard reads them.
+- **Git environment.** Removing `GIT_CONFIG_PARAMETERS`, `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_*` and `GIT_CONFIG_VALUE_*` does not drop the hardening: `_HARDENING` and the checkout's `-c` flags are passed on the command line, not through the environment. System and global config stay off, so no filter driver is defined, even though git still reads the machine-wide gitattributes file.
+- **Linux CI.** The long-path deletion runs only on Windows (`os.name == "nt"`). The new test uses a `.gitignore` and no Windows-specific paths.
+
+Relevant files:
+- C:\01_Development\shipwright\.worktrees\campaign-dfp-grade--Wf-F-07\plugins\shipwright-grade\scripts\lib\snapshot.py
+- C:\01_Development\shipwright\.worktrees\campaign-dfp-grade--Wf-F-07\plugins\shipwright-grade\scripts\lib\dependency_signal.py
+- C:\01_Development\shipwright\.worktrees\campaign-dfp-grade--Wf-F-07\plugins\shipwright-grade\scripts\lib\git_exec.py
+- C:\01_Development\shipwright\.worktrees\campaign-dfp-grade--Wf-F-07\plugins\shipwright-compliance\scripts\lib\collectors\sbom.py
+- C:\01_Development\shipwright\.worktrees\campaign-dfp-grade--Wf-F-07\plugins\shipwright-grade\scripts\lib\authoritative.py
