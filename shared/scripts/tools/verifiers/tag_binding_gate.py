@@ -47,7 +47,8 @@ from ._keystone_base_manifest import ReadError, require_manifest_shape  # noqa: 
 from ._layer_coverage_ac import spec_text_at  # noqa: E402
 from ._layer_coverage_regen import _merge_base, regenerate_base_head  # noqa: E402
 from ._tag_binding_core import TagVerdict, evaluate  # noqa: E402
-from ._tag_binding_infra_pass import CATALOG_PATH, LEGACY_CATALOG_PATH, CatalogError, parse_catalog, select_catalog_text  # noqa: E402
+from ._tag_binding_class_set import load_catalogs  # noqa: E402
+from ._tag_binding_infra_pass import CATALOG_PATH, CatalogError  # noqa: E402
 from .common import CheckResult, Severity, read_events_jsonl  # noqa: E402
 from .git_helpers import _run_git, git_context  # noqa: E402
 
@@ -168,16 +169,11 @@ def check_test_tag_binding(project_root: Path, run_id: str, commit_hash: str = "
 
         exemptions = list((entry.get("exemptions") or {}).get("items") or [])
         vocab = load_vocabulary()  # the shipped vocabulary, from the plugin root: a missing one is a hard failure
-        head_text, _ = select_catalog_text(read, "head")
-        migrating = bool((head_text or "").strip()) and read(LEGACY_CATALOG_PATH, "head") == ""
-        base_text, base_legacy = select_catalog_text(read, "base", migrating)
-        catalog, catalog_warning = parse_catalog(base_text, vocab, base_legacy, strict=False)
+        cats = load_catalogs(read, vocab)  # a refused class in the HEAD catalog raises CatalogError -> cannot enforce
+        catalog, catalog_warning, head_catalog, head_warning, base_text, head_text, base_legacy = cats
         if catalog is None:
             return _fail(f"cannot enforce: {CATALOG_PATH} could not be read at the merge-base - run "
                          "`git cat-file -p <merge-base>:" + CATALOG_PATH + "` and fix what it reports")
-        # The head catalog grants nothing, but a bad one must not reach main: it would stop every later run.
-        head_catalog, head_warning = parse_catalog(head_text, vocab)  # CatalogError -> cannot enforce
-        head_catalog = head_catalog if head_catalog is not None else parse_catalog("", vocab)[0]
         verdict = evaluate(base, head, changed, read, exemptions, _expected_frs(project_root, run_id), catalog,
                            _records(project_root, run_id, commit_hash, read), _share(), vocab, head_catalog)
         if catalog_warning:

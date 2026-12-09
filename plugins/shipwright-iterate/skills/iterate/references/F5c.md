@@ -40,6 +40,8 @@ accepted this run (a per-test exemption such as an untagged test; a review close
 "reason_code": "<code from that family in shared/scripts/lib/reason_codes.py>"}`; `count` MUST equal
 `len(items)`. Free text is not a reason: `append_iterate_entry.py` refuses an unknown family or code,
 an absolute or `..` scope, or a count that disagrees, and F11 (`check_exemption_record`) re-checks it.
+
+**A test that proves no requirement is a declared class, not an exemption.** Python `@pytest.mark.covers_none("tooling")` (or `"infra"`), TS/JS `// @covers-none tooling` on the line above the test, in a file named exactly in the repo catalog `.shipwright/config/shipwright_test_classes.json` **as it stood at the merge-base** (an entry added in the same change grants nothing; add it in its own earlier merge). Every classed test also goes into the recorded set `.shipwright/config/shipwright_classed_tests_baseline.json` with a written reason (a rename is a `moves` entry, a removal a `retired` entry; a swap is refused, `check_classed_set_ratchet`). The traceability report then lists the test under its class (`classed_tests`) and under no requirement.
 F12 and the PR body print the count (`exemption_summary.py`).
 
 **The complete test snapshot is mandatory input, not another field in

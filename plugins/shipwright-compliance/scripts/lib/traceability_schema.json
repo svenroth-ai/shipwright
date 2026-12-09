@@ -77,6 +77,17 @@
         "minLength": 1
       }
     },
+    "classed_tests": {
+      "type": "object",
+      "description": "Tests a project declares as a shipped class (they prove no requirement): class name -> sorted test ids. Each is listed here and under NO requirement, and is absent from `untagged_tests`. Filled only for the artifact `generate_file` writes, from the same decision the F11 tag gate takes (catalog as of the merge-base); optional and OMITTED ENTIRELY when no test is classed, so a repo without classes emits a byte-identical manifest.",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
     "invalid_ids": {
       "type": "array",
       "description": "Rows the FR-table reader declined to treat as requirements, with the reason: `non_canonical_id` (FR-shaped but not the canonical FR-XX.YY form -- e.g. the uncapped `FR-01.100` an adopt run emits past 99 detected routes), `no_governing_header`, or `row_narrower_than_header`. Optional + additive, and OMITTED ENTIRELY when nothing was declined, so a clean repo emits a byte-identical manifest (same churn rule as `fold_map`). Informational -- the reader never raises; this exists so a dropped row is reported rather than silent.",

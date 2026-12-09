@@ -1,0 +1,135 @@
+"""The ratchet rule on the SET of classed test ids (S1c): pure addition, pure removal, rename, swap, class change."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from tools.verifiers._classed_baseline import Baseline, judge, parse_baseline
+
+pytestmark = pytest.mark.covers("FR-01.11/AC151")
+
+A, B, C = "tests/test_a.py::test_a", "tests/test_b.py::test_b", "tests/test_c.py::test_c"
+
+
+def _b(classed: dict[str, str], moves=(), retired=None) -> Baseline:
+    return Baseline({t: (label, f"why {t}") for t, label in classed.items()}, list(moves),
+                    {t: f"why not {t}" for t in (retired or {})})
+
+
+def test_an_unchanged_set_passes_without_a_word():
+    problems, warnings = judge({A: "tooling"}, _b({A: "tooling"}), _b({A: "tooling"}))
+    assert problems == [] and warnings == []
+
+
+def test_a_pure_addition_needs_its_recorded_entry_and_is_shown():
+    problems, warnings = judge({A: "tooling", B: "infra"}, _b({A: "tooling"}), _b({A: "tooling", B: "infra"}))
+    assert problems == [] and any(w.startswith(f"{B} is newly classed") for w in warnings)
+    unrecorded, _ = judge({A: "tooling", B: "infra"}, _b({A: "tooling"}), _b({A: "tooling"}))
+    assert len(unrecorded) == 1 and unrecorded[0].startswith(f"{B} is classed at head but is not in the recorded set")
+    assert f'"{B}": {{"class": "infra", "reason"' in unrecorded[0]  # the line to paste
+
+
+def test_a_pure_removal_needs_a_retired_record():
+    problems, _ = judge({}, _b({A: "tooling"}), _b({}))
+    assert any("left the classed set without a record" in p for p in problems)
+    ok, warnings = judge({}, _b({A: "tooling"}), _b({}, retired={A: 1}))
+    assert ok == [] and any("left the classed set" in w for w in warnings)
+
+
+def test_a_test_declassified_but_still_listed_fails():
+    problems, _ = judge({}, _b({A: "tooling"}), _b({A: "tooling"}))
+    assert any("no longer classed at head" in p for p in problems)
+
+
+def test_a_rename_is_a_recorded_move_and_an_unrecorded_one_fails():
+    move = [(A, B, "renamed with its subject")]
+    ok, warnings = judge({B: "tooling"}, _b({A: "tooling"}), _b({B: "tooling"}, moves=move))
+    assert ok == [] and any("recorded move" in w for w in warnings)
+    bad, _ = judge({B: "tooling"}, _b({A: "tooling"}), _b({B: "tooling"}))
+    assert bad and any("left the classed set without a record" in p for p in bad)
+
+
+def test_a_move_cannot_change_the_class():
+    move = [(A, B, "renamed")]
+    problems, _ = judge({B: "infra"}, _b({A: "tooling"}), _b({B: "infra"}, moves=move))
+    assert any("changes the class" in p for p in problems)
+
+
+def test_a_swap_fails_even_with_both_records_and_an_equal_count():
+    problems, _ = judge({B: "tooling"}, _b({A: "tooling"}), _b({B: "tooling"}, retired={A: 1}))
+    assert any("a swap keeps the number" in p for p in problems)
+
+
+def test_a_changed_class_needs_a_rewritten_reason():
+    base = Baseline({A: ("tooling", "same")}, [], {})
+    problems, _ = judge({A: "infra"}, base, Baseline({A: ("infra", "same")}, [], {}))
+    assert any("reason was not rewritten" in p for p in problems)
+    assert judge({A: "infra"}, base, Baseline({A: ("infra", "now infra")}, [], {}))[0] == []
+
+
+def test_the_recorded_class_must_be_the_honoured_class():
+    problems, _ = judge({A: "tooling"}, _b({A: "infra"}), _b({A: "infra"}))
+    assert any("is not the honoured class" in p for p in problems)
+
+
+def test_history_in_the_file_is_not_judged_again():
+    history = _b({A: "tooling"}, moves=[(C, B, "an earlier rename")], retired={C: 1})
+    assert judge({A: "tooling"}, history, history) == ([], [])
+
+
+@pytest.mark.parametrize("text, ok", [
+    ("", True),
+    ('{"version": 1, "classed": {}}', True),
+    ("{not json", False),
+    ('{"version": 2, "classed": {}}', False),
+    ('{"version": 1, "classed": {"a.py::t": {"class": "tooling", "reason": "  "}}}', False),
+    ('{"version": 1, "classed": {"a.py": {"class": "tooling", "reason": "r"}}}', False),
+    ('{"version": 1, "classed": {}, "moves": [{"from": "a::x", "to": "b::x", "reason": ""}]}', False),
+    ('{"version": 1, "classed": {}, "retired": {"a::x": {"reason": ""}}}', False),
+])
+def test_a_baseline_with_a_blank_reason_or_a_wrong_shape_is_refused(text, ok):
+    baseline, problems = parse_baseline(text)
+    assert (baseline is not None) is ok and bool(problems) is (not ok)
+
+
+def test_an_unreadable_baseline_is_refused_not_read_as_empty():
+    baseline, problems = parse_baseline(None)
+    assert baseline is None and problems
+
+
+def test_a_well_formed_baseline_round_trips():
+    text = json.dumps({"version": 1, "classed": {A: {"class": "tooling", "reason": "r"}},
+                       "moves": [{"from": B, "to": A, "reason": "m"}], "retired": {C: {"reason": "x"}}})
+    baseline, problems = parse_baseline(text)
+    assert problems == [] and baseline == Baseline({A: ("tooling", "r")}, [(B, A, "m")], {C: "x"})
+
+
+def test_a_file_rename_is_a_move_like_a_test_rename():
+    old, new = "tests/old_name.py::test_a", "tests/new_name.py::test_a"
+    ok, _ = judge({new: "tooling"}, _b({old: "tooling"}), _b({new: "tooling"}, moves=[(old, new, "file renamed")]))
+    assert ok == []
+
+
+def test_a_move_is_one_to_one():
+    problems, _ = judge({B: "tooling", C: "tooling"}, _b({A: "tooling"}),
+                        _b({B: "tooling", C: "tooling"}, moves=[(A, B, "r"), (A, C, "r")]))
+    assert any("one-to-one" in p for p in problems)
+
+
+def test_a_move_between_unrelated_bodies_is_not_a_rename():
+    move = [(A, B, "renamed")]
+    problems, _ = judge({B: "tooling"}, _b({A: "tooling"}), _b({B: "tooling"}, moves=move), lambda old, new: False)
+    assert any("the test body differs" in p for p in problems)
+    assert any("left the classed set without a record" in p for p in problems)
+    assert judge({B: "tooling"}, _b({A: "tooling"}), _b({B: "tooling"}, moves=move), lambda old, new: True)[0] == []
+
+
+def test_an_old_retired_record_never_excuses_a_later_removal():
+    history = _b({}, retired={A: 1})
+    again = _b({A: "tooling"}, retired={A: 1})
+    assert any("both classed and listed as retired" in p for p in judge({A: "tooling"}, history, again)[0])
+    stale = judge({}, _b({A: "tooling"}, retired={A: 1}), _b({}, retired={A: 1}))[0]
+    assert any("left the classed set without a record" in p for p in stale)
+    assert judge({}, _b({A: "tooling"}), _b({}, retired={A: 1}))[0] == []

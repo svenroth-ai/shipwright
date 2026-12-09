@@ -27,14 +27,10 @@ from pathlib import Path
 
 from . import _test_links_fold as foldwire
 from . import _test_links_io as io
+from ._classed_report import apply_classed, classed_tests
 from ._lib_loader import load_shared_lib
 from ._file_tags import parse_file
-from ._test_links_requirements import (
-    assert_keys_derive_from_ids,
-    build_requirement_index,
-    build_requirement_nodes,
-    file_hit,
-)
+from ._test_links_requirements import assert_keys_derive_from_ids, build_requirement_index, build_requirement_nodes, file_hit
 from ._test_links_scenarios import scenarios_by_requirement
 
 COLLECTOR_VERSION = "test_links/1.0.0"
@@ -257,6 +253,7 @@ def generate_file(project_root, data=None) -> Path:
         generated_at=generated_at,
         source_commit=io.git_head(project_root),
     )
+    apply_classed(manifest, classed_tests(project_root, manifest))  # declared classes, as F11 honours them
     _validate_manifest(manifest)  # fail-closed before writing the artifact
     out = project_root / ".shipwright" / "compliance" / "test-traceability.json"
     out.parent.mkdir(parents=True, exist_ok=True)

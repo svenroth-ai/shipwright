@@ -1,0 +1,927 @@
+{
+ "version": 1,
+ "classed": {
+  "plugins/shipwright-changelog/tests/golden/test_trace_freeze.py::test_a_changed_harness_after_the_freeze_fails_unless_a_delta_names_it": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "plugins/shipwright-changelog/tests/golden/test_trace_freeze.py::test_a_changed_trace_after_the_freeze_fails": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "plugins/shipwright-changelog/tests/golden/test_trace_freeze.py::test_a_driver_runs_a_step_on_a_scratch_and_the_trace_records_it": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "plugins/shipwright-changelog/tests/golden/test_trace_freeze.py::test_a_frozen_tree_that_is_untouched_passes": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "plugins/shipwright-changelog/tests/golden/test_trace_freeze.py::test_a_lock_that_leaves_out_the_harness_fails": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "plugins/shipwright-changelog/tests/golden/test_trace_freeze.py::test_a_scratch_can_pin_either_event_layout": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "plugins/shipwright-changelog/tests/golden/test_trace_freeze.py::test_a_trace_added_after_the_freeze_fails": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "plugins/shipwright-changelog/tests/golden/test_trace_freeze.py::test_an_edit_of_the_live_prose_or_the_pytest_config_fails_unless_a_delta_names_it": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "plugins/shipwright-changelog/tests/golden/test_trace_freeze.py::test_an_unfrozen_tree_passes_whatever_it_holds": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "plugins/shipwright-changelog/tests/golden/test_trace_freeze.py::test_every_live_prose_file_is_frozen_until_p5": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "plugins/shipwright-changelog/tests/golden/test_trace_freeze.py::test_every_pinned_prose_file_is_frozen": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "plugins/shipwright-changelog/tests/golden/test_trace_freeze.py::test_the_lock_and_deltas_files_have_one_agreed_home": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "plugins/shipwright-changelog/tests/golden/test_trace_freeze.py::test_the_lock_writer_reads_this_files_required_list_as_it_stands": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "plugins/shipwright-changelog/tests/golden/test_trace_freeze.py::test_the_promise_lock_holds_once_the_tree_is_frozen": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "plugins/shipwright-changelog/tests/golden/test_trace_freeze.py::test_the_pytest_config_this_session_runs_under_is_frozen": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "plugins/shipwright-changelog/tests/golden/test_trace_freeze.py::test_the_real_tree_respects_the_freeze": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "plugins/shipwright-changelog/tests/golden/test_trace_freeze.py::test_the_step_list_is_ordered_unique_and_the_changelog_flow": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/scripts/tools/tests/test_backfill_engine_units.py::test_apply_writes_refuses_a_symlinked_test_file_outside_the_project_root": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/scripts/tools/tests/test_backfill_engine_units.py::test_build_adjudicator_selects_by_key": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/scripts/tools/tests/test_backfill_engine_units.py::test_discover_specs_and_default_test_roots": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/scripts/tools/tests/test_backfill_engine_units.py::test_discover_specs_skips_a_directory_named_spec_md": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/scripts/tools/tests/test_backfill_engine_units.py::test_is_contained_accepts_a_real_path_beneath_the_root": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/scripts/tools/tests/test_backfill_engine_units.py::test_iter_test_files_scans_a_repo_nested_under_a_prune_named_ancestor": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/scripts/tools/tests/test_backfill_engine_units.py::test_main_cli_dry_run_writes_report": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/scripts/tools/tests/test_backfill_engine_units.py::test_null_adjudicator_abstains_and_validates": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/scripts/tools/tests/test_backfill_engine_units.py::test_openrouter_adjudicate_consensus_via_fake_openai": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/scripts/tools/tests/test_backfill_engine_units.py::test_openrouter_adjudicate_out_of_set_fr_is_dropped": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/scripts/tools/tests/test_backfill_engine_units.py::test_openrouter_ask_failure_is_swallowed": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/scripts/tools/tests/test_backfill_engine_units.py::test_openrouter_parse": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/scripts/tools/tests/test_backfill_engine_units.py::test_redact_secrets_scrubs_every_token_shape": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/scripts/tools/tests/test_backfill_engine_units.py::test_render_markdown_none_and_write_failures": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_condense_release_notes.py::test_call_carries_no_tool_definitions": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_condense_release_notes.py::test_detect_provider_falls_back_to_direct": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_condense_release_notes.py::test_detect_provider_prefers_openrouter_over_direct": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_condense_release_notes.py::test_direct_provider_empty_completion_reports_error": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_condense_release_notes.py::test_direct_provider_exception_reports_error_not_raise": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_condense_release_notes.py::test_direct_provider_success": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_condense_release_notes.py::test_empty_completion_reports_error": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_condense_release_notes.py::test_fallback_model_is_gpt_6_2_sol_when_config_has_no_model": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_condense_release_notes.py::test_main_reports_missing_prompt_file": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_condense_release_notes.py::test_main_reports_missing_section_file": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_condense_release_notes.py::test_main_success_prints_condense_result": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_condense_release_notes.py::test_no_api_key_skips": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_condense_release_notes.py::test_openrouter_reports_missing_package_as_error": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_condense_release_notes.py::test_openrouter_success": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_condense_release_notes.py::test_provider_exception_reports_error_not_raise": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_condense_release_notes.py::test_release_notes_prompt_file_exists_with_required_markers": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_external_review_codex_leg.py::test_api_route_prefers_openrouter_over_direct": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_external_review_codex_leg.py::test_cli_codex_route_actually_sends_the_spec_and_plan_not_the_raw_template": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_external_review_codex_leg.py::test_codex_settings_clamps_a_negative_max_retries": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_external_review_codex_leg.py::test_codex_settings_defaults_when_unconfigured": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_external_review_codex_leg.py::test_codex_settings_rejects_nan_and_infinite_timeout": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_external_review_codex_leg.py::test_resolve_openai_route_default_config_matches_legacy_api_chain": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_external_review_codex_leg.py::test_resolve_openai_route_falls_back_to_api_when_codex_unavailable": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_external_review_codex_leg.py::test_resolve_openai_route_falls_back_to_skip_when_neither_is_usable": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_external_review_codex_leg.py::test_resolve_openai_route_uses_codex_when_configured_and_available": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_external_review_codex_leg.py::test_review_codex_errors_when_unavailable_at_toctou_recheck": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_external_review_codex_leg.py::test_review_codex_rejects_a_model_identity_mismatch": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_external_review_codex_leg.py::test_review_codex_reports_a_nonzero_exit_as_error_without_retrying": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_external_review_codex_leg.py::test_review_codex_retries_once_on_a_degraded_empty_reply": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_external_review_codex_leg.py::test_review_codex_sends_the_rendered_prompt_with_no_residual_placeholder": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_external_review_codex_leg.py::test_review_codex_timeout_is_error_and_not_retried": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_external_review_gpt_leg_provider.py::test_codex_binding_accepts_the_locked_model": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_external_review_gpt_leg_provider.py::test_codex_binding_rejects_a_different_configured_model": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_external_review_gpt_leg_provider.py::test_codex_binding_shares_the_openai_identity_and_model_with_the_api_routes": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_external_review_gpt_leg_provider.py::test_codex_settings_falls_back_to_defaults_on_a_non_mapping_codex_config": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_external_review_gpt_leg_provider.py::test_gpt_leg_provider_defaults_to_api_when_unset": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_external_review_gpt_leg_provider.py::test_gpt_leg_provider_falls_back_to_api_on_a_mis_shaped_gpt_leg": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_external_review_gpt_leg_provider.py::test_gpt_leg_provider_falls_back_to_api_on_an_unhashable_value": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_external_review_gpt_leg_provider.py::test_gpt_leg_provider_falls_back_to_api_on_an_unrecognized_value": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_external_review_gpt_leg_provider.py::test_gpt_leg_provider_reads_the_configured_value": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_external_review_openai_param.py::test_review_with_openai_uses_max_completion_tokens": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub.py::test_a_bare_gh_in_the_scratch_environment_is_the_stub_and_a_real_gh_is_logged_out": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub.py::test_a_bare_gh_is_not_logged_in_and_a_seamed_one_is": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub.py::test_a_corrupt_state_file_fails_loudly": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub.py::test_a_crash_inside_the_stub_still_reaches_the_argv_log": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub.py::test_a_local_checkout_that_cannot_follow_a_merge_that_already_happened_warns_and_succeeds": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub.py::test_a_long_flag_the_contract_does_not_list_is_refused_and_does_not_leak_into_the_positionals": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub.py::test_a_release_tag_and_main_push_after_the_merge_succeeds": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub.py::test_an_unsupported_short_flag_or_a_flag_without_a_value_is_refused_not_guessed": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub.py::test_every_call_lands_in_the_argv_log_in_order_refusals_included": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub.py::test_pr_create_defaults_the_base_to_the_remote_default_branch": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub.py::test_pr_create_records_the_pr_once_the_head_is_pushed": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub.py::test_pr_create_refuses_a_head_branch_that_is_not_on_the_remote": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub.py::test_pr_create_refuses_what_real_gh_refuses": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub.py::test_pr_merge_delete_branch_from_another_branch_leaves_the_checkout_alone": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub.py::test_pr_merge_delete_branch_leaves_a_checkout_on_the_head_on_the_merged_base": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub.py::test_pr_merge_really_merges_into_the_remote_base_and_deletes_the_head": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub.py::test_pr_merge_refuses_a_conflict_and_leaves_the_remote_alone": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub.py::test_pr_merge_refuses_without_exactly_one_merge_flag": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub.py::test_pr_merge_with_no_open_pr_refuses": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub.py::test_pr_merge_without_delete_branch_keeps_the_head": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub.py::test_release_create_persists_and_a_later_view_returns_it": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub.py::test_release_create_refuses_a_tag_that_is_not_on_the_remote": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub.py::test_short_flags_are_per_command": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub.py::test_the_real_release_script_publishes_through_the_stub_and_is_refused_for_an_unpushed_tag": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub.py::test_without_a_state_directory_the_stub_refuses_to_pretend": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub_merge_strategies.py::test_pr_merge_merge_commit_is_reported_by_pr_view": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub_merge_strategies.py::test_pr_merge_rebase_replays_each_commit_as_a_new_one": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub_merge_strategies.py::test_pr_merge_squash_puts_one_commit_with_the_head_tree_on_the_base": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub_merge_strategies.py::test_pr_view_of_an_open_pr_reports_the_remote_head_and_no_merge_commit": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_gh_stub_merge_strategies.py::test_pr_view_refuses_a_field_it_does_not_know_and_a_view_without_json": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_glm_review_routing.py::test_both_clients_serialize_the_exact_glm_request_body": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_glm_review_routing.py::test_changed_or_unverified_provider_config_fails_closed": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_glm_review_routing.py::test_configured_model_cannot_cross_reviewer_identity": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_glm_review_routing.py::test_forbidden_provider_config_stops_before_client_creation": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_glm_review_routing.py::test_glm_and_deepseek_routing_errors_are_distinct_types": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_glm_review_routing.py::test_glm_override_cannot_travel_through_openai_arm": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_glm_review_routing.py::test_glm_reviewer_binding_resolves_to_glm_5_3": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_glm_review_routing.py::test_gpt_openrouter_body_has_no_glm_provider_policy": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_glm_review_routing.py::test_reasoning_effort_is_capped_low_for_the_cascade_dispatcher": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_glm_review_routing.py::test_shipping_config_builds_the_exact_fail_closed_policy": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_driver_freeze.py::test_a_change_covered_by_an_approved_delta_passes": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_driver_freeze.py::test_a_changed_or_missing_frozen_file_is_reported": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_driver_freeze.py::test_a_changed_promise_test_makes_the_promise_lock_stale": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_driver_freeze.py::test_a_composite_sends_each_step_to_the_driver_that_owns_it": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_driver_freeze.py::test_a_delta_that_does_not_name_exactly_this_change_does_not_cover_it": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_driver_freeze.py::test_a_full_repin_reports_the_deltas_it_makes_moot": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_driver_freeze.py::test_a_required_list_the_writer_cannot_read_is_refused_and_a_constant_after_it_is_fine": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_driver_freeze.py::test_an_existing_lock_that_would_change_is_refused_without_repin_and_nothing_is_written": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_driver_freeze.py::test_an_unknown_step_is_an_error_not_a_skip": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_driver_freeze.py::test_an_untouched_tree_has_no_freeze_problem": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_driver_freeze.py::test_check_honours_an_approved_delta_like_the_freeze_test_and_writes_nothing": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_driver_freeze.py::test_promise_only_rewrites_the_promise_lock_alone_and_names_the_delta_the_golden_lock_needs": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_driver_freeze.py::test_run_scenario_runs_the_plan_in_order_with_its_params": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_driver_freeze.py::test_the_cli_takes_the_golden_dir_or_the_plugin_and_refuses_a_missing_spec_or_a_bad_promise_test": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_driver_freeze.py::test_the_harness_is_locked_even_when_required_does_not_name_it": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_driver_freeze.py::test_the_hash_ignores_line_endings": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_driver_freeze.py::test_the_lock_bytes_are_pinned_lf_and_a_crlf_checkout_of_a_lock_or_a_hashed_file_changes_nothing": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_driver_freeze.py::test_the_writer_locks_every_trace_every_required_file_and_the_harness_and_the_freeze_holds": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_trace.py::test_a_commit_amended_after_it_was_tagged_changes_the_trace": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_trace.py::test_a_judgement_file_committed_and_then_deleted_is_still_masked": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_trace.py::test_a_path_with_non_ascii_characters_keeps_its_blob": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_trace.py::test_a_short_sha_of_a_known_commit_is_normalized_and_a_release_date_literal_is_kept_distinct": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_trace.py::test_a_tag_on_the_wrong_commit_changes_the_trace": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_trace.py::test_an_extra_commit_on_a_branch_merged_and_deleted_still_changes_the_trace": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_trace.py::test_dumps_is_one_stable_form": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_trace.py::test_judgement_files_and_release_notes_are_masked_but_still_present": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_trace.py::test_normalize_maps_every_path_form_to_its_label": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_trace.py::test_normalize_replaces_what_differs_between_runs": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_trace.py::test_only_whitelisted_output_fields_are_recorded_and_a_reason_keeps_its_prefix": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_trace.py::test_pr_title_and_body_and_body_flags_in_the_argv_log_are_masked_like_notes": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_trace.py::test_step_output_is_normalized_and_inline_release_notes_are_masked": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_trace.py::test_steps_and_the_argv_log_are_part_of_the_trace": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_trace.py::test_the_advisory_status_line_is_a_collect_option_and_defaults_to_the_audits_triage_file": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_trace.py::test_the_git_bash_form_of_a_path_is_normalized_too": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_trace.py::test_the_recorder_reads_git_under_its_own_environment_not_the_users": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_trace.py::test_the_trace_records_commits_changed_content_refs_and_status": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_trace.py::test_two_runs_that_commit_an_event_drop_give_the_same_trace": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_golden_trace.py::test_two_scratches_in_different_directories_give_the_same_trace": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_llm_review.py::test_default_models_match_shipping_config": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_llm_review.py::test_default_timeout_matches_shipping_config": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_llm_review.py::test_llm_review_openai_uses_max_completion_tokens": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_llm_review.py::test_one_error_leg_is_partial_and_names_the_unavailable_arm": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_llm_review.py::test_one_usable_leg_keeps_success_but_marks_the_result_partial": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_llm_review.py::test_run_review_direct_openai_marks_glm_unavailable": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_llm_review.py::test_run_review_passes_project_root_through_to_config_loading": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_llm_review.py::test_run_review_records_fallback_reason_on_a_successful_fallback_leg": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_llm_review.py::test_run_review_routes_openai_leg_through_codex_when_configured": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_llm_review.py::test_run_review_success_is_false_when_no_leg_succeeds": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash.py::test_a_conftest_fixture_is_included_but_a_plain_conftest_function_is_not": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash.py::test_a_constant_the_test_reaches_through_a_helper_changes_it_and_an_unused_one_does_not": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash.py::test_a_fixture_named_by_usefixtures_is_followed_by_its_string_name": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash.py::test_a_fixture_requested_by_its_alias_is_found": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash.py::test_a_fixture_the_test_requests_is_included_and_a_parametrize_is_kept": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash.py::test_a_helper_chain_is_followed_to_its_end": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash.py::test_a_missing_test_is_named": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash.py::test_a_module_level_skip_or_xfail_changes_every_test_but_covers_does_not": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash.py::test_a_plain_helper_inside_a_conftest_is_followed_once_a_fixture_reaches_it": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash.py::test_ac_ids_resolve_through_the_move_map_to_the_end_of_a_chain": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash.py::test_an_asserted_value_or_a_deleted_assertion_changes_it": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash.py::test_an_assertion_inside_a_helper_changes_it": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash.py::test_an_autouse_fixture_is_part_of_every_test_and_a_malformed_or_missing_ac_id_is_refused": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash.py::test_any_mark_but_covers_changes_it": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash.py::test_covers_ids_come_from_the_test_and_the_module_mark": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash.py::test_every_binding_of_a_module_constant_counts_not_only_the_last": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash.py::test_formatting_comments_docstrings_imports_and_markers_do_not_change_it": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash.py::test_it_reads_the_same_move_map_as_the_repository_parser": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash.py::test_none_is_told_apart_from_its_neighbours": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash.py::test_the_lock_entry_keeps_the_ac_id_outside_the_hash": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash.py::test_the_same_name_in_the_test_module_and_a_conftest_is_hashed_in_both_places": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash.py::test_the_serialization_does_not_carry_interpreter_specific_fields": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash.py::test_the_tests_own_name_is_not_part_of_it": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash_hardening.py::test_a_covers_mark_with_anything_but_plain_ac_strings_is_hashed_like_any_other_mark": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash_hardening.py::test_a_lock_check_compares_acs_and_hash_only_and_refuses_a_path_outside_the_repository": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash_hardening.py::test_a_lock_check_reports_a_test_that_lost_its_covers_mark_instead_of_raising": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash_hardening.py::test_a_lock_entry_is_keyed_by_path_and_name_and_a_missing_name_is_a_failure": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash_hardening.py::test_a_lock_key_is_one_relative_posix_path_and_a_name": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash_hardening.py::test_a_mark_statement_keeps_its_kind_so_an_assignment_that_resets_is_not_an_augmentation": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash_hardening.py::test_a_module_level_pytest_hook_is_part_of_every_closure": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash_hardening.py::test_a_module_level_rebinding_of_a_def_changes_it_and_so_does_the_order": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash_hardening.py::test_a_pinned_digest_catches_interpreter_drift_in_the_serialization": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash_hardening.py::test_a_pytest_prefixed_binding_of_any_kind_is_part_of_every_closure": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash_hardening.py::test_a_rebound_test_name_is_refused": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash_hardening.py::test_a_walrus_that_rebinds_a_module_name_while_the_file_runs_changes_the_hash": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash_hardening.py::test_an_annotated_reset_of_pytestmark_is_a_reset_and_covers_ids_before_it_are_dropped": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash_hardening.py::test_an_import_binding_the_test_reaches_is_hashed_so_an_alias_swap_changes_it": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash_hardening.py::test_an_import_in_a_conftest_helper_is_hashed_too": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash_hardening.py::test_an_import_that_rebinds_a_captured_name_changes_the_hash_by_its_position": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash_hardening.py::test_autouse_counts_unless_it_is_the_literal_false": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash_hardening.py::test_moving_unrelated_helpers_without_any_rebinding_keeps_the_hash": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash_hardening.py::test_pytestmark_is_read_from_assign_annassign_and_augassign_alike": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_promise_hash_hardening.py::test_the_order_of_the_bindings_a_test_reaches_is_part_of_the_hash": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_release_scratch.py::test_a_child_process_gets_an_empty_home_inside_the_scratch_and_a_dead_gh_host": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_release_scratch.py::test_a_child_process_of_the_scratch_sees_no_key_and_runs_in_the_repo": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_release_scratch.py::test_a_copy_has_a_fresh_index_and_a_clean_tree": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_release_scratch.py::test_a_copy_matches_a_fresh_build_of_the_same_shape": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_release_scratch.py::test_a_copy_names_only_its_own_directory_in_git_config_and_environment": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_release_scratch.py::test_a_copy_of_a_dirty_template_is_refused": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_release_scratch.py::test_a_copy_pushes_into_its_own_origin_and_leaves_the_template_alone": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_release_scratch.py::test_a_copy_refuses_a_link_that_points_back_into_the_template": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_release_scratch.py::test_a_copy_refuses_a_target_that_already_exists": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_release_scratch.py::test_a_copy_refuses_a_template_path_left_anywhere_in_it": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_release_scratch.py::test_a_hostile_user_git_config_does_not_reach_the_scratch": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_release_scratch.py::test_a_leaked_name_fails_the_build_even_when_added_on_purpose": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_release_scratch.py::test_an_untagged_scratch_has_no_release_and_a_master_default_is_honoured": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_release_scratch.py::test_build_env_drops_every_key_and_secret_of_the_parent": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_release_scratch.py::test_no_seeded_credential_value_survives_and_the_parent_is_left_alone": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_release_scratch.py::test_nothing_in_the_fetch_path_can_reach_the_network": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_release_scratch.py::test_only_a_folder_holding_nothing_but_a_real_gh_is_dropped_from_path": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_release_scratch.py::test_scratch_hooks_are_off_and_the_secret_check_knows_pat_and_pwd_but_not_path": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_release_scratch.py::test_the_bare_origin_starts_in_step_with_the_project": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_release_scratch.py::test_the_dummy_gh_token_is_the_only_value_allowed_for_a_gh_token_name": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_release_scratch.py::test_the_gh_seam_points_at_the_stub_and_the_layout_is_pinned_only_on_request": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_release_scratch.py::test_the_leak_check_does_not_flag_the_harness_own_variables": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_release_scratch.py::test_the_scratch_is_a_git_repo_with_a_bare_origin_and_a_fake_github_url": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_release_scratch.py::test_two_copies_of_one_template_do_not_see_each_other": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_release_scratch.py::test_uv_dirs_of_the_parent_pass_through_on_linux_and_macos_only_when_set_and_present": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_release_scratch.py::test_uv_still_runs_offline_inside_a_scratch": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  },
+  "shared/tests/test_review_assistant_ui_plan.py::test_degraded_review_keeps_reason_and_partial_body": {
+   "class": "tooling",
+   "reason": "Declared tooling test already honoured on main when S1c introduced the recorded set (test of the harness, release or review tooling; proves no product requirement)"
+  }
+ },
+ "moves": [],
+ "retired": {}
+}
