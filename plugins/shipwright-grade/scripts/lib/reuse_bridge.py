@@ -81,6 +81,30 @@ def load_license_classifier() -> tuple[Callable, Callable]:
     return _cached("license_classifier", _factory)
 
 
+def load_installed_license() -> Callable[[Path, Any], str]:
+    """``(folder, dependency) -> license`` from what ``folder`` has installed.
+
+    The SBOM collectors' own resolvers; a dependency nothing resolves keeps its license.
+    """
+    def _factory():
+        _ensure_compliance_on_path()
+        from scripts.lib.collectors._license_const import NOT_INSTALLED  # type: ignore
+        from scripts.lib.collectors._npm_license import detect_npm_license  # type: ignore
+        from scripts.lib.collectors._venv_scan import (  # type: ignore
+            detect_python_license_across,
+            iter_all_site_packages,
+        )
+
+        def lookup(folder: Path, dep: Any) -> str:
+            if dep.ecosystem == "npm":
+                here = detect_npm_license(folder, dep.name)
+            else:
+                here = detect_python_license_across(dep.name, iter_all_site_packages(folder))
+            return dep.license if here == NOT_INSTALLED else here
+        return lookup
+    return _cached("installed_license", _factory)
+
+
 def load_security_grade() -> tuple[Callable, Callable]:
     """``ci_security`` ``(summarize_ci_security, grade_security_signal)``."""
     def _factory():

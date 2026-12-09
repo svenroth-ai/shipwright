@@ -20,7 +20,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-from reuse_bridge import load_collect_dependencies, load_license_classifier
+from reuse_bridge import (
+    load_collect_dependencies,
+    load_installed_license,
+    load_license_classifier,
+)
 
 
 @dataclass(frozen=True)
@@ -55,6 +59,7 @@ def _package(dep: Any) -> tuple[str, str]:
 
 def committed_dependencies(
     committed: Path, installed: Path, collect: Callable[[Path], list[Any]],
+    lookup: Callable[[Path, Any], str] | None = None,
 ) -> list[Any]:
     """The dependencies ``committed`` declares, read with the packages installed in ``installed``.
 
@@ -67,7 +72,12 @@ def committed_dependencies(
     wanted = {_package(d) for d in declared}
     here = [d for d in collect(installed) if _package(d) in wanted]
     found = {_package(d) for d in here}
-    return here + [d for d in declared if _package(d) not in found]
+    rest = [d for d in declared if _package(d) not in found]
+    # A package the folder no longer declares can still be installed there.
+    lookup = lookup or load_installed_license()
+    for dep in rest:
+        dep.license = lookup(installed, dep)
+    return here + rest
 
 
 def compute_dependency_signal(

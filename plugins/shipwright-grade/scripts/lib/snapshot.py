@@ -33,7 +33,11 @@ def _materialise(source: Path, tmp: Path) -> Path | None:
     prefix = _line(["rev-parse", "--show-prefix"], source)
     if objects is None or shallow is None or object_format is None or prefix is None:
         return None
-    head = _line(["rev-parse", "-q", "--verify", "HEAD^{commit}"], source)
+    # No commit yet: the folder is graded as it lies. A HEAD naming a missing object
+    # still resolves here, and the checkout below then fails.
+    head = _line(["rev-parse", "-q", "--verify", "HEAD"], source)
+    if head is None:
+        return None
 
     # The report names the graded folder, so the copy keeps the folder's name.
     top = tmp / ("repo" if prefix else source.name or "repository")
@@ -46,14 +50,16 @@ def _materialise(source: Path, tmp: Path) -> Path | None:
         (info / "alternates").write_bytes((objects + "\n").encode("utf-8"))
         if Path(shallow).is_file():  # the same cut of history as the named repository
             shutil.copyfile(shallow, top / ".git" / "shallow")
-        if head:  # a repository without a commit holds nothing
-            rc, _ = run_git(["-c", "core.longpaths=true", "checkout", "-q", "--detach", head],
-                            top, timeout=_CHECKOUT_TIMEOUT_SECONDS)
-            if rc != 0:
-                return None
+        rc, _ = run_git(["-c", "core.longpaths=true", "checkout", "-q", "--detach", head],
+                        top, timeout=_CHECKOUT_TIMEOUT_SECONDS)
+        if rc != 0:
+            return None
         graded = top / prefix
+        # the commit can hold a link where the folder has a directory: never leave the copy
+        if not graded.resolve().is_relative_to(top.resolve()):
+            return None
         graded.mkdir(parents=True, exist_ok=True)
-    except OSError:
+    except (OSError, RuntimeError):  # RuntimeError: a link loop
         return None
     return graded
 

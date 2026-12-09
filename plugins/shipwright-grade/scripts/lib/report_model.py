@@ -107,7 +107,7 @@ def ceiling_note_for(effective_mode: str) -> str:
 _COMMITTED_CAVEAT = (
     "Only what the commit holds was graded: uncommitted and untracked files do not count.")
 _FOLDER_CAVEAT = (
-    "The commit could not be set up on its own, so the files of this folder were graded "
+    "No commit could be set up on its own, so the files of this folder were graded "
     "as they lie, uncommitted ones included.")
 _SHALLOW_CAVEAT = (
     "This copy holds only part of the history, so a full copy of the same commit can "

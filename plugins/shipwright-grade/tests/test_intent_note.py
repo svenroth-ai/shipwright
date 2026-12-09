@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -25,6 +27,14 @@ def _declare_intent(repo: Path) -> None:
     path = repo / INTENT_RELPATH
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("---\nintent_version: 1\nproduct: demo\n---\n", encoding="utf-8")
+    if (repo / ".git").is_dir():  # the grade reads what the commit holds
+        for args in (["add", INTENT_RELPATH], ["commit", "-q", "--no-gpg-sign", "--amend", "--no-edit"]):
+            subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                            *args], check=True, capture_output=True)
+
+
+def _own_copy(repo: Path, tmp_path: Path) -> Path:
+    return Path(shutil.copytree(repo, tmp_path / "own"))
 
 
 def test_a_repository_without_intent_md_is_not_applicable(tmp_path: Path):
@@ -84,7 +94,8 @@ def test_the_cli_shows_not_applicable_in_every_text_format_and_leaves_json_alone
     assert "intent" not in json.dumps(payload).lower()
 
 
-def test_declaring_an_intent_changes_no_dimension_and_no_score(well_run_repo: Path, capsys):
+def test_declaring_an_intent_changes_no_dimension_and_no_score(well_run_repo: Path, tmp_path: Path, capsys):
+    well_run_repo = _own_copy(well_run_repo, tmp_path)  # declaring commits, and the fixture is shared
     assert run([str(well_run_repo), "--format", "json"]) == 0
     before = json.loads(capsys.readouterr().out)
     _declare_intent(well_run_repo)
@@ -95,15 +106,18 @@ def test_declaring_an_intent_changes_no_dimension_and_no_score(well_run_repo: Pa
     assert not [f for f in dataclasses.fields(type(canonical_model())) if "intent" in f.name]
 
 
-def test_declaring_an_intent_in_a_repository_without_a_shipwright_directory_keeps_the_grade(well_run_repo: Path, capsys):
+def test_declaring_an_intent_in_a_repository_without_a_shipwright_directory_keeps_the_grade(
+        well_run_repo: Path, tmp_path: Path, capsys):
     """Adding only intent.md creates the .shipwright/ directory, so the routing state moves from absent to partial (both route to
     the heuristic engine): the grade, the score and the dimensions are the same, the routing reason is not part of "the grade"."""
-    import shutil
-
-    shutil.rmtree(well_run_repo / ".shipwright")
+    well_run_repo = _own_copy(well_run_repo, tmp_path)
+    assert not (well_run_repo / ".shipwright").exists()
     assert run([str(well_run_repo), "--format", "json"]) == 0
     before = json.loads(capsys.readouterr().out)
     _declare_intent(well_run_repo)
     assert run([str(well_run_repo), "--format", "json"]) == 0
     after = json.loads(capsys.readouterr().out)
+    for report in (before, after):  # declaring commits, so the commit the figures name differs
+        for dimension in report["dimensions"]:
+            dimension["provenance"].pop("freshness", None)
     assert (after["grade"], after["score"], after["dimensions"]) == (before["grade"], before["score"], before["dimensions"])

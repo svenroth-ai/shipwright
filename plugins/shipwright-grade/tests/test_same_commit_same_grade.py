@@ -10,6 +10,7 @@ import html
 import json
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -125,6 +126,38 @@ def test_installed_packages_are_named_as_staying_with_the_machine(tmp_path: Path
     assert _dimension(_report(capsys, clone), "dependency_hygiene")["score"] is None
 
 
+def test_a_declaration_removed_without_a_commit_keeps_its_installed_licence(tmp_path: Path, capsys):
+    work = build_repo(tmp_path / "work" / "project", [
+        {"subject": "feat: a", "files": {"a.py": "x = 1\n", "pyproject.toml": _DEPENDENCIES}}])
+    _install(work, "fastapi", "MIT")
+    before = _report(capsys, work)
+    (work / "pyproject.toml").write_text('[project]\nname = "p"\n', encoding="utf-8")
+    assert _report(capsys, work) == before
+    assert _dimension(before, "dependency_hygiene")["score"] is not None
+
+
+def test_an_untracked_product_intent_is_not_the_commits_intent(well_run_repo: Path, tmp_path: Path, capsys):
+    work = _copy(well_run_repo, tmp_path)
+    assert run([str(work), "--format", "markdown"]) == 0
+    clean = capsys.readouterr().out
+    intent = work / ".shipwright" / "planning" / "intent.md"
+    intent.parent.mkdir(parents=True, exist_ok=True)
+    intent.write_text("# Intent\n", encoding="utf-8")
+    assert run([str(work), "--format", "markdown"]) == 0
+    assert capsys.readouterr().out == clean
+    assert "declares no product intent" in clean
+
+
+def test_a_repository_without_a_commit_is_graded_as_it_lies(tmp_path: Path, capsys):
+    work = tmp_path / "unborn"
+    work.mkdir()
+    _git(["init", "-q"], work)
+    (work / "app.py").write_text("x = 1\n", encoding="utf-8")
+    report = _report(capsys, work)
+    assert _FOLDER in report["honest_ceiling_note"]
+    assert _dimension(report, "maintainability")["score"] is not None
+
+
 def test_a_project_without_dependencies_says_nothing_about_licences(tmp_path: Path, capsys):
     repo = build_repo(tmp_path / "plain", [{"subject": "feat: a", "files": {"a.py": "x = 1\n"}}])
     out = _out(capsys, repo)
@@ -156,6 +189,34 @@ def test_a_commit_that_cannot_be_set_up_grades_the_folder_and_says_so(
     monkeypatch.setattr(snapshot, "_materialise", lambda source, tmp: None)
     note = _report(capsys, well_run_repo)["honest_ceiling_note"]
     assert _FOLDER in note and _COMMITTED not in note
+
+
+def test_a_commit_whose_files_are_gone_is_not_read_as_an_empty_one(
+    well_run_repo: Path, tmp_path: Path, capsys
+):
+    work = _copy(well_run_repo, tmp_path)
+    head = subprocess.run(["git", "-C", str(work), "rev-parse", "HEAD"], check=True,
+                          capture_output=True, text=True).stdout.strip()
+    lost = work / ".git" / "objects" / head[:2] / head[2:]
+    lost.chmod(0o600)
+    lost.unlink()
+    report = _report(capsys, work)
+    assert _FOLDER in report["honest_ceiling_note"]
+    assert _dimension(report, "maintainability")["score"] is not None
+
+
+def test_a_link_in_the_commit_cannot_move_the_copy_outside(tmp_path: Path):
+    repo = build_repo(tmp_path / "linked", [{"subject": "feat: a", "files": {"a.py": "x = 1\n"}}])
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    blob = subprocess.run(["git", "-C", str(repo), "hash-object", "-w", "--stdin"], check=True,
+                          input=str(outside).encode(), capture_output=True).stdout.decode().strip()
+    _git(["update-index", "--add", "--cacheinfo", f"120000,{blob},sub"], repo)
+    _git(["commit", "-q", "--no-gpg-sign", "-m", "chore: link"], repo)
+    (repo / "sub" / "deeper").mkdir(parents=True)  # a real directory in the folder
+    with snapshot.committed_copy(repo / "sub" / "deeper") as copy:
+        assert copy is None or copy.resolve().is_relative_to(Path(tempfile.gettempdir()).resolve())
+    assert list(outside.iterdir()) == []
 
 
 def test_a_folder_inside_a_repository_is_still_graded_as_that_folder(

@@ -135,7 +135,7 @@ def run(
             model = grade_context(context, policy=policy, gh=gh)
             # U6c: what the grade says about product intent. Read inside the `with` (a clone is purged on exit); it goes to the
             # text renderers beside the model, never into it, so the JSON wire shape gets no field.
-            intent = intent_note(target.named_path)
+            intent = intent_note(target.local_path)
     except TargetError as exc:
         print(f"shipwright-grade: {exc}", file=sys.stderr)
         return 2

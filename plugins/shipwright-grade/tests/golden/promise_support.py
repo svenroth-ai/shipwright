@@ -74,8 +74,6 @@ class Bench:
         """A copy of a repository that declares a product intent."""
         dest = self.world.root / "variants" / name / self.path(of).name
         shutil.copytree(self.path(of), dest)
-        intent = dest / ".shipwright" / "planning" / "intent.md"
-        intent.parent.mkdir(parents=True, exist_ok=True)
-        intent.write_bytes(b"# Intent\n\nPurpose: sample.\n")
+        world.commit_intent(self.world.env, dest)
         self.world.targets[name] = dest
         return name

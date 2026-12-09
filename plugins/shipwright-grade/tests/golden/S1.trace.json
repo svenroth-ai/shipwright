@@ -1583,7 +1583,7 @@
           ],
           "grade": "?",
           "gradeable": false,
-          "honest_ceiling_note": "Heuristic estimate from the outside — it inspects history and structure, it does not verify behaviour. A cold-repo grade cannot certify correctness. Only what the commit holds was graded: uncommitted and untracked files do not count.",
+          "honest_ceiling_note": "Heuristic estimate from the outside — it inspects history and structure, it does not verify behaviour. A cold-repo grade cannot certify correctness. No commit could be set up on its own, so the files of this folder were graded as they lie, uncommitted ones included.",
           "measurable_count": 0,
           "mode": "heuristic",
           "na_count": 7,
@@ -1633,7 +1633,7 @@
               "label": "Requirement traceability",
               "provenance": {
                 "disabled_enrichments": [],
-                "freshness": "<sha>",
+                "freshness": "c0c37a71e21c",
                 "mode": "heuristic",
                 "sampled": false,
                 "source": "route/feature inference + git-log classification (heuristic)",
@@ -1732,7 +1732,7 @@
               "label": "Size / maintainability discipline",
               "provenance": {
                 "disabled_enrichments": [],
-                "freshness": "<sha>",
+                "freshness": "c0c37a71e21c",
                 "mode": "heuristic",
                 "sampled": false,
                 "source": "static oversize-file ratio (local)",
@@ -1776,14 +1776,14 @@
           "reasons": [
             "Requirement traceability: 1/2 FRs covered; 4/4 changes traced (FR-linked or classified no-FR)"
           ],
-          "routing_reason": "no .shipwright/ directory",
-          "routing_state": "absent",
+          "routing_reason": ".shipwright/ present but no event log or RTM",
+          "routing_state": "partial",
           "schema_version": "1.0",
           "score": 78.6,
           "static_test_inventory": "1 test file across 1 framework (pytest) — present, not executed; CI workflow present",
           "target_display": "sample-project",
           "verdict": "Mostly controlled — verification gaps. Primarily capped by requirement traceability.",
-          "verified_from": "shipwright-grade heuristic @ <sha> (local-only)"
+          "verified_from": "shipwright-grade heuristic @ c0c37a71e21c (local-only)"
         },
         "scratch_purged": true,
         "stderr": "",
@@ -1801,7 +1801,7 @@
         "label": "intent-terminal",
         "scratch_purged": true,
         "stderr": "",
-        "stdout": "========================================================================\nControl Grade: C  (78.6/100)  — heuristic, 2 of 7 controls measured\nRepository: sample-project\nMostly controlled — verification gaps. Primarily capped by requirement traceability.\n========================================================================\nDimensions (2 of 7 measurable):\n  [gap] Requirement traceability         0.70  1/2 FRs covered; 4/4 changes traced (FR-linked or classified no-FR)\n  [N/A] Test health                        N/A  1 test file across 1 framework (pytest) — present, not executed; CI workflow present\n  [N/A] Change traceability                N/A  not measurable without --allow-network (reviewed-PR provenance)\n  [N/A] Change reconciliation              N/A  not measurable — needs per-change behavior-impact (BP-2)\n  [N/A] Security                           N/A  no code-scanning ingested (local-only)\n  [ok]  Size / maintainability discipli… 1.00  0/2 source files over 300 LOC\n  [N/A] Dependency hygiene                 N/A  no dependency manifest\n\nControls Shipwright would light up: Test health, Change traceability, Change reconciliation, Security, Dependency hygiene\nTest inventory: 1 test file across 1 framework (pytest) — present, not executed; CI workflow present\n\nTop reasons:\n  - Requirement traceability: 1/2 FRs covered; 4/4 changes traced (FR-linked or classified no-FR)\nNetwork: local-only (default) — pass --allow-network to enrich via GitHub\nIntent: not scored - this repository has a .shipwright/planning/intent.md; the grade does not use it (the compliance dashboard reports on it).\n\nNote: Heuristic estimate from the outside — it inspects history and structure, it does not verify behaviour. A cold-repo grade cannot certify correctness. Only what the commit holds was graded: uncommitted and untracked files do not count.\nverified_from: shipwright-grade heuristic @ <sha> (local-only)\n",
+        "stdout": "========================================================================\nControl Grade: C  (78.6/100)  — heuristic, 2 of 7 controls measured\nRepository: sample-project\nMostly controlled — verification gaps. Primarily capped by requirement traceability.\n========================================================================\nDimensions (2 of 7 measurable):\n  [gap] Requirement traceability         0.70  1/2 FRs covered; 4/4 changes traced (FR-linked or classified no-FR)\n  [N/A] Test health                        N/A  1 test file across 1 framework (pytest) — present, not executed; CI workflow present\n  [N/A] Change traceability                N/A  not measurable without --allow-network (reviewed-PR provenance)\n  [N/A] Change reconciliation              N/A  not measurable — needs per-change behavior-impact (BP-2)\n  [N/A] Security                           N/A  no code-scanning ingested (local-only)\n  [ok]  Size / maintainability discipli… 1.00  0/2 source files over 300 LOC\n  [N/A] Dependency hygiene                 N/A  no dependency manifest\n\nControls Shipwright would light up: Test health, Change traceability, Change reconciliation, Security, Dependency hygiene\nTest inventory: 1 test file across 1 framework (pytest) — present, not executed; CI workflow present\n\nTop reasons:\n  - Requirement traceability: 1/2 FRs covered; 4/4 changes traced (FR-linked or classified no-FR)\nNetwork: local-only (default) — pass --allow-network to enrich via GitHub\nIntent: not scored - this repository has a .shipwright/planning/intent.md; the grade does not use it (the compliance dashboard reports on it).\n\nNote: Heuristic estimate from the outside — it inspects history and structure, it does not verify behaviour. A cold-repo grade cannot certify correctness. Only what the commit holds was graded: uncommitted and untracked files do not count.\nverified_from: shipwright-grade heuristic @ c0c37a71e21c (local-only)\n",
         "targets_unchanged": true
       },
       "step": "grade"
