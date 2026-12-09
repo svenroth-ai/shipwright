@@ -31,7 +31,7 @@ Tags are additive metadata: they do not change what a test asserts, and naming a
 after its behavior (above) still holds — the `@FR` token is a machine link, not the name.
 A tagged test only counts as *covering* a layer when it is enabled AND observed passing.
 
-## Tests that prove no requirement (declared classes)
+### Tests that prove no requirement (declared classes)
 
 A test of the project's own tooling (a harness, a release script) belongs to no requirement. Do not tag it with
 an unrelated `@FR`; declare a shipped class instead: pytest `@pytest.mark.covers_none("tooling")` (or `"infra"`),

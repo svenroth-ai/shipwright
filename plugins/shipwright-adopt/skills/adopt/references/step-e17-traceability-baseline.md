@@ -32,6 +32,9 @@ record of what the baseline established; Step H does not currently read it).
 1. **Scaffold the `@FR` tag convention** into `<repo>/.claude/rules/tests.md`
    and `integration-tests.md` (copied from `shared/templates/rules/`, the SSoT).
    Idempotent + non-destructive — a rule file the repo already owns is preserved.
+   The scaffolded section also explains the class marker for tests that prove no requirement
+   (`covers_none` / `// @covers-none`), the catalog `.shipwright/config/shipwright_test_classes.json` and the
+   recorded set `.shipwright/config/shipwright_classed_tests_baseline.json` (F11 `check_classed_set_ratchet`).
 2. **Backfill existing tests** by subprocessing the shared TT6 engine
    (`shared/scripts/tools/backfill_test_links.py`). It writes `@FR` tags only for
    deterministic, high-confidence matches; low-confidence matches become review
