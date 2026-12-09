@@ -1,0 +1,9 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"The enriched report, the skill text, its scoring reference, the guide and FR-01.18/AC02 state the dependence on GitHub's answers; scoring is untouched and the F-06 disposition line is closed."},
+{"name":"Error Handling","verdict":"pass","note":"No new failure path; a run whose enrichment requests all fail keeps enrichment on and carries the sentence, which a test covers."},
+{"name":"Security Basics","verdict":"pass","note":"No new input or request; owner and repository stay stripped and length-capped by one_line, the cap now 300."},
+{"name":"Test Quality","verdict":"pass","note":"test_enriched_grade_note was red before the change, runs the command in all four forms, shows two scores for one commit and checks that unenriched and records-based grades stay silent."},
+{"name":"Performance Basics","verdict":"pass","note":"One string constant; no runtime cost."},
+{"name":"Naming and Structure","verdict":"pass","note":"One new test file under the plugin test root; no lock file or guard file touched."},
+{"name":"Boundary / Affected Surface","verdict":"pass","note":"The JSON report gets no field: the sentence is in the existing network_note beside network_enabled; the schema version is unchanged and the contract test runs."}
+]}
