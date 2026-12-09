@@ -69,6 +69,7 @@ def _noninteractive_env() -> dict[str, str]:
 
 def run_git(
     args: list[str], cwd: Path, *, timeout: int = 30, max_bytes: int | None = None,
+    own_config_only: bool = False,
 ) -> tuple[int, str]:
     """Run a read-only git command. Returns ``(returncode, stdout)``.
 
@@ -79,10 +80,15 @@ def run_git(
     """
     cmd = ["git", *_HARDENING, *args]
     env = _noninteractive_env()
-    # A fetched copy lacks old trees: no later read may fetch them unasked. The
-    # clone itself has to, to check out its one commit.
-    if "clone" not in args:
-        env["GIT_NO_LAZY_FETCH"] = "1"
+    # Only a clone or a fetch may use a transport. A fetched copy lacks old trees,
+    # and no later read may fetch them unasked.
+    if not {"clone", "fetch"} & set(args):
+        env["GIT_ALLOW_PROTOCOL"] = "none"
+    # For a checkout of untrusted files: no filter the machine's configuration
+    # names can be picked by them.
+    if own_config_only:
+        env["GIT_CONFIG_NOSYSTEM"] = "1"
+        env["GIT_CONFIG_GLOBAL"] = os.devnull
     try:
         if max_bytes is None:
             result = subprocess.run(

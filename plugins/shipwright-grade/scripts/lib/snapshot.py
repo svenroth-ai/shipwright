@@ -8,6 +8,7 @@ its local configuration (hooks, filter commands) applies to the checkout.
 
 from __future__ import annotations
 
+import os
 import shutil
 import tempfile
 from contextlib import contextmanager
@@ -50,8 +51,10 @@ def _materialise(source: Path, tmp: Path) -> Path | None:
         (info / "alternates").write_bytes((objects + "\n").encode("utf-8"))
         if Path(shallow).is_file():  # the same cut of history as the named repository
             shutil.copyfile(shallow, top / ".git" / "shallow")
-        rc, _ = run_git(["-c", "core.longpaths=true", "checkout", "-q", "--detach", head],
-                        top, timeout=_CHECKOUT_TIMEOUT_SECONDS)
+        # The commit's own attributes could pick a filter the user configured.
+        rc, _ = run_git(["-c", "core.longpaths=true", "-c", f"core.attributesFile={os.devnull}",
+                         "checkout", "-q", "--detach", head],
+                        top, timeout=_CHECKOUT_TIMEOUT_SECONDS, own_config_only=True)
         if rc != 0:
             return None
         graded = top / prefix

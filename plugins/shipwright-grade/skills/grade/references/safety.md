@@ -14,7 +14,8 @@ commits, files, bytes-per-file, log bytes).
 
 **A local folder is never checked out in place.** Its commit is checked out into a
 throwaway repository that borrows the folder's objects, so nothing is written to the
-folder and its local git configuration (hooks, filter commands) does not apply.
+folder. That checkout reads neither the folder's git configuration nor the user's or
+the system's, so no hook or filter command runs for the files being graded.
 
 **Untrusted-clone hardening.** A URL target is cloned by the same list-argument
 runner into a `tempfile.TemporaryDirectory` purged on exit (even on a crash). The

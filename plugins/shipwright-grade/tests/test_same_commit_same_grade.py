@@ -1,8 +1,7 @@
 """A folder and a fresh clone of one commit are graded the same (FR-01.18/AC02, finding F-07).
 
 Only what the commit holds is graded and both read the same history. What stays with the machine
-(installed packages, a shallow copy, a commit that cannot be set up on its own) is said in the report.
-"""
+(installed packages, a shallow copy, a commit that cannot be set up on its own) is said in the report."""
 
 from __future__ import annotations
 
@@ -59,8 +58,7 @@ def _copy(source: Path, tmp_path: Path) -> Path:
 
 
 def _install(root: Path, name: str, licence: str) -> None:
-    for site in (root / ".venv" / "Lib" / "site-packages",
-                 root / ".venv" / "lib" / "python3.11" / "site-packages"):
+    for site in (root / ".venv/Lib/site-packages", root / ".venv/lib/python3.11/site-packages"):
         info = site / f"{name}-1.0.dist-info"
         info.mkdir(parents=True)
         (info / "METADATA").write_text(
@@ -261,6 +259,24 @@ def test_a_link_in_the_commit_cannot_move_the_copy_outside(tmp_path: Path):
     with snapshot.committed_copy(repo / "sub" / "deeper") as copy:
         assert copy is None or copy.resolve().is_relative_to(Path(tempfile.gettempdir()).resolve())
     assert list(outside.iterdir()) == []
+
+
+def test_a_filter_the_user_configured_does_not_run_on_the_graded_files(tmp_path: Path, monkeypatch):
+    repo = build_repo(tmp_path / "filtered", [{"subject": "feat: a", "files": {
+        ".gitattributes": "*.py filter=mark\n", "a.py": "x = 1\n"}}])
+    ran, config = tmp_path / "ran", tmp_path / "user.gitconfig"
+    config.write_text(f'[filter "mark"]\n\tsmudge = touch "{ran.as_posix()}"; cat\n', encoding="utf-8")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
+    with snapshot.committed_copy(repo) as copy:
+        assert copy is not None and (copy / "a.py").is_file()
+    assert not ran.exists()
+
+
+def test_a_bare_repository_is_graded_like_a_fresh_clone_of_it(well_run_repo: Path, tmp_path: Path, capsys):
+    clone = _fresh_clone(well_run_repo, tmp_path / "clone")
+    bare = tmp_path / "bare" / clone.name
+    _git(["clone", "-q", "--bare", str(well_run_repo), str(bare)], tmp_path)
+    assert _report(capsys, bare) == _report(capsys, clone)
 
 
 def test_a_folder_inside_a_repository_is_still_graded_as_that_folder(

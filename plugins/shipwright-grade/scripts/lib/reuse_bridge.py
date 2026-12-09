@@ -86,7 +86,8 @@ def load_installed_overlay() -> Callable[[Path, Path, list[Any]], list[Any]]:
     """``(committed, installed, rows) -> rows``: fill what the commit leaves open.
 
     Only installed packages are read from ``installed``, never its manifests or
-    lockfiles, with the SBOM collectors' own readers and merge.
+    lockfiles, with the SBOM collectors' own readers and merge. A row names no
+    manifest: where two npm folders install one package differently, the first counts.
     """
     def _factory():
         _ensure_compliance_on_path()
