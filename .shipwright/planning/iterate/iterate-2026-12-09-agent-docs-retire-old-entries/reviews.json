@@ -29,29 +29,34 @@
     },
     "code": {
       "review_type": "code",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T08:42:09.520322+00:00",
-      "disposition": "operator-directed: the orchestrator owns the review cascade for this unit; the run records the pass as delegated",
-      "recorded_by": "none",
+      "completed_at": "2026-12-09T10:47:41.408057+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "5dc024a95b207b736a507c9ce9edc4c116bfe0d8",
+      "reviewer_notes": "Records consistent; retention correct; changelog wording fixed after review."
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T08:42:09.741131+00:00",
-      "disposition": "operator-directed: the orchestrator owns the review cascade for this unit; the run records the pass as delegated",
-      "recorded_by": "none",
+      "completed_at": "2026-12-09T10:47:41.610057+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "5dc024a95b207b736a507c9ce9edc4c116bfe0d8"
     },
     "external_code": {
       "review_type": "external_code",
@@ -68,16 +73,18 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T08:42:09.283484+00:00",
-      "disposition": "operator-directed: the orchestrator owns the review cascade for this unit; the run records the pass as delegated",
-      "recorded_by": "none",
+      "completed_at": "2026-12-09T10:47:41.182562+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "5dc024a95b207b736a507c9ce9edc4c116bfe0d8"
     },
     "plan_internal": {
       "review_type": "plan_internal",
