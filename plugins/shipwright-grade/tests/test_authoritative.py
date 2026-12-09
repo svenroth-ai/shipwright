@@ -116,8 +116,9 @@ class TestFailSafe:
         target = resolve_target(str(_canonical_repo(tmp_path / "ctx")))
         return RepoContext(target)
 
+    @pytest.mark.covers("FR-01.18/AC01")
     def test_none_when_collect_all_raises(self, tmp_path: Path, monkeypatch):
-        def boom(_root):
+        def boom(_root, **_kw):
             raise RuntimeError("corrupt .shipwright/")
         monkeypatch.setattr(
             authoritative, "load_compliance_ingest",
@@ -126,11 +127,12 @@ class TestFailSafe:
         assert authoritative.try_authoritative_grade(
             self._ctx(tmp_path), engine, self._ROUTING) is None
 
+    @pytest.mark.covers("FR-01.18/AC01")
     def test_none_when_records_empty(self, tmp_path: Path, monkeypatch):
         empty = SimpleNamespace(work_events=[], requirements=[])
         monkeypatch.setattr(
             authoritative, "load_compliance_ingest",
-            lambda: (lambda _root: empty, lambda data: None))
+            lambda: (lambda _root, **_kw: empty, lambda data: None))
         engine = load_engine()
         assert authoritative.try_authoritative_grade(
             self._ctx(tmp_path), engine, self._ROUTING) is None

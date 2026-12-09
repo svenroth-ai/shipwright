@@ -1807,6 +1807,11 @@ A nested run uses its parent's grant.
   GitHub calls are held to their safeguards and by which consent, where the project's
   own records may be kept for a grade to be read from them, and when a grade is called
   an estimate from the outside.
+  What those texts say about untrusted input holds too: every git call the grader makes,
+  the one of the reader it reuses for a grade from the project's own records included, runs
+  under the same safeguards, and the history it reads is capped in size, and every form of the report,
+  the machine-readable one too, leaves out the control characters of the strings it took
+  from the repository.
 - (E) [AC02] Given the same repository at the same point in its history, when it is
   graded twice and GitHub enrichment is on in neither run, then the same grade
   comes out — the judgement is derived rather than formed, so two people

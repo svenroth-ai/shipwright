@@ -14,7 +14,8 @@ coerced to a failing 0.
 Center WebUI (github.com/svenroth-ai/shipwright-webui) renders the ``ReportModel``
 graph *field-for-field* on its "Grade your repo" screen, so that screen and the
 downloadable HTML report cannot tell different stories. It reaches the WebUI as
-``grade.py --format json`` (literally ``json.dumps(dataclasses.asdict(model))``),
+``grade.py --format json`` (``json.dumps(dataclasses.asdict(model))`` with the control
+characters stripped from every string, the shape unchanged),
 so **every field here is on the wire**.
 
 A field renamed or dropped here does NOT fail loudly over there — it renders a

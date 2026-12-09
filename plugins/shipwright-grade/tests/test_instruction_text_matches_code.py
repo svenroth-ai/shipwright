@@ -8,6 +8,7 @@ Nothing in this file changes behaviour.
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -93,29 +94,40 @@ def test_a_github_address_is_graded_with_github_calls_and_no_flag_but_a_local_pa
     assert asked, "a github.com address typed as the target did not count as the first consent"
 
 
-def test_a_grade_from_the_projects_own_records_starts_git_outside_the_hardened_runner(tmp_path: Path, monkeypatch):
+def test_a_grade_from_the_projects_own_records_runs_every_git_call_through_the_hardened_runner(tmp_path: Path, monkeypatch):
+    # finding F-17 (a): the compliance reader's git log used to start git itself
     seen: list[list[str]] = []
-    real = subprocess.run
+    real_run, real_popen = subprocess.run, subprocess.Popen
 
-    def spy(args, *a, **k):
+    def spy_run(args, *a, **k):
         if isinstance(args, (list, tuple)) and args and args[0] == "git":
             seen.append(list(args))
-        return real(args, *a, **k)
+        return real_run(args, *a, **k)
+
+    def spy_popen(args, *a, **k):
+        if isinstance(args, (list, tuple)) and args and args[0] == "git":
+            seen.append(list(args))
+        return real_popen(args, *a, **k)
 
     root = _canonical_repo(tmp_path / "auth")
-    monkeypatch.setattr(subprocess, "run", spy)
+    monkeypatch.setattr(subprocess, "run", spy_run)
+    monkeypatch.setattr(subprocess, "Popen", spy_popen)
     model = grade_context(RepoContext(resolve_target(str(root))))
     assert model.mode == "authoritative"
-    hardened = [a for a in seen if "core.fsmonitor=false" in a]
+    assert seen, "no git call was seen"
     direct = [a for a in seen if "core.fsmonitor=false" not in a]
-    assert hardened, "the grader's own git calls no longer go through the hardened runner"
-    assert direct and all(a[:2] == ["git", "log"] for a in direct), f"git is started outside the runner by more than git log: {direct}"
+    assert not direct, f"git is started outside the hardened runner: {direct}"
+    logs = [a for a in seen if "log" in a and "--no-show-signature" in a]
+    assert logs, "the compliance reader's git log did not run (or not through the runner)"
+    assert all(f"core.hooksPath={os.devnull}" in a and "safe.directory=*" in a for a in logs)
     # the texts say so
-    assert "The grader's own `git` calls go through one hardened runner" in _flat(_SAFETY)
-    assert "`change_history.py`" in _SAFETY and "starts `git log` itself" in _flat(_SAFETY)
+    flat = _flat(_SAFETY)
+    assert "Every `git` call goes through one hardened runner" in flat
+    assert "`change_history.py`" in _SAFETY and "the grader hands it the runner" in flat
+    assert "One call is outside that runner" not in flat
     assert "All `git` calls go through one hardened runner" not in _SAFETY
-    assert "the one exception is the compliance collector" in _flat(git_exec.__doc__)
-    assert "Every git call in the grader goes through here" not in git_exec.__doc__
+    assert "is handed this runner for its one ``git log``" in _flat(git_exec.__doc__)
+    assert "the one exception is the compliance collector" not in _flat(git_exec.__doc__)
 
 
 _LOCATIONS = {
