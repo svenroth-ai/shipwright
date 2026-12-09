@@ -29,29 +29,34 @@
     },
     "code": {
       "review_type": "code",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T06:52:04.614793+00:00",
-      "disposition": "review cascade delegated to the operator's session",
-      "recorded_by": "none",
+      "completed_at": "2026-12-09T08:15:21.080978+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "90a8d28884f58ea6d9e523519a2f59a855e0e1ca",
+      "reviewer_notes": "Two optional lows fixed (drop_dir path, named bad file). Real defects: none."
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T06:52:04.804747+00:00",
-      "disposition": "review cascade delegated to the operator's session",
-      "recorded_by": "none",
+      "completed_at": "2026-12-09T08:15:21.451250+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "90a8d28884f58ea6d9e523519a2f59a855e0e1ca"
     },
     "external_code": {
       "review_type": "external_code",
@@ -68,16 +73,18 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T06:52:04.425049+00:00",
-      "disposition": "review cascade delegated to the operator's session",
-      "recorded_by": "none",
+      "completed_at": "2026-12-09T08:15:20.741754+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "90a8d28884f58ea6d9e523519a2f59a855e0e1ca"
     },
     "plan_internal": {
       "review_type": "plan_internal",
