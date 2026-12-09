@@ -15,7 +15,7 @@ commit: an edit that is not committed is not part of it and is not read (neither
 * ``removals``: each deleted file; a unit that removes a gate names the row and its promise test in ``removals_file`` (a JSON list the unit writes:
   ``[{"row", "promise_test"?}]``), and the deleted files are attached to that row;
 * ``bloat`` before and after, ``file_lines`` of every changed or added ``.py`` file (the 300-line cap), ``docs_updated`` (``docs/hooks-and-pipeline.md``),
-  and ``ac_items`` of the unit's own AC record.
+  and ``ac_items`` of the unit's own AC record; ``required_touched`` lists the ``REQUIRED`` harness files edited in place (a plugin without a freeze lock yet has no move for them).
 
 Only ``git`` is run, read-only. A file that cannot be read (a binary, a bad JSON where JSON is required) is an error, never an empty fact.
 """
@@ -143,7 +143,7 @@ def collect(root: Path | str, base: str, head: str, unit: str, golden_dir: str, 
     bloat_now, bloat_then = _sp.rel_at("bloat_baseline", head, root), _sp.rel_at("bloat_baseline", base, root)   # the layout module, never a root name
     lines = {p: _line_count(root, head, p) for p, s in sorted(changed.items()) if s != "D" and p.endswith(".py")}
     # the unit's AC record only counts when it is part of this diff
-    return {"unit": unit, "moves": moves, "deltas": [d for d in now_d if d not in old_d], "deltas_dropped": [d for d in old_d if d not in now_d], "required_dropped": required_dropped,
+    return {"unit": unit, "moves": moves, "deltas": [d for d in now_d if d not in old_d], "deltas_dropped": [d for d in old_d if d not in now_d], "required_dropped": required_dropped, "required_touched": sorted(p for p in changed if p in old_r),
             "ac_items": ac_items(root, head, run_id) if f".shipwright/planning/iterate/{run_id}/ac-record.jsonl" in changed else [], "removals": removals, "gone": sorted(_entry_ids(definition, base_view) - _entry_ids(definition, now_view)),
             "bloat": {"before": (_json(_show(root, base, bloat_then), bloat_then) or {}).get("entries", []), "after": (_json(_show(root, head, bloat_now), bloat_now) or {}).get("entries", [])},
             "file_lines": lines, "findings_lines": _findings_lines(root, base, head, (definition or {}).get("findings_file")), "touched": sorted(changed), "docs_updated": changed.get(_DOCS) in ("A", "M")}

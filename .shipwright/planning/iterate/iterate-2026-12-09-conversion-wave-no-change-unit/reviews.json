@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-conversion-wave-no-change-unit",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T05:18:21.575589+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T05:18:21.681429+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/lib/conversion_wave.py",
+          "line": 70,
+          "finding": "The module docstring bullet puts the golden-folder and export cases in a trailing parenthesis after 'needs no item' ('(a file of the plugin's golden folder ... also needs it)'). That reads as if those cases were exempt too, and the refreshed export is listed twice (once in the first parenthesis, once in the trailing one).",
+          "suggestion": "Put the golden-folder file and the REQUIRED file edited in place into the first list of things an item authorizes, then end with 'a finding fix that touches none of these needs no item'.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "docs/plugin-conversion-rules.md",
+          "line": 43,
+          "finding": "The `check` bullet's list of what needs an item leaves out a REQUIRED file edited in place (required_touched), which the code enforces. It also names the refreshed promise export both in the main list and in the 'needs no item' parenthesis.",
+          "suggestion": "Add 'a REQUIRED harness file edited in place' to the main list and drop the repeated export mention from the parenthesis.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/tests/test_conversion_wave_no_change_unit.py",
+          "line": 308,
+          "finding": "`{k: got[k] for k in (\"required_touched\",)}` is a one-key comprehension written in a roundabout way.",
+          "suggestion": "Write `change(ac_items=[], required_touched=got[\"required_touched\"])`.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T06:09:32.568430+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "8725f4834c15b2908d503e006a0e72465f400504",
+      "reviewer_notes": "No high or medium defects found. Checked: (1) A Wf unit reaches the no-item branch only when the change has no moves (golden.lock files, promise.lock entries, REQUIRED set additions or removals), deltas, dropped deltas, removals (including deletions with no row), gone gates, required_dropped or required_touched, and touches no export and no file under the golden folder. That covers promise.lock.json, golden.lock.json and approved_deltas.json, because those files sit in the golden folder. (2) Ww keep+promise and Ww remove units that change nothing are still refused (the prefix/do condition on line 225). The remove_if_tp_test fallback behaves as before, except that required_touched now also blocks it, which is stricter. (3) required_touched is computed against the REQUIRED set at the branch point; additions to REQUIRED already show up as moves. The architecture-rules check was not run: I did not read .shipwright/agent_docs/conventions.md in this pass. The accepted lows (stal […truncated]"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "hidden coupling & blast radius",
+          "file": "shared/scripts/lib/conversion_wave.py",
+          "line": null,
+          "finding": "Claim under doubt: a finding fix that touches nothing an item authorizes is safe to pass — A Wf unit whose commit is empty, or holds only its own iterate records, now exits 0. shared/tests/test_conversion_wave_cli.py:161 pins this: 'nothing changed since the base ... rc == 0'. It also passes when the runner never sends --run-id. Before, the mandatory item at least forced the unit's own ac-record.jsonl into the diff (collect.py:147 counts items only when that file is in `changed`). Now nothing in the checker shows the unit did any work. The disposition line is usually already 'unit Wf-F-nn' when closure passes before the wave, so findings_disposition keeps the finding closed and closure/final do not notice either. This is not a lock bypass: nothing lock-covered moves. But a 'fix' that fixed nothing now gets a green check, and only the reviewer judges the AC 'Finding is fixed'.",
+          "suggestion": "Either rebut it: the item never proved a fix either, and the unit's AC is judged by the review cascade and F11. Or require a non-empty Wf diff outside the unit's own iterate records (for example, a changed disposition line or at least one touched file outside .shipwright/planning/iterate/<run>/).",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T06:09:32.708822+00:00",
+      "disposition": "Low doubt rebutted: the item never proved a fix either; the finding's own AC is judged by the review cascade and F11, and the empty-unit case is pinned by a test on purpose.",
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "8725f4834c15b2908d503e006a0e72465f400504"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/conversion_wave_collect.py:146 (`required_touched`)",
+          "line": null,
+          "finding": "required_touched` is computed as `p in old_r` — only files already in the base `REQUIRED` set count. A newly added harness file that the unit both registers in `REQUIRED` and edits (in a plugin without a freeze lock, where `moves` also won't see it) slips past both `_nothing_to_authorize` and the move check, so a no-item finding fix could smuggle in a new frozen harness file.",
+          "suggestion": "also treat a file added to the now-`REQUIRED` set (present in `new_r`, absent in `old_r`) as touched, or at minimum require an item whenever the `REQUIRED` set differs between base and head at all.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/conversion_wave.py:225 (`check`)",
+          "line": null,
+          "finding": "a `Wf-F` unit with a completely empty diff now exits 0 — nothing requires the disposition line to actually be closed, only that no other line of the findings file changed. The unit can \"pass\" the checker while leaving its finding open (only the closure check catches it later).",
+          "suggestion": "if intended, fine (closure refuses open findings); otherwise add a refusal when a finding unit's own disposition line is unchanged.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_conversion_wave_no_change_unit.py (end of file)",
+          "line": null,
+          "finding": "Missing newline at EOF (trivial) and one test lacks a blank line separator — cosmetic only, no behavior impact.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/tools/conversion_wave.py:167 (`\"golden_dir\": golden`)",
+          "line": null,
+          "finding": "golden` must be in scope at that point; the diff doesn't show its definition. If it's only assigned inside a branch (e.g. when the definition names a golden folder), this is a `NameError`/`None` path for definitions without one.",
+          "suggestion": "Confirm `golden` is unconditionally defined above; the CLI tests appear to exercise it, so likely fine, but verify the no-golden-folder definition case is covered by a test.  No security issues (checker is read-only, no new input sinks). The tests are behavioral: the `refused`/`ok` assertions check exact refusal text and exit codes, and the CLI tests walk real git repos, so a wrong implementation would fail them. Nothing here breaks existing callers beyond the intentionally updated tests.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line — `shared/scripts/lib/conversion_wave.py",
+          "line": 225,
+          "finding": "The AC-item check treats every changed path under the plugin’s golden directory as requiring authorization. A finding fix that adds a new, unlocked promise test there and updates its disposition is therefore refused without an AC item, even when the promise list, export, lock entries, frozen files, and required harness files all stay unchanged. AC145 exempts that diff, and the conversion rules explicitly allow adding a promise test wherever it goes. The new tests cover a promise test edited in place but omit this addition case.",
+          "suggestion": "Use Git change status and the protected paths to distinguish new, unlocked tests from authorization-relevant edits. Add a Git-backed test that adds such a test inside the golden directory and verifies that the checker accepts it without an AC item.  Overall assessment — ship-with-fixes. The disposition-only case works, but the directory-wide check also rejects an addition the conversion rules allow.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T06:07:44.654470+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] Overall the change is coherent: the AC95 wording was amended, AC145 added, `_clean_fallback` generalized into `_nothing_to_authorize` with the finding-fix exemption, the collector gained `required_touched`, and the tests cover both the pass-without-item and still-refused sides (including the CLI path). Findings:\n\n- Category: edge-case\n- Severity: low\n- File: shared/scripts/lib/conversion_wave_collect.py:146 (`required_touched`)\n- Finding: `required_touched` is computed as `p in old_r` — only files already in the base `REQUIRED` set count. A *newly added* harness file that the unit both registers in `REQUIRED` and edits (in a plugin without a freeze lock, where `moves` also won't see it) slips past both `_nothing_to_authorize` and the move check, so a no-item finding fix could smuggle in a new frozen harness file.\n- Suggestion: also treat a file added to the now-`REQUIRED` set (present in `new_r`, absent in `old_r`) as touched, or at minimum require an item whenever the `REQUIRED` set differs between base and head at all.\n\n- Category: edge-case\n- Severity: low\n- File: shared/scripts/lib/conversion_wave.py:225 (`check`)\n- Finding: a `Wf-F` unit with a completely empty diff now exits 0 — nothing requires the disposition line to actually be closed, only that no *other* line of the findings file changed. The unit can \"pass\" the checker while leaving its finding open (only the closure check catches it later).\n- Suggestion: if intended, fine (closure refuses open findings); otherwise add a refusal when a finding unit's own disposition line is unchanged.\n\n- Category: test\n- Severity: low\n- File: shared/tests/test_conversion_wave_no_change_unit.py (end of file)\n- Finding: Missing newline at EOF (trivial) and one test lacks a blank line separator — cosmetic only, no behavior impact.\n\n- Category: bug\n- Severity: low\n- File: shared/scripts/tools/conversion_wave.py:167 (`\"golden_dir\": golden`)\n- Finding: `golden` must be in scope at that point; the diff doesn't show […truncated]\n\n[openai] - Category: spec\n- Severity: medium\n- File:line — `shared/scripts/lib/conversion_wave.py:225`\n- Finding: The AC-item check treats every changed path under the plugin’s golden directory as requiring authorization. A finding fix that adds a new, unlocked promise test there and updates its disposition is therefore refused without an AC item, even when the promise list, export, lock entries, frozen files, and required harness files all stay unchanged. AC145 exempts that diff, and the conversion rules explicitly allow adding a promise test wherever it goes. The new tests cover a promise test edited in place but omit this addition case.\n- Suggestion: Use Git change status and the protected paths to distinguish new, unlocked tests from authorization-relevant edits. Add a Git-backed test that adds such a test inside the golden directory and verifies that the checker accepts it without an AC item.\n\nOverall assessment — **ship-with-fixes**. The disposition-only case works, but the directory-wide check also rejects an addition the conversion rules allow.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      },
+      "contradiction_resolution": "openai (revise) found 1 medium: a new unlocked promise test added under the golden folder is refused without an item. Rejected-with-reason: the golden-folder rule fails closed on purpose (promise tests edited in place move no lock entry), and a promise test that is added and locked is a lock move needing the item anyway. glm (approve) found only lows: REQUIRED additions already surface as moves, an empty Wf passes check and is held by closure, golden is defined unconditionally.",
+      "reviewed_commit": "8725f4834c15b2908d503e006a0e72465f400504"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T06:09:32.398172+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "8725f4834c15b2908d503e006a0e72465f400504"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T05:18:21.792260+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T05:18:21.918366+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

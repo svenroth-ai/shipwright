@@ -1,0 +1,26 @@
+Verbatim reply of the spec-reviewer, round 2 (reviewed commit 8d7063f0c0f43b3f0bff2dd4fb2ae616abbbeefe). The reviewer answered partly in German. The JSON line is also stored as spec_review_reply.json.
+
+{"stage": "spec-compliance", "verdict": "PASS", "spec_citations": [], "summary": "Commit 8d7063f0 does what the sub-iterate spec and the direction say, and nothing more. Code-reviewer may run."}
+
+**Ergebnis: bestanden.** Ich habe nichts ausgeführt. Ich habe den Diff und die echten Dateien im Worktree `C:\01_Development\shipwright\.worktrees\campaign-dfp-grade--Wf-F-11-a1` gelesen.
+
+**Was ich nachgeprüft habe**
+
+1. **Spec-Akzeptanzkriterium "F-11 behoben, Disposition geschlossen": erfüllt.** `.shipwright/planning/campaigns/dfp-grade-FINDINGS.md:89` lautet jetzt `unit dfp-grade/Wf-F-11 (gate 1: ... named in FR-01.18/AC01 and held by a test in the plugin)`. Das ist dieselbe Form wie bei den geschlossenen Findings F-01 bis F-08.
+2. **Spec-Akzeptanzkriterium "jedes verschobene Trace-Feld oder Lock-Eintrag nennt F-11": erfüllt.** Nur `sentence`, `content_hash` und `note` von FR-01.18/AC01 haben sich bewegt. Die Notiz endet in `promise_list.json` und `trace.json` gleich: "checked by test_contract_section_pinned (F-11)". Es wurde kein Eintrag in `promise.lock.json` verändert. `pins.json` und die Conversion-Definition sind unverändert, so wie in der Vorgabe beschrieben.
+3. **Die zehn Tests stimmen.** In `shared/tests/test_cross_repo_contract_documented.py` lesen genau zehn Tests die Grade-Skill-Datei:
+   - einer in `TestTheSkillPointsAtTheConsumer`, die Variante mit dem Parameter `GRADE_CONTRACT`
+   - sieben in `TestSkillStatesTheContract`, jeweils die Variante mit dem Parameter `GRADE_SKILL`
+   - zwei in `TestGradeDocumentsTheCloneCost`
+
+   Die Liste `_SHARED_TESTS` stimmt bei Klasse und Name mit diesen zehn überein. `TestProducerCarriesTheWarning` liest `report_model.py` und nicht die Skill-Datei. Es ist also zu Recht nicht in der Liste.
+4. **Die Marker stimmen.** Jeder Eintrag in `_MARKERS` steht im Abschnitt `SKILL.md:30-86`, der bis zur nächsten `## `-Überschrift auf Zeile 88 reicht. Das gilt auch für `tempdir`/`throwaway` (Zeile 83) und für `network_enrichments`/`left the machine` (Zeile 50). Der Pin ist strenger als die geteilten Tests, die meist die ganze Datei lesen: Er verlangt die Marker innerhalb des Abschnitts. Das passt zur Absicht.
+5. **Die drei Suchtexte im Pin stimmen.** Sie stehen genau so in der geteilten Testdatei, auf den Zeilen 23, 42 und 64.
+6. **Der AC-Wortlaut ist durchgehend gleich.** Die neue Spec-Zeile (`spec.md:1779-1782`) ist wörtlich identisch mit `new_text` im Eintrag seq 2 von `ac-record.jsonl` (kind `superseded`, ersetzt seq 1). Der Prüfhinweis aus seq 1 ("the shared contract tests read that section ...") ist dort gestrichen, wie in der Vorgabe beschrieben. Der Satz in `promise_list.json` und `trace.json` fasst das Versprechen inhaltlich treu zusammen, so wie die bestehenden Sätze die AC jeweils kürzen. Beide Dateien sind byte-gleich.
+7. **Gleicher Hash an beiden Stellen, aber nicht nachgerechnet.** `promise_list.json` und `trace.json` tragen beide `06954ab28ad3...` und sonst nirgends. Der alte Hash `db75645a...` kommt im Repo nicht mehr vor. Ob `06954ab28ad3...` wirklich der Hash des neuen AC-Texts ist, kann ich ohne Ausführen nicht prüfen. Das stellt der `conversion_wave.py check` fest, den die Spec vorschreibt.
+
+**Befunde**
+
+1. (Kosmetisch) Der neuen Testdatei `plugins/shipwright-grade/tests/test_contract_section_pinned.py` fehlt der Zeilenumbruch am Dateiende. Das ist kein Spec-Thema, sondern eines für den Code-Reviewer.
+
+**Offen:** Der `conversion_wave.py check` mit Exit 0, den die Spec verlangt, muss noch belegt sein. Nur er bestätigt den neuen Hash.

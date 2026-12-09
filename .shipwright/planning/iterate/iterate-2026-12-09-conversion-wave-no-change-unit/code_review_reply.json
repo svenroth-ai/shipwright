@@ -1,0 +1,30 @@
+{
+    "section": "iterate-2026-12-09-conversion-wave-no-change-unit",
+    "review": [
+      {
+        "severity": "low",
+        "category": "readability",
+        "file": "shared/scripts/lib/conversion_wave.py",
+        "line": 70,
+        "finding": "The module docstring bullet puts the golden-folder and export cases in a trailing parenthesis after 'needs no item' ('(a file of the plugin's golden folder ... also needs it)'). That reads as if those cases were exempt too, and the refreshed export is listed twice (once in the first parenthesis, once in the trailing one).",
+        "suggestion": "Put the golden-folder file and the REQUIRED file edited in place into the first list of things an item authorizes, then end with 'a finding fix that touches none of these needs no item'."
+      },
+      {
+        "severity": "low",
+        "category": "readability",
+        "file": "docs/plugin-conversion-rules.md",
+        "line": 43,
+        "finding": "The `check` bullet's list of what needs an item leaves out a REQUIRED file edited in place (required_touched), which the code enforces. It also names the refreshed promise export both in the main list and in the 'needs no item' parenthesis.",
+        "suggestion": "Add 'a REQUIRED harness file edited in place' to the main list and drop the repeated export mention from the parenthesis."
+      },
+      {
+        "severity": "low",
+        "category": "readability",
+        "file": "shared/tests/test_conversion_wave_no_change_unit.py",
+        "line": 308,
+        "finding": "`{k: got[k] for k in (\"required_touched\",)}` is a one-key comprehension written in a roundabout way.",
+        "suggestion": "Write `change(ac_items=[], required_touched=got[\"required_touched\"])`."
+      }
+    ],
+    "notes": "No high or medium defects found. Checked: (1) A Wf unit reaches the no-item branch only when the change has no moves (golden.lock files, promise.lock entries, REQUIRED set additions or removals), deltas, dropped deltas, removals (including deletions with no row), gone gates, required_dropped or required_touched, and touches no export and no file under the golden folder. That covers promise.lock.json, golden.lock.json and approved_deltas.json, because those files sit in the golden folder. (2) Ww keep+promise and Ww remove units that change nothing are still refused (the prefix/do condition on line 225). The remove_if_tp_test fallback behaves as before, except that required_touched now also blocks it, which is stricter. (3) required_touched is computed against the REQUIRED set at the branch point; additions to REQUIRED already show up as moves. The architecture-rules check was not run: I did not read .shipwright/agent_docs/conventions.md in this pass. The accepted lows (stale export outside T0, trailing slash in --golden-dir, golden touch dropping the conditional fallback, a criterion reworded only in spec.md, cosmetic blank lines and the missing final newline in the new test file) were not re-raised. Verdict: pass."
+  }

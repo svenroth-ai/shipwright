@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-09-conversion-wave-no-change-unit",
+  "date": "2026-12-09",
+  "section": "Iterate - bug: wave checker item rule",
+  "title": "A finding fix needs an ac-at-start item only when it changes something an item authorizes",
+  "context": "The fix-wave checker refused every Wf unit without a change or remove item, so dfp-grade Wf-F-09, whose promise tests already existed and whose only change was the disposition line, could not pass (exit 1, fallback_later false).",
+  "decision": "The item is required only when the unit moves or touches something it authorizes: moves, deltas, dropped deltas, removals, gone gates, required_dropped, a REQUIRED file edited in place, the refreshed promise export or any file of the golden folder. The exemption covers Wf and conditional rows falling back to later; empty Ww gate units stay refused.",
+  "consequences": "A finding fix with nothing to authorize passes the checker. An empty Wf passes check and is held by the closure check and review. A criterion reworded only in spec.md is held by the iterate AC record, not by this checker.",
+  "rationale": "The item exists to authorize a lock change; without one, requiring it forces a vacuous record.",
+  "rejected": "Exempting every unit type (an empty gate unit would pass and the final report would call a promise written)",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

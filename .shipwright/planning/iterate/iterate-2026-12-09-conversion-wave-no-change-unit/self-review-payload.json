@@ -1,0 +1,44 @@
+{
+  "items": [
+    {
+      "verdict": "pass",
+      "name": "Spec Compliance",
+      "note": "AC145 added and AC95 qualified; tests tagged FR-01.11/AC145"
+    },
+    {
+      "verdict": "pass",
+      "name": "Error Handling",
+      "note": "refusal for a changing unit without an item is unchanged"
+    },
+    {
+      "verdict": "pass",
+      "name": "Security Basics",
+      "note": "pure function, no IO"
+    },
+    {
+      "verdict": "pass",
+      "name": "Test Quality",
+      "note": "new case, old refusal per fact, disposition-only edge in unit and CLI form"
+    },
+    {
+      "verdict": "n/a",
+      "name": "Performance Basics",
+      "note": "no runtime path"
+    },
+    {
+      "verdict": "pass",
+      "name": "Naming and Structure",
+      "note": "module 258 lines, under the 300 cap; helper renamed to say what it checks"
+    },
+    {
+      "verdict": "pass",
+      "name": "Affected Boundaries",
+      "note": "checker input shape unchanged; Wf unit prompt and conversion rules doc updated"
+    },
+    {
+      "verdict": "pass",
+      "name": "Test Hygiene Probe",
+      "note": "three old tests that pinned the refusal for a no-change unit were reworked to a changing unit"
+    }
+  ]
+}

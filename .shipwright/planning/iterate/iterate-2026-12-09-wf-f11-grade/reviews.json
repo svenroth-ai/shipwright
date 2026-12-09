@@ -1,0 +1,199 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-wf-f11-grade",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T05:43:13.661043+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T05:43:14.130517+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-grade/tests/test_contract_section_pinned.py",
+          "line": 167,
+          "finding": "False green: the needle 'GRADE_CONTRACT = [GRADE_SKILL]' only checks that the list is defined. Dropping GRADE_CONTRACT from TestTheSkillPointsAtTheConsumer's parametrize list (shared/tests/test_cross_repo_contract_documented.py:46), or changing the two TestGradeDocumentsTheCloneCost tests to stop reading GRADE_SKILL, leaves the pin green while those tests no longer read the grade skill text.",
+          "suggestion": "Add the needles '[GRADE_CONTRACT, ADOPT_CONTRACT]' and '_text(GRADE_SKILL)' to the source check.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-grade/tests/test_contract_section_pinned.py",
+          "line": 148,
+          "finding": "The section starts at the first occurrence of the bare words 'Cross-repo contract', not at the heading. Today that is the heading on SKILL.md line 30, but a future mention above it (e.g. in the intro) would move the section start up and make the marker check unreliable.",
+          "suggestion": "Locate the heading line itself, e.g. re.search(r'^## .*Cross-repo contract', text, re.M), and slice from its start.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-grade/tests/test_contract_section_pinned.py",
+          "line": 169,
+          "finding": "The file has no newline at the end.",
+          "suggestion": "Add a trailing newline.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T05:47:44.881822+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "8d7063f0c0f43b3f0bff2dd4fb2ae616abbbeefe",
+      "reviewer_notes": "I ran nothing. The promise_list.json content_hash (06954ab2...) was not recomputed here; test_promises_meta.py::test_every_criterion_has_one_entry_anchored_to_its_current_text checks it mechanically (whitespace-joined AC text, sha256), so confirm it is green in F0. The architecture rules check was not run: I did not read .shipwright/agent_docs/conventions.md. Judgement call: the pin checks the section only (heading to next '## '), which is stricter than eight of the ten shared tests that read the whole file. This matches the spec intent and is not a finding. All 14 markers plus tempdir/throwaway sit in SKILL.md lines 30-87, and all ten (class, test) pairs and three source needles exist verbatim in the shared file. trace.json mirrors promise_list.json exactly."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "boundary",
+          "file": ".shipwright/planning/01-adopted/spec.md",
+          "line": null,
+          "finding": "Claim under doubt: the AC01 sentence adds a guarantee — FR-01.15/AC07 already states it and the shared tests marked FR-01.15/AC07 already cover the grade skill",
+          "suggestion": "keep it only in FR-01.15/AC07, or rebut with what AC01 adds",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary",
+          "file": "shared/fr-authoring.md",
+          "line": null,
+          "finding": "Claim under doubt: folding into AC01 follows fr-authoring 3c — different purpose, test setup and reader than AC01's read-only and honest-claims guarantees",
+          "suggestion": "move it or rebut",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary",
+          "file": ".shipwright/planning/01-adopted/spec.md",
+          "line": null,
+          "finding": "Claim under doubt: the sentence is a 3b criterion — grading does not cause the section to stay; it is a maintainer rule under a grading trigger",
+          "suggestion": "reword as a guarantee with its own trigger, or rebut",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "hidden-coupling",
+          "file": "plugins/shipwright-grade/tests/test_contract_section_pinned.py",
+          "line": null,
+          "finding": "Claim under doubt: binding the pin to FR-01.18/AC01 is honest coverage — the repo precedent (shared test docstring, lines 103-111) keeps a same-run doc pin unmarked as self-fulfilling",
+          "suggestion": "drop the covers mark or bind to FR-01.15/AC07",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": null,
+          "category": "boundary",
+          "file": "shared/scripts/lib/conversion_wave.py",
+          "line": null,
+          "finding": "Claim under doubt: removing the AC01 sentence is free — conversion_wave.py:228 requires an ac-at-start change item (P21)",
+          "suggestion": "check what fills ac_items before choosing a fix",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "concurrency-ordering",
+          "file": "plugins/shipwright-grade/tests/test_contract_section_pinned.py",
+          "line": null,
+          "finding": "Claim under doubt: the pin cannot false-green — first-occurrence heading search; shared tests that are skipped or emptied still pass the name check",
+          "suggestion": "accept as a drift-guard limit, or search for the heading line",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-09T05:43:14.018223+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "8d7063f0c0f43b3f0bff2dd4fb2ae616abbbeefe"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T05:43:14.509682+00:00",
+      "disposition": "closed by reason_code diff-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T05:43:13.780613+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "8d7063f0c0f43b3f0bff2dd4fb2ae616abbbeefe"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T05:43:14.261577+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T05:43:14.382713+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}
