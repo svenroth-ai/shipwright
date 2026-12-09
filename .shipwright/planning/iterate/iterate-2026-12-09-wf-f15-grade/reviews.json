@@ -88,43 +88,43 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 1,
-      "findings": [
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "plugins/shipwright-grade/tests/test_clone.py",
-          "line": 99,
-          "finding": "test_clone_repo_enforces_size_cap is now tagged FR-01.18/AC01. What it tests (the clone size cap) is not what AC01 promises. The only AC01-relevant part is that its input changed from 'o/r' to a full https address. The class-level tag on TestNormalizeUrl (line 25) also puts the rejections of file://, ext:: and ftp:// under AC01, although they are scheme-hardening or consent (AC08) matters. Both tags overstate AC01 coverage in the traceability matrix, but they hide no gap: the F-15 behaviour is also held by test_name_slash_name_not_fetched and test_usage_runs_in_project_folder.",
-          "suggestion": "Optional: drop the tag from test_clone_repo_enforces_size_cap and move it from the TestNormalizeUrl class to the parametrized rejection cases only (or to the whole test_rejects method), so the AC01 claim covers what AC01 says.",
-          "source": "code-reviewer"
-        }
-      ],
+      "findings_count": 0,
+      "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T10:57:14.502185+00:00",
+      "completed_at": "2026-12-09T11:05:33.891880+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "893f4011bf3f4115ab330449a7fd67903988fd7d",
-      "reviewer_notes": "Checked: (1) is_remote_target now returns True only on a _URL_RE match, so a name/name input always takes the local path in open_target; resolve_target raises TargetError with the hint only when the path does not exist and the stripped raw value matches _NAME_SLASH_NAME_RE. An existing file gives 'not a directory' and an existing folder is graded locally; tests cover all three cases. (2) normalize_url no longer accepts the short form; clone.py no longer imports _SHORTHAND_RE and no other code uses it (renamed to _NAME_SLASH_NAME_RE in resolve_target.py). (3) The partly-matching inputs that stay remote ('git@host:', git://, git+ssh://) are refused by the allowlist before any fetch, and a test pins this. (4) Golden S3 'shorthand' now expects exit 2 with zero calls, although a clone is offered, so a regression would show in the record. (5) Help, SKILL.md, safety.md, guide.md and the spec/trace texts agree. The promise_list.json and trace.json content_hash values are taken as  […truncated]"
+      "reviewed_commit": "05cb77abcb67d4009703375cd49ac29152e79e55",
+      "reviewer_notes": "I found no correctness, security, readability, architecture or performance defects in the unit's own change (git diff origin/main...HEAD). I ignored files under plugins/shipwright-build because they came in with the merge from main.\n\nWhat I checked:\n- Code path. In C:\\01_Development\\shipwright\\.worktrees\\campaign-dfp-grade--Wf-F-15-a1\\plugins\\shipwright-grade\\scripts\\lib\\resolve_target.py, is_remote_target now returns bool(_URL_RE.match(raw)) only. open_target therefore sends a name/name to resolve_target, which raises TargetError with the hint (lines 109-115). That happens before any clone_git or gh call. In clone.py, normalize_url no longer expands a shorthand. Its TargetError import is still used and no leftover _SHORTHAND_RE reference exists anywhere in the plugin. A git+ssh:// or git:// input, or a bare git@host:, still counts as remote but normalize_url refuses it before any fetch. The new parametrized test in test_clone.py covers this.\n- Tests. All three layers chec […truncated]"
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 0,
-      "findings": [],
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-grade/scripts/lib/resolve_target.py",
+          "line": null,
+          "finding": "Claim under doubt: only a web address written in full is fetched, and anything else stops with an error that tells the user how to write the address — The WebUI is the other side of this contract, in C:\\01_Development\\shipwright-webui\\server\\src\\core\\grade-target.ts. Its pattern at line 92, /^(?:www\\.)?(?:(?:github|gitlab)\\.com|bitbucket\\.org)\\/owner\\/repo/, accepts `github.com/owner/repo` (no scheme) as a valid remote. grade-runner.ts line 250 then passes that text to grade.py unchanged. In grade.py, _URL_RE does not match it and _NAME_SLASH_NAME_RE does not match it either (it has two slashes), so it ends with the generic `path does not exist: <abs path>` error and exit 2. Nothing is fetched, so the F-15 safety claim holds. But this input never gets the new hint that a web address must be written in full, and the SKILL.md rule (report the error and ask for the full address) only covers the name/name error. A user of the Command Center gets a remote the UI accepted, followed by a 'missing folder' failure with no explanation. The same gap existed before F-15 (the old shorthand regex did not match it either), so F-15 did not cause it. It sits on exactly the boundary F-15 redefines, though.",
+          "suggestion": "Either a written rebuttal that this is out of F-15's scope (a pre-existing WebUI and grader mismatch, no fetch happens, so no consent or privacy effect), with a follow-up named for the WebUI repo, or widen the hint so that a `host/owner/repo` with no folder also names the full-address rule.",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-09T10:57:14.830001+00:00",
+      "completed_at": "2026-12-09T11:05:34.053830+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "893f4011bf3f4115ab330449a7fd67903988fd7d"
+      "reviewed_commit": "05cb77abcb67d4009703375cd49ac29152e79e55"
     },
     "external_code": {
       "review_type": "external_code",
@@ -148,14 +148,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T10:57:14.128130+00:00",
+      "completed_at": "2026-12-09T11:05:33.721458+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "893f4011bf3f4115ab330449a7fd67903988fd7d"
+      "reviewed_commit": "05cb77abcb67d4009703375cd49ac29152e79e55"
     },
     "plan_internal": {
       "review_type": "plan_internal",
