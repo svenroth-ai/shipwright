@@ -3,62 +3,11 @@
   "gating": "advisory-must-address",
   "trigger": "irreversible-gate-semantics, cross-plugin contract",
   "doubts": [
-    {
-      "severity": "high",
-      "lens": "boundary & contract",
-      "claim_under_doubt": "criterion-level coverage",
-      "disproof_attempt": "The collector emits an acs node only for a criterion that still has a tag, so a criterion that lost its last test was never live; the unit test hand-injected a node the collector never produces.",
-      "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py",
-      "what_would_resolve_it": "Derive live criteria from the head spec as well; add a collector-real test."
-    },
-    {
-      "severity": "high",
-      "lens": "hidden coupling & blast radius",
-      "claim_under_doubt": "retired requirements are not counted",
-      "disproof_attempt": "A requirement retired the standard way stays a node with status removed and counted as live: false red on ordinary REMOVE iterates.",
-      "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py",
-      "what_would_resolve_it": "Count only non-removed nodes as live; test a removed node."
-    },
-    {
-      "severity": "high",
-      "lens": "boundary & contract (second party)",
-      "claim_under_doubt": "records need a second party",
-      "disproof_attempt": "Verdicts and operator records are written by the iterating agent; operator records only warn.",
-      "file": "shared/scripts/tools/record_misfit_pass.py",
-      "what_would_resolve_it": "State the trust level explicitly or surface where a human must act."
-    },
-    {
-      "severity": "medium",
-      "lens": "boundary & contract",
-      "claim_under_doubt": "a re-pointed tag needs a record",
-      "disproof_attempt": "A criterion re-pointing under the same requirement produced no lost link.",
-      "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py",
-      "what_would_resolve_it": "Report a dropped criterion as a lost line."
-    },
-    {
-      "severity": "medium",
-      "lens": "blast radius",
-      "claim_under_doubt": "the share catches bulk losses only",
-      "disproof_attempt": "No absolute floor: one lost link in a small repo trips 10%.",
-      "file": "shared/config/conventions.json",
-      "what_would_resolve_it": "A minimum count."
-    },
-    {
-      "severity": "medium",
-      "lens": "hidden coupling",
-      "claim_under_doubt": "untouched files cannot hide a loss",
-      "disproof_attempt": "A collector scope or fold-map change drops links with no test file edit.",
-      "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py",
-      "what_would_resolve_it": "Name the owner or drop the filter for such runs."
-    },
-    {
-      "severity": "low",
-      "lens": "boundary & contract",
-      "claim_under_doubt": "every iterate can satisfy the gate",
-      "disproof_attempt": "A tag-misfit needs a completed code review row.",
-      "file": "shared/scripts/lib/misfit_records.py",
-      "what_would_resolve_it": "Name the escalation path."
-    }
+    {"severity": "low", "lens": "boundary & contract", "claim_under_doubt": "one bad AC marker anywhere fails every run", "disproof_attempt": "_live_units checks every requirement on every F11 run; fail-closed, message names the requirement", "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py:88-103", "what_would_resolve_it": "parse each spec once, read only requirements of lost links (follow-up)"},
+    {"severity": "low", "lens": "hidden coupling", "claim_under_doubt": "move matching is greedy", "disproof_attempt": "two deleted tests with the same body can take the wrong replacement; false red only", "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py:114-119", "what_would_resolve_it": "optimal matching (follow-up)"},
+    {"severity": "low", "lens": "boundary & contract", "claim_under_doubt": "retired requirements are not counted", "disproof_attempt": "reclassified tests of retired requirements are counted before the retired check; false red only", "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py:147-150", "what_would_resolve_it": "move the check up or align the docstring"},
+    {"severity": "low", "lens": "boundary & contract", "claim_under_doubt": "bold-labelled requirement criteria are read", "disproof_attempt": "criteria under a sub-heading of a bold label read as none (template never writes that shape)", "file": "shared/scripts/lib/fr_criteria.py:147", "what_would_resolve_it": "follow-up with the table-only FR case"},
+    {"severity": "low", "lens": "design", "claim_under_doubt": "share threshold bites", "disproof_attempt": "denominator is repo-wide, numerator only changed files; inert in large repos by AC148 design", "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py:196", "what_would_resolve_it": "operator design choice"}
   ],
-  "summary": "3 high, 3 medium, 1 low. Fixed after review: live criteria from the head spec, removed nodes not live, a dropped criterion is a lost link, share floor. Disclosed: record authenticity, collector-scope changes."
+  "summary": "Earlier fixes hold; no doubt must be addressed before commit."
 }

@@ -90,160 +90,111 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 7,
+      "findings_count": 4,
       "findings": [
         {
           "severity": "medium",
           "category": "correctness",
-          "file": "plugins/shipwright-iterate/skills/iterate/references/iteration-reviews.md",
-          "line": null,
-          "finding": "Only the campaign path tells anyone to collect tag-misfit verdicts; the standalone review reference and F11.md say nothing.",
-          "suggestion": "Add the paragraph to iteration-reviews.md and name the remedy in the gate text.",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py",
+          "line": 105,
+          "finding": "A requirement listed in the FR table with a spec_path but no anchored section gets an empty criteria set; its base criteria that no head test carries count as retired and a lost last-test criterion is silent.",
+          "suggestion": "Report whether any block anchored to the FR was found; raise ReadError or leave the FR out of spec_frs. Follow-up (not a core-path high).",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py",
+          "line": 13,
+          "finding": "Module docstring still describes the old share unit and move rule.",
+          "suggestion": "Restate the share unit and live-criteria move rule.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/tools/verifiers/tag_binding_gate.py",
+          "line": 199,
+          "finding": "FAIL header says 'N test(s) name no requirement' for lost-link findings.",
+          "suggestion": "Neutral header.",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "architecture",
           "file": "shared/scripts/tools/verifiers/tag_binding_gate.py",
-          "line": 42,
-          "finding": "Imports the private helper _commit_is_current across a module boundary.",
-          "suggestion": "Make it public in a follow-up.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/scripts/tools/record_misfit_pass.py",
-          "line": 66,
-          "finding": "Two --entry values for the same scope in one call are both appended; the gate honours neither.",
-          "suggestion": "Detect a duplicate scope with a different code in the call.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/scripts/tools/record_misfit_pass.py",
-          "line": 95,
-          "finding": "_cmd_operator indexes block items before validating the stored block.",
-          "suggestion": "Validate first and return the JSON error.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": "shared/scripts/lib/misfit_records.py",
-          "line": 75,
-          "finding": "_unique keys its dict by a 1-tuple that the caller unwraps.",
-          "suggestion": "Key by the scope string.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": "shared/tests/test_tag_binding_lost_links.py",
-          "line": 219,
-          "finding": "A no-op replace call.",
-          "suggestion": "Drop it.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": "shared/scripts/tools/verifiers/_tag_binding_core.py",
-          "line": 226,
-          "finding": "The file sits at exactly 300 lines.",
-          "suggestion": "Move logic out in the next change.",
+          "line": 43,
+          "finding": "Imports private _commit_is_current across a module boundary.",
+          "suggestion": "Expose a public name in a follow-up.",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-09T10:00:20.460617+00:00",
+      "completed_at": "2026-12-09T15:40:59.025535+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "model_tier": "opus",
-      "verdict": "pass",
-      "reviewed_commit": "b64081c844602bc42fd94bc2bb31d13ddbd17625"
+      "model_tier": "opus"
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 7,
+      "findings_count": 5,
       "findings": [
         {
-          "severity": "high",
+          "severity": "low",
           "category": "boundary & contract",
-          "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py:88-103",
           "line": null,
-          "finding": "Claim under doubt: criterion-level coverage — The collector emits an acs node only for a criterion that still has a tag, so a criterion that lost its last test was never live; the unit test hand-injected a node the collector never produces.",
-          "suggestion": "Derive live criteria from the head spec as well; add a collector-real test.",
+          "finding": "Claim under doubt: one bad AC marker anywhere fails every run — _live_units checks every requirement on every F11 run; fail-closed, message names the requirement",
+          "suggestion": "parse each spec once, read only requirements of lost links (follow-up)",
           "source": "doubt-reviewer"
         },
         {
-          "severity": "high",
-          "category": "hidden coupling & blast radius",
-          "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py",
-          "line": null,
-          "finding": "Claim under doubt: retired requirements are not counted — A requirement retired the standard way stays a node with status removed and counted as live: false red on ordinary REMOVE iterates.",
-          "suggestion": "Count only non-removed nodes as live; test a removed node.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "high",
-          "category": "boundary & contract (second party)",
-          "file": "shared/scripts/tools/record_misfit_pass.py",
-          "line": null,
-          "finding": "Claim under doubt: records need a second party — Verdicts and operator records are written by the iterating agent; operator records only warn.",
-          "suggestion": "State the trust level explicitly or surface where a human must act.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "boundary & contract",
-          "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py",
-          "line": null,
-          "finding": "Claim under doubt: a re-pointed tag needs a record — A criterion re-pointing under the same requirement produced no lost link.",
-          "suggestion": "Report a dropped criterion as a lost line.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "blast radius",
-          "file": "shared/config/conventions.json",
-          "line": null,
-          "finding": "Claim under doubt: the share catches bulk losses only — No absolute floor: one lost link in a small repo trips 10%.",
-          "suggestion": "A minimum count.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
+          "severity": "low",
           "category": "hidden coupling",
-          "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py:114-119",
           "line": null,
-          "finding": "Claim under doubt: untouched files cannot hide a loss — A collector scope or fold-map change drops links with no test file edit.",
-          "suggestion": "Name the owner or drop the filter for such runs.",
+          "finding": "Claim under doubt: move matching is greedy — two deleted tests with the same body can take the wrong replacement; false red only",
+          "suggestion": "optimal matching (follow-up)",
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
           "category": "boundary & contract",
-          "file": "shared/scripts/lib/misfit_records.py",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py:147-150",
           "line": null,
-          "finding": "Claim under doubt: every iterate can satisfy the gate — A tag-misfit needs a completed code review row.",
-          "suggestion": "Name the escalation path.",
+          "finding": "Claim under doubt: retired requirements are not counted — reclassified tests of retired requirements are counted before the retired check; false red only",
+          "suggestion": "move the check up or align the docstring",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/fr_criteria.py:147",
+          "line": null,
+          "finding": "Claim under doubt: bold-labelled requirement criteria are read — criteria under a sub-heading of a bold label read as none (template never writes that shape)",
+          "suggestion": "follow-up with the table-only FR case",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "design",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py:196",
+          "line": null,
+          "finding": "Claim under doubt: share threshold bites — denominator is repo-wide, numerator only changed files; inert in large repos by AC148 design",
+          "suggestion": "operator design choice",
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-09T10:06:03.670122+00:00",
+      "completed_at": "2026-12-09T15:40:59.200389+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "model_tier": "opus",
-      "verdict": "pass",
-      "reviewed_commit": "c14d1fbcb9266115f75c7c520a17841e45db7351"
+      "model_tier": "opus"
     },
     "external_code": {
       "review_type": "external_code",
@@ -318,16 +269,25 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T13:21:24.696030+00:00",
-      "disposition": "Stage-1 REJECTED at 3f-bis: (1) lost_link_share_min_count=3 weakens scope (d)/AC4 (conventions.json:916, _tag_binding_lost_links.py:159); (2) F11 output cuts lost-link lines at 48 (tag_binding_gate.py:189-190) vs amendment 'S1a threshold'; (3) operator records and verdict entries have no source check vs amendment 'S1a verdict' (misfit_records.py:107-116). Delivery stopped; PR left open.",
+      "completed_at": "2026-12-09T15:40:58.811948+00:00",
+      "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "stage-1-rejected"
+      "model_tier": "opus",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.11.AC148",
+          "verdict": "matches",
+          "diff_location": null,
+          "reason": "",
+          "weakens": false
+        }
+      ]
     },
     "plan_internal": {
       "review_type": "plan_internal",
