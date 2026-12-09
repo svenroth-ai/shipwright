@@ -9,9 +9,9 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 REFERENCE = REPO_ROOT / "docs" / "hooks-and-pipeline.md"
-# About 4% above the size after the first cut (597,126). The cut of the second half lowers it; do not raise
-# it to make room for history or reasons: those belong in decision records and git.
-CEILING_BYTES = 620_000
+# About 3% above the size after both halves were cut (449,359). Do not raise it to make room for history
+# or reasons: those belong in decision records and git.
+CEILING_BYTES = 465_000
 
 
 def _over_ceiling(path: Path) -> str | None:
