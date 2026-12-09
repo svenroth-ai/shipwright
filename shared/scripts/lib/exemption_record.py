@@ -35,7 +35,7 @@ try:
 except ImportError:  # loaded with lib/ itself on sys.path
     from reason_codes import EXEMPTION_FAMILIES, reason_code_error  # type: ignore[no-redef]
 
-__all__ = ["LEGACY_SUMMARY", "entry_exemptions_error", "entry_summary_line", "exemption_counts", "exemptions_error", "format_summary_line"]
+__all__ = ["LEGACY_SUMMARY", "entry_exemptions_error", "entry_summary_line", "exemption_counts", "exemptions_error", "format_summary_line", "record_item_error"]
 
 _MAX_SCOPE_CHARS = 300
 _CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
@@ -63,7 +63,10 @@ def _scope_error(scope: Any) -> str | None:
     return None
 
 
-def _item_error(item: Any, where: str) -> str | None:
+def _item_error(item: Any, where: str, families: frozenset[str] | None = None) -> str | None:
+    """``families`` defaults to :data:`EXEMPTION_FAMILIES`; ``lib.misfit_records`` passes its own single family so a
+    verdict or an operator decision reuses this one shape and its path-safety rules."""
+    families = EXEMPTION_FAMILIES if families is None else families
     if not isinstance(item, dict):
         return f"{where} is not an object"
     if set(item) != _ITEM_KEYS:
@@ -74,9 +77,14 @@ def _item_error(item: Any, where: str) -> str | None:
     kind = item["kind"]
     if not isinstance(kind, str):
         return f"{where}.kind must be a string"
-    if kind not in EXEMPTION_FAMILIES:
-        return f"{where}.kind {kind!r} is not an exemption family {sorted(EXEMPTION_FAMILIES)} (review_not_run / untestable answers are not exemptions)"
+    if kind not in families:
+        return f"{where}.kind {kind!r} is not an exemption family {sorted(families)} (review_not_run / untestable answers are not exemptions)"
     return reason_code_error(kind, item["reason_code"], where=f"{where}.reason_code")
+
+
+def record_item_error(item: Any, where: str, family: str) -> str | None:
+    """Validate one ``{kind, scope, reason_code}`` record of a single non-exemption ``family`` (verdict, operator_decision)."""
+    return _item_error(item, where, frozenset({family}))
 
 
 def exemptions_error(block: Any) -> str | None:

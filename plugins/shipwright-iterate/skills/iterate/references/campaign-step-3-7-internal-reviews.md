@@ -93,6 +93,13 @@ the spec/code/doubt reviewers live in `shipwright-build`, so a consumer without 
 are the runner's own evidence (F6 stages the run dir); 3f-bis writes its own copies to the same names and
 commits only `reviews.json`.
 
+**`tag-misfit` verdicts (F11 tag gate).** When the unit drops, swaps or deletes a tag that existed at the merge-base,
+`check_test_tag_binding` prints every lost link, uncut, in the F11 detail as one `<file>::<test>::FR-xx.yy` line each (`data["lost_links"]` is for programmatic callers; F11 itself prints the detail). Put exactly those lines in the
+`code-reviewer` prompt and ask for one `accept` or `refuse` per line, nothing else. After the `code` row is recorded
+`completed` (`--recorded-by code-reviewer --verdict pass --reviewed-commit`), copy the answers verbatim:
+`uv run "{shared_root}/scripts/tools/record_misfit_pass.py" verdict --project-root "{project_root}" --run-id "{run_id}" --entry "<line>=accept|refuse"`.
+Never write a verdict the reviewer did not give; an operator decision (`deliberately-uncovered`, `lost-link-share`) is never yours to record.
+
 ## Fallback — when a spawn cannot happen
 
 The `Agent` tool unavailable at runtime, erroring, or denied. Do not stop the unit:
