@@ -54,8 +54,9 @@ def test_the_help_and_the_header_name_remote_targets_and_all_four_formats():
     formats = next(a for a in parser._actions if a.dest == "format").choices
     assert len(formats) == 4
     path_help = next(a for a in parser._actions if a.dest == "path").help
-    for needle in ("local git repository", "remote", "https://", "git@host:owner/repo", "owner/repo"):
+    for needle in ("local git repository", "remote", "https://", "git@host:owner/repo", "is not fetched"):
         assert needle in path_help
+    assert "or owner/repo" not in path_help  # the short form is not an address (finding F-15)
     assert "a local one or a remote" in parser.description
     header = grade.__doc__
     usage = next(line for line in header.splitlines() if "scripts/tools/grade.py" in line)

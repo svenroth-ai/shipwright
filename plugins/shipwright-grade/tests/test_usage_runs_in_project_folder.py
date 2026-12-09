@@ -40,7 +40,7 @@ def test_usage_runs_in_project_folder():
     for phrase in ("runs in the folder the session is in", "`.` is that project", "a relative path is read from that folder",
                    "not in the plugin folder", "no such folder exists stops with an error",
                    "the path does not exist where the command runs", "a web address must be written in full",
-                   "the short form `owner/repo` is not accepted"):
+                   "the short form `owner/repo` is not accepted", "never build an address from the name yourself"):
         assert phrase in flat, f"the usage section no longer says: {phrase!r}"
 
 
