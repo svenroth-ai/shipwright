@@ -1,0 +1,1 @@
+55 old decision log entries that only recorded finished work are shortened to a short note (number, date, links) and no longer appear in the list of decisions in force; their full text stays in git history.
