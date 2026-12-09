@@ -1,0 +1,1 @@
+{"stage": "spec-compliance", "verdict": "PASS", "spec_citations": [], "summary": "Round 2: the plan restores AC09, the tests reach the coarse fallback on purpose and require a stop on all runs, the control case runs untouched, and AC13 stays tested for every other unreadable block. Round 1 rejected the fix for being recorded against AC11."}
