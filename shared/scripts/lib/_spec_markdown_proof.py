@@ -132,16 +132,16 @@ class _HtmlContainers(HTMLParser):
             self.feed(text)
 
 
-def move_section_lines(document: ProofDocument, heading_name: str) -> list[str]:
-    """Rows a section claims, including paragraphs a malformed table may turn into."""
-    rows: list[str] = []
+def move_section_lines(document: ProofDocument, heading_name: str) -> list[tuple[str, bool]]:
+    """Return candidate lines with whether the parser recognized them as table lines."""
+    rows: list[tuple[str, bool]] = []
     inside = False
     headings = document.headings()
     for i, token in enumerate(document.tokens):
         if i in headings:
             inside = headings[i].title.casefold() == heading_name.casefold()
         elif inside and token.level == 0 and token.type in {"table_open", "paragraph_open"} and token.map:
-            rows.extend(document.lines[slice(*token.map)])
+            rows.extend((line, token.type == "table_open") for line in document.lines[slice(*token.map)])
     return rows
 
 

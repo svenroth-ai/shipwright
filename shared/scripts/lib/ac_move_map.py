@@ -46,11 +46,14 @@ def parse_move_map(spec_text: str, *, strict: bool = False) -> dict[str, str]:
 def claimed_move_sources(document: ProofDocument) -> set[str]:
     """New row claims prevent ordinary retirement even if they cannot prove a move."""
     sources = set()
-    for line in move_section_lines(document, MOVE_HEADING.removeprefix("## ")):
-        # The optional outer pipes are not needed to identify a claim, even
-        # though canonical proof requires them.
-        cells = [c.strip().strip("`") for c in line.strip().strip("|").split("|")]
-        if len(cells) >= 2 and AC_ID.fullmatch(cells[0]):
+    for line, in_table in move_section_lines(document, MOVE_HEADING.removeprefix("## ")):
+        raw = line.strip()
+        cells = [c.strip().strip("`") for c in raw.strip("|").split("|")]
+        if len(cells) < 2 or not AC_ID.fullmatch(cells[0]):
+            continue
+        # A detached or malformed table may parse as a paragraph. Require
+        # additional row evidence there: outer pipes or a complete target ID.
+        if in_table or (raw.startswith("|") and raw.endswith("|")) or AC_ID.fullmatch(cells[1]):
             sources.add(cells[0])
     return sources
 

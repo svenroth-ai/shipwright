@@ -9,7 +9,9 @@ import pytest
 
 from lib.ac_move_map import render_section
 from lib.review_attestation import record_rel
-from shared.tests.test_tag_binding_criterion_moves import _check, _ID, _MOVE, _SOURCE, _SPEC as _SPLIT_SPEC, _spec, _TEST, _test
+from shared.tests.test_tag_binding_criterion_moves import (
+    _check, _ID, _MOVE, _SOURCE, _SPEC as _SPLIT_SPEC, _spec, _TEST, _test, _TEXT,
+)
 from shared.tests.test_tag_binding_gate_integration import RUN, _commit, _git, _repo, _write
 from tools.verifiers import tag_binding_gate as gate
 
@@ -119,10 +121,14 @@ def test_rename_preserves_explicit_binding_during_a_split_without_moved_test_tag
 
 
 @pytest.mark.covers("FR-01.11/AC148")
-def test_prose_after_a_move_table_does_not_change_the_unrelated_rename_rule(tmp_path):
-    spec = _spec(before=True) + "\n" + render_section({"FR-02.04/AC01": "FR-02.05/AC01"})
-    after = spec + f"\n{_SOURCE}/AC01 | Example for reviewers\n"
-    root, head = _repo(tmp_path, {_SPLIT_SPEC: spec, _TEST: _test(_SOURCE)},
+@pytest.mark.parametrize("retire_criterion", [False, True])
+def test_prose_after_a_move_table_does_not_change_the_unrelated_rename_rule(tmp_path, retire_criterion):
+    history = "\n" + render_section({"FR-02.04/AC01": "FR-02.05/AC01"})
+    spec = _spec(before=True) + history
+    after = spec.replace(f"- (E) [AC01] {_TEXT}\n", "") if retire_criterion else spec
+    after += f"\n{_SOURCE}/AC01 | Example for reviewers\n"
+    old_tags = (_SOURCE + "/AC01", _SOURCE + "/AC02") if retire_criterion else (_SOURCE,)
+    root, head = _repo(tmp_path, {_SPLIT_SPEC: spec, _TEST: _test(*old_tags)},
                        {_SPLIT_SPEC: after, _TEST: _test(_SOURCE + "/AC02", name="test_renamed")})
     result = gate.check_test_tag_binding(root, RUN, head)
     assert result.data["lost_links"] == [], result.detail
