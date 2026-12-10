@@ -157,6 +157,26 @@ def test_ambiguous_structure_is_a_finding(prefix, message):
 
 
 @pytest.mark.covers("FR-01.11/AC148")
+@pytest.mark.parametrize("malformed", [False, True])
+def test_a_setext_map_claim_keeps_an_invalid_move_checkable(tmp_path, malformed):
+    after = _spec(rows=_MOVES, text=_TEXT.replace("shown", "hidden"))
+    after = after.replace("## AC-Move-Map\n", "AC-Move-Map\n-----------\n")
+    if malformed:
+        after = after.replace("| Old id | New id |\n|---|---|\n", "")
+    result = _check(tmp_path, (_SOURCE, *_MOVES), (_SOURCE, *_MOVES.values()), changed_spec=after)
+    assert not result.ok and result.data["lost_links"] == [f"{_ID}::{_SOURCE}/AC01"], result.detail
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+def test_a_setext_heading_bounds_the_destination_criterion_section(tmp_path):
+    after = _spec(rows=_MOVES).replace(
+        "## AC-Move-Map", "Separate section\n----------------\n\n- A note unrelated to the criteria.\n\n## AC-Move-Map",
+    )
+    result = _check(tmp_path, tuple(_MOVES), tuple(_MOVES.values()), changed_spec=after)
+    assert result.data["lost_links"] == [] and (result.ok or result.severity == "warning"), result.detail
+
+
+@pytest.mark.covers("FR-01.11/AC148")
 def test_cdata_example_cannot_hide_the_lost_link(tmp_path):
     after = _spec() + "\n<![CDATA[\n" + _MAP + "]]>\n"
     result = _check(tmp_path, tuple(_MOVES), tuple(_MOVES.values()), changed_spec=after)

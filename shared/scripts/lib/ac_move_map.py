@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import re
 
-from lib._spec_markdown_proof import ProofDocument, move_table_rows, parse_proof
+from lib._spec_markdown_proof import ProofDocument, move_section_lines, move_table_rows, parse_proof
 
 __all__ = ["AC_ID", "MOVE_HEADING", "aliases", "moved_catalog", "parse_move_map", "real_moves", "render_section", "resolve_ac", "split_sources"]
 
@@ -41,6 +41,18 @@ def parse_move_map(spec_text: str, *, strict: bool = False) -> dict[str, str]:
             if len(cells) >= 2 and AC_ID.match(cells[0]) and AC_ID.match(cells[1]):
                 out[cells[0]] = cells[1]
     return out
+
+
+def claimed_move_sources(document: ProofDocument) -> set[str]:
+    """New row claims prevent ordinary retirement even if they cannot prove a move."""
+    sources = set()
+    for line in move_section_lines(document, MOVE_HEADING.removeprefix("## ")):
+        if not line.lstrip().startswith("|"):
+            continue
+        cells = [c.strip().strip("`") for c in line.strip().strip("|").split("|")]
+        if len(cells) >= 2 and AC_ID.fullmatch(cells[0]):
+            sources.add(cells[0])
+    return sources
 
 
 def read_proof_map(document: ProofDocument) -> dict[str, str]:

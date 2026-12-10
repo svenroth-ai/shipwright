@@ -17,11 +17,27 @@ class MoveProofError(RuntimeError):
 
 
 @dataclass(frozen=True)
+class Heading:
+    title: str
+    depth: int
+    start: int
+    stop: int
+
+
+@dataclass(frozen=True)
 class ProofDocument:
     lines: list[str]
     tokens: list[Token]
     block_tags: frozenset[str]
     front_end: int = 0
+
+    def headings(self) -> dict[int, Heading]:
+        """Top-level headings in token order, with their original line ranges."""
+        return {
+            i: Heading(self.tokens[i + 1].content.strip(), int(token.tag[1:]), *token.map)
+            for i, token in enumerate(self.tokens)
+            if token.type == "heading_open" and token.level == 0 and token.map
+        }
 
     def structural_lines(self, *, retain_indented: bool = False) -> list[str]:
         """Mask only token ranges, retaining line indices and original wording."""
@@ -116,16 +132,29 @@ class _HtmlContainers(HTMLParser):
             self.feed(text)
 
 
+def move_section_lines(document: ProofDocument, heading_name: str) -> list[str]:
+    """Rows a section claims, including paragraphs a malformed table may turn into."""
+    rows: list[str] = []
+    inside = False
+    headings = document.headings()
+    for i, token in enumerate(document.tokens):
+        if i in headings:
+            inside = headings[i].title.casefold() == heading_name.casefold()
+        elif inside and token.level == 0 and token.type in {"table_open", "paragraph_open"} and token.map:
+            rows.extend(document.lines[slice(*token.map)])
+    return rows
+
+
 def move_table_rows(document: ProofDocument, heading_name: str) -> list[str]:
     """Return one top-level table's original header, delimiter and row lines."""
     rows: list[str] = []
     inside = found = in_table = False
     comment_here = dangling_comment = False
     containers = _HtmlContainers(document.block_tags)
+    headings = document.headings()
     for i, token in enumerate(document.tokens):
-        if token.type == "heading_open" and token.level == 0:
-            title = document.tokens[i + 1].content.strip().casefold()
-            inside = title == heading_name.casefold()
+        if i in headings:
+            inside = headings[i].title.casefold() == heading_name.casefold()
             if inside and found:
                 raise ValueError("more than one AC-Move-Map section")
             found |= inside

@@ -69,12 +69,9 @@ def _find_table(lines: list[str], fr: str) -> tuple[int, int, dict[str, int]]:
     return row, last, cols
 
 
-def _find_section(lines: list[str], fr: str, *, unique: bool = False) -> tuple[int, int, int]:
+def _find_section(lines: list[str], fr: str) -> tuple[int, int, int]:
     """``(anchor/heading start, heading index, end)``: the block of ``fr``'s criteria; ``end`` is the next anchor or heading."""
-    headings = (i for i, ln in enumerate(lines) if re.match(rf"^#{{2,4}}\s+{re.escape(fr)}\b", ln))
-    head = next(headings, -1)
-    if unique and next(headings, -1) >= 0:
-        raise SplitError(f"{fr} has more than one active criteria section")
+    head = next((i for i, ln in enumerate(lines) if re.match(rf"^#{{2,4}}\s+{re.escape(fr)}\b", ln)), -1)
     if head < 0:
         raise SplitError(f"{fr} has no criteria section")
     start = head - 1 if head and lines[head - 1].startswith("<a id=") else head
@@ -122,10 +119,10 @@ def _bullets(lines: list[str], head: int, end: int, *, original: list[str] | Non
     return lead, found
 
 
-def split_criterion_lines(visible: list[str], original: list[str], fr: str) -> dict[str, tuple[str, ...]]:
-    """Locate active marked bullets in the proof view; compare their original wording."""
-    _, head, end = _find_section(visible, fr, unique=True)
-    _, found = _bullets(visible, head, end, original=original)
+def split_criterion_lines(visible: list[str], original: list[str], fr: str, *,
+                          start: int, stop: int) -> dict[str, tuple[str, ...]]:
+    """Read marked bullets within the proof parser's section bounds."""
+    _, found = _bullets(visible, start - 1, stop, original=original)
     try:
         for body in found.values():
             embedded_ac_num(body[0], fr_id=fr)

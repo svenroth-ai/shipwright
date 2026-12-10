@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 from typing import Callable
@@ -10,8 +11,8 @@ _SHARED_SCRIPTS = Path(__file__).resolve().parents[2]
 if str(_SHARED_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SHARED_SCRIPTS))
 
-from lib._spec_markdown_proof import MoveProofError, parse_proof  # noqa: E402
-from lib.ac_move_map import parse_move_map, read_proof_map, real_moves  # noqa: E402
+from lib._spec_markdown_proof import MoveProofError, ProofDocument, parse_proof  # noqa: E402
+from lib.ac_move_map import claimed_move_sources, read_proof_map, real_moves  # noqa: E402
 from lib.fr_split_spec import SplitError, split_criterion_lines, taken_fr_numbers  # noqa: E402
 
 from ._keystone_base_manifest import ReadError  # noqa: E402
@@ -25,11 +26,28 @@ def _spec_requirements(manifest: dict) -> dict[str, set[str]]:
     return specs
 
 
-def _criteria(visible: list[str], original: list[str], frs: set[str]) -> dict[str, dict[str, tuple[str, ...]]]:
+_FR_HEADING = re.compile(r"^(FR-\d{2}\.\d{2,})\b")
+
+
+def _criteria(document: ProofDocument, visible: list[str], frs: set[str]) -> dict[str, dict[str, tuple[str, ...]]]:
     catalog = {}
-    for fr in frs:
+    seen: set[str] = set()
+    headings = list(document.headings().values())
+    for i, heading in enumerate(headings):
+        match = _FR_HEADING.match(heading.title)
+        if not match or match[1] not in frs or not 2 <= heading.depth <= 4:
+            continue
+        fr = match[1]
+        if fr in seen:
+            catalog.pop(fr, None)  # ambiguous sections cannot prove a move
+            continue
+        seen.add(fr)
+        following = headings[i + 1] if i + 1 < len(headings) else None
+        if following and following.depth > heading.depth:
+            continue  # the split tool does not assign a subsection to a criterion
+        stop = following.start if following else len(visible)
         try:
-            catalog[fr] = split_criterion_lines(visible, original, fr)
+            catalog[fr] = split_criterion_lines(visible, document.lines, fr, start=heading.stop, stop=stop)
         except SplitError:
             continue  # a section the split tool cannot read supplies no structural proof
     return catalog
@@ -59,15 +77,13 @@ def criterion_moves(base: dict, head: dict, changed: set[str], read, *,
         except MoveProofError as exc:
             raise ReadError(f"{path}: {exc}") from exc
         before_view, after_view = before_doc.structural_lines(), after_doc.structural_lines()
-        old = _criteria(before_view, before_doc.lines, base_specs[path])
-        new = _criteria(after_view, after_doc.lines, head_specs[path])
+        old = _criteria(before_doc, before_view, base_specs[path])
+        new = _criteria(after_doc, after_view, head_specs[path])
         visible_base = "\n".join(before_view)
         old_keys = {(fr, ac) for fr, items in old.items() for ac in items}
         new_keys = {(fr, ac) for fr, items in new.items() for ac in items}
-        old_rows = parse_move_map(before)
-        additions = {src: dst for src, dst in parse_move_map(after).items() if src not in old_rows}
         new_bodies = {(ac, new[fr][ac]) for fr, ac in new_keys if fr not in base_frs}
-        candidates.update(additions.keys())
+        candidates.update(claimed_move_sources(after_doc) - claimed_move_sources(before_doc))
         candidates.update(f"{fr}/{ac}" for fr, ac in old_keys - new_keys if (ac, old[fr][ac]) in new_bodies)
         try:
             rows, old_rows = read_proof_map(after_doc), read_proof_map(before_doc)
