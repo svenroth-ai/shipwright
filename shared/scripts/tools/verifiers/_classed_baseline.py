@@ -135,9 +135,8 @@ def judge(honoured: dict[str, str], base: Baseline, head: Baseline,
     problems += [f"{t} is recorded as retired at the merge-base but its record is missing at head - records of earlier "
                  "changes are history and stay in the file" for t in sorted(base.retired)
                  if t not in head.retired and t not in head.classed]
-    bootstrap = not (base.classed or base.moves or base.retired)
     if honoured_base is not None:
-        problems += _base_out_of_sync(honoured, honoured_base, base, head, bootstrap, moved_from)
+        problems += _base_out_of_sync(honoured, honoured_base, base, head, moved_from)
     fresh = {t for t, why in head.retired.items() if base.retired.get(t) != why}  # a record from an earlier change is history
     dropped = [t for t in removed if t not in moved_from] + [t for t in unlisted if t in fresh and t not in moved_from]
     unrecorded = [t for t in dropped if t not in fresh]
@@ -162,12 +161,13 @@ def judge(honoured: dict[str, str], base: Baseline, head: Baseline,
 
 
 def _base_out_of_sync(honoured: dict[str, str], honoured_base: dict[str, str], base: Baseline, head: Baseline,
-                      bootstrap: bool, moved_from: set[str]) -> list[str]:
+                      moved_from: set[str]) -> list[str]:
     """A test the code honoured at the merge-base that the base baseline never listed is the one loss ``judge`` cannot
     see from the two baselines alone. It must stay classed at head (same class), or be recorded in THIS change: a fresh
     ``retired`` record, or a move away (``moved_from``: the moves ``judge`` validated and counted one-to-one, like any
     move). The base baseline may have been empty (the bootstrap change) or merely incomplete (a catalog entry added in
     an earlier change does not grant it in that change)."""
+    bootstrap = not (base.classed or base.moves or base.retired)
     where = "bootstrap: no baseline at the merge-base" if bootstrap else "baseline out of sync at the merge-base"
     out = []
     for test, label in sorted(honoured_base.items()):
