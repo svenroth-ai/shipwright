@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import re
 
-from lib._spec_markdown_proof import proof_lines
+from lib._spec_markdown_proof import ProofDocument, move_table_rows, parse_proof
 
 __all__ = ["AC_ID", "MOVE_HEADING", "aliases", "moved_catalog", "parse_move_map", "real_moves", "render_section", "resolve_ac", "split_sources"]
 
@@ -29,51 +29,48 @@ _HEADER = ("Old id", "New id")
 
 def parse_move_map(spec_text: str, *, strict: bool = False) -> dict[str, str]:
     """Read ``## AC-Move-Map``. Strict proof needs one complete, unambiguous table."""
+    if strict:
+        return read_proof_map(parse_proof(spec_text or ""))
     out: dict[str, str] = {}
-    targets: set[str] = set()
-    inside = found = closed = False
-    table_rows = 0
-    lines = (spec_text or "").splitlines()
-    for line in (proof_lines(lines) if strict else lines):
+    inside = False
+    for line in (spec_text or "").splitlines():
         if line.startswith("#"):
             inside = line.strip().lower() == MOVE_HEADING.lower()
-            if strict and inside and found:
-                raise ValueError("more than one AC-Move-Map section")
-            found |= inside
-            continue
-        if not inside:
-            continue
-        if not line.startswith("|"):
-            if strict and line.strip() and not out:
-                raise ValueError("non-table text before a complete AC-Move-Map table")
-            closed |= table_rows > 0  # prose may follow a complete table but cannot reopen it
-            continue
+        elif inside and line.startswith("|"):
+            cells = [c.strip().strip("`") for c in line.strip().strip("|").split("|")]
+            if len(cells) >= 2 and AC_ID.match(cells[0]) and AC_ID.match(cells[1]):
+                out[cells[0]] = cells[1]
+    return out
+
+
+def read_proof_map(document: ProofDocument) -> dict[str, str]:
+    rows = move_table_rows(document, MOVE_HEADING.removeprefix("## "))
+    if not rows:
+        return {}
+    if len(rows) < 3:
+        raise ValueError("AC-Move-Map table has no move rows")
+    out: dict[str, str] = {}
+    targets: set[str] = set()
+    for i, line in enumerate(rows):
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if strict:
-            if closed or not line.rstrip().endswith("|") or line.count("|") != 3 or len(cells) != 2:
-                raise ValueError("malformed AC-Move-Map table")
-            table_rows += 1
-            if table_rows == 1:
-                if tuple(cells) != _HEADER:
-                    raise ValueError("AC-Move-Map needs its Old id and New id header")
-                continue
-            if table_rows == 2:
-                if not all(re.fullmatch(r":?-{3,}:?", c) for c in cells):
-                    raise ValueError("AC-Move-Map needs a separator after its header")
-                continue
+        if not line.lstrip().startswith("|") or not line.rstrip().endswith("|") or line.count("|") != 3 or len(cells) != 2:
+            raise ValueError("malformed AC-Move-Map table")
+        if i == 0:
+            if tuple(cells) != _HEADER:
+                raise ValueError("AC-Move-Map needs its Old id and New id header")
+        elif i == 1:
+            if not all(re.fullmatch(r":?-{3,}:?", c) for c in cells):
+                raise ValueError("AC-Move-Map needs a separator after its header")
+        else:
             if not all(re.fullmatch(r"[^`]+|`[^`]+`", c) for c in cells):
                 raise ValueError("malformed AC-Move-Map cell quoting")
-        cells = [c.strip("`") for c in cells]
-        if len(cells) >= 2 and AC_ID.match(cells[0]) and AC_ID.match(cells[1]):
-            src, dst = cells[:2]
-            if strict and (src in out or dst in targets):
+            src, dst = (c.strip("`") for c in cells)
+            if not AC_ID.fullmatch(src) or not AC_ID.fullmatch(dst):
+                raise ValueError("malformed AC-Move-Map row")
+            if src in out or dst in targets:
                 raise ValueError("ambiguous AC-Move-Map row")
             out[src] = dst
             targets.add(dst)
-        elif strict:
-            raise ValueError("malformed AC-Move-Map row")
-    if strict and found and not out:
-        raise ValueError("AC-Move-Map table has no move rows")
     return out
 
 

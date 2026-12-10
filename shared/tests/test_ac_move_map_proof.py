@@ -1,7 +1,12 @@
 """The strict move-proof reader distinguishes comments from literal Markdown."""
 
+import os
+import subprocess
+from pathlib import Path
+
 import pytest
 
+from lib._spec_markdown_proof import MoveProofError
 from lib.ac_move_map import parse_move_map, render_section
 from shared.tests.test_tag_binding_criterion_moves import _check, _DEST, _ID, _SOURCE, _SPEC, _spec, _TEST, _test, _TEXT
 from shared.tests.test_tag_binding_gate_integration import RUN, _repo
@@ -15,6 +20,7 @@ _MOVES = {"FR-02.01/AC01": "FR-02.02/AC01"}
     "Use `<!--` to open a comment.",
     "Use `` `<!--` `` to show the literal Markdown.",
     r"An escaped \<!-- stays visible.",
+    r"An escaped \<!-- and a code literal `<!--` stay visible.",
     "An HTML comment <!-- containing `code` --> ends on this line.",
 ])
 def test_visible_table_counts_after_comment_syntax_in_prose(prose):
@@ -28,7 +34,8 @@ def test_visible_table_counts_after_comment_syntax_in_prose(prose):
     "An earlier comment <!-- `code` --> and a second <!--",
 ])
 def test_a_real_open_comment_still_hides_a_table(prose):
-    assert parse_move_map(f"{prose}\n\n{render_section(_MOVES)}-->\n", strict=True) == {}
+    with pytest.raises(ValueError, match="inline comment"):
+        parse_move_map(f"{prose}\n\n{render_section(_MOVES)}-->\n", strict=True)
 
 
 @pytest.mark.covers("FR-01.11/AC148")
@@ -98,3 +105,100 @@ def test_thematic_break_before_indented_literal_does_not_hide_a_move(tmp_path):
     result = _check(tmp_path, tuple(_MOVES), tuple(_MOVES.values()), changed_spec=after)
     assert result.data["lost_links"] == [], result.detail
     assert result.ok or result.severity == "warning", result.detail
+
+
+_MAP = render_section(_MOVES)
+_ROWS = _MAP.split("\n\n", 1)[1]
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+@pytest.mark.parametrize("text", [
+    "```\n" + _MAP + "```\n",
+    "\n".join("    " + line if line else "" for line in _MAP.splitlines()) + "\n",
+    "<![CDATA[\n" + _MAP + "]]>\n",
+    "<!--\n" + _MAP + "-->\n",
+    "<pre>\n" + _MAP + "</pre>\n",
+    "- Example\n\n" + "\n".join("  " + line for line in _MAP.splitlines()) + "\n",
+    "\n".join("> " + line for line in _MAP.splitlines()) + "\n",
+    "<details>\n" + _MAP + "</details>\n",
+    "<div>\n\n" + _MAP,
+    "## AC-Move-Map\n\nNote <!-- not a proof\n\n" + _ROWS,
+    "```\n## AC-Move-Map\n```\n\n" + _ROWS,
+], ids=["fence", "indented-code", "cdata", "comment", "pre", "list", "blockquote", "details",
+        "open-div", "midline-comment", "fenced-heading"])
+def test_ineligible_table_never_proves_a_move(text):
+    try:
+        proof = parse_move_map(text, strict=True)
+    except ValueError:
+        proof = {}
+    assert proof == {}
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+@pytest.mark.parametrize("text", [
+    "## AC-Move-Map\n\nAn introductory paragraph.\n" + _ROWS,
+    "---\ntitle: Example\n---\n\n" + _MAP,
+    "---\n" + _MAP,
+    "AC-Move-Map\n-----------\n\n" + _ROWS,
+], ids=["after-paragraph", "front-matter", "after-rule", "setext-heading"])
+def test_top_level_table_with_active_heading_proves_a_move(text):
+    assert parse_move_map(text, strict=True) == _MOVES
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+@pytest.mark.parametrize("prefix,message", [
+    ("```markdown\n", "unclosed Markdown fence"),
+    ("<!--\n", "unclosed HTML comment"),
+    ("> " * 22 + "text\n\n", "exceeds 20 levels"),
+])
+def test_ambiguous_structure_is_a_finding(prefix, message):
+    with pytest.raises(MoveProofError, match=message):
+        parse_move_map(prefix + _MAP, strict=True)
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+def test_cdata_example_cannot_hide_the_lost_link(tmp_path):
+    after = _spec() + "\n<![CDATA[\n" + _MAP + "]]>\n"
+    result = _check(tmp_path, tuple(_MOVES), tuple(_MOVES.values()), changed_spec=after)
+    assert not result.ok and result.data["lost_links"] == [f"{_ID}::{_SOURCE}"], result.detail
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+@pytest.mark.parametrize("via_delivery", [False, True], ids=["uv-verifier", "uv-delivery-child"])
+def test_missing_parser_is_a_finding_through_both_uv_entry_points(tmp_path, via_delivery):
+    root, sha = _repo(tmp_path, {_SPEC: _spec(before=True), _TEST: _test(*_MOVES)},
+                      {_SPEC: _spec(rows=_MOVES), _TEST: _test(*_MOVES.values())})
+    scripts = Path(__file__).resolve().parents[1] / "scripts"
+    entry = scripts / "tools" / "verify_iterate_finalization.py"
+    args = ["--project-root", str(root), "--run-id", RUN, "--commit", sha]
+    if via_delivery:
+        # Use the delivery entry's exact environment and real reverify child;
+        # do not enter the unrelated GitHub delivery loop.
+        delivery = scripts / "tools" / "deliver_pr.py"
+        metadata = delivery.read_text(encoding="utf-8").split("# ///\n", 1)[0] + "# ///\n"
+        entry = tmp_path / "delivery_probe.py"
+        entry.write_text(metadata + (
+            "import runpy, sys\nfrom pathlib import Path\n"
+            f"runpy.run_path({str(delivery)!r}, run_name='delivery_probe')\n"
+            "from lib.pr_delivery_host import reverify\n"
+            "raise SystemExit(0 if reverify(Path(sys.argv[1]), sys.argv[2], sys.argv[3]) else 1)\n"
+        ), encoding="utf-8")
+        args = [str(root), RUN, sha]
+    (tmp_path / "sitecustomize.py").write_text(
+        "import builtins\n"
+        "real_import = builtins.__import__\n"
+        "def no_parser(name, *args, **kwargs):\n"
+        "    if name == 'markdown_it' or name.startswith('markdown_it.'):\n"
+        "        raise ImportError('simulated missing Markdown library')\n"
+        "    return real_import(name, *args, **kwargs)\n"
+        "builtins.__import__ = no_parser\n", encoding="utf-8",
+    )
+    result = subprocess.run(
+        ["uv", "run", "--no-project", "--no-config", "--offline", "--script", str(entry), *args],
+        cwd=root, env={**os.environ, "PYTHONPATH": str(tmp_path), "PYTHONIOENCODING": "utf-8"},
+        capture_output=True, text=True, encoding="utf-8", timeout=90, check=False,
+    )
+    report = result.stdout + result.stderr
+    assert result.returncode == 1 and gate.CHECK_NAME in report, report
+    assert "Markdown move proof requires markdown-it-py==4.0.0 and mdurl==0.1.2" in report, report
+    assert "Traceback" not in report, report

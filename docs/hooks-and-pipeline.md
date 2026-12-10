@@ -368,7 +368,7 @@ the PR is closed, or the poll times out while pending (not done). A `needs:`-ski
 `deliver_pr.py` runs in the consumer project under a bare `uv run`, so its import chain must not
 need PyYAML: `lib.automerge_readiness` imports `yaml` inside `workflow_report` only, and
 `shared/tests/test_iterate_scripts_need_no_yaml.py` imports every F-phase script with `yaml`
-blocked.
+blocked. The move-proof gate loads `markdown-it-py==4.0.0` and `mdurl==0.1.2` only when judging a spec diff. Both `verify_iterate_finalization.py` and `deliver_pr.py` pin them in their inline `uv` metadata because the delivery wrapper re-verifies with its own interpreter. The consumer project needs no dependency; a failed parser import is a blocking finding.
 
 **A repeating `PR Review` block is not fixed by another push.** When the failing check is
 `PR Review` (no other check is read, and the gate stays stateless per commit), `deliver_pr.py` runs

@@ -10,8 +10,8 @@ _SHARED_SCRIPTS = Path(__file__).resolve().parents[2]
 if str(_SHARED_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SHARED_SCRIPTS))
 
-from lib._spec_markdown_proof import proof_lines  # noqa: E402
-from lib.ac_move_map import parse_move_map, real_moves  # noqa: E402
+from lib._spec_markdown_proof import MoveProofError, parse_proof  # noqa: E402
+from lib.ac_move_map import parse_move_map, read_proof_map, real_moves  # noqa: E402
 from lib.fr_split_spec import SplitError, split_criterion_lines, taken_fr_numbers  # noqa: E402
 
 from ._keystone_base_manifest import ReadError  # noqa: E402
@@ -36,7 +36,7 @@ def _criteria(visible: list[str], original: list[str], frs: set[str]) -> dict[st
 
 
 def criterion_moves(base: dict, head: dict, changed: set[str], read, *,
-                    source_still_live: Callable[[str], bool]) -> tuple[dict[str, str], set[str]]:
+                    source_still_live: Callable[[str, str, str], bool]) -> tuple[dict[str, str], set[str]]:
     """Return proven moves and source units that must not be mistaken for ordinary retirements.
 
     Split bullet bodies prove wording; the caller's broader live inventory must also agree that the source is gone.
@@ -54,10 +54,13 @@ def criterion_moves(base: dict, head: dict, changed: set[str], read, *,
             raise ReadError(f"cannot read both spec texts at {path} to compare criterion moves")
         if before == after:
             continue
-        before_lines, after_lines = before.splitlines(), after.splitlines()
-        before_view, after_view = proof_lines(before_lines), proof_lines(after_lines)
-        old = _criteria(before_view, before_lines, base_specs[path])
-        new = _criteria(after_view, after_lines, head_specs[path])
+        try:
+            before_doc, after_doc = parse_proof(before), parse_proof(after)
+        except MoveProofError as exc:
+            raise ReadError(f"{path}: {exc}") from exc
+        before_view, after_view = before_doc.structural_lines(), after_doc.structural_lines()
+        old = _criteria(before_view, before_doc.lines, base_specs[path])
+        new = _criteria(after_view, after_doc.lines, head_specs[path])
         visible_base = "\n".join(before_view)
         old_keys = {(fr, ac) for fr, items in old.items() for ac in items}
         new_keys = {(fr, ac) for fr, items in new.items() for ac in items}
@@ -67,19 +70,22 @@ def criterion_moves(base: dict, head: dict, changed: set[str], read, *,
         candidates.update(additions.keys())
         candidates.update(f"{fr}/{ac}" for fr, ac in old_keys - new_keys if (ac, old[fr][ac]) in new_bodies)
         try:
-            rows, old_rows = parse_move_map(after, strict=True), parse_move_map(before, strict=True)
+            rows, old_rows = read_proof_map(after_doc), read_proof_map(before_doc)
         except ValueError:
             continue  # malformed or ambiguous evidence never keeps a link
         if list(rows.items())[:len(old_rows)] != list(old_rows.items()):
             continue  # not an append to the map
         proven_rows = {src: dst for src, dst in rows.items() if src not in old_rows}
+        if not proven_rows:
+            continue
+        visible_source = "\n".join(after_doc.structural_lines(retain_indented=True))
         for dest, source in real_moves(old_keys, new_keys, proven_rows).items():
             fr, ac = dest
             src, dst = "/".join(source), "/".join(dest)
             if (source[0] in new and fr not in base_frs
                     and int(fr[6:]) not in taken_fr_numbers(visible_base, fr[3:5])
                     and proven_rows.get(src) == dst and old[source[0]][source[1]] == new[fr][ac]
-                    and not source_still_live(src)):
+                    and not source_still_live(src, path, visible_source)):
                 confirmed[src] = dst
     return confirmed, candidates
 

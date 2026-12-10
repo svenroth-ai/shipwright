@@ -41,7 +41,6 @@ if str(_SHARED_SCRIPTS) not in sys.path:
 
 from lib import fr_criteria  # noqa: E402
 from lib._ac_markers import AcIdentityError, parse_marker  # noqa: E402
-from lib._spec_markdown_proof import proof_lines  # noqa: E402
 
 from ._keystone_base_manifest import ReadError  # noqa: E402
 from ._tag_binding_criterion_moves import bare_pairs, criterion_moves
@@ -88,7 +87,7 @@ def _spec_criteria(text: str, fr: str) -> set[str]:
     return found
 
 
-def _live_units(head: dict, read, *, for_move_proof: bool = False) -> set[str]:
+def _live_units(head: dict, read, *, proof_view: dict[str, str] | None = None) -> set[str]:
     """Read live tags and criteria using the existing criterion reader.
 
     Ordinary losses use the original spec. Only a putative move may rule out
@@ -108,8 +107,7 @@ def _live_units(head: dict, read, *, for_move_proof: bool = False) -> set[str]:
                 spec = read(path, "head")
                 if spec is None or not spec.strip():
                     raise ReadError(f"the head spec {path} is absent or empty, so the live criteria are unknown")
-                active_specs[path] = ("\n".join(proof_lines(spec.splitlines(), retain_indented=True))
-                                      if for_move_proof else spec)
+                active_specs[path] = (proof_view or {}).get(path, spec)
             crits |= _spec_criteria(active_specs[path], fr)
         units |= {fr, *(f"{fr}/{ac}" for ac in crits)}
     return units
@@ -147,11 +145,12 @@ def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set
     live = _live_units(head, read)
 
     @cache
-    def move_proof_sources() -> set[str]:
-        return _live_units(head, read, for_move_proof=True)
+    def move_proof_sources(path: str, visible: str) -> set[str]:
+        return _live_units(head, read, proof_view={path: visible})
 
     moves, split_sources = criterion_moves(
-        base, head, changed, read, source_still_live=lambda src: src in live and src in move_proof_sources(),
+        base, head, changed, read,
+        source_still_live=lambda src, path, visible: src in live and src in move_proof_sources(path, visible),
     )
     checkable = live | split_sources
     split_frs = {u.split("/", 1)[0] for u in split_sources}
