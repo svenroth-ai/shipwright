@@ -26,22 +26,43 @@ def _spec_requirements(manifest: dict) -> dict[str, set[str]]:
     return specs
 
 
-_FR_HEADING = re.compile(r"^(FR-\d{2}\.\d{2,})\b")
+_FR_LABEL = re.compile(r"^(FR[- ]?\d{2}\.\d{2,})\b")
+
+
+def _bold_fr_labels(document: ProofDocument) -> set[str]:
+    """Recognize the ordinary reader's alternate anchor only in parsed paragraphs."""
+    labels: set[str] = set()
+    for parent, token in zip(document.tokens, document.tokens[1:]):
+        if parent.type != "paragraph_open" or token.type != "inline" or not token.map:
+            continue
+        if not any(child.type == "strong_open" and child.markup == "**" for child in token.children or ()):
+            continue
+        for line in document.lines[slice(*token.map)]:
+            raw = line.strip()
+            if not (raw.startswith("**") and raw.endswith("**")) or "*" in raw[2:-2]:
+                continue
+            if match := _FR_LABEL.match(raw[2:-2].lstrip()):
+                labels.add(match[1].replace(" ", "-"))
+    return labels
 
 
 def _sections(document: ProofDocument, frs: set[str]) -> dict[str, tuple[int, int]]:
     sections: dict[str, tuple[int, int]] = {}
-    seen: set[str] = set()
+    seen = _bold_fr_labels(document)  # an additional definition rules out a canonical split
     headings = list(document.headings().values())
     for i, heading in enumerate(headings):
-        match = _FR_HEADING.match(heading.title)
-        if not match or match[1] not in frs or not 2 <= heading.depth <= 4:
+        match = _FR_LABEL.match(heading.title)
+        if not match:
             continue
-        fr = match[1]
+        fr = match[1].replace(" ", "-")
+        if fr not in frs:
+            continue
         if fr in seen:
             sections.pop(fr, None)  # ambiguous sections cannot prove a move
             continue
         seen.add(fr)
+        if not 2 <= heading.depth <= 4:
+            continue  # not a section the split tool can write
         following = headings[i + 1] if i + 1 < len(headings) else None
         if following and following.depth > heading.depth:
             continue  # the split tool does not assign a subsection to a criterion

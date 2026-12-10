@@ -202,6 +202,18 @@ def test_indented_example_cannot_end_the_live_source_section(tmp_path, marker):
 
 
 @pytest.mark.covers("FR-01.11/AC148")
+@pytest.mark.parametrize("anchor", [f"**{_SOURCE}: Account**", f"##### {_SOURCE}: Account"])
+@pytest.mark.parametrize("in_example", [False, True])
+def test_a_second_active_source_definition_vetoes_the_move(tmp_path, anchor, in_example):
+    second = f"{anchor}\n\n- (E) [AC01] {_TEXT}\n"
+    if in_example:
+        second = f"```markdown\n{second}```\n"
+    after = _spec(rows=_MOVES) + "\n## Notes\n\n" + second
+    result = _check(tmp_path, tuple(_MOVES), tuple(_MOVES.values()), changed_spec=after)
+    assert result.data["lost_links"] == ([] if in_example else [f"{_ID}::{_SOURCE}"]), result.detail
+
+
+@pytest.mark.covers("FR-01.11/AC148")
 def test_cdata_example_cannot_hide_the_lost_link(tmp_path):
     after = _spec() + "\n<![CDATA[\n" + _MAP + "]]>\n"
     result = _check(tmp_path, tuple(_MOVES), tuple(_MOVES.values()), changed_spec=after)
