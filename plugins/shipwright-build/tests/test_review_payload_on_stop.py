@@ -75,7 +75,14 @@ def test_salvages_reply_when_not_yet_recorded(tmp_path, monkeypatch):
     assert "salvaged" in err
 
 
-def test_salvages_raw_json_reply_without_fence(tmp_path, monkeypatch):
+@pytest.mark.covers("FR-01.11/AC28")
+@pytest.mark.parametrize("supports_links", [True, False])
+def test_salvages_raw_json_reply_without_fence(tmp_path, monkeypatch, supports_links):
+    if not supports_links:
+        def unsupported(*_args):
+            raise OSError("filesystem does not support hard links")
+
+        monkeypatch.setattr(hook.os, "link", unsupported)
     _write_reviews_json(tmp_path, RUN_ID, {"spec": {"status": "pending"}})
     transcript = _transcript(tmp_path, [
         {"role": "user", "content": f"Review this for {RUN_ID}."},

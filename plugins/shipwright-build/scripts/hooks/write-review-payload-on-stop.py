@@ -135,7 +135,20 @@ def main(argv: list[str] | None = None) -> int:
         with tempfile.TemporaryDirectory(prefix=".review-", dir=out_path.parent, ignore_cleanup_errors=True) as scratch:
             staged = Path(scratch) / out_path.name
             staged.write_text(reply, encoding="utf-8")
-            os.link(staged, out_path)
+            try:
+                os.link(staged, out_path)
+            except FileExistsError:
+                raise
+            except OSError:
+                # Some mounts cannot hard-link. Exclusive creation still never replaces a reply.
+                data = staged.read_bytes()
+                output = out_path.open("xb")
+                try:
+                    with output:
+                        output.write(data)
+                except OSError:
+                    out_path.unlink(missing_ok=True)
+                    raise
     except FileExistsError:
         _diag("canonical reply already exists — hook is a no-op", run_id=run_id)
         return 0
