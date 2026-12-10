@@ -191,10 +191,11 @@ def test_a_setext_heading_bounds_the_live_source_veto(tmp_path):
 
 
 @pytest.mark.covers("FR-01.11/AC148")
-def test_indented_example_cannot_end_the_live_source_section(tmp_path):
+@pytest.mark.parametrize("marker", ["* (E) [AC01]", "* (E)\n  [AC01]"])
+def test_indented_example_cannot_end_the_live_source_section(tmp_path, marker):
     after = _spec(rows=_MOVES).replace(
         f"- (E) [AC02] {_OTHER}",
-        f"    **FR-02.99: Example**\n\n- (E) [AC02] {_OTHER}\n\nA note.\n\n* (E) [AC01] {_TEXT}",
+        f"    **FR-02.99: Example**\n\n- (E) [AC02] {_OTHER}\n\nA note.\n\n{marker} {_TEXT}",
     )
     result = _check(tmp_path, tuple(_MOVES), tuple(_MOVES.values()), changed_spec=after)
     assert not result.ok and result.data["lost_links"] == [f"{_ID}::{_SOURCE}"], result.detail

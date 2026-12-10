@@ -29,8 +29,8 @@ def _spec_requirements(manifest: dict) -> dict[str, set[str]]:
 _FR_HEADING = re.compile(r"^(FR-\d{2}\.\d{2,})\b")
 
 
-def _criteria(document: ProofDocument, visible: list[str], frs: set[str]) -> dict[str, dict[str, tuple[str, ...]]]:
-    catalog = {}
+def _sections(document: ProofDocument, frs: set[str]) -> dict[str, tuple[int, int]]:
+    sections: dict[str, tuple[int, int]] = {}
     seen: set[str] = set()
     headings = list(document.headings().values())
     for i, heading in enumerate(headings):
@@ -39,22 +39,28 @@ def _criteria(document: ProofDocument, visible: list[str], frs: set[str]) -> dic
             continue
         fr = match[1]
         if fr in seen:
-            catalog.pop(fr, None)  # ambiguous sections cannot prove a move
+            sections.pop(fr, None)  # ambiguous sections cannot prove a move
             continue
         seen.add(fr)
         following = headings[i + 1] if i + 1 < len(headings) else None
         if following and following.depth > heading.depth:
             continue  # the split tool does not assign a subsection to a criterion
-        stop = following.start if following else len(visible)
+        sections[fr] = (heading.stop, following.start if following else len(document.lines))
+    return sections
+
+
+def _criteria(document: ProofDocument, visible: list[str], sections: dict[str, tuple[int, int]]) -> dict[str, dict[str, tuple[str, ...]]]:
+    catalog = {}
+    for fr, (start, stop) in sections.items():
         try:
-            catalog[fr] = split_criterion_lines(visible, document.lines, fr, start=heading.stop, stop=stop)
+            catalog[fr] = split_criterion_lines(visible, document.lines, fr, start=start, stop=stop)
         except SplitError:
             continue  # a section the split tool cannot read supplies no structural proof
     return catalog
 
 
 def criterion_moves(base: dict, head: dict, changed: set[str], read, *,
-                    source_still_live: Callable[[str, str, str], bool]) -> tuple[dict[str, str], set[str]]:
+                    source_still_live: Callable[[str, tuple[str, ...]], bool]) -> tuple[dict[str, str], set[str]]:
     """Return proven moves and source units that must not be mistaken for ordinary retirements.
 
     Split bullet bodies prove wording; the caller's broader live inventory must also agree that the source is gone.
@@ -77,8 +83,9 @@ def criterion_moves(base: dict, head: dict, changed: set[str], read, *,
         except MoveProofError as exc:
             raise ReadError(f"{path}: {exc}") from exc
         before_view, after_view = before_doc.structural_lines(), after_doc.structural_lines()
-        old = _criteria(before_doc, before_view, base_specs[path])
-        new = _criteria(after_doc, after_view, head_specs[path])
+        new_sections = _sections(after_doc, head_specs[path])
+        old = _criteria(before_doc, before_view, _sections(before_doc, base_specs[path]))
+        new = _criteria(after_doc, after_view, new_sections)
         visible_base = "\n".join(before_view)
         old_keys = {(fr, ac) for fr, items in old.items() for ac in items}
         new_keys = {(fr, ac) for fr, items in new.items() for ac in items}
@@ -94,14 +101,15 @@ def criterion_moves(base: dict, head: dict, changed: set[str], read, *,
         proven_rows = {src: dst for src, dst in rows.items() if src not in old_rows}
         if not proven_rows:
             continue
-        visible_source = after_doc.source_proof_text()
+        source_lines = after_doc.structural_lines(retain_indented=True)
+        source_blocks = {fr: tuple(source_lines[start:stop]) for fr, (start, stop) in new_sections.items()}
         for dest, source in real_moves(old_keys, new_keys, proven_rows).items():
             fr, ac = dest
             src, dst = "/".join(source), "/".join(dest)
             if (source[0] in new and fr not in base_frs
                     and int(fr[6:]) not in taken_fr_numbers(visible_base, fr[3:5])
                     and proven_rows.get(src) == dst and old[source[0]][source[1]] == new[fr][ac]
-                    and not source_still_live(src, path, visible_source)):
+                    and not source_still_live(src, source_blocks[source[0]])):
                 confirmed[src] = dst
     return confirmed, candidates
 

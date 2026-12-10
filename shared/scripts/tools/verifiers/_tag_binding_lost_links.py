@@ -72,28 +72,24 @@ def _spec_criteria(text: str, fr: str) -> set[str]:
     block ending at the next heading of its level or higher (``## AC-Move-Map``, ``## Provenance``), every block of a
     requirement named twice pooled. Raises ``ReadError`` on a marker that cannot be trusted (fail closed)."""
     target = fr_criteria.normalise_fr_id(fr)
+    return {ac for anchored, block in fr_criteria.iter_anchored_blocks(text)
+            if anchored == target for ac in _block_criterion_ids(fr, block)}
+
+
+def _block_criterion_ids(fr: str, block: list[str]) -> set[str]:
     found: set[str] = set()
     try:
-        for anchored, block in fr_criteria.iter_anchored_blocks(text):
-            if anchored != target:
-                continue
-            # strict=False: a criterion below a sub-heading of the block is still the requirement's (over-firing is the safe side)
-            for crit in fr_criteria.block_criteria(block, strict=False, strip_ac_marker=False):
-                num, _rest = parse_marker(crit, fr_id=fr)
-                if num is not None:
-                    found.add(f"AC{num:02d}")
+        for crit in fr_criteria.block_criteria(block, strict=False, strip_ac_marker=False):
+            num, _rest = parse_marker(crit, fr_id=fr)
+            if num is not None:
+                found.add(f"AC{num:02d}")
     except AcIdentityError as exc:
         raise ReadError(f"the acceptance-criteria markers of {fr} are not trustworthy: {exc}") from exc
     return found
 
 
-def _live_units(head: dict, read, *, proof_view: dict[str, str] | None = None) -> set[str]:
-    """Read live tags and criteria using the existing criterion reader.
-
-    Ordinary losses use the original spec. Only a putative move may rule out
-    a hidden example as evidence of the old location; uncertain indented
-    source bullets and explicit test tags still prevent credit for a move.
-    """
+def _live_units(head: dict, read) -> set[str]:
+    """Read live tags and criteria from the original specification."""
     units: set[str] = set()
     active_specs: dict[str, str] = {}
     for key, node in (head.get("requirements") or {}).items():
@@ -107,7 +103,7 @@ def _live_units(head: dict, read, *, proof_view: dict[str, str] | None = None) -
                 spec = read(path, "head")
                 if spec is None or not spec.strip():
                     raise ReadError(f"the head spec {path} is absent or empty, so the live criteria are unknown")
-                active_specs[path] = (proof_view or {}).get(path, spec)
+                active_specs[path] = spec
             crits |= _spec_criteria(active_specs[path], fr)
         units |= {fr, *(f"{fr}/{ac}" for ac in crits)}
     return units
@@ -144,14 +140,18 @@ def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set
     base_pairs, head_pairs = pairs(base, is_test_id), pairs(head, is_test_id)
     live = _live_units(head, read)
 
-    @cache
-    def move_proof_sources(path: str, visible: str) -> set[str]:
-        return _live_units(head, read, proof_view={path: visible})
+    tagged_criteria = {f"{key.split('::')[-1]}/{ac}" for key, node in (head.get("requirements") or {}).items()
+                       if isinstance(node, dict) and node.get("status") != "removed" for ac in (node.get("acs") or {})}
 
-    moves, split_sources = criterion_moves(
-        base, head, changed, read,
-        source_still_live=lambda src, path, visible: src in move_proof_sources(path, visible),
-    )
+    @cache
+    def criteria_in_source(fr: str, block: tuple[str, ...]) -> set[str]:
+        return _block_criterion_ids(fr, list(block))
+
+    def source_still_live(src: str, block: tuple[str, ...]) -> bool:
+        fr, ac = src.split("/", 1)
+        return src in tagged_criteria or ac in criteria_in_source(fr, block)
+
+    moves, split_sources = criterion_moves(base, head, changed, read, source_still_live=source_still_live)
     checkable = live | split_sources
     split_frs = {u.split("/", 1)[0] for u in split_sources}
     bare_before, bare_after = (bare_pairs(base), bare_pairs(head)) if split_frs else (set(), set())
