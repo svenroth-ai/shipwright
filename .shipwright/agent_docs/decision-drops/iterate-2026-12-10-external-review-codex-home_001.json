@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-10-external-review-codex-home",
+  "date": "2026-12-10",
+  "section": "Iterate - change: Codex review leg runs in the panel's empty Codex home",
+  "title": "External-review Codex leg shares the panel's Codex home rule",
+  "context": "codex exec sends the global AGENTS.md of its Codex home with every question, so the operator's private instructions could reach an outside reviewer through the external-review Codex leg.",
+  "decision": "The leg resolves its home through one shared resolver (lib/codex_review_home.py) used by the conversion panel too, refuses a home with a global AGENTS.md (leg unavailable, existing fallback), and sets only CODEX_HOME in an otherwise unchanged environment.",
+  "consequences": "Operators without a private AGENTS.md see no change; those with one must name a separate empty home. Not covered, left open: the note panel GPT voice, the Codex-host transport, and the panel's extra lock-down flags.",
+  "rationale": "One resolver means panel and review cannot drift apart; the AC keeps the Codex program otherwise started exactly as before.",
+  "rejected": "Copying the panel's lock-down flags into the review leg (beyond the stated AC); a second resolver in the leg.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}
