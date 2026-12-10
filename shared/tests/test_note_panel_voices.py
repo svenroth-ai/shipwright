@@ -90,15 +90,32 @@ def test_a_codex_answer_with_a_tool_call_or_anything_unknown_is_discarded(stdout
     assert text is None and why
 
 
-def test_codex_runs_without_tools_web_or_ambient_secrets(monkeypatch):
+@pytest.fixture
+def codex_homes(monkeypatch, tmp_path):
+    ambient = tmp_path / "ambient"
+    panel = tmp_path / "panel"
+    ambient.mkdir()
+    panel.mkdir()
+    (ambient / "AGENTS.md").write_text("Ambient instructions", encoding="utf-8")
+    monkeypatch.setenv("CODEX_HOME", str(ambient))
+    monkeypatch.setenv("SHIPWRIGHT_PANEL_CODEX_HOME", str(panel))
+    return panel
+
+
+@pytest.mark.covers("FR-01.11/AC122")
+def test_codex_runs_without_tools_web_or_ambient_secrets(monkeypatch, codex_homes):
     seen = {}
+
+    def available(env):
+        seen["probe_env"] = env
+        return True, ""
 
     def run(argv, **kwargs):
         seen.update(argv=argv, env=kwargs["env"], cwd=kwargs["cwd"])
         return subprocess.CompletedProcess(argv, 0, _events(ANSWER), "")
 
     monkeypatch.setenv("OPENROUTER_API_KEY", "secret")
-    monkeypatch.setattr(nv.legs, "is_codex_available", lambda env=None: (True, ""))
+    monkeypatch.setattr(nv.legs, "is_codex_available", available)
     monkeypatch.setattr(nv.legs, "_resolve_codex_binary", lambda: "codex")
     monkeypatch.setattr(nv.subprocess, "run", run)
     voices = dict(nv.roster(_config(gpt_leg={"provider": "codex"}), {})[0])
@@ -108,6 +125,44 @@ def test_codex_runs_without_tools_web_or_ambient_secrets(monkeypatch):
         assert f"--disable {feature}" in argv
     assert 'web_search="disabled"' in argv and "--sandbox read-only" in argv and "--ignore-user-config" in argv
     assert "OPENROUTER_API_KEY" not in seen["env"] and seen["cwd"] != str(Path.cwd())
+    assert seen["env"] == seen["probe_env"]
+    assert seen["env"]["CODEX_HOME"] == str(codex_homes.resolve())
+
+
+@pytest.mark.covers("FR-01.11/AC124")
+@pytest.mark.parametrize("instruction", ["AGENTS.md", "AGENTS.override.md"])
+def test_codex_refuses_unusable_home_before_spawning(monkeypatch, codex_homes, instruction):
+    (codex_homes / instruction).write_text("Private instructions", encoding="utf-8")
+
+    def unexpected(*args, **kwargs):
+        raise AssertionError("a refused voice must not launch or fall back")
+
+    monkeypatch.setattr(nv.subprocess, "run", unexpected)
+    monkeypatch.setattr(nv.legs, "is_codex_available", unexpected)
+    monkeypatch.setattr(nv.legs, "review_openrouter", unexpected)
+    gpt = dict(nv.roster(_config(gpt_leg={"provider": "codex"}), KEY)[0])["gpt"]
+    reason = gpt.unable()
+    assert instruction in reason and "SHIPWRIGHT_PANEL_CODEX_HOME" in reason
+    assert "Private instructions" not in reason
+    assert gpt("s", "u", 5) == {"status": "error", "reason": reason}
+
+
+@pytest.mark.covers("FR-01.11/AC124")
+def test_codex_rechecks_the_same_home_after_the_login_probe(monkeypatch, codex_homes):
+    def available(env):
+        assert env["CODEX_HOME"] == str(codex_homes.resolve())
+        (codex_homes / "AGENTS.md").write_text("Late instructions", encoding="utf-8")
+        return True, ""
+
+    def unexpected(*args, **kwargs):
+        raise AssertionError("review process started after home changed")
+
+    monkeypatch.setattr(nv.legs, "is_codex_available", available)
+    monkeypatch.setattr(nv.legs, "_resolve_codex_binary", lambda: "codex")
+    monkeypatch.setattr(nv.subprocess, "run", unexpected)
+    gpt = dict(nv.roster(_config(gpt_leg={"provider": "codex"}), KEY)[0])["gpt"]
+    reply = gpt("s", "u", 5)
+    assert reply["status"] == "error" and "AGENTS.md" in reply["reason"]
 
 
 def test_the_claude_voice_uses_the_tool_less_leg_once_within_the_time_left(monkeypatch):

@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-10-review-handback-and-panel-home",
+  "date": "2026-12-10",
+  "section": "Iterate - bug: review reply recovery and dispatch",
+  "title": "Reuse reviewer transcript and Codex home boundaries",
+  "context": "Reviewers return structured answers through more than one transport. Configured note review routes must honor their existing dispatch policy.",
+  "decision": "Share one subagent transcript reader across the stop hooks and reuse the established Codex home checks while retaining the note voice environment allowlist.",
+  "consequences": "The orchestrator still owns review validation and recording. A refused note voice cannot silently switch providers.",
+  "rationale": "Keep selection and validation at the boundaries already responsible for the data.",
+  "rejected": "Orchestrator-only recovery and separate home policy would leave a stop-time gap and duplicate the selection rule.",
+  "commit": "",
+  "architecture_impact": "data-flow",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}
