@@ -3,6 +3,7 @@
 import pytest
 
 from lib.ac_move_map import parse_move_map, render_section
+from shared.tests.test_tag_binding_criterion_moves import _check, _DEST, _ID, _SOURCE, _spec, _TEXT
 
 _MOVES = {"FR-02.01/AC01": "FR-02.02/AC01"}
 
@@ -26,3 +27,24 @@ def test_visible_table_counts_after_comment_syntax_in_prose(prose):
 ])
 def test_a_real_open_comment_still_hides_a_table(prose):
     assert parse_move_map(f"{prose}\n\n{render_section(_MOVES)}-->\n", strict=True) == {}
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+@pytest.mark.parametrize("opening,closing", [("```markdown", "```"), ("<!--", "-->")])
+@pytest.mark.parametrize("rewritten", [False, True])
+def test_only_the_active_criterion_body_can_prove_a_move(tmp_path, opening, closing, rewritten):
+    example = (f"{opening}\n### {_DEST} Example\n\n- (E) [AC01] {_TEXT}\n"
+               f"\n### Example boundary\n{closing}\n\n")
+    after = _spec(rows=_MOVES, text=_TEXT.replace("shown", "hidden") if rewritten else _TEXT)
+    after = after.replace(f"### {_DEST}", example + f"### {_DEST}", 1)
+    result = _check(tmp_path, tuple(_MOVES), tuple(_MOVES.values()), changed_spec=after)
+    assert result.data["lost_links"] == ([f"{_ID}::{_SOURCE}"] if rewritten else []), result.detail
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+def test_a_multiline_code_literal_does_not_hide_a_valid_table(tmp_path):
+    intro = "Use `this marker\nliterally <!--` here.\n\n"
+    after = _spec(rows=_MOVES).replace("## Functional Requirements", intro + "## Functional Requirements", 1)
+    result = _check(tmp_path, tuple(_MOVES), tuple(_MOVES.values()), changed_spec=after)
+    assert result.data["lost_links"] == [], result.detail
+    assert result.ok or result.severity == "warning", result.detail

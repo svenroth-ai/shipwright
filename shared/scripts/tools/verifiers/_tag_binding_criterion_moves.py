@@ -9,6 +9,7 @@ _SHARED_SCRIPTS = Path(__file__).resolve().parents[2]
 if str(_SHARED_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SHARED_SCRIPTS))
 
+from lib._spec_markdown_proof import proof_lines  # noqa: E402
 from lib.ac_move_map import parse_move_map, real_moves  # noqa: E402
 from lib.fr_split_spec import SplitError, split_criterion_lines, taken_fr_numbers  # noqa: E402
 
@@ -23,11 +24,11 @@ def _spec_requirements(manifest: dict) -> dict[str, set[str]]:
     return specs
 
 
-def _criteria(text: str, frs: set[str]) -> dict[str, dict[str, tuple[str, ...]]]:
+def _criteria(visible: list[str], original: list[str], frs: set[str]) -> dict[str, dict[str, tuple[str, ...]]]:
     catalog = {}
     for fr in frs:
         try:
-            catalog[fr] = split_criterion_lines(text, fr)
+            catalog[fr] = split_criterion_lines(visible, original, fr)
         except SplitError:
             continue  # a section the split tool cannot read supplies no structural proof
     return catalog
@@ -51,7 +52,11 @@ def criterion_moves(base: dict, head: dict, changed: set[str], read, *, head_liv
             raise ReadError(f"cannot read both spec texts at {path} to compare criterion moves")
         if before == after:
             continue
-        old, new = _criteria(before, base_specs[path]), _criteria(after, head_specs[path])
+        before_lines, after_lines = before.splitlines(), after.splitlines()
+        before_view, after_view = proof_lines(before_lines), proof_lines(after_lines)
+        old = _criteria(before_view, before_lines, base_specs[path])
+        new = _criteria(after_view, after_lines, head_specs[path])
+        visible_base = "\n".join(before_view)
         old_keys = {(fr, ac) for fr, items in old.items() for ac in items}
         new_keys = {(fr, ac) for fr, items in new.items() for ac in items}
         old_rows = parse_move_map(before)
@@ -70,7 +75,7 @@ def criterion_moves(base: dict, head: dict, changed: set[str], read, *, head_liv
             fr, ac = dest
             src, dst = "/".join(source), "/".join(dest)
             if (src not in head_live and source[0] in new and fr not in base_frs
-                    and int(fr[6:]) not in taken_fr_numbers(before, fr[3:5])
+                    and int(fr[6:]) not in taken_fr_numbers(visible_base, fr[3:5])
                     and proven_rows.get(src) == dst and old[source[0]][source[1]] == new[fr][ac]):
                 confirmed[src] = dst
     return confirmed, candidates

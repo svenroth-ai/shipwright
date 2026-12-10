@@ -18,53 +18,13 @@ from __future__ import annotations
 
 import re
 
+from lib._spec_markdown_proof import proof_lines
+
 __all__ = ["AC_ID", "MOVE_HEADING", "aliases", "moved_catalog", "parse_move_map", "real_moves", "render_section", "resolve_ac", "split_sources"]
 
 MOVE_HEADING = "## AC-Move-Map"
 AC_ID = re.compile(r"^FR-\d{2}\.\d{2}/AC\d{2,}$")
 _HEADER = ("Old id", "New id")
-_FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
-# Consume inline escapes and complete code spans before recognising a comment
-# opener. A closing backtick run must have exactly the opener's length.
-_INLINE_MARK = re.compile(r"\\[<`\\]|(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)|(?P<comment><!--)")
-
-
-def _comment_state(line: str, in_comment: bool) -> tuple[bool, bool]:
-    """Return (line touches a comment, comment continues on the next line)."""
-    offset = 0
-    touched = in_comment
-    while True:
-        if in_comment:
-            end = line.find("-->", offset)
-            if end < 0:
-                return True, True
-            offset = end + 3
-            in_comment = False
-        else:
-            opener = next((m for m in _INLINE_MARK.finditer(line, offset) if m.group("comment")), None)
-            if opener is None:
-                return touched, False
-            offset = opener.end()
-            touched = in_comment = True
-
-
-def _proof_lines(lines: list[str]):
-    fence = ""
-    in_comment = False
-    for line in lines:
-        mark = _FENCE.fullmatch(line)
-        if fence:
-            if mark and mark[1].startswith(fence) and not mark[2].strip():
-                fence = ""
-            continue
-        if not in_comment and mark and (mark[1][0] == "~" or "`" not in mark[2]):
-            fence = mark[1]
-            yield line  # a fence opener closes an open table
-            continue
-        comment_line, in_comment = _comment_state(line, in_comment)
-        # Preserve a boundary rather than turning pieces of a commented line
-        # into a heading or joining table rows across a hidden block.
-        yield "" if comment_line else line
 
 
 def parse_move_map(spec_text: str, *, strict: bool = False) -> dict[str, str]:
@@ -74,7 +34,7 @@ def parse_move_map(spec_text: str, *, strict: bool = False) -> dict[str, str]:
     inside = found = closed = False
     table_rows = 0
     lines = (spec_text or "").splitlines()
-    for line in (_proof_lines(lines) if strict else lines):
+    for line in (proof_lines(lines) if strict else lines):
         if line.startswith("#"):
             inside = line.strip().lower() == MOVE_HEADING.lower()
             if strict and inside and found:

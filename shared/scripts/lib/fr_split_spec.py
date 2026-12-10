@@ -69,9 +69,12 @@ def _find_table(lines: list[str], fr: str) -> tuple[int, int, dict[str, int]]:
     return row, last, cols
 
 
-def _find_section(lines: list[str], fr: str) -> tuple[int, int, int]:
+def _find_section(lines: list[str], fr: str, *, unique: bool = False) -> tuple[int, int, int]:
     """``(anchor/heading start, heading index, end)``: the block of ``fr``'s criteria; ``end`` is the next anchor or heading."""
-    head = next((i for i, ln in enumerate(lines) if re.match(rf"^#{{2,4}}\s+{re.escape(fr)}\b", ln)), -1)
+    headings = (i for i, ln in enumerate(lines) if re.match(rf"^#{{2,4}}\s+{re.escape(fr)}\b", ln))
+    head = next(headings, -1)
+    if unique and next(headings, -1) >= 0:
+        raise SplitError(f"{fr} has more than one active criteria section")
     if head < 0:
         raise SplitError(f"{fr} has no criteria section")
     start = head - 1 if head and lines[head - 1].startswith("<a id=") else head
@@ -87,7 +90,7 @@ def _find_section(lines: list[str], fr: str) -> tuple[int, int, int]:
     return start, head, end
 
 
-def _bullets(lines: list[str], head: int, end: int, *, read_only: bool = False) -> tuple[list[str], dict[int, list[str]]]:
+def _bullets(lines: list[str], head: int, end: int, *, original: list[str] | None = None) -> tuple[list[str], dict[int, list[str]]]:
     """``(lead, {ac number: bullet lines})`` of one section; refuses any shape it cannot move bullet-for-bullet."""
     lead: list[str] = []
     found: dict[int, list[str]] = {}
@@ -99,15 +102,18 @@ def _bullets(lines: list[str], head: int, end: int, *, read_only: bool = False) 
             cur = int(m.group(1))
             if cur in found:
                 raise SplitError(f"criterion AC{cur:02d} appears twice in the section")
-            found[cur] = [ln]
+            found[cur] = [original[i] if original is not None else ln]
         elif _ANY_BULLET.match(ln):
             raise SplitError("the section has a criterion without an [ACnn] marker; mint ids first (lib.ac_identity)")
         elif cur and (ln.startswith(" ") or not ln.strip()):
-            found[cur].append(ln)
+            raw = original[i] if original is not None else ln
+            # Preserve literal continuation text, even if the structural view
+            # masked it; unindented hidden examples cannot be continuations.
+            found[cur].append(raw if original is None or ln.strip() or raw.startswith((" ", "\t")) else "")
         elif not cur:
             lead.append(ln)
         elif ln.strip():
-            if read_only and not lines[i - 1].strip() and not any(_ANY_BULLET.match(rest) for rest in lines[i + 1:end]):
+            if original is not None and not lines[i - 1].strip() and not any(_ANY_BULLET.match(rest) for rest in lines[i + 1:end]):
                 break  # trailing section notes are not criterion text; the writer still refuses to move them
             raise SplitError(f"unexpected text between or after the criteria: {ln.strip()[:60]!r}")
     for body in found.values():
@@ -116,11 +122,10 @@ def _bullets(lines: list[str], head: int, end: int, *, read_only: bool = False) 
     return lead, found
 
 
-def split_criterion_lines(text: str, fr: str) -> dict[str, tuple[str, ...]]:
-    """Exact marked bullet bodies as the split producer sees them, including after introductory prose."""
-    lines = text.splitlines()
-    _, head, end = _find_section(lines, fr)
-    _, found = _bullets(lines, head, end, read_only=True)
+def split_criterion_lines(visible: list[str], original: list[str], fr: str) -> dict[str, tuple[str, ...]]:
+    """Locate active marked bullets in the proof view; compare their original wording."""
+    _, head, end = _find_section(visible, fr, unique=True)
+    _, found = _bullets(visible, head, end, original=original)
     try:
         for body in found.values():
             embedded_ac_num(body[0], fr_id=fr)
