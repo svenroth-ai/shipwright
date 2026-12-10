@@ -65,6 +65,7 @@ def test_valid_move_conserves_the_criterion_with_or_without_a_retained_bare_mark
     (_spec(), "/AC01", False),
     (_spec(rows={_SOURCE + "/AC01": _DEST + "/AC02"}, ac="AC02"), "/AC02", False),
     (_spec(rows=_MOVE, text=_TEXT.replace("shown", "hidden")), "/AC01", False),
+    (_spec(rows=_MOVE, text=_TEXT + "\nChanged lazy continuation."), "/AC01", False),
     (_spec(rows=_MOVE, source_stays=True), "/AC01", False),
     (_spec(rows=_MOVE), "/AC01", True),
     (_spec(rows=_MOVE, ac="AC03"), "/AC01", False),  # a destination tag does not write a criterion
@@ -227,6 +228,19 @@ def test_same_requirement_rename_cannot_replace_a_bare_tag_with_an_implied_link(
     })
     result = gate.check_test_tag_binding(root, RUN, head)
     assert result.data["lost_links"] == ([] if keep_bare else [f"{_ID}::{_SOURCE}"]), result.detail
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+def test_split_does_not_tighten_the_rename_rule_for_another_requirement(tmp_path):
+    unrelated, moving = "FR-02.03", "tests/test_other.py"
+    row = f"| {unrelated} | Another account | Must | unit |\n"
+    section = f"\n### {unrelated} — Another account\n\n- (E) [AC03] {_OTHER}\n"
+    before = _spec(before=True).replace(f"\n### {_SOURCE}", row + f"\n### {_SOURCE}") + section
+    after = _spec().replace(f"\n### {_SOURCE}", row + f"\n### {_SOURCE}") + section + "\n" + render_section(_MOVE)
+    root, head = _repo(tmp_path, {_SPEC: before, _TEST: _test(unrelated, unrelated + "/AC03"), moving: _test(_SOURCE + "/AC01")},
+                       {_SPEC: after, _TEST: _test(unrelated + "/AC03", name="test_renamed"), moving: _test(_DEST + "/AC01")})
+    result = gate.check_test_tag_binding(root, RUN, head)
+    assert result.data["lost_links"] == [], result.detail
 
 
 @pytest.mark.covers("FR-01.11/AC148")

@@ -2,8 +2,8 @@
   "schema_version": 1,
   "run_id": "iterate-2026-12-10-k0-criterion-moves-delivery",
   "risk_recheck": {
-    "changed_file_count": 17,
-    "diff_loc": 536,
+    "changed_file_count": 22,
+    "diff_loc": 550,
     "risk_flags": [],
     "diff_risk_flags": [],
     "complexity_floor": "trivial",

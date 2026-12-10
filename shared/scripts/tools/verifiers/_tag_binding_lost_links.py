@@ -168,7 +168,7 @@ def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set
                 continue
             remaining = frozenset()  # only the independent bare FR is lost; criteria were judged above
         else:
-            bare_targets = bare_after if pair in bare_before else None
+            bare_targets = bare_after if fr in split_frs and pair in bare_before else None
             if fr not in live or _moved(pair, crits, head_pairs, base_ids, digests, claimed, retired,
                                         bare_targets=bare_targets):
                 continue

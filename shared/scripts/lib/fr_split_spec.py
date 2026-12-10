@@ -107,7 +107,7 @@ def _bullets(lines: list[str], head: int, end: int, *, read_only: bool = False) 
         elif not cur:
             lead.append(ln)
         elif ln.strip():
-            if read_only and not any(_ANY_BULLET.match(rest) for rest in lines[i + 1:end]):
+            if read_only and not lines[i - 1].strip() and not any(_ANY_BULLET.match(rest) for rest in lines[i + 1:end]):
                 break  # trailing section notes are not criterion text; the writer still refuses to move them
             raise SplitError(f"unexpected text between or after the criteria: {ln.strip()[:60]!r}")
     for body in found.values():
