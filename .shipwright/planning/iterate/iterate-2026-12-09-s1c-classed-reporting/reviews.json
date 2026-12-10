@@ -118,12 +118,14 @@
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-10T00:18:21.200266+00:00",
+      "completed_at": "2026-12-10T00:25:52.816746+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
+      "transport": "agent",
+      "transport_note": "reviewed at 93bcad306; one-line CodeQL hoist 734503d5b after it was not re-reviewed",
       "reviewed_commit": "93bcad30666e501c09f539bb3183092d64d73e4f"
     },
     "external_code": {
