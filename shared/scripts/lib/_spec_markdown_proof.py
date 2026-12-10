@@ -19,6 +19,7 @@ _TABLE_LINE = re.compile(r" {0,3}\|")
 _TABLE_RULE = re.compile(r" {0,3}\|(?:[ \t]*:?-+:?[ \t]*\|)+[ \t]*")
 _RAW_HTML = re.compile(r" {0,3}<(pre|script|style|textarea)(?=[\s>]|$)", re.IGNORECASE)
 _LEADING_INDENT = re.compile(r"[ \t]*")
+_THEMATIC_BREAK = re.compile(r" {0,3}(?:\*(?:[ \t]*\*){2,}|-(?:[ \t]*-){2,}|_(?:[ \t]*_){2,})[ \t]*")
 
 
 def _without_comments(text: str, in_comment: bool) -> tuple[str, bool]:
@@ -42,8 +43,8 @@ def _without_comments(text: str, in_comment: bool) -> tuple[str, bool]:
             offset, in_comment = opener.start(), True
 
 
-def proof_lines(lines: list[str]) -> list[str]:
-    """Mask non-structural source without changing the number of lines."""
+def proof_lines(lines: list[str], *, retain_indented: bool = False) -> list[str]:
+    """Mask non-structural source; keep uncertain indentation for a source-presence check."""
     out: list[str] = []
     paragraph: list[str] = []
     fence = ""
@@ -74,7 +75,7 @@ def proof_lines(lines: list[str]) -> list[str]:
         in_table = bool(_TABLE_LINE.match(line)) and (
             in_table or (i + 1 < len(lines) and _TABLE_RULE.fullmatch(lines[i + 1]) is not None)
         )
-        standalone = not line.strip() or _STANDALONE.match(line) or in_table
+        standalone = not line.strip() or _STANDALONE.match(line) or _THEMATIC_BREAK.fullmatch(line) or in_table
         if fence_start or html or standalone or _BLOCK_START.match(line):
             flush()
         if html and not in_comment:
@@ -90,7 +91,7 @@ def proof_lines(lines: list[str]) -> list[str]:
         # already open HTML comment authoritative across indented lines.
         indent = _LEADING_INDENT.match(line)
         if not paragraph and not in_comment and indent and len(indent[0].expandtabs(4)) >= 4:
-            out.append("")
+            out.append(line if retain_indented else "")
             continue
         paragraph.append(line)
         if standalone:

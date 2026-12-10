@@ -3,7 +3,9 @@
 import pytest
 
 from lib.ac_move_map import parse_move_map, render_section
-from shared.tests.test_tag_binding_criterion_moves import _check, _DEST, _ID, _SOURCE, _spec, _TEXT
+from shared.tests.test_tag_binding_criterion_moves import _check, _DEST, _ID, _SOURCE, _SPEC, _spec, _TEST, _test, _TEXT
+from shared.tests.test_tag_binding_gate_integration import RUN, _repo
+from tools.verifiers import tag_binding_gate as gate
 
 _MOVES = {"FR-02.01/AC01": "FR-02.02/AC01"}
 
@@ -79,3 +81,20 @@ def test_an_indented_literal_hides_neither_active_criterion_nor_move(tmp_path, i
                     changed_spec=after)
     assert result.data["lost_links"] == ([] if moves else [f"{_ID}::{_SOURCE}/AC01"]), result.detail
     assert (result.ok or result.severity == "warning") == moves, result.detail
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+def test_nested_criterion_in_an_unchanged_spec_still_requires_its_test_binding(tmp_path):
+    spec = _spec(before=True).replace("- (E) [AC01]", "- Nested group\n\n    - (E) [AC01]", 1)
+    root, head = _repo(tmp_path, {_SPEC: spec, _TEST: _test(_SOURCE, _SOURCE + "/AC01")},
+                       {_SPEC: spec, _TEST: _test(_SOURCE)})
+    result = gate.check_test_tag_binding(root, RUN, head)
+    assert not result.ok and result.data["lost_links"] == [f"{_ID}::{_SOURCE}/AC01"], result.detail
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+def test_thematic_break_before_indented_literal_does_not_hide_a_move(tmp_path):
+    after = _spec(rows=_MOVES).replace("# Spec\n\n", "# Spec\n\n---\n    <!--\n\n", 1)
+    result = _check(tmp_path, tuple(_MOVES), tuple(_MOVES.values()), changed_spec=after)
+    assert result.data["lost_links"] == [], result.detail
+    assert result.ok or result.severity == "warning", result.detail

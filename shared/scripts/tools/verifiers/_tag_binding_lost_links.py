@@ -29,6 +29,7 @@ Coverage is checked at requirement level and at criterion level. Pure: no git, n
 from __future__ import annotations
 
 import sys
+from functools import cache
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Callable
@@ -87,9 +88,13 @@ def _spec_criteria(text: str, fr: str) -> set[str]:
     return found
 
 
-def _live_units(head: dict, read) -> set[str]:
-    """Requirement and criterion units alive at head: a requirement moved under ``Removed Requirements`` (status
-    ``removed``) is not; a criterion counts when a head test is tagged with it OR the head spec still writes it."""
+def _live_units(head: dict, read, *, for_move_proof: bool = False) -> set[str]:
+    """Read live tags and criteria using the existing criterion reader.
+
+    Ordinary losses use the original spec. Only a putative move may rule out
+    a hidden example as evidence of the old location; uncertain indented
+    source bullets and explicit test tags still prevent credit for a move.
+    """
     units: set[str] = set()
     active_specs: dict[str, str] = {}
     for key, node in (head.get("requirements") or {}).items():
@@ -103,7 +108,8 @@ def _live_units(head: dict, read) -> set[str]:
                 spec = read(path, "head")
                 if spec is None or not spec.strip():
                     raise ReadError(f"the head spec {path} is absent or empty, so the live criteria are unknown")
-                active_specs[path] = "\n".join(proof_lines(spec.splitlines()))
+                active_specs[path] = ("\n".join(proof_lines(spec.splitlines(), retain_indented=True))
+                                      if for_move_proof else spec)
             crits |= _spec_criteria(active_specs[path], fr)
         units |= {fr, *(f"{fr}/{ac}" for ac in crits)}
     return units
@@ -139,7 +145,14 @@ def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set
     """Fold the lost-link verdict into ``v`` (a ``TagVerdict``): findings, warnings and ``v.lost``."""
     base_pairs, head_pairs = pairs(base, is_test_id), pairs(head, is_test_id)
     live = _live_units(head, read)
-    moves, split_sources = criterion_moves(base, head, changed, read, head_live=live)
+
+    @cache
+    def move_proof_sources() -> set[str]:
+        return _live_units(head, read, for_move_proof=True)
+
+    moves, split_sources = criterion_moves(
+        base, head, changed, read, source_still_live=lambda src: src in live and src in move_proof_sources(),
+    )
     checkable = live | split_sources
     split_frs = {u.split("/", 1)[0] for u in split_sources}
     bare_before, bare_after = (bare_pairs(base), bare_pairs(head)) if split_frs else (set(), set())

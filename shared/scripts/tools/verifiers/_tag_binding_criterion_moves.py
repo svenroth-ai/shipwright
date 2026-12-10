@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from typing import Callable
 
 _SHARED_SCRIPTS = Path(__file__).resolve().parents[2]
 if str(_SHARED_SCRIPTS) not in sys.path:
@@ -34,7 +35,8 @@ def _criteria(visible: list[str], original: list[str], frs: set[str]) -> dict[st
     return catalog
 
 
-def criterion_moves(base: dict, head: dict, changed: set[str], read, *, head_live: set[str]) -> tuple[dict[str, str], set[str]]:
+def criterion_moves(base: dict, head: dict, changed: set[str], read, *,
+                    source_still_live: Callable[[str], bool]) -> tuple[dict[str, str], set[str]]:
     """Return proven moves and source units that must not be mistaken for ordinary retirements.
 
     Split bullet bodies prove wording; the caller's broader live inventory must also agree that the source is gone.
@@ -74,9 +76,10 @@ def criterion_moves(base: dict, head: dict, changed: set[str], read, *, head_liv
         for dest, source in real_moves(old_keys, new_keys, proven_rows).items():
             fr, ac = dest
             src, dst = "/".join(source), "/".join(dest)
-            if (src not in head_live and source[0] in new and fr not in base_frs
+            if (source[0] in new and fr not in base_frs
                     and int(fr[6:]) not in taken_fr_numbers(visible_base, fr[3:5])
-                    and proven_rows.get(src) == dst and old[source[0]][source[1]] == new[fr][ac]):
+                    and proven_rows.get(src) == dst and old[source[0]][source[1]] == new[fr][ac]
+                    and not source_still_live(src)):
                 confirmed[src] = dst
     return confirmed, candidates
 
