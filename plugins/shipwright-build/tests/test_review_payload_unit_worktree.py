@@ -65,13 +65,16 @@ def _campaign(tmp_path: Path, with_reviews: bool = True) -> tuple[Path, Path]:
     return root, unit_wt
 
 
-def _stop(monkeypatch, tmp_path: Path, root: Path) -> int:
+def _stop(monkeypatch, tmp_path: Path, root: Path, session_id: str | None = None) -> int:
     transcript = tmp_path / "t.jsonl"
     transcript.write_text("\n".join(json.dumps(x) for x in [
         {"role": "user", "content": f"This review is part of iterate run {RUN_ID}."},
         {"role": "assistant", "content": '{"section": "x", "review": []}'},
     ]), encoding="utf-8")
-    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps({"transcript_path": str(transcript)})))
+    payload = {"transcript_path": str(transcript)}
+    if session_id:
+        payload = {"agent_transcript_path": str(transcript), "session_id": session_id}
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(payload)))
     monkeypatch.setattr("sys.stderr", io.StringIO())
     monkeypatch.setenv("SHIPWRIGHT_PROJECT_ROOT", str(root))
     return hook.main(["--review-type", "code"])
@@ -84,6 +87,22 @@ def test_salvage_lands_in_the_unit_worktree(tmp_path, monkeypatch):
     assert hook.salvage_path(unit_wt, RUN_ID, "code").exists()
     assert not hook.salvage_path(root, RUN_ID, "code").parent.exists(), \
         "nothing may be planted in the session root"
+
+
+@pytest.mark.covers("FR-01.11/AC28")
+@pytest.mark.parametrize("matching", [True, False])
+def test_salvage_uses_only_the_matching_standalone_session_pointer(tmp_path, monkeypatch, matching):
+    root, wt = _campaign(tmp_path)
+    (root / ".shipwright" / "loop_state.json").unlink()
+    session = "session-123"
+    pointers = root / ".shipwright" / "iterate_active"
+    pointers.mkdir()
+    (pointers / f"{session}.json").write_text(json.dumps({
+        "run_id": RUN_ID if matching else "another-run", "session_id": session, "worktree_path": str(wt),
+    }), encoding="utf-8")
+    assert _stop(monkeypatch, tmp_path, root, session) == 0
+    assert hook.salvage_path(wt, RUN_ID, "code").exists() == matching
+    assert not hook.salvage_path(root, RUN_ID, "code").parent.exists()
 
 
 @pytest.mark.covers("FR-01.11")

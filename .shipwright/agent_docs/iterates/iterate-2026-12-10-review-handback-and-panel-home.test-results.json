@@ -1,0 +1,122 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-10-review-handback-and-panel-home",
+    "date": "2026-12-10",
+    "unit": {
+      "status": "passed",
+      "passed": 31835,
+      "skipped": 95,
+      "total": 31930
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 715,
+      "skipped": 1,
+      "total": 716
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "passed",
+      "passed": 49,
+      "skipped": 0,
+      "total": 49
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "Reviewer stop commands recover the agent handback and ignore parent or truncated records",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "test_each_wired_command_salvages_into_the_correct_review_type PASSED in retained F0 evidence"
+        },
+        {
+          "behavior": "Scratch cleanup leaves the diff for a successful handback",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "test_wired_scratch_hook_leaves_successful_handback_for_step_6c PASSED in retained F0 evidence"
+        },
+        {
+          "behavior": "The hook matrix recovers the reviewer reply but rejects failure prose",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "test_the_review_transcript_state_is_salvaged_and_the_failed_one_is_not PASSED in retained F0 evidence"
+        },
+        {
+          "behavior": "Transcript reader waits for a usable reply",
+          "disposition": "tested",
+          "category": "unit",
+          "evidence": "test_transcript_reader_waits_for_a_usable_reply PASSED in retained F0 evidence"
+        },
+        {
+          "behavior": "Standalone worktree resolution checks the session pointer and its run",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "test_salvage_uses_only_the_matching_standalone_session_pointer PASSED in retained F0 evidence"
+        },
+        {
+          "behavior": "Failed publication leaves no partial canonical reply",
+          "disposition": "tested",
+          "category": "unit",
+          "evidence": "test_never_publishes_a_partial_reply_when_salvage_write_raises PASSED in retained F0 evidence"
+        },
+        {
+          "behavior": "The probe and request use the same checked home without leaking ambient secrets",
+          "disposition": "tested",
+          "category": "unit",
+          "evidence": "test_codex_runs_without_tools_web_or_ambient_secrets PASSED in retained F0 evidence"
+        },
+        {
+          "behavior": "Private instructions in the chosen home prevent even the login probe",
+          "disposition": "tested",
+          "category": "unit",
+          "evidence": "test_codex_refuses_unusable_home_before_spawning PASSED in retained F0 evidence"
+        },
+        {
+          "behavior": "Instructions added during the login probe prevent review dispatch",
+          "disposition": "tested",
+          "category": "unit",
+          "evidence": "test_codex_rechecks_the_same_home_after_the_login_probe PASSED in retained F0 evidence"
+        }
+      ],
+      "counts": {
+        "testable": 9,
+        "tested": 9,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 2,
+        "covered_acs": 2
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run --directory plugins/shipwright-build pytest -q tests/test_review_payload_hook_wiring_integration.py tests/test_review_payload_unit_worktree.py tests/test_review_payload_on_stop.py tests/test_cleanup_review_scratch_on_code_reviewer_failure.py",
+      "exit_code": 0,
+      "tests_run": 49,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-10-review-handback-and-panel-home/surface_verification.log",
+      "timestamp": "2026-12-10T10:10:30.518Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-09-24-r5b-merge-lane",
+    "commit": "032d1ebbf0ef9c99eb98f240c8f1110e981a32a5",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

@@ -24,9 +24,11 @@ import json
 import os
 import subprocess
 import tempfile
+from pathlib import Path
 from typing import Callable, Mapping
 
 from lib import external_review_default_legs as legs
+from lib.codex_review_home import refusal, review_env
 from lib.codex_review_prompt import scrubbed_env
 from lib.external_review_config import gpt_leg_provider
 from lib.external_review_opus_leg import is_claude_cli_available, review_claude_cli
@@ -97,20 +99,31 @@ def read_codex_events(stdout: str, stderr: str) -> tuple[str | None, str]:
 
 
 def _codex(config: dict) -> Callable[[str, str, float], dict]:
-    def send(system: str, user: str, timeout: float) -> dict:
-        available, why = legs.is_codex_available(env=scrubbed_env())
+    def checked_cli() -> tuple[str | None, dict[str, str], str]:
+        selected, refused = review_env()
+        if refused:
+            return None, {}, refused
+        # The shared resolver returns the full environment; this voice keeps its allowlist.
+        env = {**scrubbed_env(), "CODEX_HOME": selected["CODEX_HOME"]}
+        available, why = legs.is_codex_available(env=env)
         binary = legs._resolve_codex_binary() if available else None
+        return binary, env, "" if binary else why or "codex CLI not found"
+
+    def send(system: str, user: str, timeout: float) -> dict:
+        binary, env, why = checked_cli()
         if not binary:
-            return {"status": "error", "reason": why or "codex CLI not found"}
+            return {"status": "error", "reason": why}
         try:
             model = resolve_reviewer_model(config, "openai", "codex")
         except ReviewModelPolicyError as exc:
             return {"status": "error", "reason": str(exc)}
         with tempfile.TemporaryDirectory(prefix="shipwright-note-voice-", ignore_cleanup_errors=True) as folder:
+            if refused := refusal(Path(env["CODEX_HOME"])):
+                return {"status": "error", "reason": refused}
             try:
                 done = subprocess.run(codex_argv(binary, model, folder), input=f"{system}\n\n{user}", cwd=folder,
                                       capture_output=True, encoding="utf-8", errors="replace", timeout=timeout,
-                                      env=scrubbed_env())
+                                      env=env)
             except subprocess.TimeoutExpired:
                 return {"status": "error", "reason": "codex timed out"}
             except OSError as exc:
@@ -121,8 +134,8 @@ def _codex(config: dict) -> Callable[[str, str, float], dict]:
         return {"status": "success", "feedback": text} if text else {"status": "error", "reason": why}
 
     def unable() -> str:
-        available, why = legs.is_codex_available(env=scrubbed_env())
-        return "" if available and legs._resolve_codex_binary() else why or "codex CLI not found"
+        _, _, why = checked_cli()
+        return why
     send.unable = unable
     return send
 

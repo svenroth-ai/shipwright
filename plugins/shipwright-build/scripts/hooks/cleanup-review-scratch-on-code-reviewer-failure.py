@@ -35,9 +35,11 @@ import os
 import re
 import subprocess
 import sys
-import time
 from pathlib import Path
 from typing import Any, Optional
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from review_transcript import last_assistant_reply, read_transcript_with_retry, transcript_path  # noqa: E402
 
 _FENCE_RE = re.compile(r"```(?:json)?\s*\n(.*?)```", re.DOTALL)
 
@@ -48,77 +50,6 @@ def _diag(message: str, **detail: Any) -> None:
         sys.stderr.write(
             f"[shipwright:review-scratch-cleanup] detail={json.dumps(detail, ensure_ascii=False)}\n"
         )
-
-
-def read_transcript_with_retry(
-    transcript_path: str, max_retries: int = 4
-) -> tuple[list[dict], bool]:
-    """Returns (parsed entries, trailing_ok). `trailing_ok` is False when the
-    transcript's last non-blank raw line exists but fails to parse as JSON —
-    a subagent crash can truncate the file mid-write, and silently falling
-    back to an earlier, successfully-parsed entry would let a stale prior
-    reply masquerade as the subagent's actual (failed) outcome (PR #676
-    round-8 finding)."""
-    delays = [0.05, 0.1, 0.2, 0.4]
-    last_entries: list[dict] = []
-    last_trailing_ok = True
-    for attempt in range(max_retries):
-        try:
-            if not os.path.exists(transcript_path):
-                if attempt < max_retries - 1:
-                    time.sleep(delays[attempt])
-                    continue
-                return [], True
-            # errors="replace": a malformed/non-UTF-8 transcript must not raise
-            # UnicodeDecodeError uncaught here — that would crash the hook
-            # before cleanup ever runs, defeating this hook's own purpose
-            # (PR #676 round-6 external-review finding).
-            with open(transcript_path, encoding="utf-8", errors="replace") as f:
-                content = f.read().strip()
-            if not content:
-                if attempt < max_retries - 1:
-                    time.sleep(delays[attempt])
-                    continue
-                return [], True
-            lines = [line.strip() for line in content.splitlines() if line.strip()]
-            entries = []
-            trailing_ok = True
-            for index, line in enumerate(lines):
-                try:
-                    entries.append(json.loads(line))
-                except json.JSONDecodeError:
-                    if index == len(lines) - 1:
-                        trailing_ok = False
-                    continue
-            last_entries, last_trailing_ok = entries, trailing_ok
-            if entries and trailing_ok:
-                return entries, trailing_ok
-            if attempt < max_retries - 1:
-                time.sleep(delays[attempt])
-        except OSError:
-            if attempt < max_retries - 1:
-                time.sleep(delays[attempt])
-    return last_entries, last_trailing_ok
-
-
-def _entry_text(entry: dict) -> str:
-    content = entry.get("content", "")
-    if isinstance(content, list):
-        parts = []
-        for block in content:
-            if isinstance(block, dict) and block.get("type") == "text":
-                parts.append(block.get("text", ""))
-        return "\n".join(parts)
-    return content if isinstance(content, str) else ""
-
-
-def last_assistant_reply(entries: list[dict]) -> Optional[str]:
-    for entry in reversed(entries):
-        if entry.get("role") == "assistant":
-            text = _entry_text(entry)
-            if text.strip():
-                return text
-    return None
 
 
 def _is_review_shaped(value: Any) -> bool:
@@ -208,14 +139,13 @@ def main(argv: Optional[list[str]] = None) -> int:  # noqa: ARG001 — no CLI ar
         _diag("could not parse SubagentStop stdin payload", exception=str(exc))
         return 0
 
-    transcript_path = payload.get("transcript_path")
-    if not transcript_path:
-        _diag("no transcript_path in payload")
+    path = transcript_path(payload)
+    if not path:
+        _diag("no transcript_path for reviewer in payload")
         return 0
 
-    entries, trailing_ok = read_transcript_with_retry(transcript_path)
-    reply = last_assistant_reply(entries) if (entries and trailing_ok) else None
-    if reply and looks_like_review_payload(reply):
+    entries = read_transcript_with_retry(path, looks_like_review_payload)
+    if last_assistant_reply(entries, looks_like_review_payload):
         _diag("code-reviewer returned a parseable review — 6c still owns cleanup, no-op")
         return 0
 

@@ -16,6 +16,8 @@ import io
 import json
 from pathlib import Path
 
+import pytest
+
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 HOOK_PATH = PLUGIN_ROOT / "scripts" / "hooks" / "write-review-payload-on-stop.py"
 
@@ -73,7 +75,14 @@ def test_salvages_reply_when_not_yet_recorded(tmp_path, monkeypatch):
     assert "salvaged" in err
 
 
-def test_salvages_raw_json_reply_without_fence(tmp_path, monkeypatch):
+@pytest.mark.covers("FR-01.11/AC28")
+@pytest.mark.parametrize("supports_links", [True, False])
+def test_salvages_raw_json_reply_without_fence(tmp_path, monkeypatch, supports_links):
+    if not supports_links:
+        def unsupported(*_args):
+            raise OSError("filesystem does not support hard links")
+
+        monkeypatch.setattr(hook.os, "link", unsupported)
     _write_reviews_json(tmp_path, RUN_ID, {"spec": {"status": "pending"}})
     transcript = _transcript(tmp_path, [
         {"role": "user", "content": f"Review this for {RUN_ID}."},
@@ -231,21 +240,24 @@ def test_never_blocks_on_missing_transcript_path(monkeypatch):
     assert hook.main(["--review-type", "code"]) == 0
 
 
-def test_never_blocks_when_salvage_write_raises(tmp_path, monkeypatch):
+@pytest.mark.covers("FR-01.11/AC28")
+def test_never_publishes_a_partial_reply_when_salvage_write_raises(tmp_path, monkeypatch):
     _write_reviews_json(tmp_path, RUN_ID, {"code": {"status": "pending"}})
     transcript = _transcript(tmp_path, [
         {"role": "user", "content": f"{RUN_ID}"},
         {"role": "assistant", "content": '{"section": "x", "review": []}'},
     ])
 
-    def _raise(*_a, **_k):
+    def _partial_write(path, *_a, **_k):
+        path.write_bytes(b'{"section":')
         raise OSError("disk full")
 
-    monkeypatch.setattr(Path, "mkdir", _raise)
+    monkeypatch.setattr(Path, "write_text", _partial_write)
     rc, err = _run_hook(monkeypatch, ["--review-type", "code"],
                         {"transcript_path": transcript}, tmp_path)
     assert rc == 0
     assert "could not write salvage file" in err
+    assert not hook.salvage_path(tmp_path, RUN_ID, "code").exists()
 
 
 def test_never_blocks_on_empty_transcript(tmp_path, monkeypatch):

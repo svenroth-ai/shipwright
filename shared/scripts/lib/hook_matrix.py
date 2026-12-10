@@ -186,7 +186,9 @@ def stdin_for(case: HookCase, root: Path, state=None) -> str:
         payload["prompt"] = (state.prompt if state and state.prompt else "hook matrix probe")
     elif case.event == "SubagentStop":
         agent = case.tool if case.tool and case.tool != "*" else "general-purpose"
-        payload.update(agent_type=agent, subagent_type=agent)
+        # Keep transcript_path for historical hooks in release comparisons.
+        payload.update(agent_type=agent, subagent_type=agent, agent_id="hook-matrix-agent",
+                       agent_transcript_path=payload["transcript_path"])
     return json.dumps(payload)
 
 
