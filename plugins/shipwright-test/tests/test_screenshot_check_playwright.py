@@ -121,3 +121,8 @@ def test_iterate_captures_the_target_after_steps_and_observes_browser_errors(tmp
     style.unlink()
     with pytest.raises(ValueError, match="mockup required unavailable resources: stylesheet"):
         capture_iterate(tmp_path, manifest, app, output, {"phone": views["phone"]})
+
+    with style.open("wb") as asset:
+        asset.truncate(16 * 1024 * 1024 + 1)
+    with pytest.raises(ValueError, match="mockup required unavailable resources: stylesheet"):
+        capture_iterate(tmp_path, manifest, app, output, {"phone": views["phone"]})

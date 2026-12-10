@@ -12,7 +12,7 @@
 // stdout: one JSON object {"ok": bool, "captured": [...], "errors": [{"out","error"}]}.
 import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
-import { readFileSync, realpathSync, statSync } from "node:fs";
+import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, readSync, realpathSync } from "node:fs";
 import { dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
 
 function arg(name, fallback) {
@@ -62,6 +62,34 @@ const mockupMedia = {
   '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf',
 };
 
+const MAX_MOCKUP_BYTES = 16 * 1024 * 1024;
+
+function readMockupAsset(file) {
+  const fd = openSync(file, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
+  try {
+    // Check and read the same file handle; never reopen a checked path.
+    const info = fstatSync(fd, { bigint: true });
+    if (!info.isFile() || info.size > BigInt(MAX_MOCKUP_BYTES)) throw new Error("invalid mockup asset");
+    // Recheck the resolved name and its identity before reading any bytes.
+    const named = lstatSync(file, { bigint: true });
+    if (!named.isFile() || named.dev !== info.dev || named.ino !== info.ino || realpathSync(file) !== file) {
+      throw new Error("mockup asset changed during open");
+    }
+    const size = Number(info.size);
+    const body = Buffer.alloc(size + 1);
+    let n = 0;
+    while (n < body.length) {
+      const count = readSync(fd, body, n, body.length - n, null);
+      if (!count) break;
+      n += count;
+    }
+    if (n !== size) throw new Error("mockup asset changed size while reading");
+    return body.subarray(0, n);
+  } finally {
+    closeSync(fd);
+  }
+}
+
 async function mockupOrigin(context, filename, inputs, missing) {
   const document = realpathSync(filename);
   const directory = dirname(document);
@@ -75,10 +103,9 @@ async function mockupOrigin(context, filename, inputs, missing) {
       const file = realpathSync(resolve(directory, `.${decodeURIComponent(url.pathname)}`));
       const rel = relative(directory, file);
       if (!rel || isAbsolute(rel) || rel === ".." || rel.startsWith("../") || rel.startsWith("..\\")) return unavailable();
-      const info = statSync(file);
       const contentType = mockupMedia[extname(file).toLowerCase()];
-      if (!info.isFile() || info.size > 16 * 1024 * 1024 || !contentType) return unavailable();
-      const body = readFileSync(file);
+      if (!contentType) return unavailable();
+      const body = readMockupAsset(file);
       const digest = createHash("sha256").update(body).digest("hex");
       if (inputs[file] && inputs[file] !== digest) return unavailable();
       inputs[file] = digest;
