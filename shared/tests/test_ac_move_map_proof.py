@@ -209,6 +209,7 @@ def test_indented_example_cannot_end_the_live_source_section(tmp_path, marker):
     ("fence", f"**{_SOURCE}: Account**"),
     ("fence", f"##### {_SOURCE}: Account"),
     ("inline-code", f"**{_SOURCE}: Account**"),
+    ("prose", f"**{_SOURCE}** and **another requirement**"),
 ])
 def test_a_second_active_source_definition_vetoes_the_move(tmp_path, context, anchor):
     second = f"{anchor}\n\n- (E) [AC01] {_TEXT}\n"
