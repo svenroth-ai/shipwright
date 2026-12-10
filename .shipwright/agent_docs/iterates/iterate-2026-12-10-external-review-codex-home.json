@@ -1,0 +1,72 @@
+{
+  "run_id": "iterate-2026-12-10-external-review-codex-home",
+  "date": "2026-12-10T07:30:26.371890Z",
+  "event_at": "2026-12-09T22:14:48.388889+00:00",
+  "type": "change",
+  "complexity": "small",
+  "prior_source": "default",
+  "branch": "iterate/external-review-codex-home",
+  "spec": ".shipwright/planning/iterate/iterate-2026-12-10-external-review-codex-home/plan.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-10-external-review-codex-home",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "the review leg resolves its Codex home in the panel's order (panel variable, CODEX_HOME, ~/.codex-panel if present, ~/.codex)",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_codex_review_home.py::test_panel_home_variable_wins_over_codex_home_and_panel_dir PASSED; ::test_codex_home_variable_wins_over_the_panel_dir PASSED; ::test_the_panel_dir_is_used_only_when_it_exists PASSED"
+      },
+      {
+        "behavior": "a home holding AGENTS.md or AGENTS.override.md is refused with cause and fix, and an empty file is not, and an unreadable file is",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_codex_review_home.py::test_a_home_with_a_global_instruction_file_is_refused_with_cause_and_fix PASSED; ::test_an_empty_instruction_file_does_not_refuse PASSED; ::test_an_unreadable_instruction_file_counts_as_present PASSED"
+      },
+      {
+        "behavior": "a refused home makes the leg unavailable and the route takes the existing fallback; without a private file the default home is unchanged",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_codex_review_home.py::test_a_refused_home_sends_the_route_down_the_existing_fallback_chain PASSED; ::test_without_a_private_file_the_default_home_is_used_unchanged PASSED"
+      },
+      {
+        "behavior": "the spawned Codex call keeps the ambient environment and sets only CODEX_HOME",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_codex_review_home.py::test_the_spawned_exec_carries_the_chosen_home_and_keeps_the_ambient_environment PASSED"
+      },
+      {
+        "behavior": "panel and review leg share one resolver",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_codex_review_home.py::test_the_panel_and_the_review_leg_share_one_resolver PASSED"
+      },
+      {
+        "behavior": "a named home that does not exist, or a home that cannot be resolved, makes the leg unavailable instead of raising",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_codex_review_home.py::test_a_named_home_that_does_not_exist_is_reported_as_such PASSED; ::test_an_unresolvable_home_makes_the_leg_unavailable_instead_of_raising PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 6,
+      "tested": 6,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --directory shared/tests pytest test_codex_review_home.py test_conversion_panel_codex_preflight.py -q",
+    "exit_code": 0,
+    "tests_run": 35,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\external-review-codex-home\\.shipwright\\runs\\iterate-2026-12-10-external-review-codex-home\\surface_verification.log",
+    "timestamp": "2026-12-10T07:29:33.516Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

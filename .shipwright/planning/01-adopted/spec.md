@@ -1455,6 +1455,8 @@ _Where the work detail lives_ at the end of this document.
   recorded as a move from the old test to the new one; a project whose recorded list lacks a test finishing counts
   as classed, or names one finishing no longer counts, fails as well.
   (iterate-2026-12-09-s1c-classed-reporting)
+- (E) [AC158] Given the outside second opinion runs through the Codex program, when the review is sent, then it runs in the same separate, empty Codex home the conversion panel uses (the one named for the panel, else the one named for Codex, else the separate panel home when it exists, else the default home), a home that holds a global instruction file is refused so the operator's private instructions are never sent along with the review, the leg is reported unavailable with the cause and the fix and the existing fallback applies, and where no such file exists nothing changes for the operator, and the Codex program is otherwise started exactly as before, with only the Codex home set explicitly.
+  (iterate-2026-12-10-external-review-codex-home)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user

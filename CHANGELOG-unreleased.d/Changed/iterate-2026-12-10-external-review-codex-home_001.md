@@ -1,0 +1,1 @@
+The external review's Codex leg now runs in the same separate, empty Codex home as the conversion panel (SHIPWRIGHT_PANEL_CODEX_HOME, else CODEX_HOME, else ~/.codex-panel when it exists, else ~/.codex) and is reported unavailable, with cause and fix, when that home holds a global AGENTS.md, so the operator's private instructions are never sent to an outside reviewer.
