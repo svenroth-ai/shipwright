@@ -40,6 +40,7 @@ if str(_SHARED_SCRIPTS) not in sys.path:
 
 from lib import fr_criteria  # noqa: E402
 from lib._ac_markers import AcIdentityError, parse_marker  # noqa: E402
+from lib._spec_markdown_proof import proof_lines  # noqa: E402
 
 from ._keystone_base_manifest import ReadError  # noqa: E402
 from ._tag_binding_criterion_moves import bare_pairs, criterion_moves
@@ -90,16 +91,20 @@ def _live_units(head: dict, read) -> set[str]:
     """Requirement and criterion units alive at head: a requirement moved under ``Removed Requirements`` (status
     ``removed``) is not; a criterion counts when a head test is tagged with it OR the head spec still writes it."""
     units: set[str] = set()
+    active_specs: dict[str, str] = {}
     for key, node in (head.get("requirements") or {}).items():
         fr = str(key).split("::")[-1]
         if not isinstance(node, dict) or node.get("status") == "removed":
             continue
         crits = set(node.get("acs") or {})
         if node.get("spec_path"):
-            spec = read(str(node["spec_path"]), "head")
-            if spec is None or not spec.strip():  # absent or empty is not "no criteria": fail closed (the gate turns a ReadError into FAIL)
-                raise ReadError(f"the head spec {node['spec_path']} is absent or empty, so the live criteria are unknown")
-            crits |= _spec_criteria(spec, fr)
+            path = str(node["spec_path"])
+            if path not in active_specs:
+                spec = read(path, "head")
+                if spec is None or not spec.strip():
+                    raise ReadError(f"the head spec {path} is absent or empty, so the live criteria are unknown")
+                active_specs[path] = "\n".join(proof_lines(spec.splitlines()))
+            crits |= _spec_criteria(active_specs[path], fr)
         units |= {fr, *(f"{fr}/{ac}" for ac in crits)}
     return units
 

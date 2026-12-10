@@ -13,8 +13,11 @@ _FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 # Exact-length backtick runs can span lines in one paragraph, not a block
 # boundary. Match escapes and complete spans before looking for HTML comments.
 _INLINE = re.compile(r"\\[<`\\]|(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)|(?P<comment><!--)", re.DOTALL)
-_STANDALONE = re.compile(r" {0,3}(?:#{1,6}(?:\s|$)|\||<a(?:\s|>))")
+_STANDALONE = re.compile(r" {0,3}(?:#{1,6}(?:\s|$)|<a(?:\s|>))")
 _BLOCK_START = re.compile(r" {0,3}(?:<!--|(?:[-*+]|\d{1,9}[.)])\s)")
+_TABLE_LINE = re.compile(r" {0,3}\|")
+_TABLE_RULE = re.compile(r" {0,3}\|(?:[ \t]*:?-+:?[ \t]*\|)+[ \t]*")
+_RAW_HTML = re.compile(r" {0,3}<(pre|script|style|textarea)(?=[\s>]|$)", re.IGNORECASE)
 
 
 def _without_comments(text: str, in_comment: bool) -> tuple[str, bool]:
@@ -43,7 +46,8 @@ def proof_lines(lines: list[str]) -> list[str]:
     out: list[str] = []
     paragraph: list[str] = []
     fence = ""
-    in_comment = False
+    html_end = ""
+    in_table = in_comment = False
 
     def flush() -> None:
         nonlocal in_comment
@@ -52,7 +56,12 @@ def proof_lines(lines: list[str]) -> list[str]:
             out.extend(visible.split("\n"))
             paragraph.clear()
 
-    for line in lines:
+    for i, line in enumerate(lines):
+        if html_end:
+            if html_end in line.lower():
+                html_end = ""
+            out.append("")
+            continue
         mark = _FENCE.fullmatch(line)
         if fence:
             if mark and mark[1].startswith(fence) and not mark[2].strip():
@@ -60,9 +69,18 @@ def proof_lines(lines: list[str]) -> list[str]:
             out.append("")
             continue
         fence_start = mark and (mark[1][0] == "~" or "`" not in mark[2])
-        standalone = not line.strip() or _STANDALONE.match(line)
-        if fence_start or standalone or _BLOCK_START.match(line):
+        html = _RAW_HTML.match(line)
+        in_table = bool(_TABLE_LINE.match(line)) and (
+            in_table or (i + 1 < len(lines) and _TABLE_RULE.fullmatch(lines[i + 1]) is not None)
+        )
+        standalone = not line.strip() or _STANDALONE.match(line) or in_table
+        if fence_start or html or standalone or _BLOCK_START.match(line):
             flush()
+        if html and not in_comment:
+            end = f"</{html[1].lower()}>"
+            html_end = "" if end in line.lower() else end
+            out.append("")
+            continue
         if fence_start and not in_comment:
             fence = mark[1]
             out.append("")

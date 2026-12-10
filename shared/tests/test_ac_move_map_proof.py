@@ -30,7 +30,7 @@ def test_a_real_open_comment_still_hides_a_table(prose):
 
 
 @pytest.mark.covers("FR-01.11/AC148")
-@pytest.mark.parametrize("opening,closing", [("```markdown", "```"), ("<!--", "-->")])
+@pytest.mark.parametrize("opening,closing", [("```markdown", "```"), ("<!--", "-->"), ("<pre>", "</pre>")])
 @pytest.mark.parametrize("rewritten", [False, True])
 def test_only_the_active_criterion_body_can_prove_a_move(tmp_path, opening, closing, rewritten):
     example = (f"{opening}\n### {_DEST} Example\n\n- (E) [AC01] {_TEXT}\n"
@@ -42,9 +42,26 @@ def test_only_the_active_criterion_body_can_prove_a_move(tmp_path, opening, clos
 
 
 @pytest.mark.covers("FR-01.11/AC148")
-def test_a_multiline_code_literal_does_not_hide_a_valid_table(tmp_path):
-    intro = "Use `this marker\nliterally <!--` here.\n\n"
+@pytest.mark.parametrize("prefix", ["", "| "])
+def test_a_multiline_code_literal_does_not_hide_a_valid_table(tmp_path, prefix):
+    intro = f"Use `this marker\n{prefix}literally <!--` here.\n\n"
     after = _spec(rows=_MOVES).replace("## Functional Requirements", intro + "## Functional Requirements", 1)
+    result = _check(tmp_path, tuple(_MOVES), tuple(_MOVES.values()), changed_spec=after)
+    assert result.data["lost_links"] == [], result.detail
+    assert result.ok or result.severity == "warning", result.detail
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+def test_a_preformatted_example_is_not_a_move_record(tmp_path):
+    after = _spec() + f"\n<pre>\n{render_section(_MOVES)}</pre>\n"
+    result = _check(tmp_path, tuple(_MOVES), tuple(_MOVES.values()), changed_spec=after)
+    assert not result.ok and result.data["lost_links"] == [f"{_ID}::{_SOURCE}"], result.detail
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+def test_a_commented_source_criterion_is_not_still_active(tmp_path):
+    commented = f"<!--\n### {_SOURCE} Example\n\n- (E) [AC01] {_TEXT}\n-->\n\n"
+    after = _spec(rows=_MOVES).replace(f"### {_DEST}", commented + f"### {_DEST}", 1)
     result = _check(tmp_path, tuple(_MOVES), tuple(_MOVES.values()), changed_spec=after)
     assert result.data["lost_links"] == [], result.detail
     assert result.ok or result.severity == "warning", result.detail
