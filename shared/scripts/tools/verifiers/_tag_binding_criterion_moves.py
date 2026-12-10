@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import sys
+from bisect import bisect_left
 from itertools import groupby
 from pathlib import Path
 from typing import Callable
@@ -30,11 +31,11 @@ def _spec_requirements(manifest: dict) -> dict[str, set[str]]:
 _FR_LABEL = re.compile(r"^(FR[- ]?\d{2}\.\d{2,})\b")
 
 
-def _bold_fr_labels(document: ProofDocument) -> set[str]:
-    """Recognize the ordinary reader's alternate anchor only in parsed paragraphs."""
-    labels: set[str] = set()
+def _bold_fr_labels(document: ProofDocument) -> list[tuple[int, int, str]]:
+    """Return alternate anchors and the line spans of their containing paragraphs."""
+    labels: list[tuple[int, int, str]] = []
     for parent, token in zip(document.tokens, document.tokens[1:]):
-        if parent.type != "paragraph_open" or token.type != "inline":
+        if parent.type != "paragraph_open" or token.type != "inline" or not parent.map:
             continue
         for is_break, children in groupby(token.children or (), key=lambda c: c.type in {"softbreak", "hardbreak"}):
             if is_break:
@@ -48,13 +49,16 @@ def _bold_fr_labels(document: ProofDocument) -> set[str]:
                     or any(child.level == opening.level for child in line[1:-1])):
                 continue
             if match := _FR_LABEL.match(label.content.lstrip()):
-                labels.add(match[1].replace(" ", "-"))
+                labels.append((*parent.map, match[1].replace(" ", "-")))
     return labels
 
 
 def _sections(document: ProofDocument, frs: set[str]) -> dict[str, tuple[int, int]]:
     sections: dict[str, tuple[int, int]] = {}
-    seen = _bold_fr_labels(document)  # an additional definition rules out a canonical split
+    bold = _bold_fr_labels(document)
+    seen = {fr for _, _, fr in bold}  # an additional definition rules out a canonical split
+    bold_ends = {start: stop for start, stop, _ in bold}
+    bold_starts = sorted(bold_ends)
     headings = list(document.headings().values())
     for i, heading in enumerate(headings):
         match = _FR_LABEL.match(heading.title)
@@ -70,9 +74,16 @@ def _sections(document: ProofDocument, frs: set[str]) -> dict[str, tuple[int, in
         if not 2 <= heading.depth <= 4:
             continue  # not a section the split tool can write
         following = headings[i + 1] if i + 1 < len(headings) else None
-        if following and following.depth > heading.depth:
+        stop = following.start if following else len(document.lines)
+        label_index = bisect_left(bold_starts, heading.stop)
+        if label_index < len(bold_starts) and bold_starts[label_index] < stop:
+            label_start = bold_starts[label_index]
+            if bold_ends[label_start] != label_start + 1:
+                continue  # the line of the alternate anchor is ambiguous within its paragraph
+            stop = label_start
+        elif following and following.depth > heading.depth:
             continue  # the split tool does not assign a subsection to a criterion
-        sections[fr] = (heading.stop, following.start if following else len(document.lines))
+        sections[fr] = (heading.stop, stop)
     return sections
 
 

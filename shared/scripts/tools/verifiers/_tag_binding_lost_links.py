@@ -154,7 +154,8 @@ def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set
     moves, split_sources = criterion_moves(base, head, changed, read, source_still_live=source_still_live)
     checkable = live | split_sources
     split_frs = {u.split("/", 1)[0] for u in split_sources}
-    bare_before, bare_after = (bare_pairs(base), bare_pairs(head)) if split_frs else (set(), set())
+    has_bare_evidence = "bare_fr_bindings" in base and "bare_fr_bindings" in head
+    bare_before, bare_after = (bare_pairs(base), bare_pairs(head)) if split_frs or has_bare_evidence else (set(), set())
     # Retired criteria are free only if the head spec no longer writes them and they were not moved.
     spec_frs = {str(k).split("::")[-1] for k, n in (head.get("requirements") or {}).items()
                 if isinstance(n, dict) and n.get("spec_path")}
@@ -171,7 +172,7 @@ def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set
             continue
         if test in skip and (test, fr) not in head_pairs:
             infra_lost.append((test, fr))
-            weight += 1 + len(crits & live)
+            weight += 1 + len(crits & checkable)
             continue
         pair = (test, fr)
         conserved = {u for u in crits if u in moves
@@ -181,7 +182,7 @@ def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set
             dropped = sorted((remaining - head_pairs[pair]) & checkable)
             crit_loss += [(test, u) for u in dropped]
             weight += len(dropped)
-            if fr not in split_frs or pair not in bare_before or pair in bare_after:
+            if pair not in bare_before or pair in bare_after:
                 continue
             remaining = frozenset()  # only the independent bare FR is lost; criteria were judged above
         else:

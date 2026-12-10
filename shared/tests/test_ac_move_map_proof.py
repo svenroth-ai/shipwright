@@ -223,6 +223,36 @@ def test_a_second_active_source_definition_vetoes_the_move(tmp_path, context, an
 
 
 @pytest.mark.covers("FR-01.11/AC148")
+def test_destination_cannot_borrow_a_criterion_from_an_alternate_anchor(tmp_path):
+    after = _spec(rows=_MOVES).replace(
+        f"### {_DEST} — Balance\n\n", f"### {_DEST} — Balance\n\n**FR-02.03: Other requirement**\n\n",
+    )
+    result = _check(tmp_path, tuple(_MOVES), tuple(_MOVES.values()), changed_spec=after)
+    assert not result.ok and result.data["lost_links"] == [f"{_ID}::{_SOURCE}"], result.detail
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+def test_independent_requirement_loss_does_not_need_a_split_claim(tmp_path):
+    sibling = _SOURCE + "/AC02"
+    result = _check(tmp_path, (_SOURCE, sibling, *_MOVES), (sibling, *_MOVES.values()),
+                    changed_spec=_spec(text=_TEXT.replace("shown", "hidden")))
+    assert not result.ok and result.data["lost_links"] == [f"{_ID}::{_SOURCE}"], result.detail
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+def test_refused_infrastructure_class_counts_the_claimed_criterion_in_loss_share(tmp_path):
+    unchanged = "import pytest\n\n" + "\n".join(
+        f'@pytest.mark.covers("{_SOURCE}")\ndef test_other{i}():\n    assert True\n' for i in range(8)
+    )
+    base = {_SPEC: _spec(before=True), _TEST: _test(*_MOVES), "tests/test_others.py": unchanged}
+    classified = 'import pytest\n\n@pytest.mark.covers_none("infra")\ndef test_same():\n    assert 1\n'
+    root, head = _repo(tmp_path, base, {_SPEC: _spec(rows=_MOVES), _TEST: classified})
+    result = gate.check_test_tag_binding(root, RUN, head)
+    assert result.data["lost_links"] == [f"{_ID}::{_SOURCE}"], result.detail
+    assert "bad-infra-class" in result.detail and "lost-link-share" in result.detail, result.detail
+
+
+@pytest.mark.covers("FR-01.11/AC148")
 def test_cdata_example_cannot_hide_the_lost_link(tmp_path):
     after = _spec() + "\n<![CDATA[\n" + _MAP + "]]>\n"
     result = _check(tmp_path, tuple(_MOVES), tuple(_MOVES.values()), changed_spec=after)
