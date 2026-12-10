@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import sys
+from itertools import groupby
 from pathlib import Path
 from typing import Callable
 
@@ -33,15 +34,15 @@ def _bold_fr_labels(document: ProofDocument) -> set[str]:
     """Recognize the ordinary reader's alternate anchor only in parsed paragraphs."""
     labels: set[str] = set()
     for parent, token in zip(document.tokens, document.tokens[1:]):
-        if parent.type != "paragraph_open" or token.type != "inline" or not token.map:
+        if parent.type != "paragraph_open" or token.type != "inline":
             continue
-        if not any(child.type == "strong_open" and child.markup == "**" for child in token.children or ()):
-            continue
-        for line in document.lines[slice(*token.map)]:
-            raw = line.strip()
-            if not (raw.startswith("**") and raw.endswith("**")) or "*" in raw[2:-2]:
+        for is_break, children in groupby(token.children or (), key=lambda c: c.type in {"softbreak", "hardbreak"}):
+            if is_break:
                 continue
-            if match := _FR_LABEL.match(raw[2:-2].lstrip()):
+            line = [child for child in children if child.type != "text" or child.content.strip()]
+            if [child.type for child in line] != ["strong_open", "text", "strong_close"] or line[0].markup != "**":
+                continue
+            if match := _FR_LABEL.match(line[1].content.lstrip()):
                 labels.add(match[1].replace(" ", "-"))
     return labels
 

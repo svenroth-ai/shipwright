@@ -202,15 +202,22 @@ def test_indented_example_cannot_end_the_live_source_section(tmp_path, marker):
 
 
 @pytest.mark.covers("FR-01.11/AC148")
-@pytest.mark.parametrize("anchor", [f"**{_SOURCE}: Account**", f"##### {_SOURCE}: Account"])
-@pytest.mark.parametrize("in_example", [False, True])
-def test_a_second_active_source_definition_vetoes_the_move(tmp_path, anchor, in_example):
+@pytest.mark.parametrize("context,anchor", [
+    ("active", f"**{_SOURCE}: Account**"),
+    ("active", f"##### {_SOURCE}: Account"),
+    ("fence", f"**{_SOURCE}: Account**"),
+    ("fence", f"##### {_SOURCE}: Account"),
+    ("inline-code", f"**{_SOURCE}: Account**"),
+])
+def test_a_second_active_source_definition_vetoes_the_move(tmp_path, context, anchor):
     second = f"{anchor}\n\n- (E) [AC01] {_TEXT}\n"
-    if in_example:
+    if context == "fence":
         second = f"```markdown\n{second}```\n"
+    elif context == "inline-code":
+        second = f"Example: `Start\n{anchor}\nEnd` and **note**.\n"
     after = _spec(rows=_MOVES) + "\n## Notes\n\n" + second
     result = _check(tmp_path, tuple(_MOVES), tuple(_MOVES.values()), changed_spec=after)
-    assert result.data["lost_links"] == ([] if in_example else [f"{_ID}::{_SOURCE}"]), result.detail
+    assert result.data["lost_links"] == ([f"{_ID}::{_SOURCE}"] if context == "active" else []), result.detail
 
 
 @pytest.mark.covers("FR-01.11/AC148")
