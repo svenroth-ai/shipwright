@@ -135,8 +135,8 @@ def judge(honoured: dict[str, str], base: Baseline, head: Baseline,
     problems += [f"{t} is recorded as retired at the merge-base but its record is missing at head - records of earlier "
                  "changes are history and stay in the file" for t in sorted(base.retired)
                  if t not in head.retired and t not in head.classed]
+    bootstrap = not (base.classed or base.moves or base.retired)
     if honoured_base is not None:
-        bootstrap = not (base.classed or base.moves or base.retired)
         problems += _base_out_of_sync(honoured, honoured_base, base, head, bootstrap, moved_from)
     fresh = {t for t, why in head.retired.items() if base.retired.get(t) != why}  # a record from an earlier change is history
     dropped = [t for t in removed if t not in moved_from] + [t for t in unlisted if t in fresh and t not in moved_from]
