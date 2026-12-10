@@ -1858,7 +1858,7 @@ not driven and detects its mode from the presence of `shipwright_project_config.
 | SessionStart | — | `capture_session_id.py` (shared) | See Shared Hook section above |
 | SessionStart | — | `check_drift.py` | CLAUDE.md content drift (Structure block vs filesystem, Development `npm run` vs package.json) |
 | PreToolUse | `Bash\|PowerShell` | `validate_command.sh` | Blocks forced pushes to main/master, `DROP DATABASE`, `git reset --hard` and `--no-verify` (see below) |
-| SubagentStop | `shipwright-build:spec-reviewer` | `write-review-payload-on-stop.py --review-type spec` | Review-findings backstop: salvages the reviewer reply into `reviews.json` (see below) |
+| SubagentStop | `shipwright-build:spec-reviewer` | `write-review-payload-on-stop.py --review-type spec` | Review-findings backstop: salvages the canonical reply file without recording the review (see below) |
 | SubagentStop | `shipwright-build:code-reviewer` | `write-review-payload-on-stop.py --review-type code` | Same backstop, for the code-reviewer pass. |
 | SubagentStop | `shipwright-build:code-reviewer` | `cleanup-review-scratch-on-code-reviewer-failure.py` | Deletes the review diff scratch file when the reviewer returned no parseable review (see below) |
 | SubagentStop | `shipwright-build:doubt-reviewer` | `write-review-payload-on-stop.py --review-type doubt` | Same backstop, for the doubt-reviewer pass. |
@@ -1893,13 +1893,11 @@ not driven and detects its mode from the presence of `shipwright_project_config.
 
 #### Review backstops (`write-review-payload-on-stop.py`, scratch cleanup)
 
-- Both are self-contained (no `lib.*` import: a second `lib` package exists in the build plugin) and never block.
-- The payload hook reads the subagent transcript, extracts the `iterate-YYYY-MM-DD-...` run id and
-  last reply, and calls `record_review_pass.py` only if `reviews.json` has no terminal record for
-  that type. Root: the session root if it holds the run's `reviews.json`, else the one unit worktree
-  in `loop_state.json` that does (`review_unit_root.py`), else it refuses.
-- The scratch cleanup calls `review_scratch.py cleanup --run-id "$SHIPWRIGHT_SESSION_ID"` when the
-  code-reviewer's reply is not a parseable payload; otherwise Step 6c owns cleanup.
+Both hooks are non-blocking. They read a handback or plain reply from the agent transcript, never
+from the parent on current events. The payload hook leaves terminal records and existing replies alone.
+It writes only the canonical reply file; the orchestrator records it. `review_unit_root.py` resolves the
+checkout, the session's registered iterate worktree, or its unique campaign unit with `reviews.json`.
+Scratch cleanup runs on an unusable code review; otherwise Step 6c owns cleanup.
 
 #### Bloat marker and gate (`check_file_size.py`, `bloat_gate_on_stop.py`)
 
@@ -3341,15 +3339,12 @@ build SKILL Steps 1/2 + spec-reviewer item 6
 orchestrator spawns a review subagent with the run_id in plain text in the
   prompt (write-review-payload-on-stop.py finds it only in the subagent's
   transcript; SHIPWRIGHT_RUN_ID does not reliably reach a SubagentStop hook)
-review subagent (Read/Grep/Glob only, no Write tool)
-  → returns findings (JSON) as its final message, the ONLY copy until the
-    orchestrator acts
-orchestrator (mandate): writes the reply to its payload file and calls
-  record_review_pass.py BEFORE any other reasoning or the next spawn
-  (a compaction in between would lose the finding)
-  → SubagentStop write-review-payload-on-stop.py = salvage backstop (no-op if
-    reviews.json already has a terminal record for this review_type; else it
-    extracts run_id + reply from the transcript and records it)
+review subagent (no Write tool)
+  → returns findings (JSON) in its assistant handback or final text
+  → SubagentStop write-review-payload-on-stop.py: salvages the raw reply into
+    the canonical payload file if not present and the pass is not terminal
+orchestrator: writes or reuses the payload file and calls record_review_pass.py
+  BEFORE any other reasoning or the next spawn
 ```
 
 ---
@@ -3779,7 +3774,7 @@ One `- ` bullet line per file, LF; `<target>` is `architecture`, `conventions` o
 One record per waiting note. Writers: `lib/doc_inbox.route` at release (proposal, `answer` empty); `tools/judge_doc_notes.py` (run by `release.py aggregate` on a real run before routing; writes `panel` verdicts and, on unanimity without a constitution flag, `answer` `rule`/`delete` with `answered_by: reviewers`); `tools/route_bullets.py --answer` (the operator; refused inside an unattended campaign unit).
 
 - The release applies answered records only: `rule`/`check`/`constitution` add one line under `## Rules` (or the named section) of `conventions.md`/`architecture.md`; `check` and `constitution` also file one triage card (source `doc-inbox`); `delete` removes the note. An applied record stays only while an ADR drop of that run is open. Nothing here can stop a release: a damaged record or unwritable doc keeps the note and warns.
-- **Reviewers** (`lib/note_panel`, `lib/note_panel_voices`): Claude CLI without tools; GPT over the configured route (`codex` with tools and web search off, an answer showing a tool call is discarded, no fallback; else the chat legs); GLM over OpenRouter. No outside route (or `feedback_iterations: 0`, `doc_note_panel.external: false`): two Claude calls; one outside route: a second Claude call joins; a review gateway cannot be called, so nothing is decided. Off: `doc_note_panel.enabled: false` or `SHIPWRIGHT_NOTE_PANEL=off`.
+- **Reviewers** (`lib/note_panel`, `lib/note_panel_voices`): Claude CLI without tools; GPT over the configured route (`codex` with tools and web search off, an answer showing a tool call is discarded, the shared Codex home policy applies before probing or launching the voice, and refusal has no fallback; else the chat legs); GLM over OpenRouter. No outside route (or `feedback_iterations: 0`, `doc_note_panel.external: false`): two Claude calls; one outside route: a second Claude call joins; a review gateway cannot be called, so nothing is decided. Off: `doc_note_panel.enabled: false` or `SHIPWRIGHT_NOTE_PANEL=off`.
 - They read the waiting notes and the rules sections of the documents their batch touches; batches of five, one 330 s budget (the release allows 400 s), the rest waits. A constitution flag on any note holds back every other verdict of its batch; the second Claude call reads in reverse order; if a voice is known unable to answer, nobody is asked.
 - Code keeps back links, invisible (`Cf`) characters, wording about reviewers, safeguards, the constitution or other notes, and a fixed list of destructive and remote-execution commands (`lib/note_panel_screen`). Split, flag or unsendable note: left for the operator (`--list --needs-me`), not re-asked for the same text. Missing or off-schema answer: asked again next release.
 - `release.py` reports what was decided (else the waiting count); `close-phase` ignores `bullets/` and `routing/` when checking that drops were consumed.

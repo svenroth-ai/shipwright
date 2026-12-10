@@ -1,0 +1,395 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-10-review-handback-and-panel-home",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T09:59:17.926204+00:00",
+      "disposition": "closed by reason_code independent-review-follows",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "independent-review-follows"
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 14,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "A1 doesn't specify how the recovery handles multiple assistant messages in the agent transcript (agents often emit progress messages before the final handback). Taking the first match could recover a partial/interim JSON and overwrite the canonical reply file with the wrong content.",
+          "suggestion": "Prefer the last structurally valid assistant handback in the transcript; test the multi-message case explicitly in the integration harness.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "Idempotency and collision behavior is unspecified: what if the canonical reply file already exists (e.g., a prior run recovered it, or the plain-assistant path already wrote it)? Silently overwriting could clobber a valid earlier review; refusing could block the stop.",
+          "suggestion": "Define a rule — e.g., recovery only writes when the reply file is absent or empty, and never blocks SubagentStop on a failed write — and add a probe for the \"file already present\" state.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk |",
+          "file": null,
+          "line": null,
+          "finding": "\"Malformed data does not block the stop\" is stated, but the plan doesn't cover malformed transcript (truncated JSONL, missing `transcript_path`, unreadable file). These are realistic in real Claude Code sessions (files still being flushed at SubagentStop time).",
+          "suggestion": "Treat missing/unreadable/truncated transcript as a no-op with a logged warning; add a probe for unreadable transcript path. Also confirm behavior when the hook's agent-transcript field is absent — falls back to parent behavior or no-op must be pinned by test.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach |",
+          "file": null,
+          "line": null,
+          "finding": "\"Test the doc-note route at subprocess dispatch without calling the provider\" is good, but the refused-home path needs an end-to-end assertion that no Codex process is spawned before the unavailable verdict — a dispatch-level test can pass while still launching and killing the subprocess if the check happens post-spawn.",
+          "suggestion": "Assert on process-spawn side effects (or spawn-injection point) for the refused-home case, not just the returned status.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "The ambient-home case (home comes from environment rather than selection) isn't clearly assigned a pass/fail expectation — is ambient home accepted, or treated as \"unconfigured\"? The three test scenarios imply it's exercised, but the expected outcome isn't stated.",
+          "suggestion": "Pin the expected outcome for the ambient case in the spec so the resolver reuse doesn't drift.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security |",
+          "file": null,
+          "line": null,
+          "finding": "Recovery writes reviewer JSON from an agent transcript into a reply file consumed downstream. If the reply file path is derived from hook input (e.g., session/type fields from the event), a malformed or adversarial hook payload could redirect the write.",
+          "suggestion": "Confirm the reply-file path is derived only from trusted internal config, not raw hook payload fields; state this in the plan since it's the one genuine injection surface in A1.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency |",
+          "file": null,
+          "line": null,
+          "finding": "A1 says \"the parent transcript does not supply that reply\" — this implies a behavior change for cases where the reply was previously found in the parent transcript. The plan preserves \"legacy text regression tests\" but doesn't call out whether parent-transcript recovery is being deliberately removed or merely deprioritized.",
+          "suggestion": "State explicitly: agent transcript preferred, parent fallback retained or removed. If removed, flag the legacy tests that must be updated rather than \"preserved.\"",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Step 2 says to \"prefer\" the agent transcript field but doesn't say what happens without it. The scope states the parent transcript does not supply the reply. Falling back to it could pull an unrelated JSON block from the parent's last assistant turn and write it as the review reply. That is worse than writing nothing.",
+          "suggestion": "Define the fallback explicitly. Either keep the legacy text path exactly as it is today, or do nothing and leave the review pending. Never parse the parent transcript as a reviewer reply. Add a test where the field is absent.  2. Matching the stopping subagent to the pending review",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "SubagentStop fires for every subagent. If any subagent stops while a review is pending, its final JSON could be written to that review type's reply file. This is a risk when the parent runs other agents in parallel or before the reviewer.",
+          "suggestion": "Make sure the existing pending-review logic ties the event to the reviewer, using agent id/type or a check of the handback's shape. Add a test with a non-reviewer subagent stop during a pending review, and assert no reply file is written.  3. Not overwriting an existing reply",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "If the reviewer already wrote the canonical reply file through the normal path, recovery could replace it.",
+          "suggestion": "Recover only when the reply file is absent, or document the rule for which source wins.  4. Parsing the transcript robustly",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Several details can trip up \"nested message roles/content\": - `content` can be a string or an array of blocks (text, tool_use, thinking). - The final turn may wrap the JSON in a code fence. - The last JSONL line may be partly written when the hook fires.",
+          "suggestion": "Take the last assistant entry whose text blocks hold valid JSON. - Skip lines that fail to parse instead of aborting. - Strip a single surrounding fence. - Ensure every failure path exits 0 with no blocking output, as \"does not block the stop\" requires. - Add a truncated-last-line case to the tests.  5. Resolving the Codex home once",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "\"Same checked Codex home\" holds only if the value resolved during the availability check is the one passed to execution. Calling the resolver again at spawn time reopens the gap between check and use. The ambient home could also slip in if the selected home changes between the two calls.",
+          "suggestion": "Resolve once per invocation and pass the resolved value to the spawn. Add a test that a refused selected home never falls back to the ambient home and never reaches subprocess dispatch.  6. The scrubber must not leak the ambient `CODEX_HOME",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "If `CODEX_HOME`, or `HOME`/`USERPROFILE`, which Codex may use to derive its home, is in the allowlist, the ambient value can pass through. It could also override the validated one, depending on merge order.",
+          "suggestion": "Remove any inherited `CODEX_HOME` before setting the validated value, and set the validated value last. In the selected-home test, assert the child env has exactly that value even when the parent env has a different `CODEX_HOME`. On Windows, also check `USERPROFILE`.  7. Reducibility",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "None. The plan reuses the existing resolver, scrubber, write location and recording responsibilities, and explicitly rules out a new home policy and transcript copying. That is the right shape.",
+          "suggestion": "Keep it that way.",
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-10T09:59:17.807672+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Review Findings\n\n**Category:** edge-case | **Severity:** medium\n**Finding:** A1 doesn't specify how the recovery handles *multiple* assistant messages in the agent transcript (agents often emit progress messages before the final handback). Taking the first match could recover a partial/interim JSON and overwrite the canonical reply file with the wrong content.\n**Suggestion:** Prefer the *last* structurally valid assistant handback in the transcript; test the multi-message case explicitly in the integration harness.\n\n**Category:** edge-case | **Severity:** medium\n**Finding:** Idempotency and collision behavior is unspecified: what if the canonical reply file already exists (e.g., a prior run recovered it, or the plain-assistant path already wrote it)? Silently overwriting could clobber a valid earlier review; refusing could block the stop.\n**Suggestion:** Define a rule — e.g., recovery only writes when the reply file is absent or empty, and never blocks SubagentStop on a failed write — and add a probe for the \"file already present\" state.\n\n**Category:** risk | **Severity:** medium\n**Finding:** \"Malformed data does not block the stop\" is stated, but the plan doesn't cover malformed *transcript* (truncated JSONL, missing `transcript_path`, unreadable file). These are realistic in real Claude Code sessions (files still being flushed at SubagentStop time).\n**Suggestion:** Treat missing/unreadable/truncated transcript as a no-op with a logged warning; add a probe for unreadable transcript path. Also confirm behavior when the hook's agent-transcript field is absent — falls back to parent behavior or no-op must be pinned by test.\n\n**Category:** approach | **Severity:** low\n**Finding:** \"Test the doc-note route at subprocess dispatch without calling the provider\" is good, but the refused-home path needs an end-to-end assertion that *no* Codex process is spawned before the unavailable verdict — a dispatch-level test can pass while still launching and killing t […truncated]\n\n[opus] # Review: Review recovery and doc-note review isolation\n\nI had only the plan to work from, with no repository in the working directory. These findings are about the plan's design, not verified against code.\n\n## Findings\n\n**1. Behavior when the agent transcript field is missing**\n- **Category:** edge-case\n- **Severity:** medium\n- **Finding:** Step 2 says to \"prefer\" the agent transcript field but doesn't say what happens without it. The scope states the parent transcript does not supply the reply. Falling back to it could pull an unrelated JSON block from the parent's last assistant turn and write it as the review reply. That is worse than writing nothing.\n- **Suggestion:** Define the fallback explicitly. Either keep the legacy text path exactly as it is today, or do nothing and leave the review pending. Never parse the parent transcript as a reviewer reply. Add a test where the field is absent.\n\n**2. Matching the stopping subagent to the pending review**\n- **Category:** risk\n- **Severity:** medium\n- **Finding:** SubagentStop fires for every subagent. If any subagent stops while a review is pending, its final JSON could be written to that review type's reply file. This is a risk when the parent runs other agents in parallel or before the reviewer.\n- **Suggestion:** Make sure the existing pending-review logic ties the event to the reviewer, using agent id/type or a check of the handback's shape. Add a test with a non-reviewer subagent stop during a pending review, and assert no reply file is written.\n\n**3. Not overwriting an existing reply**\n- **Category:** edge-case\n- **Severity:** low\n- **Finding:** If the reviewer already wrote the canonical reply file through the normal path, recovery could replace it.\n- **Suggestion:** Recover only when the reply file is absent, or document the rule for which source wins.\n\n**4. Parsing the transcript robustly**\n- **Category:** edge-case\n- **Severity:** low\n- **Finding:** Several details can trip up \"nested message ro […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "opus": "approve"
+      },
+      "contradiction_resolution": "The plan now specifies transcript selection, collision handling and pre-dispatch refusal."
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "plugins/shipwright-build/scripts/hooks/review_transcript.py",
+          "line": 12,
+          "finding": "A current event with an empty agent ID can select the legacy parent transcript path.",
+          "suggestion": "Detect current input by field presence and exercise a missing reviewer path.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "plugins/shipwright-build/scripts/hooks/write-review-payload-on-stop.py",
+          "line": 133,
+          "finding": "Exclusive creation exposes the destination before the reply is completely written.",
+          "suggestion": "Complete a temporary write before publishing with a no-overwrite operation.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-build/tests/test_review_payload_hook_wiring_integration.py",
+          "line": 68,
+          "finding": "The wiring test splits the script path after expanding it.",
+          "suggestion": "Parse the command before expanding the plugin root.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-10T10:03:52.672059+00:00",
+      "disposition": "Correct current field detection, publish completed payloads atomically and parse test commands before interpolation.",
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewed_commit": "f457ff80f0e63ed5edd868df39f0e03f6980d71b",
+      "reviewer_notes": "Source review only. The Codex preflight and review share the checked allowlisted environment; refusal precedes both subprocesses."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "concurrency & ordering",
+          "file": "plugins/shipwright-build/scripts/hooks/review_transcript.py",
+          "line": null,
+          "finding": "Claim under doubt: Both stop hooks wait briefly for an asynchronously flushed final handback. — A complete progress message can satisfy the retry loop before the handback reaches the transcript.",
+          "suggestion": "Retry until the reply passes the caller's payload check; exercise a progress-only prefix followed by a valid reply.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "concurrency & ordering",
+          "file": "shared/scripts/lib/note_panel_voices.py",
+          "line": null,
+          "finding": "Claim under doubt: The doc-note request does not launch with global instructions in its checked Codex home. — The selected home can change during the login probe, after the initial check.",
+          "suggestion": "Recheck the same home before sending; test a configuration change during probing.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-10T10:07:22.856905+00:00",
+      "disposition": "Retry for a usable reply and recheck the same selected home immediately before dispatch.",
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 11,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "regression |",
+          "file": "plugins/framework-build/scripts/hooks/review_transcript.py (read_transcript_with_retry)",
+          "line": null,
+          "finding": "The old readers opened transcripts with `errors=\"replace\"` specifically so a non-UTF-8 / malformed transcript could still be salvaged (documented round-6 external-review finding, comment removed in this diff). The new `Path(path).read_text(encoding=\"utf-8\")` raises `UnicodeDecodeError` — which happens to be a `ValueError` subclass, so it's swallowed by the retry loop and the function returns `[]`. Net effect: a reviewer reply in a partially non-UTF-8 transcript that previously salvaged now silently yields nothing.",
+          "suggestion": "Pass `errors=\"replace\"` to `read_text`, or decode bytes with replace before splitting lines.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug |",
+          "file": "review_transcript.py, `last_assistant_reply",
+          "line": null,
+          "finding": "If the last assistant message contains a `SubagentHandback` tool_use whose `input.message` is not a non-blank string, the function returns `None` immediately — it does not fall back to that message's text blocks or to earlier assistant messages. A subagent that emits a malformed handback after a valid plain-text JSON reply loses that reply. The test (`text-after-malformed-handback`) only covers the case where a later separate assistant turn carries the text, masking this.",
+          "suggestion": "On a malformed handback, `continue` scanning the remaining blocks/entries instead of returning `None` — or document this as intentional and add a test asserting the reply is dropped.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "review_transcript.py, `transcript_path",
+          "line": null,
+          "finding": "The discriminator is \"any of agent_transcript_path/agent_id/agent_type present\". A payload carrying `agent_type` (or `agent_id`) without `agent_transcript_path` returns None even when a valid `transcript_path` is present, silently disabling the hook for that shape. The test only covers the deliberate \"missing-agent-path\" case, so this can't fail loudly.",
+          "suggestion": "Prefer `agent_transcript_path` when present, and fall back to `transcript_path` when the agent key is missing — document that a current event without an agent path is a hard no-op if that's intended.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug |",
+          "file": "shared/scripts/lib/note_panel_voices.py, `checked_cli",
+          "line": null,
+          "finding": "selected[\"CODEX_HOME\"]` is dereferenced with no guard; if `review_env()` can return `(None, \"\")` in any \"no selection but not refused\" state, this raises `TypeError` inside the voice. The contract isn't visible in the diff, and nothing in the tests exercises a non-refused, None-selection return.",
+          "suggestion": "Assert/short-circuit on `not selected` before indexing, mapping it to an \"unavailable\" reason.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "write-review-payload-on-stop.py, salvage write",
+          "line": null,
+          "finding": "os.link` fails with a plain `OSError` on filesystems that don't support hard links (some network/overlay mounts); the salvage is then silently lost even though the old `write_text` path would have succeeded. Best-effort, but a regression on those mounts.",
+          "suggestion": "Fall back to a direct `write_text` when `os.link` raises `OSError` but the target doesn't exist (with the same never-replace check).",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "plugins/framework-build/scripts/hooks/review_transcript.py:43-54` (`last_assistant_reply`)",
+          "line": null,
+          "finding": "The function stops at the newest assistant message that has any text. It only looks for `SubagentHandback` inside that message. If the reviewer writes any text after the handback's `tool_result` (for example \"Handed back.\"), that later text hides the handback JSON. - In the salvage hook, the prose fails `looks_like_review_payload`, so the reply is not salvaged and AC A1 fails. - In `cleanup-review-scratch-on-code-reviewer-failure.py:147`, the same prose makes a successful review look like a failure, so the hook deletes scratch that 6c still owns. - The fixture always ends on the `tool_result` user turn, so this case is never exercised.",
+          "suggestion": "First scan all entries, newest first, for a `SubagentHandback` tool_use and use it if one exists. Fall back to plain assistant text only when the transcript has no handback. Add a fixture with a trailing assistant text turn after the handback.  2.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/lib/note_panel_voices.py:105` (`selected[\"CODEX_HOME\"]`)",
+          "line": null,
+          "finding": "This assumes `review_env()` always sets `CODEX_HOME` when it doesn't refuse. If the resolver returns the ambient environment unchanged (for example, `FRAMEWORK_PANEL_CODEX_HOME` unset and no `CODEX_HOME` exported), the line raises `KeyError`. `send()` and `unable()` don't catch it, so the error escapes the panel instead of producing an \"unavailable\" result. - Both new tests set both variables, so this path has no coverage.",
+          "suggestion": "Use `selected.get(\"CODEX_HOME\")` and treat a missing value as a refusal (or add the key only when present, if the resolver allows that). Add a test with neither variable set.  3.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "regression",
+          "file": "cleanup-review-scratch-on-code-reviewer-failure.py:41-42`; `write-review-payload-on-stop.py` (removed `wrong_root`, `_entry_text`, the `max_retries` parameter)",
+          "line": null,
+          "finding": "These helpers changed shape: - `hook.read_transcript_with_retry` used to return `(entries, trailing_ok)` from the cleanup module. It now returns a bare list, which the module re-exports under the same name. - `wrong_root` and `_entry_text` were removed from the salvage module.  The cleanup hook's own tests and the rest of `test_review_payload_on_stop.py` are not in the diff. Any test that unpacks the tuple, or calls the removed names, will now fail. A two-entry transcript is worse: it unpacks silently into the wrong values.",
+          "suggestion": "Grep the test suites for these names and update the callers. Alternatively, keep thin compatibility wrappers.  4.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "review_transcript.py` (`read_text(encoding=\"utf-8\")` in `read_transcript_with_retry`)",
+          "line": null,
+          "finding": "The cleanup hook used to read with `errors=\"replace\"` (PR #676 round-6). It now reads strictly, so one undecodable byte raises `UnicodeDecodeError`, which empties the entries. The cleanup hook then reads that as \"reviewer failed\" and deletes scratch, even when the review succeeded.",
+          "suggestion": "Read with `errors=\"replace\"`. Truncation detection is unaffected, because it is based on JSON parsing of the last line.  5.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "write-review-payload-on-stop.py:135-140",
+          "line": null,
+          "finding": "Three problems in the new write path: - `except FileExistsError: return 0` gives no diagnostic. If a stale canonical file is left from an earlier pass of the same review type, the fresh reply is silently not salvaged, and a resuming session records the old file. - `os.link` fails on filesystems without hard links. The salvage is then lost (only a diagnostic is logged), where the old code would have written the file. - `ignore_cleanup_errors=True` can leave `.review-` directories inside the committed run directory.",
+          "suggestion": "Call `_diag` on `FileExistsError`, including whether the existing content differs. Consider an `O_CREAT|O_EXCL` fallback when `os.link` raises `OSError` with `EPERM` or `ENOTSUP`.  6.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "tests/test_review_payload_hook_wiring_integration.py` (`test_wired_scratch_hook_leaves_successful_handback_for_step_6c`)",
+          "line": null,
+          "finding": "The scratch hook is tested only on the happy path. Nothing checks that it still cleans up when: - the agent transcript is truncated, - the agent path is missing (the parent transcript must be ignored), - the reply is prose.  A broken reader that always returns a reply would still pass. `FRAMEWORK_SESSION_ID` is set in the test, but no code reads it.",
+          "suggestion": "Parametrize the scratch-hook test over the `truncated` and `missing-agent-path` modes and assert that cleanup runs.",
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-10T10:10:02.948830+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: regression | Severity: medium\n  File: plugins/framework-build/scripts/hooks/review_transcript.py (read_transcript_with_retry)\n  Finding: The old readers opened transcripts with `errors=\"replace\"` specifically so a non-UTF-8 / malformed transcript could still be salvaged (documented round-6 external-review finding, comment removed in this diff). The new `Path(path).read_text(encoding=\"utf-8\")` raises `UnicodeDecodeError` — which happens to be a `ValueError` subclass, so it's swallowed by the retry loop and the function returns `[]`. Net effect: a reviewer reply in a partially non-UTF-8 transcript that previously salvaged now silently yields nothing.\n  Suggestion: Pass `errors=\"replace\"` to `read_text`, or decode bytes with replace before splitting lines.\n\n- Category: bug | Severity: medium\n  File: review_transcript.py, `last_assistant_reply`\n  Finding: If the last assistant message contains a `SubagentHandback` tool_use whose `input.message` is not a non-blank string, the function returns `None` immediately — it does not fall back to that message's text blocks or to earlier assistant messages. A subagent that emits a malformed handback after a valid plain-text JSON reply loses that reply. The test (`text-after-malformed-handback`) only covers the case where a *later separate* assistant turn carries the text, masking this.\n  Suggestion: On a malformed handback, `continue` scanning the remaining blocks/entries instead of returning `None` — or document this as intentional and add a test asserting the reply is dropped.\n\n- Category: edge-case | Severity: low\n  File: review_transcript.py, `transcript_path`\n  Finding: The discriminator is \"any of agent_transcript_path/agent_id/agent_type present\". A payload carrying `agent_type` (or `agent_id`) *without* `agent_transcript_path` returns None even when a valid `transcript_path` is present, silently disabling the hook for that shape. The test only covers the deliberate \"missing-agent-path\" […truncated]\n\n[opus] # Review: review handback recovery and doc-note Codex home isolation\n\n## Findings\n\n**1.**\n- **Category:** edge-case\n- **Severity:** medium\n- **File:line:** `plugins/framework-build/scripts/hooks/review_transcript.py:43-54` (`last_assistant_reply`)\n- **Finding:** The function stops at the newest assistant message that has any text. It only looks for `SubagentHandback` inside that message. If the reviewer writes any text after the handback's `tool_result` (for example \"Handed back.\"), that later text hides the handback JSON.\n  - In the salvage hook, the prose fails `looks_like_review_payload`, so the reply is not salvaged and AC A1 fails.\n  - In `cleanup-review-scratch-on-code-reviewer-failure.py:147`, the same prose makes a successful review look like a failure, so the hook deletes scratch that 6c still owns.\n  - The fixture always ends on the `tool_result` user turn, so this case is never exercised.\n- **Suggestion:** First scan all entries, newest first, for a `SubagentHandback` tool_use and use it if one exists. Fall back to plain assistant text only when the transcript has no handback. Add a fixture with a trailing assistant text turn after the handback.\n\n**2.**\n- **Category:** bug\n- **Severity:** medium\n- **File:line:** `shared/scripts/lib/note_panel_voices.py:105` (`selected[\"CODEX_HOME\"]`)\n- **Finding:** This assumes `review_env()` always sets `CODEX_HOME` when it doesn't refuse. If the resolver returns the ambient environment unchanged (for example, `FRAMEWORK_PANEL_CODEX_HOME` unset and no `CODEX_HOME` exported), the line raises `KeyError`. `send()` and `unable()` don't catch it, so the error escapes the panel instead of producing an \"unavailable\" result.\n  - Both new tests set both variables, so this path has no coverage.\n- **Suggestion:** Use `selected.get(\"CODEX_HOME\")` and treat a missing value as a refusal (or add the key only when present, if the resolver allows that). Add a test with neither variable set.\n\n**3.**\n- **Category:** regression […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "opus": "revise"
+      },
+      "contradiction_resolution": "Use a handback past trailing commentary, preserve later valid text, and decode JSONL one row at a time. The resolver explicitly selects a home on every non-refusal path. Atomic non-replacement remains required; unsupported filesystems retain the normal orchestrator write."
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T10:01:35.579497+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T09:58:26.610523+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T09:58:26.728644+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}
