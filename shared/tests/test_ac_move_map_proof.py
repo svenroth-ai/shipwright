@@ -204,6 +204,7 @@ def test_indented_example_cannot_end_the_live_source_section(tmp_path, marker):
 @pytest.mark.covers("FR-01.11/AC148")
 @pytest.mark.parametrize("context,anchor", [
     ("active", f"**{_SOURCE}: Account**"),
+    ("active", f"**{_SOURCE}: Account _legacy_**"),
     ("active", f"##### {_SOURCE}: Account"),
     ("fence", f"**{_SOURCE}: Account**"),
     ("fence", f"##### {_SOURCE}: Account"),

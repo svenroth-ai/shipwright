@@ -40,9 +40,13 @@ def _bold_fr_labels(document: ProofDocument) -> set[str]:
             if is_break:
                 continue
             line = [child for child in children if child.type != "text" or child.content.strip()]
-            if [child.type for child in line] != ["strong_open", "text", "strong_close"] or line[0].markup != "**":
+            if len(line) < 3:
                 continue
-            if match := _FR_LABEL.match(line[1].content.lstrip()):
+            opening, label, closing = line[0], line[1], line[-1]
+            if (opening.type != "strong_open" or opening.markup != "**" or label.type != "text"
+                    or closing.type != "strong_close" or closing.level != opening.level):
+                continue
+            if match := _FR_LABEL.match(label.content.lstrip()):
                 labels.add(match[1].replace(" ", "-"))
     return labels
 
