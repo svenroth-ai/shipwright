@@ -1,0 +1,1 @@
+- **iterate-2026-12-10-review-handback-and-panel-home** (2026-12-10): Data-flow — Reviewer stop hooks share transcript selection and reply parsing; the orchestrator still records reviews. The doc-note Codex voice shares the checked review home without inheriting the review-leg environment. → decision_log (ADR via Run-ID: iterate-2026-12-10-review-handback-and-panel-home)

@@ -72,13 +72,34 @@ def unit_worktrees(project_root: Path) -> list[Path]:
     return [w for w in found if w.resolve() in registered]
 
 
+def _session_worktree(project_root: Path, run_id: str, session_id: object) -> Path | None:
+    if not isinstance(session_id, str) or not session_id or not all(
+        ch.isascii() and (ch.isalnum() or ch in "-_") for ch in session_id
+    ):
+        return None
+    main = _main_root(project_root)
+    if main is None:
+        return None
+    try:
+        pointer = json.loads((main / ".shipwright" / "iterate_active" / f"{session_id}.json")
+                             .read_text(encoding="utf-8"))
+        if pointer.get("run_id") != run_id or pointer.get("session_id") != session_id:
+            return None
+        worktree = Path(pointer["worktree_path"]).resolve()
+    except (OSError, ValueError, RuntimeError, AttributeError, KeyError, TypeError):
+        return None
+    registered = _registered_worktrees(main) or set()
+    return worktree if worktree != main.resolve() and worktree in registered else None
+
+
 def resolve_run_root(project_root: Path, run_id: str,
-                     reviews_json_path: Callable[[Path, str], Path]) -> Path:
-    """The resolved root when it holds the run's ``reviews.json``, else the one
-    unit worktree that does (none or several: ambiguous), else the resolved root (the caller's wrong-root
-    refusal then still fires)."""
+                     reviews_json_path: Callable[[Path, str], Path], session_id: object = None) -> Path:
+    """Use the root holding the run record, the session's iterate, or its campaign unit."""
     if reviews_json_path(project_root, run_id).exists():
         return project_root
+    session_root = _session_worktree(project_root, run_id, session_id)
+    if session_root is not None and reviews_json_path(session_root, run_id).exists():
+        return session_root
     # The session root and the main checkout can both list the same worktree: dedupe by real path.
     unique = {c.resolve(): c for c in unit_worktrees(project_root)}.values()
     holders = [c for c in unique if reviews_json_path(c, run_id).exists()]
