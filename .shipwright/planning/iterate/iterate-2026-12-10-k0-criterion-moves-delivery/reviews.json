@@ -88,29 +88,54 @@
     },
     "code": {
       "review_type": "code",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_criterion_moves.py",
+          "line": 145,
+          "finding": "An ordinary test rename with unchanged criterion and test body may be refused if the same change appends an unclosed fenced note to the spec. The parser declines to evaluate the changed document before regular rename matching can run, although no move is written.",
+          "suggestion": "Keep strict parsing for plausible moves; consider excluding this ordinary rename edge from move-proof evaluation.",
+          "source": "code-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-10T07:14:56.133244+00:00",
-      "disposition": "Coordinator owns the fresh cascade; prior denied runner spawn not retried.",
-      "recorded_by": "none",
+      "completed_at": "2026-12-10T23:05:24.838652+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1ac5473794a78357b422c97838bab0bb4f84dcc1",
+      "reviewer_notes": "Stage 2 on 1ac5473794a78357b422c97838bab0bb4f84dcc1: no core-path blocker. Static review confirmed quoted labels are not definitions, same-change chains preserve criterion numbers, spec-only edits do not trigger strict parsing, and explicit requirement tags are judged independently. The low finding preserves fail-closed behavior for ambiguous documents rather than granting an invalid move. No tests executed by the reviewer."
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_run",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_criterion_moves.py:134",
+          "line": null,
+          "finding": "Claim under doubt: A valid move can still be proved if the specification file itself is renamed in the same change. — The comparison requires the same specification path at base and head; a working move combined with a spec rename is conservatively reported as a loss.",
+          "suggestion": "For K0, state that a spec-file rename and a split are separate changes. No new detection mechanism is required.",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-10T07:14:56.413097+00:00",
-      "disposition": "Coordinator owns the fresh cascade; prior denied runner spawn not retried.",
-      "recorded_by": "none",
+      "completed_at": "2026-12-10T23:06:57.103326+00:00",
+      "disposition": "Keep spec-file renames separate from splits. This edge blocks safely and is outside K0; the same-path K1 replay and core loss tests cover the intended workflow.",
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1ac5473794a78357b422c97838bab0bb4f84dcc1"
     },
     "external_code": {
       "review_type": "external_code",
@@ -204,16 +229,27 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "not_run",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-10T10:39:11.029866+00:00",
-      "disposition": "Stage-1 REJECTED at 3f-bis on 9fc21ec2a: K0 acceptance criterion 2 and FR-01.11.AC148 require an active move record. The strict parser in shared/scripts/lib/ac_move_map.py:49 accepted a table inside an HTML comment. Delivery stopped; PR left open.",
+      "completed_at": "2026-12-10T23:05:13.070081+00:00",
+      "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "stage-1-rejected"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1ac5473794a78357b422c97838bab0bb4f84dcc1",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.11.AC148",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/ac_move_map.py:46",
+          "reason": "A recorded and text-preserving move still requires the same test to carry the destination criterion, while ordinary retirement and independently declared requirement links retain their separate checks.",
+          "weakens": false
+        }
+      ]
     },
     "plan_internal": {
       "review_type": "plan_internal",
