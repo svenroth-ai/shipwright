@@ -35,32 +35,14 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 7,
+      "findings_count": 4,
       "findings": [
         {
-          "severity": "medium",
+          "severity": "low",
           "category": "correctness",
-          "file": "shared/scripts/tools/verifiers/_tag_binding_class_report.py",
+          "file": "shared/tests/test_classed_ratchet_review.py",
           "line": null,
-          "finding": "An unresolvable merge-base is treated as a tree at rest, so a same-change catalog entry could grant a class in the report that F11 refuses.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "correctness",
-          "file": "shared/scripts/tools/verifiers/_tag_binding_class_report.py",
-          "line": null,
-          "finding": "The report mixes the working tree with commits; an uncommitted edit is judged without the per-diff context.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "performance",
-          "file": "shared/scripts/tools/verifiers/_tag_binding_class_report.py",
-          "line": null,
-          "finding": "On a branch the head tree is archived and built although only the base manifest is used; git and vocabulary calls run before the cheap no-marker short-circuit.",
+          "finding": "No green-path test for a bootstrap retire plus rename. Accepted as optional.",
           "suggestion": null,
           "source": "code-reviewer"
         },
@@ -69,118 +51,80 @@
           "category": "correctness",
           "file": "shared/scripts/tools/verifiers/_classed_baseline.py",
           "line": null,
-          "finding": "Historical move records can authorize a later transition; duplicate moves are miscounted.",
+          "finding": "swapped_in does not compare class at head with class at base; sound today because _base_out_of_sync flags a class change. Optional.",
           "suggestion": null,
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "readability",
-          "file": "shared/scripts/lib/test_class_marks.py",
+          "file": "shared/tests/test_classed_ratchet_review.py",
           "line": null,
-          "finding": "Docstring says the gate reads class_set; the gate runs the same classify through apply_infra.",
+          "finding": "Unused tmp_path parameter. Optional.",
           "suggestion": null,
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "readability",
-          "file": "shared/tests/test_classed_reporting.py",
+          "file": "shared/scripts/tools/verifiers/_classed_baseline.py",
           "line": null,
-          "finding": "The pure-addition ratchet test asserts ok False without the severity.",
-          "suggestion": null,
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "architecture",
-          "file": "docs/plugin-conversion-rules.md",
-          "line": null,
-          "finding": "Unrelated reflow of one bullet and a collapsed import line.",
+          "finding": "One 135-character line. Optional.",
           "suggestion": null,
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-09T19:57:11.461448+00:00",
+      "completed_at": "2026-12-10T00:18:21.049245+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
-      "verdict": "pass",
-      "reviewed_commit": "3a3a46dee10c684c1413bbf20db795ac7dbd9b2a",
-      "reviewer_notes": "Checked clean: judge rules for addition, removal, stale entry, class mismatch, swap, retired history; same_body check; module-swap loader restores lib/tools and sys.path; no function-level lib/tools imports; ratchet shares the regen caches with the tag gate; files under 300 LOC; conversion_binding.py untouched. No high finding."
+      "reviewed_commit": "93bcad30666e501c09f539bb3183092d64d73e4f",
+      "reviewer_notes": "Final round at 93bcad306: no high or medium finding. Rounds 1 to 3 mediums and the round 1 to 3 highs were fixed with red-before tests. Lows left open on purpose to keep the F0 evidence valid."
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 6,
+      "findings_count": 3,
       "findings": [
         {
-          "severity": "high",
+          "severity": "medium",
           "category": "boundary",
           "file": null,
           "line": null,
-          "finding": "Claim under doubt: A test in an unchanged file could take the move origin of a deleted tagged test — A test in an unchanged file could take the move origin of a deleted tagged test. Fixed in classify with a red-before test.",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "coupling",
-          "file": null,
-          "line": null,
-          "finding": "Claim under doubt: A catalog change shows in the next change's ratchet — A catalog change shows in the next change's ratchet. Documented as a stated limit.",
+          "finding": "Claim under doubt: A non-bootstrap reclass of an out-of-sync test cannot pass in one change. — Fails closed; remedy is to sync the test under its base class first and reclass in a later change. Documented limit, no silent loss.",
           "suggestion": null,
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
-          "category": "boundary",
+          "category": "hidden coupling",
           "file": null,
           "line": null,
-          "finding": "Claim under doubt: Upstream counted as default ref — Upstream counted as default ref. Fixed.",
+          "finding": "Claim under doubt: Catalog-then-swap keeps the count while retiring one test. — The retirement still carries a fresh written reason and surfaces as a warning. The invariant is that every loss carries a fresh reason, not that the count changes.",
           "suggestion": null,
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
-          "category": "ordering",
+          "category": "concurrency",
           "file": null,
           "line": null,
-          "finding": "Claim under doubt: Untracked files gave no warning — Untracked files gave no warning. Fixed.",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "reversibility",
-          "file": null,
-          "line": null,
-          "finding": "Claim under doubt: A move whose source still exists — A move whose source still exists. Fixed.",
-          "suggestion": null,
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "reversibility",
-          "file": null,
-          "line": null,
-          "finding": "Claim under doubt: Malformed merge-base baseline fails closed — Malformed merge-base baseline fails closed. Documented as a stated limit.",
+          "finding": "Claim under doubt: The git --version probe does not prove the grep ran. — A transient spawn failure between grep and probe could switch off the base-side check once; F11 re-runs and head side fails closed. Residual accepted.",
           "suggestion": null,
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-09T20:06:36.890366+00:00",
+      "completed_at": "2026-12-10T00:18:21.200266+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
-      "verdict": "pass",
-      "reviewed_commit": "4f0e362f0857479ebf2082795562b9d7a5fb4185"
+      "reviewed_commit": "93bcad30666e501c09f539bb3183092d64d73e4f"
     },
     "external_code": {
       "review_type": "external_code",
@@ -296,14 +240,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-09T19:54:11.742307+00:00",
+      "completed_at": "2026-12-10T00:18:20.879465+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "61fa60cab7e7cacf0df2169baabf20258cce7457"
+      "reviewed_commit": "0f04c3752ad324860d43f072dc9838c5ac831a23"
     },
     "plan_internal": {
       "review_type": "plan_internal",
