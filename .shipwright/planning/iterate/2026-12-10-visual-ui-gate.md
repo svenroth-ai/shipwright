@@ -77,3 +77,7 @@ Keep Browser Verify named in the runner, retain the 300-line skill limit, and us
 The configured PR preflight blocked on the workflow and delivery prompts, which require manual maintainer review, and on unconfined mockup file resolution. Rendering and receipt recording now reject resolved paths outside the worktree before reading. An outside source stays in place and is compared via its authorized copy. A regression test verifies that both checkers refuse a receipt from a different run. The GitHub-owned checkout tag follows ADR-118; the third-party setup action is SHA-pinned. The workflow uses the trusted base checkout, reads candidate Git objects without executing candidate code, and writes only the advisory status for the verified head. Full WSL verification was green on the containment fix `1b081ad57`.
 
 The local preflight verdict is not a GitHub review result. The workflow and delivery prompts remain subject to maintainer review. This change does not alter GitHub branch protection.
+
+## GitHub review repairs
+
+CodeQL flagged a separate path-based stat followed by a read. The renderer now checks and reads one open file handle, bounds the read, checks the descriptor target on Linux, and checks name and identity in the trusted local worktree elsewhere. A Node regression checks that refusal closes the handle without reading. The existing `plugins-misc` CI leg installs the locked Playwright dependency and Chromium so the browser test for AC159 and AC160 executes; the acceptance gate is unchanged.

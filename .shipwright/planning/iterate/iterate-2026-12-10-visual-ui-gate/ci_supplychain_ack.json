@@ -3,13 +3,14 @@
   "run_id": "iterate-2026-12-10-visual-ui-gate",
   "ci_supplychain_ack": {
     "run_id": "iterate-2026-12-10-visual-ui-gate",
-    "paths_fingerprint": "a5c39c82a47e7f433ef3e58d21ffda4eb52220ca36f82525c08ca4489cc32988",
+    "paths_fingerprint": "0a308ddd131f597f429c60a46cbe96f73cf0c955f4a5049fe20e841b019be6b8",
     "consistent_with": "ADR-118",
-    "statement": "Use the GitHub-owned checkout tag without persisted credentials, the pinned uv setup and Python 3.11. Only the pilot job posts status. It runs trusted base code and reads the PR as Git objects.",
+    "statement": "The pilot reads trusted base code and uses a narrowly scoped status token. The existing read-only plugins-misc test leg uses the repository Playwright lockfile without npm lifecycle scripts and provisions Chromium. The acceptance gate is unchanged.",
     "ci_paths": [
+      ".github/workflows/ci.yml",
       ".github/workflows/visual-review.yml"
     ],
     "provenance": "commit",
-    "provenance_ref": "941a4f9df0d77cb85a4756cea3edbe0e1a807ec3"
+    "provenance_ref": "fcef60876fdddbffe906176fff2276ff4cfa9679"
   }
 }
