@@ -18,17 +18,16 @@ import tempfile
 from pathlib import Path
 
 from lib import external_review_default_legs as legs
+from lib.codex_review_home import HOME_VAR, codex_home, global_instructions, refusal
 from lib.codex_review_prompt import scrubbed_env
 
 __all__ = ["ALLOWED_TOOLS", "BASE_INSTRUCTIONS", "HOME_VAR", "child_env", "codex_home", "global_instructions", "prepare", "restricted_catalog", "run_tree", "settings",
            "surface_problem", "version_of"]
 
-HOME_VAR = "SHIPWRIGHT_PANEL_CODEX_HOME"
 BASE_INSTRUCTIONS = "Answer the request in exactly the form it asks for. Use no tools."
 #: answered by Codex itself with "unavailable in Default mode": it reads nothing and reaches nobody
 ALLOWED_TOOLS = frozenset({"functions.request_user_input"})
 _PROBE = "panel preflight probe"
-_INSTRUCTION_FILES = ("AGENTS.override.md", "AGENTS.md")
 _DISABLED = ("shell_tool", "unified_exec", "view_image", "apps", "plugins", "browser_use", "browser_use_external", "computer_use", "image_generation",
              "multi_agent", "multi_agent_v2", "in_app_browser", "sleep_tool", "tool_suggest", "hooks", "memories", "goals", "skill_search", "remote_plugin",
              "code_mode", "code_mode_host", "standalone_web_search")
@@ -70,26 +69,9 @@ def settings(catalog: Path) -> list[str]:
     return out + [a for item in (*_CONFIG, f"model_catalog_json={Path(catalog).as_posix()}") for a in ("-c", item)]
 
 
-def codex_home(environ=None) -> Path:
-    env = os.environ if environ is None else environ
-    return Path(env.get(HOME_VAR) or env.get("CODEX_HOME") or Path.home() / ".codex").expanduser().resolve()   # the call runs in another directory
-
-
 def child_env(home: Path) -> dict[str, str]:
     """The review transport's allowlisted environment (no key, no token), with the Codex home set explicitly."""
     return {**scrubbed_env(), "CODEX_HOME": str(home)}
-
-
-def global_instructions(home: Path) -> str:
-    """The name of a non-empty global instruction file of ``home`` (``""`` = none). Unreadable counts as present."""
-    for name in _INSTRUCTION_FILES:
-        path = Path(home) / name
-        try:
-            if path.exists() and path.read_bytes().strip():
-                return name
-        except OSError:
-            return name
-    return ""
 
 
 def _json_from(text: str, opener: str):
@@ -149,9 +131,8 @@ def prepare(model: str, *, run=run_tree, environ=None) -> tuple[dict | None, str
     home = codex_home(environ)
     if not home.is_dir():
         return None, f"the Codex home does not exist; log in with CODEX_HOME set to it, or fix {HOME_VAR}"
-    if name := global_instructions(home):
-        return None, (f"the Codex home holds {name}, which Codex would send along with every question. Log in once into a separate empty home "
-                      f"(set CODEX_HOME to it and run `codex login`) and name it in {HOME_VAR}")
+    if why := refusal(home):
+        return None, why
     available, why = legs.is_codex_available(env=child_env(home))
     if not available:
         return None, why
