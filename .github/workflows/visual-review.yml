@@ -1,0 +1,56 @@
+name: Visual Review Pilot
+
+# This workflow uses trusted base code and Git objects only. Never check out or
+# execute the PR's code in this writable-token job. The named commit status is
+# advisory. It validates receipt structure, not the reviewer's identity.
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-review-${{ github.event.pull_request.head.sha }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate visual evidence from trusted base
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          enable-cache: false
+      - name: Validate the exact head and publish its pilot status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$PR_NUMBER" =~ ^[0-9]+$ && "$HEAD_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          state=failure
+          description='Visual review check could not validate this head'
+          if git fetch --no-tags origin "refs/pull/$PR_NUMBER/head" && [[ $(git rev-parse FETCH_HEAD) == "$HEAD_SHA" ]]; then
+            if uv run --no-project --python 3.11 python shared/scripts/tools/visual_review_host.py --project-root . --base "$BASE_SHA" --head "$HEAD_SHA"; then
+              state=success
+              description='Visual receipt validated or no surface change detected'
+            elif [[ $? == 1 ]]; then
+              description='Required visual evidence missing, stale or not approved'
+            fi
+          fi
+          gh api --method POST "repos/$REPO/statuses/$HEAD_SHA" --raw-field context='Shipwright Visual Review' \
+            --raw-field state="$state" --raw-field description="$description"
+          [[ "$state" == success ]]

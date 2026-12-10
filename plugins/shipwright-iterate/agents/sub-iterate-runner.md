@@ -242,14 +242,7 @@ perform; F6-verify checks all three ran.
 - **F0.5 (MANDATORY medium+):** End-to-end gate (`references/F0.5.md`) — RUN the surface, do not
   merely author its spec. Fails closed when `surface != "none"` while `tests_run == 0`, and
   `surface == "none"` needs a `justification`; F6-verify reds a medium+ run missing the block.
-- **Browser Verify** (MANDATORY when frontend changed; same gate as `shipwright-build` Step 8).
-  NOT an F-phase — it was labelled `F2` here until 2026-07-31, which is `architecture.md`
-  everywhere else, and the collision hid F2's absence. Detect via `detect_frontend_changes.py
-  --since "$(git -C "{project_root}" merge-base HEAD {branch_name})"`; none → skip to F1. Else resolve the dev server
-  (`profile.dev_server` → `.shipwright/config/shipwright_build_config.json#dev_url` → `package.json` autodetect →
-  escalate), run `dev_server.py start` (exit 2/3 = profile problem: stop, show the message, do not retry) → `playwright_setup.py` → `browser_verify.py`. JS errors:
-  inline retry (no browser-fixer spawn), max 3 (screenshot + `console_errors` → fix → re-run); still
-  failing → `result.json` `status:"failed"` + DO NOT commit.
+- **Visual delivery review** (binding at every size when applicable): run `references/visual-review.md` before F6, including for a visible effect originating in backend code. On unusable evidence or rejection, fix and recapture; if still blocked, `result.json` has `status:"failed"` and DO NOT commit.
 - **F1:** Drift check (`artifact_sync.py`).
 - **F2 (architecture.md):** update on structural impact — new route / component / schema /
   service / write-surface / read-surface / convention (`references/F2.md`). No structural impact

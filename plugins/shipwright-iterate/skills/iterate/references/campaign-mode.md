@@ -1409,8 +1409,8 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
            [ "$(jq -r .baseRefName <<<"$pr_identity")" = "$pinned_pr_base_ref" ] || STRICT-STOP
            uv run "{shared_root}/scripts/checks/check_campaign_session_lock.py" touch --campaign-worktree "{project_root}" --session-id "$SHIPWRIGHT_SESSION_ID" || LOCK-LOST  # as 3a — NOT step 4; --watch below is UNBOUNDED, 3a's heartbeat alone can't cover it
            gh pr checks "$pr_url" --watch || uv run "{plugin_root}/scripts/tools/campaign_merge.py" merge-readiness --pr-url "$pr_url" --head "$head_sha" --state "{project_root}/.shipwright/loop_state.json" --unit-id "{id}" --project-root "{project_root}" --campaign-worktree "{project_root}" --loop-id "{loop_id}" || STRICT-STOP   # exit 0 = merge, continue; 10 = review_red_only, 20 = stop: both STRICT-STOP, see campaign-step-3g-merge-readiness.md
-           # Re-check this unit's own status FRESH, right before merging
-           # (Tier-3 review, R5b round 15, blocking): the watch above is
+           git -C "$unit_wt" fetch --no-tags origin "refs/heads/$pinned_pr_base_ref" && uv run "{shared_root}/scripts/tools/visual_review_host.py" --project-root "$unit_wt" --base "$(git -C "$unit_wt" rev-parse FETCH_HEAD)" --head "$head_sha" || STRICT-STOP
+           # Re-check this unit's status before merging: the watch above is
            # UNBOUNDED — campaign_drain.py's own bounded drain can force
            # THIS unit merging -> held while this worker is still stuck
            # waiting on slow/hung CI (the exact race

@@ -18,6 +18,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts" / "lib"))
 import screenshot_check as sc  # noqa: E402
+from iterate_visual_capture import capture_iterate  # noqa: E402
 
 NODE_MODULES = os.environ.get("SHIPWRIGHT_PLAYWRIGHT_NODE_MODULES", "")
 pytestmark = [
@@ -52,6 +53,8 @@ def app(tmp_path):
     site.mkdir()
     (site / "dashboard").write_text(dashboard("Notes app", "Arial,sans-serif", "#1d4ed8", 6), encoding="utf-8")
     (site / "login").write_text("<!doctype html><body style='margin:0;background:#f8fafc'></body>", encoding="utf-8")
+    (site / "entry").write_text('<a id="continue" href="/dashboard">Continue</a>', encoding="utf-8")
+    (site / "broken").write_text(dashboard() + "<script>console.error('Synthetic browser error')</script>", encoding="utf-8")
     class Html(http.server.SimpleHTTPRequestHandler):
         def guess_type(self, path):
             return "text/html"
@@ -82,3 +85,39 @@ def test_real_browser_separates_planted_wrong_screen_from_right_one(tmp_path, ap
     assert by["02-login.html"]["status"] == "fail", r
     assert r["status"] == "fail" and r["metric"] and r["tolerance"] == sc.png_compare.TOLERANCE
     assert (root / "e2e" / "screenshots" / "screenshot-check" / "built" / "02-02-login.png").is_file()
+
+
+@pytest.mark.covers("FR-01.11/AC159", "FR-01.11/AC160")
+def test_iterate_captures_the_target_after_steps_and_observes_browser_errors(tmp_path, app, monkeypatch):
+    monkeypatch.setenv("NODE_PATH", NODE_MODULES)
+    design = tmp_path / "mockup.html"
+    style = tmp_path / "board.css"
+    style.write_text("main { outline: 2px solid navy }", encoding="utf-8")
+    design.write_text(dashboard().replace("<body ", '<link rel="stylesheet" href="board.css"><body ', 1), encoding="utf-8")
+    views = {"desktop": (1440, 900), "phone": (390, 844)}
+    output = tmp_path / "captures"
+    output.mkdir()
+    manifest = {"screens": [{"id": "dashboard", "entry_route": "/entry", "route": "/dashboard",
+                             "state": "Example notes", "ready": "main", "mockup": design.name,
+                             "steps": [{"click": "#continue"}]}]}
+    bundle = capture_iterate(tmp_path, manifest, app, output, views)
+    captured = bundle["screens"][0]
+    assert captured["route"] == "/dashboard"
+    assert all(any(Path(path).name == style.name for path in inputs) for inputs in bundle["mockup_inputs"].values())
+    for name, (width, _) in views.items():
+        shot = captured["shots"][name]
+        assert shot["width"] == width and shot["console_errors"] == 0
+        assert shot["built"] and shot["mockup"] and 0 <= shot["distance"] <= 1
+
+    screen = manifest["screens"][0]
+    screen["route"] = "/broken"
+    with pytest.raises(ValueError, match="did not reach the expected screen route"):
+        capture_iterate(tmp_path, manifest, app, output, {"phone": views["phone"]})
+
+    screen.update(entry_route="/broken", steps=[])
+    result = capture_iterate(tmp_path, manifest, app, output, {"phone": views["phone"]})
+    assert result["screens"][0]["shots"]["phone"]["console_errors"] == 1
+
+    style.unlink()
+    with pytest.raises(ValueError, match="mockup required unavailable resources: stylesheet"):
+        capture_iterate(tmp_path, manifest, app, output, {"phone": views["phone"]})

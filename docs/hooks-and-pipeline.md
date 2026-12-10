@@ -2896,6 +2896,7 @@ Gates that make finalization enforce a documented claim register in `shared/scri
 | `check_intent_confirmation` | `intent_confirmation_check.py` | confirmed intent is backed by a record | error |
 | `check_findings_closed` | `findings_closed_check.py` | campaign findings carry a disposition | warning |
 | `check_frozen_authority` | `frozen_authority.py` | frozen-file changes carry a resolving authority | error |
+| `check_visual_review` | `visual_review_check.py` | visually gated changes carry a current committed browser and reviewer receipt | STOP |
 <!-- claim-checks:end -->
 
 "Warning" rows are advisory (strict-exempt): never an error, a hold or a crash.
@@ -4235,6 +4236,10 @@ Browser Verify is **mandatory** whenever the section or iterate diff touches a f
 - Staging (`evidence_drop.stage`, `stage_f0_evidence.py`) refuses reports older than a branch-changed file, deletions included (`lib/_evidence_drop_guard.py`): re-run the tests, then stage.
 
 **`surface = native`** (Expo / React Native): a UI diff is driven in a browser (`web`, Playwright report) unless EVERY touched UI file lies in a native package; then `--surface native` takes Jest results (`_surface_native.py`). Native means the nearest `package.json`, at the verified commit AND the merge-base (unless new), depends on `react-native` or `expo` and no web framework (`react-dom` counts only without `react-native-web`); `*.web.tsx`, `.html`, `.vue` are refused. Evidence: Jest JSON (`evidence_drop.py stage --vitest`) or JUnit with the `file` attribute (jest-junit `addFileAttribute`, `--junit <package dir>=<xml>`); only JS/TS results under a touched native package count, each touched package needs a passing one, and `tests_run` is checked against the assertion count. A backend `src/**/*.ts` in the same diff still counts as UI.
+
+### Visual review for Iterate delivery
+
+`iterate_visual.py` scopes the diff, writes private capture bundles under `.shipwright/runtime/visual-review/`, then validates the independent review and writes the small per-run `visual-review.json` receipt. `iterate_visual_capture.py` reuses the Test Chromium and design-fidelity checks. It reads an affected route/state manifest and local or authorized Artifact HTML; automatic design lookup is by Shipwright route. The Brief-package Test gate stays separate. F6 stages the receipt, not images or raw browser logs. F11 `check_visual_review` checks the committed evidence against the application tree at all complexities. Campaign 3g and its approved admin path use `visual_review_host.py` on the pinned head and fresh base. The `visual-review.yml` pilot runs the same checker from trusted base code and posts `Shipwright Visual Review` to each exact PR head. Auto-Merge stays unchanged. A no-UI PR receives success without evidence. The pilot validates structure and freshness, not independent reviewer identity. Branch protection is unchanged. Before making visual approval required, observe real positive and negative results and give an independently trusted reviewer channel authority over the verdict for the exact candidate; requiring the status and an up-to-date head is then a separate per-repository step. A missing status is not a pass once it is required.
 
 ### Iterate F11 gates and event fields
 
