@@ -74,13 +74,15 @@ def memo_reader(read: Reader) -> Reader:
 
 def marked_files(run_git: Callable[..., tuple[int, str, str]], rev: str) -> set[str] | None:
     """The files of commit ``rev`` that contain a class marker, by ONE ``git grep`` instead of a ``git show`` per test
-    file. ``None`` = git could not answer (the caller then reads every file, as before)."""
+    file. ``None`` = git could not answer (the caller then reads every file, as before). Exit 1 with no output and no
+    error text is "no file marked" only when git really ran: the runner reports a failed spawn as ``(1, "", "")`` too,
+    so a clean answer is confirmed by a ``git --version`` probe."""
     args = ["-c", "grep.fullName=false", "grep", "-l", "-z", "-F", "--full-name"]
     for marker in _MARKERS:
         args += ["-e", marker]
-    rc, out, _ = run_git(*args, rev)
+    rc, out, _ = run_git(*args, rev, "--", ":/")
     if rc == 1 and not out:
-        return set()
+        return set() if run_git("--version")[0] == 0 else None
     if rc != 0:
         return None
     prefix = f"{rev}:"

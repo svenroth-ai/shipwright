@@ -106,8 +106,13 @@ def judge(honoured: dict[str, str], base: Baseline, head: Baseline,
                  for t in sorted(set(honoured) & set(head.classed)) if head.classed[t][0] != honoured[t]]
     added = sorted(set(head.classed) - set(base.classed))
     removed = sorted(set(base.classed) - set(head.classed))
+    # honoured at the merge-base, never listed by the base baseline, gone from the head set: these leave like a removal
+    unlisted = sorted(t for t in (honoured_base or {}) if t not in base.classed and t not in head.classed)
+
+    def base_class(test: str) -> str:
+        return base.classed[test][0] if test in base.classed else honoured_base[test]  # type: ignore[index]
     # a move counts only when it is new or reworded in this change: an earlier record is history, not a licence
-    claimed = sorted({(f, t) for f, t, r in head.moves if f in removed and t in added and (f, t, r) not in base.moves})
+    claimed = sorted({(f, t) for f, t, r in head.moves if (f in removed or f in unlisted) and t in added and (f, t, r) not in base.moves})
     once = {x for pair in claimed for x in pair if sum(x in p for p in claimed) == 1}
     problems += [f"move {f} -> {t}: a rename is one-to-one, but {f if f not in once else t} is named by more than one move"
                  for f, t in sorted(claimed) if f not in once or t not in once]
@@ -120,9 +125,9 @@ def judge(honoured: dict[str, str], base: Baseline, head: Baseline,
     claimed = [(f, t) for f, t in claimed if not (still_there is not None and still_there(f))
                and not (existed_at_base is not None and existed_at_base(t))]
     moves = {(f, t) for f, t in claimed if f in once and t in once and (same_body is None or same_body(f, t))
-             and base.classed[f][0] == head.classed[t][0]}
+             and base_class(f) == head.classed[t][0]}
     moved_from, moved_to = {f for f, _ in moves}, {t for _, t in moves}
-    for f, t in sorted(p for p in claimed if p not in moves and base.classed[p[0]][0] != head.classed[p[1]][0]):
+    for f, t in sorted(p for p in claimed if p not in moves and base_class(p[0]) != head.classed[p[1]][0]):
         problems.append(f"move {f} -> {t} changes the class: that is a retirement plus an addition, not a move")
     head_pairs = {(f, t) for f, t, _r in head.moves}
     problems += [f"move {f} -> {t} is recorded at the merge-base but missing at head - records of earlier changes are "
@@ -132,18 +137,18 @@ def judge(honoured: dict[str, str], base: Baseline, head: Baseline,
                  if t not in head.retired and t not in head.classed]
     if honoured_base is not None:
         bootstrap = not (base.classed or base.moves or base.retired)
-        problems += _base_out_of_sync(honoured, honoured_base, base, head, bootstrap, same_body, still_there,
-                                      existed_at_base)
-    dropped = [t for t in removed if t not in moved_from]
+        problems += _base_out_of_sync(honoured, honoured_base, base, head, bootstrap, moved_from)
     fresh = {t for t, why in head.retired.items() if base.retired.get(t) != why}  # a record from an earlier change is history
+    dropped = [t for t in removed if t not in moved_from] + [t for t in unlisted if t in fresh and t not in moved_from]
     unrecorded = [t for t in dropped if t not in fresh]
     problems += [f"{t} is both classed and listed as retired - take the retired record out when a test is classed again"
                  for t in sorted(set(head.classed) & set(head.retired))]
     problems += [f"{t} left the classed set without a record - add it to retired with a written reason, "
                  "or record a move to its new id" for t in unrecorded]
     new = [t for t in added if t not in moved_to]
-    if dropped and new:
-        problems.append("one change both retires " + ", ".join(dropped) + " and classes " + ", ".join(new)
+    swapped_in = [t for t in new if t not in (honoured_base or {})]  # a test the code already honoured is no new class
+    if dropped and swapped_in:
+        problems.append("one change both retires " + ", ".join(dropped) + " and classes " + ", ".join(swapped_in)
                         + ": a swap keeps the number and hides the loss - retire in one change, class in another "
                         "(a rename is a move, recorded under moves)")
     for t in sorted(set(head.classed) & set(base.classed)):
@@ -157,22 +162,13 @@ def judge(honoured: dict[str, str], base: Baseline, head: Baseline,
 
 
 def _base_out_of_sync(honoured: dict[str, str], honoured_base: dict[str, str], base: Baseline, head: Baseline,
-                      bootstrap: bool, same_body: Callable[[str, str], bool] | None = None,
-                      still_there: Callable[[str], bool] | None = None,
-                      existed_at_base: Callable[[str], bool] | None = None) -> list[str]:
+                      bootstrap: bool, moved_from: set[str]) -> list[str]:
     """A test the code honoured at the merge-base that the base baseline never listed is the one loss ``judge`` cannot
     see from the two baselines alone. It must stay classed at head (same class), or be recorded in THIS change: a fresh
-    ``retired`` record, or a move away that passes the same checks as any move (same body, the old id gone, a new id
-    that is in the head set with the same class). The base baseline may have been empty (the bootstrap change) or
-    merely incomplete (a catalog entry added in an earlier change does not grant it in that change)."""
+    ``retired`` record, or a move away (``moved_from``: the moves ``judge`` validated and counted one-to-one, like any
+    move). The base baseline may have been empty (the bootstrap change) or merely incomplete (a catalog entry added in
+    an earlier change does not grant it in that change)."""
     where = "bootstrap: no baseline at the merge-base" if bootstrap else "baseline out of sync at the merge-base"
-
-    def moved_away(test: str, label: str) -> bool:
-        return any(f == test and (f, t, r) not in base.moves and t in head.classed and head.classed[t][0] == label
-                   and not (still_there is not None and still_there(f))
-                   and not (existed_at_base is not None and existed_at_base(t))
-                   and (same_body is None or same_body(f, t)) for f, t, r in head.moves)
-
     out = []
     for test, label in sorted(honoured_base.items()):
         if test in base.classed:
@@ -181,7 +177,7 @@ def _base_out_of_sync(honoured: dict[str, str], honoured_base: dict[str, str], b
             continue
         if test in head.retired and base.retired.get(test) != head.retired[test]:
             continue
-        if moved_away(test, label):
+        if test in moved_from:
             continue
         if bootstrap:
             out.append(f"{test} was honoured as {label!r} at the merge-base ({where}) but the recorded set at head "

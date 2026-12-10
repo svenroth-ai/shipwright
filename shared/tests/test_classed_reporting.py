@@ -253,9 +253,9 @@ def test_a_base_baseline_that_missed_a_honoured_test_is_out_of_sync_at_the_merge
 
 def test_one_git_grep_names_the_marked_files_and_unmarked_ones_are_never_read(tmp_path):
     root, sha = _repo(tmp_path, {**_py_base(), "tests/test_b.py": "def test_b():\n    assert True\n"},
-                      {"tests/test_a.py": _OLD + _MARKED})
+                      {"tests/test_a.py": _OLD + _MARKED, "tools/helper.py": "# @covers-none infra\n"})
     git = lambda *args: _run_git(root, *args)  # noqa: E731
-    assert marked_files(git, sha) == {"tests/test_a.py"}
+    assert marked_files(git, sha) == {"tests/test_a.py", "tools/helper.py"}
     assert marked_files(git, _git(root, "rev-parse", "main")) == set()
     manifest = {"untagged_tests": ["tests/test_a.py::test_probe", "tests/test_b.py::test_b"]}
     reads = []

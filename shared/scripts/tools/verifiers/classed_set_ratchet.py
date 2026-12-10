@@ -49,15 +49,18 @@ def _refused_note(result) -> str:
     return f"; {len(result.bad)} declaration(s) refused by the tag gate, not counted" if result.bad else ""
 
 
-def _honoured_at_base(read, base: dict, vocab: dict[str, str], marked: set[str] | None) -> dict[str, str]:
+def _honoured_at_base(read, base: dict, vocab: dict[str, str],
+                      marked: set[str] | None) -> tuple[dict[str, str], list[str]]:
     """What the code honoured at the merge-base itself (whole-tree decision, the base manifest standing for both sides):
-    the check that the base baseline was honest. A tree with no marker costs one ``git grep`` and nothing more."""
+    the check that the base baseline was honest, with the base catalog's own warning (a class dropped at base is
+    otherwise invisible). A tree with no marker costs one ``git grep`` and nothing more."""
     def base_read(path: str, _side: str) -> str | None:
         return read(path, "base")
 
     if not declaring_ids(base_read, base, marked):
-        return ClassSet({}, [], []).classed
-    return class_set(base_read, base, load_catalogs(base_read, vocab, strict_head=False), vocab, marked=marked).classed
+        return ClassSet({}, [], []).classed, []
+    cats = load_catalogs(base_read, vocab, strict_head=False)
+    return class_set(base_read, base, cats, vocab, marked=marked).classed, [w for w in [cats.catalog_warning] if w]
 
 
 def check_classed_set_ratchet(project_root: Path, run_id: str, commit_hash: str = "") -> CheckResult:
@@ -95,7 +98,7 @@ def check_classed_set_ratchet(project_root: Path, run_id: str, commit_hash: str 
         after, p_after = parse_baseline(read(BASELINE_PATH, "head"))
         if before is None or after is None:
             return _fail("cannot enforce: " + "; ".join(p_before + p_after))
-        honoured_base = _honoured_at_base(read, base, vocab, marked_files(git, base_sha))
+        honoured_base, base_warnings = _honoured_at_base(read, base, vocab, marked_files(git, base_sha))
     except (ReadError, VocabularyError, CatalogError) as exc:
         return _fail(f"cannot enforce: {exc}")
     except Exception as exc:  # noqa: BLE001 - an enforcing gate that crashes must read RED
@@ -111,7 +114,7 @@ def check_classed_set_ratchet(project_root: Path, run_id: str, commit_hash: str 
         lambda test: test in head_ids, lambda test: test in base_ids, honoured_base)
     data = {"classed": sorted(result.classed), "problems": list(problems), "refused": [[t, w] for t, w in result.bad]}
     summary = (f"{len(result.classed)} classed test(s) at head, {len(before.classed)} recorded at the merge-base"
-               + _refused_note(result))
+               + _refused_note(result) + "".join(f"; at the merge-base: {w}" for w in base_warnings))
     if problems:  # every one, never cut: the operator judges each line
         return TagGateResult(CHECK_NAME, False, f"{summary}; " + "; ".join(problems) + f" -> record every change in {BASELINE_PATH} "
                              "(docs/hooks-and-pipeline.md, check_classed_set_ratchet)", data=data)
