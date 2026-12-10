@@ -24,7 +24,28 @@ MOVE_HEADING = "## AC-Move-Map"
 AC_ID = re.compile(r"^FR-\d{2}\.\d{2}/AC\d{2,}$")
 _HEADER = ("Old id", "New id")
 _FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
-_COMMENT_MARK = re.compile(r"<!--|-->")
+# Consume inline escapes and complete code spans before recognising a comment
+# opener. A closing backtick run must have exactly the opener's length.
+_INLINE_MARK = re.compile(r"\\[<`\\]|(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)|(?P<comment><!--)")
+
+
+def _comment_state(line: str, in_comment: bool) -> tuple[bool, bool]:
+    """Return (line touches a comment, comment continues on the next line)."""
+    offset = 0
+    touched = in_comment
+    while True:
+        if in_comment:
+            end = line.find("-->", offset)
+            if end < 0:
+                return True, True
+            offset = end + 3
+            in_comment = False
+        else:
+            opener = next((m for m in _INLINE_MARK.finditer(line, offset) if m.group("comment")), None)
+            if opener is None:
+                return touched, False
+            offset = opener.end()
+            touched = in_comment = True
 
 
 def _proof_lines(lines: list[str]):
@@ -40,10 +61,7 @@ def _proof_lines(lines: list[str]):
             fence = mark[1]
             yield line  # a fence opener closes an open table
             continue
-        comment_line = in_comment
-        for token in _COMMENT_MARK.finditer(line):
-            in_comment = token[0] == "<!--"
-            comment_line |= in_comment
+        comment_line, in_comment = _comment_state(line, in_comment)
         # Preserve a boundary rather than turning pieces of a commented line
         # into a heading or joining table rows across a hidden block.
         yield "" if comment_line else line
