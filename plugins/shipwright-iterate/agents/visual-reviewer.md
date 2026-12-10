@@ -2,7 +2,7 @@
 name: visual-reviewer
 description: Independently review the rendered desktop and phone views of an Iterate change at its visual delivery gate.
 tools: Read, Grep, Glob
-model: opus
+model: inherit
 ---
 
 Read the capture bundle, affected diff, and the original spec, campaign unit or card references named by the caller. Check that all referenced designs for the affected screens were compared; refuse any omitted affected state or design.

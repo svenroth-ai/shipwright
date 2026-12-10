@@ -271,9 +271,7 @@ See [F0](references/F0.md). Leak-guard (`check_iterate_isolation.py --stage f0`)
 
 ### F0.5: End-to-End Verification Gate
 
-See [F0.5](references/F0.5.md). **Mandatory at medium+.** Safety-enforced at small with `touches_io_boundary` or UI. Advisory at trivial.
-
-**[Visual delivery review](references/visual-review.md) is separate and binding at every complexity.** Run its scope command before F6; for visible web changes capture desktop and phone, check the browser console, review layout and usability and compare any referenced design. F11 checks the receipt before delivery.
+See [F0.5](references/F0.5.md). **Mandatory at medium+.** Safety-enforced at small with `touches_io_boundary` or UI. Advisory at trivial. The separate [visual delivery review](references/visual-review.md) runs before F6 at every complexity when applicable.
 
 Fail-closed conditions enforced by `surface_verification.py` (orchestrator) + the post-commit audit `verify_iterate_finalization.py`: (1) `surface != "none"` AND `tests_run == 0`; (2) non-zero `exit_code` after the 3-retry cap; (3) `surface == "none"` without a `justification` AND (medium+) a closed `--reason-code`; (4) `surface_verification` block missing at medium+ without an opt-out. At medium+ F11 also refuses `none` when the diff touches a UI / API route / SSE-WS / message-contract file, and checks `tests_run` / `exit_code` against this run's staged evidence (F5 staging; absent or stale fails). Non-zero exit at F0.5 = STOP.
 

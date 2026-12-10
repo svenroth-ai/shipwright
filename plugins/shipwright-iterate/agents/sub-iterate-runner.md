@@ -242,7 +242,7 @@ perform; F6-verify checks all three ran.
 - **F0.5 (MANDATORY medium+):** End-to-end gate (`references/F0.5.md`) — RUN the surface, do not
   merely author its spec. Fails closed when `surface != "none"` while `tests_run == 0`, and
   `surface == "none"` needs a `justification`; F6-verify reds a medium+ run missing the block.
-- **Visual delivery review** (binding at every size when applicable): run `references/visual-review.md` before F6, including for a visible effect originating in backend code. On unusable evidence or rejection, fix and recapture; if still blocked, `result.json` has `status:"failed"` and DO NOT commit.
+- **Browser Verify and visual delivery review** (binding at every size when applicable): run `references/visual-review.md` before F6, including for a visible effect originating in backend code. On unusable evidence or rejection, fix and recapture; if still blocked, `result.json` has `status:"failed"` and DO NOT commit.
 - **F1:** Drift check (`artifact_sync.py`).
 - **F2 (architecture.md):** update on structural impact — new route / component / schema /
   service / write-surface / read-surface / convention (`references/F2.md`). No structural impact

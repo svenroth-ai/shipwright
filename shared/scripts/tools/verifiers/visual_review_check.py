@@ -10,6 +10,7 @@ from pathlib import Path
 
 from lib.iterate_visual_evidence import validate_evidence
 from lib.review_record_schema import is_safe_run_id
+from lib.review_diff_threshold import is_counted_path
 
 from ._cascade_trigger_inputs import _branch_base_commit, _greenfield_base, measure_diff
 from ._surface_detect import detect_surfaces, is_test_or_prose, is_test_path
@@ -53,7 +54,7 @@ def _published_content(path: str) -> bool:
     parts = path.lower().split("/")
     return (parts[-1].endswith((".md", ".mdx"))
             and bool({"content", "pages", "public"}.intersection(parts[:-1]))
-            and not is_test_path(path) and _web_source(path) and not path.startswith(".shipwright/"))
+            and not is_test_path(path) and _web_source(path) and is_counted_path(path))
 
 
 def _web_source(path: str) -> bool:
