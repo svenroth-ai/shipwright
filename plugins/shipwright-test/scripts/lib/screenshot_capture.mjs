@@ -12,8 +12,9 @@
 // stdout: one JSON object {"ok": bool, "captured": [...], "errors": [{"out","error"}]}.
 import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
-import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, readSync, realpathSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
+import { readMockupAsset } from "./read_mockup_asset.mjs";
 
 function arg(name, fallback) {
   const i = process.argv.indexOf(`--${name}`);
@@ -61,34 +62,6 @@ const mockupMedia = {
   '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon',
   '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf',
 };
-
-const MAX_MOCKUP_BYTES = 16 * 1024 * 1024;
-
-function readMockupAsset(file) {
-  const fd = openSync(file, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
-  try {
-    // Check and read the same file handle; never reopen a checked path.
-    const info = fstatSync(fd, { bigint: true });
-    if (!info.isFile() || info.size > BigInt(MAX_MOCKUP_BYTES)) throw new Error("invalid mockup asset");
-    // Recheck the resolved name and its identity before reading any bytes.
-    const named = lstatSync(file, { bigint: true });
-    if (!named.isFile() || named.dev !== info.dev || named.ino !== info.ino || realpathSync(file) !== file) {
-      throw new Error("mockup asset changed during open");
-    }
-    const size = Number(info.size);
-    const body = Buffer.alloc(size + 1);
-    let n = 0;
-    while (n < body.length) {
-      const count = readSync(fd, body, n, body.length - n, null);
-      if (!count) break;
-      n += count;
-    }
-    if (n !== size) throw new Error("mockup asset changed size while reading");
-    return body.subarray(0, n);
-  } finally {
-    closeSync(fd);
-  }
-}
 
 async function mockupOrigin(context, filename, inputs, missing) {
   const document = realpathSync(filename);

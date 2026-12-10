@@ -5,6 +5,7 @@ import http.server
 import json
 import os
 import shutil
+import subprocess
 import sys
 import threading
 from pathlib import Path
@@ -65,6 +66,39 @@ def test_capture_script_injects_nothing_into_the_page():
     """A cheap tripwire; the behavioural proof is the real-Chromium CSP test below."""
     js = (Path(sc.__file__).parent / "screenshot_capture.mjs").read_text(encoding="utf-8")
     assert "addStyleTag" not in js and "addScriptTag" not in js and 'animations: "disabled"' in js
+
+
+@pytest.mark.covers("FR-01.11/AC160")
+@pytest.mark.skipif(not shutil.which("node"), reason="Node is required for the screenshot worker")
+def test_mockup_reader_checks_reads_and_closes_one_handle():
+    reader = Path(sc.__file__).with_name("read_mockup_asset.mjs").as_uri()
+    subprocess.run(["node", "--input-type=module", "-e", r"""
+        import assert from 'node:assert/strict';
+        const {readMockupAsset} = await import(process.argv[1]);
+        for (const platform of ['linux', 'win32']) {
+          for (const valid of [true, false]) {
+            const calls = [];
+            const path = '/design/screen.html';
+            const info = {isFile: () => true, size: 2n, dev: 1n, ino: 4n};
+            const fs = {
+              constants: platform === 'linux' ? {O_RDONLY: 0, O_NOFOLLOW: 4, O_NONBLOCK: 8} : {O_RDONLY: 0},
+              openSync: (p, flags) => { calls.push('open'); assert.equal(p, path); assert.equal(flags, platform === 'linux' ? 12 : 0); return 17; },
+              fstatSync: fd => { calls.push('inspect'); assert.equal(fd, 17); return info; },
+              lstatSync: p => { assert.equal(p, path); return {...info, ino: valid ? 4n : 5n}; },
+              realpathSync: p => { assert.equal(p, platform === 'linux' ? '/proc/self/fd/17' : path); return valid ? path : path + '.changed'; },
+              readSync: (fd, buffer, offset) => { calls.push('read'); assert.equal(fd, 17); return offset ? 0 : buffer.write('OK'); },
+              closeSync: fd => { calls.push('close'); assert.equal(fd, 17); },
+            };
+            if (valid) {
+              assert.equal(readMockupAsset(path, fs, platform).toString(), 'OK');
+              assert.deepEqual(calls, ['open', 'inspect', 'read', 'read', 'close']);
+            } else {
+              assert.throws(() => readMockupAsset(path, fs, platform), /changed during open/);
+              assert.deepEqual(calls, ['open', 'inspect', 'close']);
+            }
+          }
+        }
+    """, reader], check=True, timeout=15)
 
 
 # ---- real Chromium ----
