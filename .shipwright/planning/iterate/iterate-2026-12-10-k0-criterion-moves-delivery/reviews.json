@@ -1,0 +1,245 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-10-k0-criterion-moves-delivery",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T07:14:55.859215+00:00",
+      "disposition": "closed by reason_code independent-review-follows",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "independent-review-follows"
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The spec says a loss must still be reported when a test explicitly declares the source requirement tag. The plan covers bare loss and implied pairs. Explicit requirement-level tags are covered only by the general line \"preserve unrelated loss rules.\" A move credit applied by requirement rather than by criterion would silently absorb these losses.",
+          "suggestion": "State that a move credits only criterion-level links. - Make an explicit source-requirement tag, such as a test tagged with the source FR, still report a loss after its criterion moves. - Add this case to the step 3 test matrix.  ### 2. Cache key may not separate the collector-flag variants",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "The cache keys include the requested commit, but the plan does not say they include the private collector flag. If a gate run (flag on) and a publication run (flag off) share a key, private fields could leak into the published manifest. That would break the \"preserve published manifest shape\" requirement, or the reverse case would starve the gate of bare-binding evidence.",
+          "suggestion": "Include the flag state, or the manifest variant, in the cache key. - Add a test that publication output matches the pre-change shape after a gate run on the same commit.  ### 3. Test matrix omits several map-proof rejections the spec names",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Step 1 defines rejection rules for: - malformed tables, including unpaired cell backticks - conflicting rows - old (not newly appended) rows - fenced examples - a row after prose  Step 3 tests only \"prose versus detached rows.\" The spec says \"malformed, conflicting or old map rows alone are insufficient,\" and none of those three is listed as a test.",
+          "suggestion": "Add Git-backed negative cases for: - a malformed table, which should reject the whole table - two rows mapping the same criterion to different destinations - a row already present at the merge-base - a valid-looking row inside a fenced block  Each case should keep the loss reported.  ### 4. Merge-base availability and uniqueness",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Step 2 regenerates manifests from \"the archived merge-base.\" The plan does not say what happens if: - the clone is shallow and the merge-base is missing - there are multiple merge-bases (criss-cross history)",
+          "suggestion": "Fail closed with a clear diagnostic, granting no move credit, if the merge-base is absent or ambiguous. Do not fall back to the head-only parse.  ### 5. \"Removes the live source\" and \"preserves the criterion number\" are ambiguous",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The spec asks for the criterion body to be unchanged and the move to be proven. The plan also requires the criterion number to be preserved and the source to be \"removed.\" It is unclear whether this means the criterion is removed from the source, or the source requirement is removed. If it means the requirement, valid partial splits, where the source keeps other criteria, would be rejected.",
+          "suggestion": "Word it as \"the criterion is absent from the source in head and present, with the same number and body, under the destination.\" Include a partial-split case where the source FR survives with other criteria.  ### 6. Fenced-example exclusion scope",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Only fenced blocks are excluded. Tables inside indented code blocks or HTML comments could still be parsed as proof, depending on the reused parser.",
+          "suggestion": "Confirm that the reused split-writer parser already ignores these. If it does not, exclude them in the same place.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-10T07:14:55.611509+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] **Findings**\n\n- **Category: approach — Severity: medium**\n  Step 1 introduces a dual-parser model: a strict parse that rejects a whole malformed table (including unpaired cell backticks after trimming) and a tolerant parse \"only to identify possible split sources.\" Two parsers over the same markdown are a known divergence source. If the strict parse fails, does the tolerant parse result get discarded entirely, or can a source identified tolerantly still be credited via other evidence? Specify that tolerant-parse candidates are only advisory and can never appear in a blocking diagnostic or a continuity credit, and add a test where the two parsers disagree (e.g., a cell containing an escaped/triple backtick).\n\n- **Category: edge-case — Severity: medium**\n  \"Require an unambiguous, newly appended direct move\" — define \"newly appended\" operationally. If a move row is edited in place (same position, changed destination) rather than appended, is that rejected, and is it rejected as *conflict* or silently ignored? In-place edits are the most likely real-world failure mode and the spec's \"conflicting or old map rows alone are insufficient\" suggests they should be rejected; make sure the rejection is a blocking diagnostic, not a silent non-credit that gets reported as a new loss.\n\n- **Category: edge-case — Severity: medium**\n  \"A disappearing implied pair requires all its criteria to move with it\" — what happens when only some criteria of an implied pair move and the remainder are *retired at head but live at base*? The spec says retirement doesn't pay for the link; confirm the loss is reported as a loss (blocking without approval) and that the diagnostic names the specific unmoved criterion, otherwise the \"keep reporting losses\" requirement is met only in aggregate, which is unverifiable by the operator.\n\n- **Category: risk — Severity: medium**\n  Regenerating both manifests from the archived merge-base with the private collector flag \"on for both gate inputs, o […truncated]\n\n[opus] # Review: Recorded criterion continuity across a requirement split\n\nThe plan tracks the spec closely. Reusing the split writer's parsers, failing closed on missing evidence and crediting a move only when the same test carries the destination criterion are all correct. The gaps are mostly about naming spec-required behavior in the plan and tests.\n\n### 1. Explicitly declared source requirement tags are not addressed directly\n- **Category:** edge-case\n- **Severity:** medium\n- **Finding:** The spec says a loss must still be reported when a test explicitly declares the source requirement tag. The plan covers bare loss and implied pairs. Explicit requirement-level tags are covered only by the general line \"preserve unrelated loss rules.\" A move credit applied by requirement rather than by criterion would silently absorb these losses.\n- **Suggestion:**\n  - State that a move credits only criterion-level links.\n  - Make an explicit source-requirement tag, such as a test tagged with the source FR, still report a loss after its criterion moves.\n  - Add this case to the step 3 test matrix.\n\n### 2. Cache key may not separate the collector-flag variants\n- **Category:** risk\n- **Severity:** medium\n- **Finding:** The cache keys include the requested commit, but the plan does not say they include the private collector flag. If a gate run (flag on) and a publication run (flag off) share a key, private fields could leak into the published manifest. That would break the \"preserve published manifest shape\" requirement, or the reverse case would starve the gate of bare-binding evidence.\n- **Suggestion:**\n  - Include the flag state, or the manifest variant, in the cache key.\n  - Add a test that publication output matches the pre-change shape after a gate run on the same commit.\n\n### 3. Test matrix omits several map-proof rejections the spec names\n- **Category:** edge-case\n- **Severity:** medium\n- **Finding:** Step 1 defines rejection rules for:\n  - malformed tables, including […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "opus": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T07:14:56.133244+00:00",
+      "disposition": "Coordinator owns the fresh cascade; prior denied runner spawn not retried.",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "delegated-to-orchestrator"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T07:14:56.413097+00:00",
+      "disposition": "Coordinator owns the fresh cascade; prior denied runner spawn not retried.",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "delegated-to-orchestrator"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 8,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/ac_move_map.py:~30 (`_outside_fences`)",
+          "line": null,
+          "finding": "Fence detection deviates from CommonMark for longer/info-bearing fences: an opener like `` ```` `` (4+ backticks) whose info string contains a backtick is not recognized as a fence, so a fenced code block containing table-shaped rows could be read as real move rows in strict mode. Conversely `` ```python ` `` styles work, so this is only reachable with unusual fencing.",
+          "suggestion": "Treat any `` ` ``-run opener (≥3 backticks) as a fence regardless of the info string's content, matching the tilde branch.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "regression",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_criterion_moves.py:76-79 (`bare_pairs`)",
+          "line": null,
+          "finding": "bare_pairs` hard-fails (`ReadError`) whenever the manifest lacks `bare_fr_bindings`. The field only exists on manifests regenerated with the new collector + `include_bare_bindings=True`; any path that feeds `apply_lost_links` a base manifest produced by an older collector (cached/published artifact) will fail the whole gate rather than degrade to \"no bare evidence\" when a split is present.",
+          "suggestion": "Confirm every base manifest reaching `apply_lost_links` is regenerated by `_layer_coverage_regen._build` (it appears to be, per the diff), or downgrade the missing-field case to a warning plus conservative treatment (treat all pairs as bare) instead of a hard ReadError.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_criterion_moves.py:~50-58 (`criterion_moves`)",
+          "line": null,
+          "finding": "A spec file renamed or moved between base and head (`changed` path present at head under a different key than base) is excluded by `changed & base_specs.keys() & head_specs.keys()`, so a legitimate split recorded in a relocated spec cannot prove continuity and the link is conservatively reported as lost. Also, a source FR whose entire head section was removed fails `source[0] in new` and blocks confirmation even for a textually faithful move.",
+          "suggestion": "Acceptable conservative behavior (fails closed), but worth a test pinning it so a future change doesn't silently loosen or break it.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_tag_binding_criterion_moves.py (`test_valid_move_conserves_the_criterion_with_or_without_a_retained_bare_mark` and `test_real_split_keeps_a_binding...`)",
+          "line": null,
+          "finding": "These use `assert result.ok or result.severity == \"warning\"`, which would pass even if unrelated findings downgraded severity; the negative tests all assert `result.ok is False` plus the exact `lost_links` list, which is strong. The weaker assertion only guards the positive path.",
+          "suggestion": "Also assert `result.data[\"lost_links\"] == []` (already done) plus absence of `lost-link` findings in `result.detail` so a stray hard finding can't hide behind the severity clause.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "regression",
+          "file": "shared/scripts/tools/verifiers/_layer_coverage_regen.py",
+          "line": 192,
+          "finding": "include_bare_bindings=True` is set inside the shared `_build` helper, so every consumer of `_build` now gets the extra `bare_fr_bindings` key. Some consumers may serialise the regenerated manifest, or compare it to a committed `test_links.json` (for example a drift or staleness check). For those, the published shape changes or the comparison fails, which breaks the spec's \"Preserve the published manifest shape\". The test only exercises `build_manifest` directly, not `_build` or anything downstream of it. Tuples from `sorted(bare_bindings)` would also not compare equal to lists read back from JSON.",
+          "suggestion": "Confirm that no `_build` caller writes or diffs the manifest. If any does, either: - pass the flag only from the tag-binding regeneration path, or - `pop(\"bare_fr_bindings\")` before any write or compare.  Add one test through the real write or compare path.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py:157` (infra branch, unchanged `weight += 1 + len(crits & live)`)",
+          "line": null,
+          "finding": "The documented counting rule now counts \"live or split-candidate criteria\", and the non-infra branches use `checkable`. The reclassified-test branch still counts only `live`. A reclassified test that carried an unproven split-source criterion is therefore undercounted in the share numerator.",
+          "suggestion": "Use `crits & checkable` in the infra branch too, so the one counting rule holds everywhere.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py:166,179` / `shared/tests/test_tag_binding_criterion_moves.py",
+          "line": null,
+          "finding": "These numerator changes have no assertions in the new tests: - conserved criteria are excluded from the share; - split candidates are now counted; - the bare-only loss on a kept pair counts as 1.  A wrong `weight` expression would still pass every new test, because each scenario fails or passes on `lost_links` alone.",
+          "suggestion": "Add one case near `lost_link_share_max` that is decided by these counts. For example, the same diff passes with a valid move and trips `lost-link-share` when the map row is malformed.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_criterion_moves.py:66-68",
+          "line": null,
+          "finding": "If the base spec's existing map fails strict parsing, every future move in that spec is silently unprovable. Examples are a hand-written lead sentence under `## AC-Move-Map`, or an old row with odd quoting. The author only sees ordinary lost-link findings, with no hint that the map itself is the cause. This fails closed, which is correct, but it is hard to diagnose.",
+          "suggestion": "Return the `ValueError` reason and add it to `v.warnings` when a new row names a source, so that the remedy (repair the map) is visible.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-10T07:29:29.755430+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: edge-case\n- Severity: low\n- File: shared/scripts/lib/ac_move_map.py:~30 (`_outside_fences`)\n- Finding: Fence detection deviates from CommonMark for longer/info-bearing fences: an opener like `` ```` `` (4+ backticks) whose info string contains a backtick is not recognized as a fence, so a fenced code block containing table-shaped rows could be read as real move rows in strict mode. Conversely `` ```python ` `` styles work, so this is only reachable with unusual fencing.\n- Suggestion: Treat any `` ` ``-run opener (≥3 backticks) as a fence regardless of the info string's content, matching the tilde branch.\n\n- Category: regression\n- Severity: low\n- File: shared/scripts/tools/verifiers/_tag_binding_criterion_moves.py:76-79 (`bare_pairs`)\n- Finding: `bare_pairs` hard-fails (`ReadError`) whenever the manifest lacks `bare_fr_bindings`. The field only exists on manifests regenerated with the new collector + `include_bare_bindings=True`; any path that feeds `apply_lost_links` a base manifest produced by an older collector (cached/published artifact) will fail the whole gate rather than degrade to \"no bare evidence\" when a split is present.\n- Suggestion: Confirm every base manifest reaching `apply_lost_links` is regenerated by `_layer_coverage_regen._build` (it appears to be, per the diff), or downgrade the missing-field case to a warning plus conservative treatment (treat all pairs as bare) instead of a hard ReadError.\n\n- Category: edge-case\n- Severity: low\n- File: shared/scripts/tools/verifiers/_tag_binding_criterion_moves.py:~50-58 (`criterion_moves`)\n- Finding: A spec file renamed or moved between base and head (`changed` path present at head under a different key than base) is excluded by `changed & base_specs.keys() & head_specs.keys()`, so a legitimate split recorded in a relocated spec cannot prove continuity and the link is conservatively reported as lost. Also, a source FR whose entire head section was removed fails `source[0] i […truncated]\n\n[opus] # Review: AC148 recorded criterion moves\n\nThe approach is sound. Move proof is computed only from the spec texts (strict map parse, prefix-append check, exact body equality, a destination number that is not taken, and a source that is absent from both readers). It fails closed on malformed, ambiguous or historical rows, and it is kept separate from the tag evidence. The bare-binding evidence stays in memory, and the default `build_manifest` output is shown unchanged by `test_explicit_binding_evidence_does_not_alter_published_manifest`. Same-test conservation, independent bare-tag loss, protection against retired siblings, and the rule that renames cannot use moves are all implemented and each has a test. I found no blocking defects. The findings below are refinements.\n\n---\n\n- **Category:** regression\n- **Severity:** medium\n- **File:line:** `shared/scripts/tools/verifiers/_layer_coverage_regen.py:192`\n- **Finding:** `include_bare_bindings=True` is set inside the shared `_build` helper, so every consumer of `_build` now gets the extra `bare_fr_bindings` key. Some consumers may serialise the regenerated manifest, or compare it to a committed `test_links.json` (for example a drift or staleness check). For those, the published shape changes or the comparison fails, which breaks the spec's \"Preserve the published manifest shape\". The test only exercises `build_manifest` directly, not `_build` or anything downstream of it. Tuples from `sorted(bare_bindings)` would also not compare equal to lists read back from JSON.\n- **Suggestion:** Confirm that no `_build` caller writes or diffs the manifest. If any does, either:\n  - pass the flag only from the tag-binding regeneration path, or\n  - `pop(\"bare_fr_bindings\")` before any write or compare.\n\n  Add one test through the real write or compare path.\n\n---\n\n- **Category:** bug\n- **Severity:** low\n- **File:line:** `shared/scripts/tools/verifiers/_tag_binding_lost_links.py:157` (infra branch, unchanged `weight += 1 + len […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "opus": "approve"
+      },
+      "reviewed_commit": "74081112b431e3bce3594f698e74780e2e6f8257"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "not_run",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T07:14:55.997191+00:00",
+      "disposition": "Coordinator owns the fresh cascade; prior denied runner spawn not retried.",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "delegated-to-orchestrator"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T07:12:52.943866+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T07:11:43.424789+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

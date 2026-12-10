@@ -18,6 +18,17 @@ The fenced-example and same-requirement rename findings were accepted and fixed.
 | The publication and regeneration variants might share a cache | rejected-with-reason | The private flag is confined to in-memory gate builders. Publication calls the default collector and does not use either of the verifier's commit-keyed caches. The shape comparison checks that only the private field differs. |
 | Malformed, conflicting, historical and fenced records need explicit checks | accepted-and-fixed | Git-backed cases cover those records, including unpaired backticks and both code-fence markers. An absent or unreadable source cannot serve as proof. |
 
+## External Code Review Findings
+
+| Finding | Disposition | Basis |
+|---|---|---|
+| A split tightened the rename rule for unrelated requirements | accepted-and-fixed | The bare-target check now applies only to split sources. A Git-backed unrelated rename and both split-source controls pass. |
+| A changed unindented continuation could look like unchanged wording | accepted-and-fixed | Only a blank-separated trailing note may end the read-only bullet comparison. The lazy-continuation regression refuses the move; the real split with trailing prose still passes. |
+| Mandatory evidence could be absent in a cached or published manifest | rejected-with-reason | Both inputs are freshly built from the requested Git revisions; the only in-memory caches reuse those results. An absent field fails closed in both targeted probes. |
+| Private bare tags could enter a published or full-manifest comparison | rejected-with-reason | The regeneration clients read selected requirement, binding and class fields; rollout also caches in memory and compares selected fields. The independent publication path keeps the flag off and the manifest shape test passes. |
+
+Both final external reviewers approved. No new component or published schema is needed.
+
 ## Confidence Calibration
 
 The historical split replay checks the complete loss list twice. It conserves 679 bindings and reports precisely the independent bare loss in both approval states. Its existing approval resolves only that finding. The missing private evidence probe removed the field on each side in turn; both runs refused enforcement. The boundary controls also cover trailing prose, detached rows, live and retired siblings and well-formed cell quoting. No browser verification applies.
