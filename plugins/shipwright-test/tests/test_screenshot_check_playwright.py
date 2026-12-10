@@ -47,7 +47,12 @@ LOGIN = ('<!doctype html><body style="margin:0;background:#0f172a;color:#fff;dis
 
 
 @pytest.fixture
-def app(tmp_path):
+def app_requests():
+    return []
+
+
+@pytest.fixture
+def app(tmp_path, app_requests):
     """A 'built app': /dashboard is the RIGHT screen (other font/accent/radius), /login is the PLANTED WRONG one (empty page)."""
     site = tmp_path / "site"
     site.mkdir()
@@ -58,6 +63,10 @@ def app(tmp_path):
     class Html(http.server.SimpleHTTPRequestHandler):
         def guess_type(self, path):
             return "text/html"
+
+        def do_GET(self):
+            app_requests.append(self.path)
+            super().do_GET()
 
         def log_message(self, *args):
             pass
@@ -126,3 +135,41 @@ def test_iterate_captures_the_target_after_steps_and_observes_browser_errors(tmp
         asset.truncate(16 * 1024 * 1024 + 1)
     with pytest.raises(ValueError, match="mockup required unavailable resources: stylesheet"):
         capture_iterate(tmp_path, manifest, app, output, {"phone": views["phone"]})
+
+
+@pytest.mark.covers("FR-01.11/AC160")
+@pytest.mark.parametrize("resource", ["loopback", "outside-design-folder"])
+def test_iterate_mockup_serves_only_assets_in_its_own_folder(tmp_path, app, app_requests, monkeypatch, resource):
+    monkeypatch.setenv("NODE_PATH", NODE_MODULES)
+    folder = tmp_path / "design"
+    folder.mkdir()
+    if resource == "loopback":
+        href = f"{app}/mockup-only.css"
+        (tmp_path / "site" / "mockup-only.css").write_text("main { color: navy }", encoding="utf-8")
+    else:
+        href = "mockup-only.css"
+        outside = tmp_path / href
+        outside.write_text("main { color: navy }", encoding="utf-8")
+        try:
+            (folder / href).symlink_to(outside)
+        except OSError as exc:
+            if getattr(exc, "winerror", None) == 1314:
+                pytest.skip("Windows user cannot create symlinks")
+            raise
+    mockup = folder / "index.html"
+    mockup.write_text(f'<!doctype html><link rel="stylesheet" href="{href}"><main>Notes</main>', encoding="utf-8")
+    output = tmp_path / "captures"
+    output.mkdir()
+    manifest = {"screens": [{"id": "dashboard", "route": "/dashboard", "state": "Notes",
+                             "ready": "main", "mockup": "design/index.html"}]}
+
+    if resource == "loopback":
+        # The mockup's Content Security Policy blocks the external stylesheet
+        # before routing. The built page is still captured from the same server.
+        bundle = capture_iterate(tmp_path, manifest, app, output, {"phone": (390, 844)})
+        assert bundle["screens"][0]["shots"]["phone"]["mockup"]
+        assert "/dashboard" in app_requests
+        assert "/mockup-only.css" not in app_requests
+    else:
+        with pytest.raises(ValueError, match="mockup required unavailable resources: stylesheet"):
+            capture_iterate(tmp_path, manifest, app, output, {"phone": (390, 844)})
