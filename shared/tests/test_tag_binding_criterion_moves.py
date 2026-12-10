@@ -142,8 +142,7 @@ def test_explicit_binding_evidence_does_not_alter_published_manifest(tmp_path):
     _write(tmp_path, {_SPEC: _spec(before=True), _TEST: _test(_SOURCE + "/AC01", _SOURCE, inherited=True)})
     published = test_links.build_manifest(tmp_path, spec_files=[tmp_path / _SPEC])
     enriched = test_links.build_manifest(tmp_path, spec_files=[tmp_path / _SPEC], include_bare_bindings=True)
-    assert enriched.pop("bare_fr_bindings") == [(_ID, _SOURCE)]
-    assert enriched == published
+    assert enriched == {**published, "bare_fr_bindings": [(_ID, _SOURCE)]}
     parent = published["requirements"][f"02::{_SOURCE}"]["tests"]["unit"]
     assert len(parent) == 1 and parent[0]["ac_id"] == "AC01"  # not discernible from the published link
 
@@ -208,11 +207,15 @@ def test_unpaired_backtick_does_not_prove_a_criterion_move(tmp_path):
 
 
 @pytest.mark.covers("FR-01.11/AC148")
-@pytest.mark.parametrize("fence", ["```", "~~~~"])
-def test_fenced_example_is_not_a_move_record(tmp_path, fence):
-    after = _spec() + f"\n{fence}markdown\n{render_section(_MOVE)}{fence}\n"
-    result = _check(tmp_path, (_SOURCE + "/AC01",), (_DEST + "/AC01",), changed_spec=after)
-    assert not result.ok and result.data["lost_links"] == [f"{_ID}::{_SOURCE}"], result.detail
+@pytest.mark.parametrize("opening,closing,live", [
+    ("```markdown", "```", False), ("~~~~markdown", "~~~~", False), ("<!--", "-->", False),
+    ("An example follows <!--", "-->", False), ("<!--\n```", "-->", True), ("```\n<!--", "```", True),
+])
+def test_only_an_active_table_can_prove_a_move(tmp_path, opening, closing, live):
+    after = _spec() + f"\n{opening}\n{render_section(_MOVE)}{closing}\n" + ("\n" + render_section(_MOVE) if live else "")
+    result = _check(tmp_path, tuple(_MOVE), tuple(_MOVE.values()), changed_spec=after)
+    assert result.data["lost_links"] == ([] if live else [f"{_ID}::{_SOURCE}"]), result.detail
+    assert (result.ok or result.severity == "warning") == live, result.detail
 
 
 @pytest.mark.covers("FR-01.11/AC148")

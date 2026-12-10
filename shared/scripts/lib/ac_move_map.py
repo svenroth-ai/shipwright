@@ -24,19 +24,29 @@ MOVE_HEADING = "## AC-Move-Map"
 AC_ID = re.compile(r"^FR-\d{2}\.\d{2}/AC\d{2,}$")
 _HEADER = ("Old id", "New id")
 _FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
+_COMMENT_MARK = re.compile(r"<!--|-->")
 
 
-def _outside_fences(lines: list[str]):
+def _proof_lines(lines: list[str]):
     fence = ""
+    in_comment = False
     for line in lines:
         mark = _FENCE.fullmatch(line)
         if fence:
             if mark and mark[1].startswith(fence) and not mark[2].strip():
                 fence = ""
             continue
-        if mark and (mark[1][0] == "~" or "`" not in mark[2]):
+        if not in_comment and mark and (mark[1][0] == "~" or "`" not in mark[2]):
             fence = mark[1]
-        yield line  # a fence opener is non-table text, so it closes an open table
+            yield line  # a fence opener closes an open table
+            continue
+        comment_line = in_comment
+        for token in _COMMENT_MARK.finditer(line):
+            in_comment = token[0] == "<!--"
+            comment_line |= in_comment
+        # Preserve a boundary rather than turning pieces of a commented line
+        # into a heading or joining table rows across a hidden block.
+        yield "" if comment_line else line
 
 
 def parse_move_map(spec_text: str, *, strict: bool = False) -> dict[str, str]:
@@ -46,7 +56,7 @@ def parse_move_map(spec_text: str, *, strict: bool = False) -> dict[str, str]:
     inside = found = closed = False
     table_rows = 0
     lines = (spec_text or "").splitlines()
-    for line in (_outside_fences(lines) if strict else lines):
+    for line in (_proof_lines(lines) if strict else lines):
         if line.startswith("#"):
             inside = line.strip().lower() == MOVE_HEADING.lower()
             if strict and inside and found:
