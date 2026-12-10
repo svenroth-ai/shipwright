@@ -1,7 +1,7 @@
 """Capture affected running screens using the Test screenshot and fidelity checks.
 
 JSON input: {"screens": [{"id", "route", "state", "ready", "steps"?, "mockup"?,
-"artifact_html"?}]}. Output is JSON; exit 0 = captured, 2 = invalid or unavailable.
+"mockup_html"?, "artifact_html"?}]}. Exit 0 = captured, 2 = invalid or unavailable.
 The caller creates a fresh private output directory and supplies both viewports.
 """
 
@@ -28,8 +28,15 @@ _ROUTE = re.compile(r"/(?!/)[A-Za-z0-9_./~%-]*\Z")
 _ARTIFACT_PATH = re.compile(r"/(?:code/artifact|public/artifacts|artifact|artifacts)/[A-Za-z0-9-]+/?\Z")
 
 
-def _html(path: Path) -> Path:
-    path = path.resolve()
+def _inside(root: Path, path: Path) -> Path:
+    resolved = path.resolve()
+    if not resolved.is_relative_to(root.resolve()):
+        raise ValueError("design inputs must be inside the worktree; import an authorized copy into .shipwright/runtime first")
+    return resolved
+
+
+def _html(root: Path, path: Path) -> Path:
+    path = _inside(root, path)
     if path.suffix.lower() not in (".html", ".htm") or not path.is_file():
         raise ValueError("declared mockup is missing or is not a local HTML file")
     return path
@@ -48,14 +55,19 @@ def _design_for(root: Path, screen: dict) -> Path | None:
             export = screen.get("artifact_html")
             if not isinstance(export, str) or not export.strip():
                 raise ValueError("Claude Artifact has no authorized local HTML rendition; read or export it first")
-            return _html(root / export)
+            if "mockup_html" in screen:
+                raise ValueError("use artifact_html for the local copy of a Claude Artifact")
+            return _html(root, root / export)
         if "artifact_html" in screen:
             raise ValueError("an Artifact rendition needs its declared Claude Artifact URL")
-        return _html(root / reference)
-    if "artifact_html" in screen:
-        raise ValueError("an Artifact rendition needs its declared Claude Artifact URL")
-    designs = root / ".shipwright" / "designs"
-    routes = designs / "screen-routes.json"
+        local = screen.get("mockup_html", reference)
+        if not isinstance(local, str) or not local.strip():
+            raise ValueError("the authorized local mockup copy must be an HTML path")
+        return _html(root, root / local)
+    if "artifact_html" in screen or "mockup_html" in screen:
+        raise ValueError("a local design copy needs its declared mockup reference")
+    designs = _inside(root, root / ".shipwright" / "designs")
+    routes = _inside(designs, designs / "screen-routes.json")
     if not routes.exists():
         return None
     raw = json.loads(routes.read_text(encoding="utf-8-sig"))
@@ -81,7 +93,7 @@ def _design_for(root: Path, screen: dict) -> Path | None:
     candidate = designs / ref_path
     if ref == ref_path.name and "/" not in ref and "\\" not in ref and not candidate.is_file():
         candidate = designs / "screens" / ref_path
-    return _html(candidate)
+    return _html(designs, candidate)
 
 
 def _screen_inputs(root: Path, manifest: dict) -> list[tuple[dict, Path | None]]:

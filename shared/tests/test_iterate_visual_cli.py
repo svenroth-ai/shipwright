@@ -77,7 +77,7 @@ def test_recorded_receipt_covers_capture_and_detects_stale_design(app, monkeypat
             shot[side] = hashlib.sha256(path.read_bytes()).hexdigest()
             pair[side] = str(path)
         bundle["mockup_inputs"][pair["mockup"]] = {str(source): hashlib.sha256(source.read_bytes()).hexdigest()}
-    visual._check_mockup_inputs(bundle, recording=False)
+    visual._check_mockup_inputs(root, bundle, recording=False)
     bundle_file, review_file = work / "bundle.json", work / "review.json"
     _write(bundle_file, bundle)
     _write(review_file, {"digest": evidence_digest(bundle["capture"]), "verdict": "approve", "scope": "One page",

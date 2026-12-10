@@ -55,6 +55,13 @@ def test_visual_gate_refuses_a_missing_uncommitted_or_stale_receipt(repo):
     assert check_visual_review(repo, RUN, reviewed).ok is True
     base = git(repo, "rev-parse", "main")
     assert verify_candidate(repo, base, reviewed)["ok"]
+    git(repo, "switch", "-c", "iterate/foreign-receipt")
+    foreign = {**capture, "run_id": "iterate-2026-12-10-other-run"}
+    path.write_text(json.dumps({"capture": foreign, "review": {**review, "digest": evidence_digest(foreign)}}),
+                    encoding="utf-8")
+    wrong_head = commit(repo, "receipt from another run")
+    assert "another run" in check_visual_review(repo, RUN, wrong_head).detail
+    assert "another run" in verify_candidate(repo, base, wrong_head)["detail"]
     git(repo, "switch", "main")
     (repo / "server.py").write_text("max_retries = 2\n", encoding="utf-8")
     current_base = commit(repo, "advance base after review")

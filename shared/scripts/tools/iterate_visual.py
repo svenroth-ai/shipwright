@@ -114,12 +114,12 @@ def _capture(root: Path, a: argparse.Namespace, revision: str, frontend: bool) -
     bundle = output / "capture.json"
     payload = {"capture": capture, "files": data["files"], "structure": data["structure"],
                "mockup_inputs": data.get("mockup_inputs", {})}
-    _check_mockup_inputs(payload, recording=False)
+    _check_mockup_inputs(root, payload, recording=False)
     _write(bundle, {**payload, "digest": evidence_digest(capture)})
     return {"bundle": str(bundle), "digest": evidence_digest(capture)}
 
 
-def _check_mockup_inputs(bundle: dict, *, recording: bool) -> None:
+def _check_mockup_inputs(root: Path, bundle: dict, *, recording: bool) -> None:
     for screen in bundle["capture"]["screens"]:
         if not screen["design"]:
             continue
@@ -130,7 +130,10 @@ def _check_mockup_inputs(bundle: dict, *, recording: bool) -> None:
             if not isinstance(inputs, dict) or not inputs:
                 raise ValueError("design capture did not report its local inputs")
             for filename, expected in inputs.items():
-                if hashlib.sha256(Path(filename).read_bytes()).hexdigest() != expected:
+                source = Path(filename).resolve()
+                if not source.is_relative_to(root):
+                    raise ValueError("a rendered design input is outside the worktree")
+                if hashlib.sha256(source.read_bytes()).hexdigest() != expected:
                     raise ValueError("a rendered design input changed; capture again")
             by_view[view] = sorted(inputs.values())
         digest = evidence_digest(by_view)
@@ -196,7 +199,7 @@ def main() -> int:
                 print(json.dumps({"error": problem}))
                 return 1
             _checked_files(bundle, a.bundle.resolve().parent)
-            _check_mockup_inputs(bundle, recording=True)
+            _check_mockup_inputs(root, bundle, recording=True)
             _write(root / path, receipt)
             result = {"receipt": path, "verdict": receipt["review"]["verdict"]}
     except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as exc:

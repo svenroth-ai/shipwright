@@ -65,6 +65,22 @@ def test_malformed_shipwright_route_map_is_not_no_design(tmp_path, entries):
         _screen_inputs(tmp_path, manifest)
 
 
+@pytest.mark.covers("FR-01.11/AC160")
+def test_external_design_must_use_an_authorized_worktree_copy(tmp_path):
+    outside = tmp_path / "original.html"
+    outside.write_text("<main>Approved design</main>", encoding="utf-8")
+    root = tmp_path / "worktree"
+    root.mkdir()
+    screen = {"id": "home", "route": "/", "state": "Home", "ready": "main", "mockup": str(outside)}
+    with pytest.raises(ValueError, match="must be inside the worktree"):
+        _screen_inputs(root, {"screens": [screen]})
+    archived = root / ".shipwright/runtime/design/original.html"
+    archived.parent.mkdir(parents=True)
+    archived.write_bytes(outside.read_bytes())
+    screen["mockup_html"] = str(archived.relative_to(root))
+    assert _screen_inputs(root, {"screens": [screen]})[0][1] == archived
+
+
 @pytest.mark.covers("FR-01.11/AC159")
 def test_screen_state_cannot_be_omitted(tmp_path):
     with pytest.raises(ValueError, match="visible ready selector"):
