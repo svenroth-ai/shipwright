@@ -23,21 +23,69 @@ __all__ = ["AC_ID", "MOVE_HEADING", "aliases", "moved_catalog", "parse_move_map"
 MOVE_HEADING = "## AC-Move-Map"
 AC_ID = re.compile(r"^FR-\d{2}\.\d{2}/AC\d{2,}$")
 _HEADER = ("Old id", "New id")
+_FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 
 
-def parse_move_map(spec_text: str) -> dict[str, str]:
-    """``{old id: new id}`` from the ``## AC-Move-Map`` section (``{}`` when there is none). Malformed rows are skipped."""
+def _outside_fences(lines: list[str]):
+    fence = ""
+    for line in lines:
+        mark = _FENCE.fullmatch(line)
+        if fence:
+            if mark and mark[1].startswith(fence) and not mark[2].strip():
+                fence = ""
+            continue
+        if mark and (mark[1][0] == "~" or "`" not in mark[2]):
+            fence = mark[1]
+        yield line  # a fence opener is non-table text, so it closes an open table
+
+
+def parse_move_map(spec_text: str, *, strict: bool = False) -> dict[str, str]:
+    """Read ``## AC-Move-Map``. Strict proof needs one complete, unambiguous table."""
     out: dict[str, str] = {}
-    inside = False
-    for line in (spec_text or "").splitlines():
+    targets: set[str] = set()
+    inside = found = closed = False
+    table_rows = 0
+    lines = (spec_text or "").splitlines()
+    for line in (_outside_fences(lines) if strict else lines):
         if line.startswith("#"):
             inside = line.strip().lower() == MOVE_HEADING.lower()
+            if strict and inside and found:
+                raise ValueError("more than one AC-Move-Map section")
+            found |= inside
             continue
-        if not inside or not line.startswith("|"):
+        if not inside:
             continue
-        cells = [c.strip().strip("`") for c in line.strip().strip("|").split("|")]
+        if not line.startswith("|"):
+            if strict and line.strip() and not out:
+                raise ValueError("non-table text before a complete AC-Move-Map table")
+            closed |= table_rows > 0  # prose may follow a complete table but cannot reopen it
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if strict:
+            if closed or not line.rstrip().endswith("|") or line.count("|") != 3 or len(cells) != 2:
+                raise ValueError("malformed AC-Move-Map table")
+            table_rows += 1
+            if table_rows == 1:
+                if tuple(cells) != _HEADER:
+                    raise ValueError("AC-Move-Map needs its Old id and New id header")
+                continue
+            if table_rows == 2:
+                if not all(re.fullmatch(r":?-{3,}:?", c) for c in cells):
+                    raise ValueError("AC-Move-Map needs a separator after its header")
+                continue
+            if not all(re.fullmatch(r"[^`]+|`[^`]+`", c) for c in cells):
+                raise ValueError("malformed AC-Move-Map cell quoting")
+        cells = [c.strip("`") for c in cells]
         if len(cells) >= 2 and AC_ID.match(cells[0]) and AC_ID.match(cells[1]):
-            out[cells[0]] = cells[1]
+            src, dst = cells[:2]
+            if strict and (src in out or dst in targets):
+                raise ValueError("ambiguous AC-Move-Map row")
+            out[src] = dst
+            targets.add(dst)
+        elif strict:
+            raise ValueError("malformed AC-Move-Map row")
+    if strict and found and not out:
+        raise ValueError("AC-Move-Map table has no move rows")
     return out
 
 

@@ -1,0 +1,83 @@
+"""Prove a split from the actual spec texts, independently of any test tags."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+_SHARED_SCRIPTS = Path(__file__).resolve().parents[2]
+if str(_SHARED_SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(_SHARED_SCRIPTS))
+
+from lib.ac_move_map import parse_move_map, real_moves  # noqa: E402
+from lib.fr_split_spec import SplitError, split_criterion_lines, taken_fr_numbers  # noqa: E402
+
+from ._keystone_base_manifest import ReadError  # noqa: E402
+
+
+def _spec_requirements(manifest: dict) -> dict[str, set[str]]:
+    specs: dict[str, set[str]] = {}
+    for k, node in (manifest.get("requirements") or {}).items():
+        if isinstance(node, dict) and node.get("spec_path"):
+            specs.setdefault(node["spec_path"], set()).add(str(k).split("::")[-1])
+    return specs
+
+
+def _criteria(text: str, frs: set[str]) -> dict[str, dict[str, tuple[str, ...]]]:
+    catalog = {}
+    for fr in frs:
+        try:
+            catalog[fr] = split_criterion_lines(text, fr)
+        except SplitError:
+            continue  # a section the split tool cannot read supplies no structural proof
+    return catalog
+
+
+def criterion_moves(base: dict, head: dict, changed: set[str], read, *, head_live: set[str]) -> tuple[dict[str, str], set[str]]:
+    """Return proven moves and source units that must not be mistaken for ordinary retirements.
+
+    Split bullet bodies prove wording; the caller's broader live inventory must also agree that the source is gone.
+    The split tool appends a direct row in the same spec. Historical rows cannot supply today's proof.
+    A source named by a new row or copied verbatim to a new requirement still has a binding to account
+    for, even when the proof is incomplete. Mere removal without either signal follows the retirement rule.
+    """
+    base_frs = {str(k).split("::")[-1] for k in (base.get("requirements") or {})}
+    confirmed: dict[str, str] = {}
+    candidates: set[str] = set()
+    base_specs, head_specs = _spec_requirements(base), _spec_requirements(head)
+    for path in sorted(changed & base_specs.keys() & head_specs.keys()):
+        before, after = read(path, "base"), read(path, "head")
+        if not before or not after:
+            raise ReadError(f"cannot read both spec texts at {path} to compare criterion moves")
+        if before == after:
+            continue
+        old, new = _criteria(before, base_specs[path]), _criteria(after, head_specs[path])
+        old_keys = {(fr, ac) for fr, items in old.items() for ac in items}
+        new_keys = {(fr, ac) for fr, items in new.items() for ac in items}
+        old_rows = parse_move_map(before)
+        additions = {src: dst for src, dst in parse_move_map(after).items() if src not in old_rows}
+        new_bodies = {(ac, new[fr][ac]) for fr, ac in new_keys if fr not in base_frs}
+        candidates.update(additions.keys())
+        candidates.update(f"{fr}/{ac}" for fr, ac in old_keys - new_keys if (ac, old[fr][ac]) in new_bodies)
+        try:
+            rows, old_rows = parse_move_map(after, strict=True), parse_move_map(before, strict=True)
+        except ValueError:
+            continue  # malformed or ambiguous evidence never keeps a link
+        if list(rows.items())[:len(old_rows)] != list(old_rows.items()):
+            continue  # not an append to the map
+        proven_rows = {src: dst for src, dst in rows.items() if src not in old_rows}
+        for dest, source in real_moves(old_keys, new_keys, proven_rows).items():
+            fr, ac = dest
+            src, dst = "/".join(source), "/".join(dest)
+            if (src not in head_live and source[0] in new and fr not in base_frs
+                    and int(fr[6:]) not in taken_fr_numbers(before, fr[3:5])
+                    and proven_rows.get(src) == dst and old[source[0]][source[1]] == new[fr][ac]):
+                confirmed[src] = dst
+    return confirmed, candidates
+
+
+def bare_pairs(manifest: dict) -> set[tuple[str, str]]:
+    """Only the collector's pre-coalescing evidence can distinguish an independent bare mark."""
+    if "bare_fr_bindings" not in manifest:
+        raise ReadError("regenerated test tags lack bare requirement binding evidence")
+    return {tuple(pair) for pair in manifest["bare_fr_bindings"]}
