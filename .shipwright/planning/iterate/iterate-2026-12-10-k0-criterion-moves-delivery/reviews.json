@@ -208,12 +208,12 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-10T07:14:55.997191+00:00",
-      "disposition": "Coordinator owns the fresh cascade; prior denied runner spawn not retried.",
-      "recorded_by": "none",
+      "completed_at": "2026-12-10T10:39:11.029866+00:00",
+      "disposition": "Stage-1 REJECTED at 3f-bis on 9fc21ec2a: K0 acceptance criterion 2 and FR-01.11.AC148 require an active move record. The strict parser in shared/scripts/lib/ac_move_map.py:49 accepted a table inside an HTML comment. Delivery stopped; PR left open.",
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "delegated-to-orchestrator"
+      "reason_code": "stage-1-rejected"
     },
     "plan_internal": {
       "review_type": "plan_internal",
