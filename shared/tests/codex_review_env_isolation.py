@@ -28,3 +28,17 @@ def isolate_codex_review_model_env(monkeypatch):
     # iterate-2026-09-19-codex-reviewer-session-override).
     for name in _CODEX_REVIEW_MODEL_ENV:
         monkeypatch.delenv(name, raising=False)
+
+
+@pytest.fixture(autouse=True)
+def isolate_codex_home_from_the_host(request, monkeypatch, tmp_path_factory):
+    """The Codex review leg resolves a Codex home (``lib.codex_review_home``): the host's own ``~/.codex-panel`` / ``~/.codex``
+    (and any ``AGENTS.md`` in them) must never decide a test. A test that cares sets the variables or HOME itself.
+    Name-scoped, not suite-wide, so unrelated tests keep their real HOME; a new test file that reaches the leg joins the prefix list."""
+    if not request.path.name.startswith(("test_external_review", "test_conversion_panel", "test_codex_review", "test_note_panel")):
+        return
+    home = tmp_path_factory.mktemp("host-home")
+    for name in ("SHIPWRIGHT_PANEL_CODEX_HOME", "CODEX_HOME"):
+        monkeypatch.delenv(name, raising=False)
+    for name in ("HOME", "USERPROFILE"):
+        monkeypatch.setenv(name, str(home))

@@ -19,6 +19,7 @@ try:  # bare: this directory is on sys.path
     from external_review_config import gpt_leg_provider
     from external_review_routing import ReviewModelPolicyError, openrouter_extra_body, resolve_reviewer_model
     from cmd_resolver import resolve_trusted_executable
+    from codex_review_home import review_env
 except ModuleNotFoundError as exc:  # package-qualified: shared/scripts is on sys.path
     if exc.name != "external_review_degraded":
         raise
@@ -34,6 +35,7 @@ except ModuleNotFoundError as exc:  # package-qualified: shared/scripts is on sy
         resolve_reviewer_model,
     )
     from lib.cmd_resolver import resolve_trusted_executable  # type: ignore[no-redef]
+    from lib.codex_review_home import review_env  # type: ignore[no-redef]
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 CODEX_DEFAULT_TIMEOUT_SECONDS = 600
@@ -111,13 +113,9 @@ def review_openai(
 
 
 def _resolve_codex_binary() -> str | None:
-    """Thin wrapper over ``cmd_resolver.resolve_trusted_executable`` (single source of
-    truth for the BatBadBut cwd-hijack guard, R2 code review 2026-09-22) — kept as its
-    own private name/shape so existing test monkeypatches (``legs._resolve_codex_binary``,
-    ``transport._resolve_codex_binary``) keep working unchanged. Never raises (covers both
-    ``OSError`` and the symlink-loop ``RuntimeError`` internally) — ``is_codex_available``'s
-    docstring depends on that, since a raise here would otherwise propagate uncaught through
-    the review gate."""
+    """Thin wrapper over ``cmd_resolver.resolve_trusted_executable`` (BatBadBut cwd-hijack guard); kept as its own
+    name so test monkeypatches (``legs._resolve_codex_binary``) keep working. Never raises, which
+    ``is_codex_available`` depends on."""
     return resolve_trusted_executable("codex")
 
 
@@ -128,12 +126,16 @@ def is_codex_available(*, env: dict[str, str] | None = None) -> tuple[bool, str]
     otherwise block on an interactive login prompt rather than exiting with a distinguishable code,
     which would hang the whole review pass.
 
-    ``env=None`` (every existing caller) inherits the ambient environment unchanged. A caller
-    running the real ``codex exec`` under a scrubbed env should pass that SAME env here, or this
-    preflight cannot detect a failure the scrub itself causes."""
+    ``env=None`` is the review leg's own check: it runs in the review home (``codex_review_home``) and reports the
+    leg unavailable when that home holds a global ``AGENTS.md``. A caller running the real ``codex exec`` under its
+    own scrubbed env passes that SAME env, or this preflight cannot detect a failure the scrub itself causes."""
     codex_bin = _resolve_codex_binary()
     if not codex_bin:
         return False, "codex CLI not found on PATH"
+    if env is None:
+        env, refused = review_env()
+        if refused:
+            return False, refused
     try:
         # `--ignore-user-config`/`--ignore-rules` are `codex exec`-only flags; `login status` rejects
         # them (exit 2), which the check below would misread as "not authenticated".
@@ -152,11 +154,9 @@ def is_codex_available(*, env: dict[str, str] | None = None) -> tuple[bool, str]
 
 
 def codex_settings(config: dict) -> tuple[float, int]:
-    """`(timeout_seconds, max_retries)` from `config["codex"]`, defaulted and clamped the same way
-    as ``llm_client_settings`` — see its docstring for why a hand-edited negative retry count must
-    not reach `range()` raw. A non-positive/non-numeric timeout would otherwise reach
-    `subprocess.run` as `None`/0 and block the worker thread forever (`None` means "no timeout" to
-    `subprocess.run`, not "use the default")."""
+    """`(timeout_seconds, max_retries)` from `config["codex"]`, defaulted and clamped like ``llm_client_settings``: a
+    negative retry count must not reach `range()` raw, and a non-positive/non-numeric timeout must not reach
+    `subprocess.run` as `None`/0 (`None` means "no timeout" there and would block the worker forever)."""
     codex_cfg = config.get("codex")
     codex_cfg = codex_cfg if isinstance(codex_cfg, dict) else {}
     max_retries = codex_cfg.get("max_retries", CODEX_DEFAULT_MAX_RETRIES)
@@ -194,8 +194,9 @@ def review_codex(prompt: str, system_prompt: str, config: dict) -> dict:
 
     Run in a fresh, empty scratch directory per attempt (never the real project tree) with
     ``--sandbox read-only`` and both ``--ignore-user-config``/``--ignore-rules`` — this keeps it
-    seeing only the prompt text the other two legs see, and strips the operator's own ``$CODEX_HOME``
-    config (custom MCP servers, notify hooks, execpolicy rules) out of the run. ``--sandbox
+    seeing only the prompt text the other two legs see, and strips the Codex home's own
+    config (custom MCP servers, notify hooks, execpolicy rules) out of the run. They do not strip the global
+    ``AGENTS.md``: the call runs in the panel's separate empty home (``codex_review_home``), refused if it holds one. ``--sandbox
     read-only`` blocks writes to the scratch dir it can see, NOT reads or outbound network — it is
     not a network sandbox, so a prompt-injected diff still runs against whatever network access the
     operator's own environment grants the ``codex`` process; this leg trusts the same content the
@@ -209,9 +210,7 @@ def review_codex(prompt: str, system_prompt: str, config: dict) -> dict:
     ``(max_retries + 1) * timeout_seconds`` — default config is 2 * 600s = 1200s (20 min); callers
     invoking this synchronously must budget their own timeout above that.
     """
-    # TOCTOU re-check for direct callers, not just resolve_openai_route — "error" not "skipped":
-    # resolve_openai_route already committed to codex, so a failure here is attempted-and-failed,
-    # not not-attempted; "skipped" would drop it from _attempted() and hide the loss.
+    # TOCTOU re-check for direct callers; "error" not "skipped": the route already committed to codex.
     available, reason = is_codex_available()
     if not available:
         return {"status": "error", "via": "codex", "reason": reason}
@@ -227,6 +226,10 @@ def review_codex(prompt: str, system_prompt: str, config: dict) -> dict:
     if not codex_bin:
         return {"status": "error", "via": "codex", "reason": "codex CLI not found on PATH"}
 
+    env, refused = review_env()
+    if refused:
+        return {"status": "error", "via": "codex", "reason": refused}
+
     result: dict = {"status": "degraded", "reason": "no attempt made", "via": "codex"}
     for _attempt in range(max_retries + 1):
         with tempfile.TemporaryDirectory(
@@ -240,7 +243,7 @@ def review_codex(prompt: str, system_prompt: str, config: dict) -> dict:
             try:
                 proc = subprocess.run(
                     argv, input=full_prompt, capture_output=True,
-                    encoding="utf-8", errors="replace", timeout=timeout,
+                    encoding="utf-8", errors="replace", timeout=timeout, env=env,
                 )
             except subprocess.TimeoutExpired:
                 return {"status": "error", "via": "codex", "reason": f"codex exec timed out after {timeout}s"}

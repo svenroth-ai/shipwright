@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-10-external-review-codex-home",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T06:15:26.370638+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T07:34:50.618839+00:00",
+      "disposition": "small complexity: this pass is medium+ only (phase matrix, plan.md skips)",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T07:14:36.818744+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "399ae45de5c107fb139e1a7955086282ef4ce730",
+      "reviewer_notes": "Round 3, reviewed at HEAD 399ae45de (merge-base 24ef6069b). I had no shell here, so I read the files at HEAD rather than a generated diff and ran no tests.\n\nThe only change since round 2 is the shortened row at docs/hooks-and-pipeline.md:3565. It is accurate against shared/scripts/lib/codex_review_home.py:\n- Resolution order matches codex_home() lines 24-31: SHIPWRIGHT_PANEL_CODEX_HOME, then CODEX_HOME, then ~/.codex-panel if it exists, then ~/.codex.\n- The refusal is described correctly.\n- The shared resolver is named correctly.\n\nThe row says only 'AGENTS.md' and leaves out AGENTS.override.md, which the code also refuses (INSTRUCTION_FILES). That is acceptable for a short reference row: docs/guide.md:1578 names both files, and the guide is the user-facing source. Not raised as a finding.\n\nI re-checked the code and tests from rounds 1 and 2 at HEAD and found no new issues:\n- review_env() fails closed when the home cannot be resolved or a named home is missing.\n- global_ins […truncated]"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T07:16:09.614100+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "399ae45de5c107fb139e1a7955086282ef4ce730"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T07:34:51.055871+00:00",
+      "disposition": "small complexity: this pass is medium+ only (phase matrix, plan.md skips)",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T07:14:36.640200+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "399ae45de5c107fb139e1a7955086282ef4ce730",
+      "ac_verdicts": [
+        {
+          "ac": "item-1",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/codex_review_home.py:55-65",
+          "reason": "review_env resolves the home in the panel's order with the resolver the panel shares and refuses a home with a global instruction file, giving the cause and the fix; the environment is otherwise the ambient one with only CODEX_HOME set, and the legs turn a refusal into an unavailable leg that falls back to the existing API routes (external_review_default_legs.py:135-138, 229-231, 290-298). The round-3 docs change only describes this and does not change it.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T07:34:50.760780+00:00",
+      "disposition": "small complexity: this pass is medium+ only (phase matrix, plan.md skips)",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T07:34:50.907061+00:00",
+      "disposition": "small complexity: this pass is medium+ only (phase matrix, plan.md skips)",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

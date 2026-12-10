@@ -1,0 +1,15 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "summary": "Round 3, HEAD 399ae45de (merge-base 24ef6069b). I could not run git diff in this session, so I checked the current files against plan.md and AC158 (FR-01.11, .shipwright/planning/01-adopted/spec.md:L1456). All parts of AC158 are still met. (1) The resolution order is panel home variable, then CODEX_HOME, then ~/.codex-panel if it exists, then ~/.codex (shared/scripts/lib/codex_review_home.py:24-31). The conversion panel uses this same resolver (conversion_panel_codex_preflight.py:21). (2) A home that holds AGENTS.md or AGENTS.override.md is refused, and the message names the cause and the fix (codex_review_home.py:46-52). is_codex_available (external_review_default_legs.py:135-138) and review_codex (L229-231) then report the leg unavailable, and resolve_openai_route (L290-298) falls back to the existing API routes. (3) The environment is os.environ with only CODEX_HOME set (codex_review_home.py:62), and the codex exec argv is unchanged (L239-242). Changes since the round-2 PASS at 9f7dcd391: the row at docs/hooks-and-pipeline.md:3565 matches the code. It gives the order 'CODEX_HOME, else ~/.codex-panel if present, else ~/.codex', says a home with a global AGENTS.md is refused, and says the review's Codex leg shares lib/codex_review_home.py. The new plan.md notes (L7-9) only declare what is out of scope and record the doubt-review dispositions; they add no behaviour. Nothing new is out of scope. Code-reviewer may run.",
+  "ac_verdicts": [
+    {
+      "ac": "item-1",
+      "verdict": "matches",
+      "diff_location": "shared/scripts/lib/codex_review_home.py:55-65",
+      "reason": "review_env resolves the home in the panel's order with the resolver the panel shares and refuses a home with a global instruction file, giving the cause and the fix; the environment is otherwise the ambient one with only CODEX_HOME set, and the legs turn a refusal into an unavailable leg that falls back to the existing API routes (external_review_default_legs.py:135-138, 229-231, 290-298). The round-3 docs change only describes this and does not change it.",
+      "weakens": false
+    }
+  ]
+}
