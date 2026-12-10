@@ -14,13 +14,6 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-try:  # bare: this directory is on sys.path
-    from codex_review_prompt import scrubbed_env
-except ModuleNotFoundError as exc:  # package-qualified
-    if exc.name != "codex_review_prompt":
-        raise
-    from lib.codex_review_prompt import scrubbed_env  # type: ignore[no-redef]
-
 __all__ = ["HOME_VAR", "INSTRUCTION_FILES", "codex_home", "global_instructions", "refusal", "review_env"]
 
 HOME_VAR = "SHIPWRIGHT_PANEL_CODEX_HOME"
@@ -60,7 +53,7 @@ def refusal(home: Path) -> str:
 
 
 def review_env() -> tuple[dict[str, str], str]:
-    """``(env, refusal)`` of a Codex review call: the transport's allowlisted environment (no key, no token) with
-    ``CODEX_HOME`` set explicitly to the chosen home, and why that home may not be used (``""`` = it may)."""
+    """``(env, refusal)`` of a Codex review call: the process environment exactly as before (proxy and certificate variables
+    keep working) with only ``CODEX_HOME`` set explicitly to the chosen home, and why that home may not be used (``""`` = it may)."""
     home = codex_home()
-    return {**scrubbed_env(), "CODEX_HOME": str(home)}, refusal(home)
+    return {**os.environ, "CODEX_HOME": str(home)}, refusal(home)

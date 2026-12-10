@@ -14,7 +14,6 @@ if str(_LIB_DIR) not in sys.path:
 import cmd_resolver  # noqa: E402
 import codex_review_home as home_mod  # noqa: E402
 import external_review_default_legs as legs  # noqa: E402
-from codex_review_prompt import _ENV_ALLOWLIST  # noqa: E402
 
 _CONFIG = {"models": {"codex": "gpt-6.2-sol"}, "codex": {"max_retries": 0}}
 pytestmark = pytest.mark.covers("FR-01.11/AC158")
@@ -92,13 +91,14 @@ def test_without_a_private_file_the_default_home_is_used_unchanged(monkeypatch, 
     assert Path(seen[0]["CODEX_HOME"]) == (tmp_path / ".codex").resolve()
 
 
-def test_the_spawned_exec_carries_the_chosen_home_in_an_allowlisted_env(monkeypatch, tmp_path):
+def test_the_spawned_exec_carries_the_chosen_home_and_keeps_the_ambient_environment(monkeypatch, tmp_path):
     _fake_home(monkeypatch, tmp_path)
     chosen = tmp_path / "panel-home"
     chosen.mkdir()
     monkeypatch.setenv(home_mod.HOME_VAR, str(chosen))
-    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-secret")
-    monkeypatch.setenv("OPENAI_API_KEY", "sk-secret2")
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "ambient-codex-home"))
+    monkeypatch.setenv("HTTPS_PROXY", "http://proxy.invalid:3128")
+    monkeypatch.setenv("SSL_CERT_FILE", "ca.pem")
     monkeypatch.setattr(cmd_resolver.shutil, "which", lambda _n: "/usr/bin/codex")
     calls = []
 
@@ -112,10 +112,9 @@ def test_the_spawned_exec_carries_the_chosen_home_in_an_allowlisted_env(monkeypa
     result = legs.review_codex("prompt", "system", _CONFIG)
     assert result["status"] == "success", result
     assert [("exec" in argv) for argv, _ in calls] == [False, True]   # login status, then exec
-    for _argv, env in calls:   # both the login probe and the exec run in the chosen home
+    for _argv, env in calls:   # both the login probe and the exec run in the chosen home, everything else as before
         assert Path(env["CODEX_HOME"]) == chosen.resolve()
-        assert "OPENROUTER_API_KEY" not in env and "OPENAI_API_KEY" not in env
-        assert set(env) <= set(_ENV_ALLOWLIST)
+        assert env["HTTPS_PROXY"] == "http://proxy.invalid:3128" and env["SSL_CERT_FILE"] == "ca.pem"
 
 
 def test_the_panel_and_the_review_leg_share_one_resolver():
