@@ -150,7 +150,7 @@ def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set
 
     moves, split_sources = criterion_moves(
         base, head, changed, read,
-        source_still_live=lambda src, path, visible: src in live and src in move_proof_sources(path, visible),
+        source_still_live=lambda src, path, visible: src in move_proof_sources(path, visible),
     )
     checkable = live | split_sources
     split_frs = {u.split("/", 1)[0] for u in split_sources}

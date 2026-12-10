@@ -94,7 +94,7 @@ def criterion_moves(base: dict, head: dict, changed: set[str], read, *,
         proven_rows = {src: dst for src, dst in rows.items() if src not in old_rows}
         if not proven_rows:
             continue
-        visible_source = "\n".join(after_doc.structural_lines(retain_indented=True))
+        visible_source = after_doc.source_proof_text()
         for dest, source in real_moves(old_keys, new_keys, proven_rows).items():
             fr, ac = dest
             src, dst = "/".join(source), "/".join(dest)

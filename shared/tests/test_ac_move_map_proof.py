@@ -157,12 +157,14 @@ def test_ambiguous_structure_is_a_finding(prefix, message):
 
 
 @pytest.mark.covers("FR-01.11/AC148")
-@pytest.mark.parametrize("malformed", [False, True])
-def test_a_setext_map_claim_keeps_an_invalid_move_checkable(tmp_path, malformed):
+@pytest.mark.parametrize("shape", ["canonical", "without-header", "without-leading-pipe"])
+def test_a_setext_map_claim_keeps_an_invalid_move_checkable(tmp_path, shape):
     after = _spec(rows=_MOVES, text=_TEXT.replace("shown", "hidden"))
     after = after.replace("## AC-Move-Map\n", "AC-Move-Map\n-----------\n")
-    if malformed:
+    if shape == "without-header":
         after = after.replace("| Old id | New id |\n|---|---|\n", "")
+    elif shape == "without-leading-pipe":
+        after = after.replace(f"\n| `{_SOURCE}/AC01`", f"\n`{_SOURCE}/AC01`")
     result = _check(tmp_path, (_SOURCE, *_MOVES), (_SOURCE, *_MOVES.values()), changed_spec=after)
     assert not result.ok and result.data["lost_links"] == [f"{_ID}::{_SOURCE}/AC01"], result.detail
 
@@ -171,6 +173,16 @@ def test_a_setext_map_claim_keeps_an_invalid_move_checkable(tmp_path, malformed)
 def test_a_setext_heading_bounds_the_destination_criterion_section(tmp_path):
     after = _spec(rows=_MOVES).replace(
         "## AC-Move-Map", "Separate section\n----------------\n\n- A note unrelated to the criteria.\n\n## AC-Move-Map",
+    )
+    result = _check(tmp_path, tuple(_MOVES), tuple(_MOVES.values()), changed_spec=after)
+    assert result.data["lost_links"] == [] and (result.ok or result.severity == "warning"), result.detail
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+def test_a_setext_heading_bounds_the_live_source_veto(tmp_path):
+    after = _spec(rows=_MOVES).replace(
+        f"### {_DEST}",
+        f"Separate section\n----------------\n\n- (E) [AC01] Outside the source.\n\n### {_DEST}",
     )
     result = _check(tmp_path, tuple(_MOVES), tuple(_MOVES.values()), changed_spec=after)
     assert result.data["lost_links"] == [] and (result.ok or result.severity == "warning"), result.detail

@@ -52,6 +52,16 @@ class ProofDocument:
                 visible[start:stop] = [""] * (stop - start)
         return visible
 
+    def source_proof_text(self) -> str:
+        """Give the legacy criterion reader the same section boundaries for the source veto."""
+        visible = self.structural_lines(retain_indented=True)
+        for heading in self.headings().values():
+            title = " ".join(heading.title.splitlines())
+            visible[heading.start:heading.stop] = [f"{'#' * heading.depth} {title}"] + [""] * (
+                heading.stop - heading.start - 1
+            )
+        return "\n".join(visible)
+
 
 def _front_matter_end(lines: list[str]) -> int:
     """Shipwright front matter is a delimited metadata preamble, not Markdown."""

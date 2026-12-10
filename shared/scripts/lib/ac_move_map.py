@@ -47,8 +47,8 @@ def claimed_move_sources(document: ProofDocument) -> set[str]:
     """New row claims prevent ordinary retirement even if they cannot prove a move."""
     sources = set()
     for line in move_section_lines(document, MOVE_HEADING.removeprefix("## ")):
-        if not line.lstrip().startswith("|"):
-            continue
+        # The optional outer pipes are not needed to identify a claim, even
+        # though canonical proof requires them.
         cells = [c.strip().strip("`") for c in line.strip().strip("|").split("|")]
         if len(cells) >= 2 and AC_ID.fullmatch(cells[0]):
             sources.add(cells[0])
