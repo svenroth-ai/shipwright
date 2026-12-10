@@ -8,7 +8,9 @@ import pytest
 
 from lib._spec_markdown_proof import MoveProofError
 from lib.ac_move_map import parse_move_map, render_section
-from shared.tests.test_tag_binding_criterion_moves import _check, _DEST, _ID, _SOURCE, _SPEC, _spec, _TEST, _test, _TEXT
+from shared.tests.test_tag_binding_criterion_moves import (
+    _check, _DEST, _ID, _OTHER, _SOURCE, _SPEC, _spec, _TEST, _test, _TEXT,
+)
 from shared.tests.test_tag_binding_gate_integration import RUN, _repo
 from tools.verifiers import tag_binding_gate as gate
 
@@ -186,6 +188,16 @@ def test_a_setext_heading_bounds_the_live_source_veto(tmp_path):
     )
     result = _check(tmp_path, tuple(_MOVES), tuple(_MOVES.values()), changed_spec=after)
     assert result.data["lost_links"] == [] and (result.ok or result.severity == "warning"), result.detail
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+def test_indented_example_cannot_end_the_live_source_section(tmp_path):
+    after = _spec(rows=_MOVES).replace(
+        f"- (E) [AC02] {_OTHER}",
+        f"    **FR-02.99: Example**\n\n- (E) [AC02] {_OTHER}\n\nA note.\n\n* (E) [AC01] {_TEXT}",
+    )
+    result = _check(tmp_path, tuple(_MOVES), tuple(_MOVES.values()), changed_spec=after)
+    assert not result.ok and result.data["lost_links"] == [f"{_ID}::{_SOURCE}"], result.detail
 
 
 @pytest.mark.covers("FR-01.11/AC148")

@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from html.parser import HTMLParser
 from typing import TYPE_CHECKING
 
+from lib._criteria_text import BULLET_RE
+
 if TYPE_CHECKING:
     from markdown_it.rules_inline.state_inline import StateInline
     from markdown_it.token import Token
@@ -54,12 +56,22 @@ class ProofDocument:
 
     def source_proof_text(self) -> str:
         """Give the legacy criterion reader the same section boundaries for the source veto."""
-        visible = self.structural_lines(retain_indented=True)
+        # Only bullet starts (including uncertain indented ones) can name an
+        # AC. Never let other raw text supply a boundary to the legacy reader.
+        visible = [line if BULLET_RE.match(line) else "" for line in self.structural_lines(retain_indented=True)]
         for heading in self.headings().values():
             title = " ".join(heading.title.splitlines())
-            visible[heading.start:heading.stop] = [f"{'#' * heading.depth} {title}"] + [""] * (
-                heading.stop - heading.start - 1
-            )
+            visible[heading.start] = f"{'#' * heading.depth} {title}"
+        for i, token in enumerate(self.tokens):
+            if not (i and token.type == "inline" and token.map and token.map[1] == token.map[0] + 1):
+                continue
+            parent = self.tokens[i - 1]
+            if parent.type != "paragraph_open" or parent.level != 0:
+                continue
+            # The ordinary reader also accepts a standalone bold FR label.
+            children = [t.type for t in token.children or () if t.type != "text" or t.content]
+            if children == ["strong_open", "text", "strong_close"]:
+                visible[token.map[0]] = self.lines[token.map[0]]
         return "\n".join(visible)
 
 
