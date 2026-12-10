@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-10-visual-ui-gate",
+  "ci_supplychain_ack": {
+    "run_id": "iterate-2026-12-10-visual-ui-gate",
+    "paths_fingerprint": "a5c39c82a47e7f433ef3e58d21ffda4eb52220ca36f82525c08ca4489cc32988",
+    "consistent_with": "ADR-118",
+    "statement": "Use the GitHub-owned checkout tag without persisted credentials, the pinned uv setup and Python 3.11. Only the pilot job posts status. It runs trusted base code and reads the PR as Git objects.",
+    "ci_paths": [
+      ".github/workflows/visual-review.yml"
+    ],
+    "provenance": "commit",
+    "provenance_ref": "941a4f9df0d77cb85a4756cea3edbe0e1a807ec3"
+  }
+}
