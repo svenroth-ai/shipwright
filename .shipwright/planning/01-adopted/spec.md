@@ -1441,6 +1441,18 @@ _Where the work detail lives_ at the end of this document.
   names the cut fragments and says that a semicolon separates values and must not appear inside a
   note.
   (iterate-2026-12-09-conversion-generator-retire-and-learnings)
+- (E) [AC156] Given a project managed with Shipwright has tests that finishing counts as a declared class, when the
+  traceability report is produced, then each such test is listed under its class and under no requirement and no
+  longer among the tests without a requirement, a test whose declaration finishing refuses stays listed as untagged,
+  and a requirement whose last tagged test is removed is reported as uncovered; the report and finishing decide a
+  test's class by the same rule.
+  (iterate-2026-12-09-s1c-classed-reporting)
+- (E) [AC157] Given a project keeps a recorded list of the tests that carry a declared class, when a change adds a
+  test to that set, takes one out, renames one, or swaps one test for another so that the number stays the same,
+  then finishing fails unless the list records a written reason for every test that changed and a rename is
+  recorded as a move from the old test to the new one; a project whose recorded list lacks a test finishing counts
+  as classed, or names one finishing no longer counts, fails as well.
+  (iterate-2026-12-09-s1c-classed-reporting)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user

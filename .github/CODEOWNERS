@@ -25,6 +25,8 @@ shared/                         @svenroth-ai
 
 # The F11 test-tag gate's list of harness-test files that may declare covers_none: widening it is a review decision
 .shipwright/config/shipwright_test_classes.json @svenroth-ai
+# The recorded set of declared-class tests (S1c ratchet): every change of it names a reason, and the operator reads it
+.shipwright/config/shipwright_classed_tests_baseline.json @svenroth-ai
 # The shipped vocabulary of declarable test classes: a new class is a review decision
 shared/config/test_classes.json @svenroth-ai
 

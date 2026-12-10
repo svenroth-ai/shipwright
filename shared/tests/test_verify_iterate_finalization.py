@@ -516,14 +516,15 @@ def test_session_handoff_missing_is_a_warning(tmp_path):
 # run_all_checks orchestrator
 # ──────────────────────────────────────────────────────────────────────
 
+@pytest.mark.covers("FR-01.11")
 def test_run_all_checks_returns_green_on_happy_path(tmp_path):
     proj = tmp_path / "webui"
     proj.mkdir()
     seed_project(proj, "iterate-foo", "abcd1234", adr="ADR-999")
     results = run_all_checks(proj, run_id="iterate-foo", commit_hash="abcd1234")
     red = [f"{r.name}: {r.detail}" for r in results if r.ok is False]  # None = deliberate skip, not red
-    # Only the tag gate's non-git STOP may be red (U1: an unobtainable diff never SKIPs).
-    assert len(red) == 1 and red[0].startswith("test tag binding") and "not a git work tree" in red[0], red
+    # Only the two diff-reading gates' non-git STOPs may be red (U1: an unobtainable diff never SKIPs).
+    assert len(red) == 2 and red[0].startswith("test tag binding") and red[1].startswith("classed test set") and all("not a git work tree" in r for r in red), red
 
 
 def test_run_all_checks_returns_red_when_run_id_missing(tmp_path):
@@ -544,6 +545,7 @@ def test_run_all_checks_returns_red_when_commit_not_in_events(tmp_path):
     assert any("events" in r.name for r in red)
 
 
+@pytest.mark.covers("FR-01.11")
 def test_run_all_checks_green_under_drop_directory_model(tmp_path):
     """End-to-end: drop-dir-only project (CHANGELOG.md [Unreleased] empty,
     drop file present, dashboard shows commit hash but no run_id literal)
@@ -587,9 +589,9 @@ def test_run_all_checks_green_under_drop_directory_model(tmp_path):
 
     results = run_all_checks(proj, run_id="iterate-foo", commit_hash="abcd1234")
     failures = [f"{r.name}: {r.detail}" for r in results if r.ok is False]  # None = deliberate skip
-    # Only the tag gate's non-git STOP may be red (U1: an unobtainable diff never SKIPs).
-    assert len(failures) == 1 and failures[0].startswith("test tag binding"), failures
-    assert "not a git work tree" in failures[0], failures
+    # Only the two diff-reading gates' non-git STOPs may be red (U1).
+    assert len(failures) == 2 and failures[0].startswith("test tag binding"), failures
+    assert failures[1].startswith("classed test set") and all("not a git work tree" in f for f in failures), failures
 
 
 # ──────────────────────────────────────────────────────────────────────

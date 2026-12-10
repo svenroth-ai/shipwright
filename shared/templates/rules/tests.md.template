@@ -31,6 +31,16 @@ Tags are additive metadata: they do not change what a test asserts, and naming a
 after its behavior (above) still holds — the `@FR` token is a machine link, not the name.
 A tagged test only counts as *covering* a layer when it is enabled AND observed passing.
 
+### Tests that prove no requirement (declared classes)
+
+A test of the project's own tooling (a harness, a release script) belongs to no requirement. Do not tag it with
+an unrelated `@FR`; declare a shipped class instead: pytest `@pytest.mark.covers_none("tooling")` (or `"infra"`),
+TypeScript or JavaScript a `// @covers-none tooling` line comment directly above the `test(`/`it(`. The marker only
+counts for a test file that is named exactly in `.shipwright/config/shipwright_test_classes.json` as it stood before
+the change (an entry added in the same change grants nothing), and every classed test is recorded with a written
+reason in `.shipwright/config/shipwright_classed_tests_baseline.json`. A classed test never counts toward coverage
+and the traceability report lists it under its class, under no requirement. A test carries a tag or a class, never both.
+
 ## Example: Correct boundary mocking
 
 ```typescript

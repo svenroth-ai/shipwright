@@ -1,0 +1,281 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-09-s1c-classed-reporting",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T19:54:11.849120+00:00",
+      "disposition": "closed by reason_code independent-review-follows",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "independent-review-follows"
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": "codex",
+      "completed_at": "2026-12-09T19:54:12.272072+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "unstructured",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: edge-case — Severity: medium**\n  The ratchet treats \"rename = recorded move\" but the report/gate classification distinguishes base and head manifests only per changed path. A rename changes *two* paths (old removed, new added); if the moved test's `file::test name` id is path-stable per the id scheme, a file rename produces a removal at the old path and an addition at the new — the baseline `moves` record must be matched against path-level removals before the swap rule fires. The plan doesn't state the matching order. Suggestion: specify that move resolution runs before the retire/add pair check in the same change, and test a file rename (not just test rename).\n\n- **Category: risk — Severity: medium**\n  `apply_classed` mutates the manifest by moving ids from `untagged_tests` into `classed_tests`, but \"the manifests F11 regenerates are built without it.\" That means F11's regenerated manifest and the report can disagree on whether a test is untagged — any other consumer of `untagged_tests` (e.g. the untagged-added check, S1b same-change handling) will still see classed ids as untagged when run against a regenerated manifest. Suggestion: confirm no gate reads `untagged_tests` after regeneration, or apply the classing consistently in the manifest builder rather than as a post-hoc mutation.\n\n- **Category: dependency — Severity: medium**\n  `class_set()` reuses the gate's `classify` for the \"whole tree\" case by letting the head manifest stand for both sides, and the report regenerates the merge-base manifest on branches. This depends on S1b's marker grammar/classification object being the single shared source (\"one shared object that F11 and the traceability output both read\"). The mini-plan introduces a second classification path (`tree_class_report`) — verify it imports the same classifier, not a re-implementation, or the \"do not build a second one beside it\" rule is violated at the report level.\n\n- **Category: edge-case — Severity […truncated]\n\n[openai] I reviewed the supplied specification and mini-plan. The workspace command was blocked, so I couldn’t verify the canonical plan or the current implementation.\n\n1. **Category** `approach` · **Severity** `high`  \n   **Finding** — The report post-processing only populates `classed_tests` and removes IDs from `untagged_tests`. It leaves any requirement and criterion links already collected for those IDs in place. A report can therefore list a test under its class while still counting it toward coverage.  \n   **Suggestion** — Apply the shared classification before building the report’s requirement and criterion indexes, then calculate coverage from those indexes. In the last-link fixture, assert both that the test ID is absent from every requirement and that the affected requirement is uncovered.\n\n2. **Category** `risk` · **Severity** `high`  \n   **Finding** — The plan defines different comparison contexts for the gate, the working-tree report, and the whole-tree ratchet. In particular, treating the head manifest as both sides erases any loss of coverage the classifier detects by comparing base and head. Agreement on one fixture leaves room for disagreement in CI or after a branch is merged.  \n   **Suggestion** — Reuse the gate’s base/head inputs for all three consumers when evaluating the same change. Define what a standalone report evaluates when there is no active diff. Test a refused classification caused by loss of the last link, and compare the gate, report, and ratchet on the same Git fixture.\n\n3. **Category** `edge-case` · **Severity** `high`  \n   **Finding** — The recorded-move exception can let a swap through if a move is accepted solely because it pairs a removed ID with an added ID. The plan also leaves open how a valid rename retains eligibility when the destination path is absent from the merge-base catalog.  \n   **Suggestion** — Reuse the existing rename evidence and define how a verified move carries base eligibility to the destination. Requi […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      },
+      "model_tier": "opus"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/tests/test_classed_ratchet_review.py",
+          "line": null,
+          "finding": "No green-path test for a bootstrap retire plus rename. Accepted as optional.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/verifiers/_classed_baseline.py",
+          "line": null,
+          "finding": "swapped_in does not compare class at head with class at base; sound today because _base_out_of_sync flags a class change. Optional.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/tests/test_classed_ratchet_review.py",
+          "line": null,
+          "finding": "Unused tmp_path parameter. Optional.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/tools/verifiers/_classed_baseline.py",
+          "line": null,
+          "finding": "One 135-character line. Optional.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-10T00:18:21.049245+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewed_commit": "93bcad30666e501c09f539bb3183092d64d73e4f",
+      "reviewer_notes": "Final round at 93bcad306: no high or medium finding. Rounds 1 to 3 mediums and the round 1 to 3 highs were fixed with red-before tests. Lows left open on purpose to keep the F0 evidence valid."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "boundary",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: A non-bootstrap reclass of an out-of-sync test cannot pass in one change. — Fails closed; remedy is to sync the test under its base class first and reclass in a later change. Documented limit, no silent loss.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: Catalog-then-swap keeps the count while retiring one test. — The retirement still carries a fresh written reason and surfaces as a warning. The invariant is that every loss carries a fresh reason, not that the count changes.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "concurrency",
+          "file": null,
+          "line": null,
+          "finding": "Claim under doubt: The git --version probe does not prove the grep ran. — A transient spawn failure between grep and probe could switch off the base-side check once; F11 re-runs and head side fails closed. Residual accepted.",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-10T00:32:52.589549+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "transport": "agent",
+      "transport_note": "reviewed at 93bcad306; two small CodeQL fixes after it (bootstrap hoist, then moved inside _base_out_of_sync) were not re-reviewed",
+      "reviewed_commit": "93bcad30666e501c09f539bb3183092d64d73e4f"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 10,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_class_report.py` (the `read` closure, ~lines 40–48)",
+          "line": null,
+          "finding": "On a branch, the head side is read from the working tree (`(root/path).read_text()`), while the F11 gate reads both sides from git (`spec_text_at` at the commit). An uncommitted edit that adds or removes a `covers_none` marker therefore produces a report that classes a test the gate does not honour (or omits one it does) — breaking the \"SAME pass / SAME decision\" invariant the whole unit is built on. The test `test_report_and_gate_class_the_same_tests_on_one_fixture` only uses fully-committed fixtures, so this divergence is untested and would pass a broken implementation.",
+          "suggestion": "On a branch, read the head side at `head_sha` via `spec_text_at` for marker/catalog/digest purposes (the collector's manifest of the working tree is a separate input); or state and test the residual explicitly.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "shared/tests/test_classed_reporting.py` — `test_a_rename_recorded_as_a_move_passes_and_an_unrecorded_one_fails",
+          "line": null,
+          "finding": "The \"passes\" half of the rename test never asserts `good.ok` (or the severity) — it only greps `good.detail` for \"recorded move\". If `TagGateResult(..., ok=False, severity=WARNING)` is treated as a failure by the claim-check runner, every legitimate rename would STOP finalization and this test would still pass. The neighbouring addition test asserts `ok is False` for a successful case (by design, warning-level), so the outcome semantics are load-bearing and unpinned for renames.",
+          "suggestion": "Assert the full expected outcome (`ok` and severity, or whatever the runner's pass predicate is) for the recorded-move case, and add a test pinning how `run_claim_checks` treats a WARNING-severity result.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/tools/verifiers/classed_set_ratchet.py` (~line 60, the silent-pass branch)",
+          "line": null,
+          "finding": "result.bad` (declarations the pass refuses: invalid markers, class/catalog mismatches) is never surfaced — not in `data`, not in the detail, and the early \"passes silently\" branch fires when nothing is honoured even if `bad` is non-empty. The tag gate reports `bad-infra-class`, so this is defensible as division of labour, but the ratchet's own docs promise \"every problem is listed, none cut\" for its scope; a refused declaration with no baseline and nothing honoured silently passes here with no mention.",
+          "suggestion": "Include `result.bad` in `data` and mention its count in the summary, even when the check passes.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": "whole diff",
+          "line": null,
+          "finding": "The common section requires \"the conventions bullet for `covers_none` through a convention drop\" for every unit that changes a gate or F11-read config. `docs/hooks-and-pipeline.md`, the guide, conversion rules, adopt/iterate templates and `tests.md.template` are updated, but no `conventions.md` change or convention drop is visible for the new `check_classed_set_ratchet` gate and the new baseline config file it reads. If S1b already dropped the `covers_none` bullet, the ratchet (a new F11 gate reading a new config file) still plausibly needs its own line.",
+          "suggestion": "Confirm and add the conventions bullet / drop for the recorded baseline and the ratchet, or point to the existing entry that covers it.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/verifiers/classed_set_ratchet.py` (`same_body` lambda)",
+          "line": null,
+          "finding": "same_body` is set-intersection of the digest tuples (`set(digests(old,\"base\")) & set(digests(new,\"head\"))`). If `_digests` ever returns a multi-element tuple with a shared element (e.g. a file-level digest alongside the body digest), two different tests in the same file would count as \"the same body\" and ride under a `move`. The current tests (`test_an_unrelated_replacement_labelled_as_a_move_fails`) only pin the single-digest behaviour.",
+          "suggestion": "Use equality of the body digest, or add a test asserting `_digests` yields one per-test value so the intersection cannot accidentally widen.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-compliance/scripts/lib/collectors/_classed_report.py` (`classed_tests`)",
+          "line": null,
+          "finding": "The blanket `except Exception` also swallows programming errors in the shared pass (AttributeError, ImportError typos after a refactor) and degrades to \"nothing classed\" with one stderr line — a silent-failure mode that could hide a real classed set in `test-traceability.json` for a long time. `VocabularyError` and git gaps are the documented residuals; the catch is wider than the documented contract.",
+          "suggestion": "Catch `VocabularyError` (and the documented infra errors) specifically; let unexpected exceptions surface, or at least distinguish \"documented residual\" from \"unexpected\" in the stderr line.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "spec",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_class_report.py",
+          "line": 61,
+          "finding": "If base-manifest regeneration or the changed-path lookup fails, the report falls back to classifying the working tree as its own base. A test that dropped its requirement’s last link can then appear under a class even though F11 would refuse the declaration or be unable to verify it.",
+          "suggestion": "On a feature branch, emit a diagnostic and omit `classed_tests` when either lookup fails. Use the whole-tree decision only when HEAD is confirmed to be the trunk tip.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/tools/verifiers/_classed_baseline.py",
+          "line": 99,
+          "finding": "The ratchet considers every move in the head baseline, including unchanged historical records. If a previously moved test ID is later reused, the same old move can authorize another removal and addition without a fresh reason, provided the class and body check match.",
+          "suggestion": "Only let move records added or revised in the current change authorize a transition. Add a regression test where a historical move matches the current endpoints but the record is unchanged.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/tools/verifiers/_classed_baseline.py",
+          "line": 47,
+          "finding": "A committed whitespace-only baseline is accepted as absent. The `or []` and `or {}` defaults also accept malformed values such as `\"moves\": {}` and `\"retired\": []`. With no classed tests, F11 can pass despite a corrupt baseline.",
+          "suggestion": "Distinguish a missing Git path from an existing empty blob. Validate the types of `moves` and `retired` whenever those fields are present.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "shared/tests/test_classed_reporting.py",
+          "line": 91,
+          "finding": "The last-tagged-test regression calls the unchanged `build_manifest` directly and bypasses the generated report. It can pass with the entire S1c report integration removed and does not establish the required red-before behavior on `main`.",
+          "suggestion": "Exercise the generated artifact before and after removing the last tagged test, assert that the requirement has no links and reports `MISSING`, and verify the specified red-before result on `main`.  Overall assessment: ship-with-fixes. The shared classification approach is viable, but the report can publish an unverified class and the ratchet can reuse an old reason for a new transition. Review was limited to the supplied diff because workspace commands were blocked.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-09T19:55:15.143793+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: edge-case\n  Severity: medium\n  File: `shared/scripts/tools/verifiers/_tag_binding_class_report.py` (the `read` closure, ~lines 40–48)\n  Finding: On a branch, the head side is read from the **working tree** (`(root/path).read_text()`), while the F11 gate reads both sides from **git** (`spec_text_at` at the commit). An uncommitted edit that adds or removes a `covers_none` marker therefore produces a report that classes a test the gate does not honour (or omits one it does) — breaking the \"SAME pass / SAME decision\" invariant the whole unit is built on. The test `test_report_and_gate_class_the_same_tests_on_one_fixture` only uses fully-committed fixtures, so this divergence is untested and would pass a broken implementation.\n  Suggestion: On a branch, read the head side at `head_sha` via `spec_text_at` for marker/catalog/digest purposes (the collector's manifest of the working tree is a separate input); or state and test the residual explicitly.\n\n- Category: test\n  Severity: medium\n  File: `shared/tests/test_classed_reporting.py` — `test_a_rename_recorded_as_a_move_passes_and_an_unrecorded_one_fails`\n  Finding: The \"passes\" half of the rename test never asserts `good.ok` (or the severity) — it only greps `good.detail` for \"recorded move\". If `TagGateResult(..., ok=False, severity=WARNING)` is treated as a failure by the claim-check runner, every legitimate rename would STOP finalization and this test would still pass. The neighbouring addition test asserts `ok is False` for a *successful* case (by design, warning-level), so the outcome semantics are load-bearing and unpinned for renames.\n  Suggestion: Assert the full expected outcome (`ok` and severity, or whatever the runner's pass predicate is) for the recorded-move case, and add a test pinning how `run_claim_checks` treats a WARNING-severity result.\n\n- Category: bug\n  Severity: medium\n  File: `shared/scripts/tools/verifiers/classed_set_ratchet.py` (~line 60, the silent-pass bran […truncated]\n\n[openai] - **Category:** spec\n- **Severity:** high\n- **File:line:** `shared/scripts/tools/verifiers/_tag_binding_class_report.py:61`\n- **Finding:** If base-manifest regeneration or the changed-path lookup fails, the report falls back to classifying the working tree as its own base. A test that dropped its requirement’s last link can then appear under a class even though F11 would refuse the declaration or be unable to verify it.\n- **Suggestion:** On a feature branch, emit a diagnostic and omit `classed_tests` when either lookup fails. Use the whole-tree decision only when HEAD is confirmed to be the trunk tip.\n\n- **Category:** bug\n- **Severity:** medium\n- **File:line:** `shared/scripts/tools/verifiers/_classed_baseline.py:99`\n- **Finding:** The ratchet considers every move in the head baseline, including unchanged historical records. If a previously moved test ID is later reused, the same old move can authorize another removal and addition without a fresh reason, provided the class and body check match.\n- **Suggestion:** Only let move records added or revised in the current change authorize a transition. Add a regression test where a historical move matches the current endpoints but the record is unchanged.\n\n- **Category:** bug\n- **Severity:** medium\n- **File:line:** `shared/scripts/tools/verifiers/_classed_baseline.py:47`\n- **Finding:** A committed whitespace-only baseline is accepted as absent. The `or []` and `or {}` defaults also accept malformed values such as `\"moves\": {}` and `\"retired\": []`. With no classed tests, F11 can pass despite a corrupt baseline.\n- **Suggestion:** Distinguish a missing Git path from an existing empty blob. Validate the types of `moves` and `retired` whenever those fields are present.\n\n- **Category:** test\n- **Severity:** medium\n- **File:line:** `shared/tests/test_classed_reporting.py:91`\n- **Finding:** The last-tagged-test regression calls the unchanged `build_manifest` directly and bypasses the generated report. It can pass with […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      },
+      "model_tier": "opus"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T00:18:20.879465+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "0f04c3752ad324860d43f072dc9838c5ac831a23"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T19:54:11.986000+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-09T19:54:12.125909+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

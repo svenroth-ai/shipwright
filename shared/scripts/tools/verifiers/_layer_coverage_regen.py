@@ -108,6 +108,24 @@ def _rename_map(project_root: Path, base_sha: str, head_sha: str) -> dict[str, s
     return renames
 
 
+def _base_candidates(project_root: Path) -> list[str]:
+    """The refs a branch base is looked up against, in order: ``origin/HEAD``, the branch's tracking upstream, then the
+    conventional default names. The upstream is left out when it is the branch's OWN pushed tip (same branch name on
+    the remote): its merge-base would be a prior commit of this very branch, not the base. ``_merge_base`` and the
+    at-rest test of the class report share this list, so they cannot disagree."""
+    candidates: list[str] = []
+    rc, ref, _ = _run_git(project_root, "rev-parse", "--abbrev-ref", "origin/HEAD")
+    if rc == 0 and ref.strip().startswith("origin/"):
+        candidates.append(ref.strip())
+    rc, up, _ = _run_git(project_root, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}")
+    up = up.strip()
+    if rc == 0 and up and up != "@{u}":
+        rc, own, _ = _run_git(project_root, "rev-parse", "--abbrev-ref", "HEAD")
+        if not (rc == 0 and own.strip() and up.partition("/")[2] == own.strip()):
+            candidates.append(up)  # the branch's tracking upstream (adopted-repo default)
+    return candidates + ["origin/main", "origin/master", "main", "master"]
+
+
 def _merge_base(project_root: Path, commit: str) -> str:
     """Real branch-base for the iterate branch: merge-base with the default branch.
 
@@ -115,19 +133,11 @@ def _merge_base(project_root: Path, commit: str) -> str:
     ``master`` → a LOCAL ``main``/``master``. The ``@{u}`` tracking branch (coordinator FIX 2)
     covers an ADOPTED/brownfield repo whose default is ``develop``/``trunk`` and whose
     ``origin/HEAD`` symbolic-ref is unset — none of the name candidates would match, but the
-    upstream does. There is NO ``commit^`` fallback (MUST-FIX 4): the first-parent short-cut
+    upstream does (unless it is this branch's own pushed tip, see ``_base_candidates``). There is NO ``commit^`` fallback (MUST-FIX 4): the first-parent short-cut
     would compare only the tip commit and miss a removal/change made in an earlier commit — a
     false-green. When NO method resolves a real merge-base we return ``""`` so the enforcing
     gate treats it as an infra failure and BLOCKS (fail-closed), never a narrowed diff."""
-    candidates: list[str] = []
-    rc, ref, _ = _run_git(project_root, "rev-parse", "--abbrev-ref", "origin/HEAD")
-    if rc == 0 and ref.strip().startswith("origin/"):
-        candidates.append(ref.strip())
-    rc, up, _ = _run_git(project_root, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}")
-    if rc == 0 and up.strip() and up.strip() != "@{u}":
-        candidates.append(up.strip())  # the branch's tracking upstream (adopted-repo default)
-    candidates += ["origin/main", "origin/master", "main", "master"]
-    for base_ref in candidates:
+    for base_ref in _base_candidates(project_root):
         rc, mb, _ = _run_git(project_root, "merge-base", base_ref, commit)
         if rc == 0 and mb.strip() and mb.strip() != commit:
             return mb.strip()
@@ -276,4 +286,4 @@ def regenerate_base_head(
     return base, head, rename_map
 
 
-__all__ = ["regenerate_base_head", "_merge_base", "_load_collector"]
+__all__ = ["regenerate_base_head", "_merge_base", "_base_candidates", "_load_collector"]

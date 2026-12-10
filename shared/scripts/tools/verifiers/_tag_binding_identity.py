@@ -33,7 +33,7 @@ from ._tag_binding_ts import ts_shapes, ts_tag_sets
 __all__ = ["body_digests", "mechanically_renamed", "sibling_tag_sets", "would_collect"]
 
 _PY = (".py",)
-_TS = (".ts", ".tsx", ".js", ".jsx", ".mts", ".cts")
+_TS = (".ts", ".tsx", ".js", ".jsx", ".mts", ".cts", ".mjs", ".cjs")
 
 
 def _strip_bom(text: str) -> str:

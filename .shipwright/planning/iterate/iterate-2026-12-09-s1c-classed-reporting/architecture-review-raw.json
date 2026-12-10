@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 a set-ratchet on classed ids is warranted, and Option A (reusing the gate's decision) is the right and smallest shape; the alternatives are either a duplicate reader (B), blind to swaps (C), or the drift the change exists to stop (D).\n\n2. **The smallest thing that would do.** Option A as described: one baseline file of classed ids, one new F11 claim check against the gate's honoured results, an optional manifest key. There is no smaller honest option: a count (C) is explicitly the failure mode this exists to catch, and having the collector re-parse markers (B) creates a second reader that can disagree with the gate \u2014 the one non-negotiable constraint.\n\n3. **What it costs to keep.** A baseline file per repo that must be updated with a written reason on every addition, removal and rename of a classed test; the shared loader/entry point must stay in sync with the gate's pass; the claim check must stay registered and correct. Per-repo owners own the baseline; Shipwright maintainers own the check.\n\n4. **What it forecloses.** Renames of tests/files in repos using classes now require a recorded move \u2014 a small permanent tax on test renames in those repos. Otherwise `none identified` beyond that.\n\n5. **Findings**\n\n- Category: ownership\n- Severity: low\n- Finding: The baseline's currency depends on a human noticing a red check and writing a reason; a repo whose owners stop responding to the ratchet will have a permanently red or a hand-waved reason.\n- Suggestion: When the S1c check fails, emit the exact line to append to the baseline (id + placeholder reason) so keeping it alive is a paste, not an investigation.\n\nNo other findings \u2014 the mechanism rides entirely on existing extension points (claim-check registry, exemption-record-style baselines, the gate's own decision), adds no new service or credential, and its standing cost is in the same league as the drift it prevents.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "**Yes. Choose A because the existing F11 class decision should drive both traceability and a set-based ratchet that catches swaps.**\n\n**Smallest thing that would do.** Use one F11 claim check to compare the honoured `file::test name` ids against a per-repo baseline. Require a written reason for baseline changes and record renames as moves. Have the collector consume the same class decision through a thin shared entry point and report classed tests in the existing manifest.\n\n**What it costs to keep.** Repo owners maintain the baseline as tests are reclassified or renamed. Shipwright maintainers own the shared decision interface and the F11 check, which detects drift during review.\n\n**What it forecloses.** Renaming or moving a classed test now requires a baseline update with a recorded reason, even when the test\u2019s purpose stays the same.\n\n**Findings**\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-09-s1c-classed-reporting",
+    "at": "2026-12-09T19:47:05.606674+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

@@ -166,6 +166,10 @@
     ],
     [
       "OK",
+      "classed test set (declared classes change only with a recorded reason)"
+    ],
+    [
+      "OK",
       "code review at small (risk flag or diff > 100 lines)"
     ],
     [

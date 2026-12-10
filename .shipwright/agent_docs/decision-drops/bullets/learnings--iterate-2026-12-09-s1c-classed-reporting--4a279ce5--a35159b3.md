@@ -1,0 +1,1 @@
+- (2026-12-09) S1c - a plugin that must read a shared gate's decision loads the shared entry point with its own lib/tools packages set aside (collectors/_classed_report.py), never a second parser; python text-mode edits turn a lone CR in a doc into a newline - edit such files as bytes. [-> iterate-2026-12-09-s1c-classed-reporting]

@@ -1,0 +1,75 @@
+{
+  "run_id": "iterate-2026-12-09-s1c-classed-reporting",
+  "date": "2026-12-09T21:25:40.118388Z",
+  "event_at": "2026-12-09T18:49:25.611163+00:00",
+  "type": "feature",
+  "complexity": "medium",
+  "prior_source": "keyword",
+  "branch": "iterate/campaign-test-binding-classes--S1c",
+  "spec": ".shipwright/planning/iterate/campaigns/test-binding-classes/sub-iterates/S1c-classed-reporting.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-09-s1c-classed-reporting",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "a classed test is listed under its class, under no requirement and not among the untagged tests",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_classed_reporting.py::test_a_classed_test_is_listed_under_its_class_and_under_no_requirement PASSED; plugins/shipwright-compliance/tests/test_test_links_classed.py (6) PASSED"
+      },
+      {
+        "behavior": "the report and the F11 gate class the same tests on one shared fixture (same-change catalog entry, refused stand-in correction, class plus tag)",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_classed_reporting.py::test_report_and_gate_class_the_same_tests_on_one_fixture PASSED; ::test_a_catalog_entry_added_in_the_same_change_is_classed_by_neither PASSED; ::test_a_stand_in_correction_the_gate_refuses_is_not_reported_as_classed PASSED"
+      },
+      {
+        "behavior": "a requirement whose last tagged test is removed or became classed reports MISSING (uncovered)",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_classed_reporting.py::test_removing_the_last_tagged_test_of_a_requirement_reports_it_uncovered PASSED; ::test_a_requirement_whose_last_tagged_test_became_classed_is_uncovered_not_covered_by_the_class PASSED"
+      },
+      {
+        "behavior": "the ratchet: pure addition, pure removal, rename as a move, swap, class change, history, one-to-one moves, body check, source-gone check, strict parse",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_classed_baseline.py (30) PASSED; shared/tests/test_classed_reporting.py::test_swapping_one_classed_test_for_another_fails_even_when_the_count_is_equal PASSED"
+      },
+      {
+        "behavior": "no default-branch ref and a dirty tree report nothing classed or warn; an untouched file's test never takes a deleted test's move origin",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_classed_reporting.py::test_a_repo_with_no_default_branch_ref_reports_nothing_classed PASSED; ::test_an_uncommitted_tree_is_reported_with_a_warning PASSED; ::test_a_test_in_an_unchanged_file_cannot_take_the_origin_of_a_deleted_tagged_test PASSED"
+      },
+      {
+        "behavior": "the new claim check is registered and documented in both directions; the trace and finalizer fixtures list it",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_finalization_claims_registry.py PASSED; shared/tests/test_verify_iterate_finalization.py PASSED; integration-tests/test_scn01_iterate_golden_trace.py PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 6,
+      "tested": 6,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 2,
+      "covered_acs": 2
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_classed_baseline.py shared/tests/test_classed_reporting.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 46,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-09-s1c-classed-reporting/surface_verification.log",
+    "timestamp": "2026-12-09T19:59:18.453Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_auth",
+    "touches_migrations"
+  ]
+}

@@ -63,6 +63,19 @@ The operator's aim: fewer tests that run without anyone knowing what they protec
 
 *Amendment (decision 5a):* savings are measured at Tz and again after the last fix-wave unit.
 
+## Tests that prove no requirement: reason code, catalog and classes
+
+A conversion that removes or re-points a test's requirement tag does not hide the loss. A tag that no longer fits a
+test that stays is recorded with the reason code `tag-misfit` (scope `<file>::<test>::FR-xx.yy`) and the
+code-reviewer's accept. A test that proves no requirement at all declares a shipped class (`tooling`, `infra`;
+`shared/config/test_classes.json`) with the marker `@pytest.mark.covers_none("<class>")` or, in TypeScript and
+JavaScript, `// @covers-none <class>`; its file must be named exactly in `.shipwright/config/shipwright_test_classes.json`
+as it stood at the merge-base, and the classed test id (`file::test name`) is recorded with a written reason in
+`.shipwright/config/shipwright_classed_tests_baseline.json`. A conversion unit never classes a test and retires
+another in the same change (a swap is refused); renaming a classed test is a recorded move. The traceability
+report lists a classed test under its class and under no requirement. `conversion_binding.py` is unrelated: its
+classes are worklist states the code computes, not categories an author declares.
+
 ## Findings disposition format (generator campaign, unit G3)
 
 P17's findings report must end with every finding answered. Each finding gets one line, anywhere in the file (under its bullet, or in a block after its table):
