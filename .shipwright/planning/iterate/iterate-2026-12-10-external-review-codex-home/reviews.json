@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-10-external-review-codex-home",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T06:15:26.370638+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/tests/test_codex_review_home.py",
+          "line": 53,
+          "finding": "The refusal tests cover only the default home (~/.codex). Nothing checks that a home named by SHIPWRIGHT_PANEL_CODEX_HOME or by CODEX_HOME is refused when it holds AGENTS.md. That named-home path is the one the guide tells operators to use. Resolution and refusal are each tested on their own, so the code is very likely correct, but the end-to-end case AC158 describes ('the one named for the panel ... a home that holds a global instruction file is refused') has no direct test.",
+          "suggestion": "Add a case to the parametrized refusal test (or a small separate test): set HOME_VAR to tmp_path/'named', put AGENTS.md in that directory, and assert that is_codex_available() returns False and names the file.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/lib/external_review_default_legs.py",
+          "line": 229,
+          "finding": "review_codex resolves the home twice: once through is_codex_available() (line 214, which calls review_env()) and again at line 229. The refusal branch at lines 230-231 can only fire if AGENTS.md shows up between the two calls, and no test reaches it. It is harmless (the second call is needed for `env`), but a reader may take it for the main guard.",
+          "suggestion": "Optional, not required: add a one-line comment that the second review_env() call is there for the env and the refusal re-check is a TOCTOU guard (TOCTOU = time-of-check to time-of-use: the file could change between the check and the call). Or keep it as it is.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "docs/guide.md",
+          "line": 1578,
+          "finding": "Option D documents the refusal for AGENTS.md / AGENTS.override.md. It does not cover the new failure added in 9f7dcd391: a home named by SHIPWRIGHT_PANEL_CODEX_HOME or CODEX_HOME that does not exist now makes the leg unavailable ('the Codex home ... does not exist'). The conventions rule 'A changed rule ... is changed in every place that states it' applies, but only weakly, because the tool message itself is clear.",
+          "suggestion": "Add one clause: 'a named home that does not exist is reported the same way (fix the variable or log in there)'.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-10T06:37:41.596929+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "9f7dcd391f297918abe14e911fb492eb0ee0b118",
+      "reviewer_notes": "Checked against plan.md and AC158. Resolution order (panel var, CODEX_HOME, ~/.codex-panel if it exists, ~/.codex) matches the AC. Environment is os.environ with only CODEX_HOME overridden; on Windows os.environ keys are upper-cased, so the override replaces the ambient key cleanly. Empty-string variables fall through correctly. global_instructions fails closed on OSError, and the check is whitespace-only (BOM or NBSP-only files count as present, which is acceptable fail-closed behaviour). review_env catches RuntimeError/OSError from Path.home and from resolve (including WinError 123 for invalid Windows names), so is_codex_available keeps its 'never raises' contract. The default ~/.codex that does not exist is unchanged (no refusal; login status decides). The panel preflight now imports the shared resolver; a single implementation is confirmed by test. Round-1 fixes were checked: unresolvable home, named-missing home, syspath_prepend, unreadable-file test. Callers of is_co […truncated]"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/external_review_config.py",
+          "line": null,
+          "finding": "Claim under doubt: a refused home reports the leg unavailable with the cause and the fix (AC158), and nothing changes for a legitimate operator beyond the fallback — Take an operator who uses only Codex (no OPENROUTER_API_KEY or OPENAI_API_KEY) and has a global ~/.codex/AGENTS.md, which is common among Codex users. Before this change their Codex leg ran. Now external_review_config._codex_route_reachable (shared/scripts/lib/external_review_config.py:162) calls `available, _reason = is_codex_available()`, throws the reason away and returns False. get_external_review_status then reports `missing_keys`, so the calling skill asks for an API key before external_review.py runs. The note from resolve_openai_route that carries the AGENTS.md cause and the fix is never shown. This operator is locked out and told the wrong cause. The discarded reason predates this change, but the change makes it the most likely way for an existing user to hit it. No test covers this path: test_codex_review_home.py covers resolve_openai_route only with has_openrouter_key=True.",
+          "suggestion": "Bring the refusal reason up to the operator on the missing_keys path, for example by adding a reason to get_external_review_status or a codex_unavailable_reason that the skills print. Add a test with no keys and a refused home. Alternatively, argue that this operator always sees the cause somewhere else, and cite the line.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "reversibility",
+          "file": "shared/scripts/lib/external_review_default_legs.py",
+          "line": null,
+          "finding": "Claim under doubt: the operator's private instructions are never sent along with the review, because only AGENTS.md / AGENTS.override.md in the home can carry them — The panel does not rely on the file check. It sets `-c project_doc_max_bytes=0`, `skills.include_instructions=false`, `--disable memories/skill_search/...` and then proves the result with `codex debug prompt-input`, rendered both in an empty home and in the real one (conversion_panel_codex_preflight.py:31-35, 152-156). review_codex (external_review_default_legs.py:239-242) gets none of these. It has only --ignore-user-config/--ignore-rules plus the AGENTS-name check. That leaves three ways instructions or operator context can still reach the provider. (a) Project-doc discovery from `--cd tmp`: if TMP/TEMP/TMPDIR sits inside a git work tree (a home directory kept under git as a dotfiles repo, or TMPDIR pointed into a repo), Codex walks up to that root and sends every AGENTS.md on the way. The home check never looks there. (b) User-level skill metadata and memories that Codex injects by default. These depend on the Codex version and are not covered by the AGENTS-name check. A '~/.agents/skills'-style location is outside CODEX_HOME entirely, so even an empty panel home does not remove it. (c) A future Codex version that adds another instruction-file name: the panel's render check would catch it, the review leg's fixed name list would not. Note: I did not run Codex in this session. Points (a) and (b) are reasoned from Codex's documented discovery behaviour and from the panel's own disable list, not observed.",
+          "suggestion": "Cheapest: add `-c project_doc_max_bytes=0 -c skills.include_instructions=false --disable memories` (or reuse the relevant part of preflight.settings()) to the review_codex argv. -c overrides are CLI flags, so --ignore-user-config does not drop them. Alternatively, rebut with a `codex debug prompt-input` render under the review leg's exact flags, using a populated home and a TMP under a git root, that shows only the system prompt and the user prompt.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling & blast radius",
+          "file": ".shipwright/planning/iterate/iterate-2026-12-10-external-review-codex-home/plan.md",
+          "line": null,
+          "finding": "Claim under doubt: every external-review Codex path is covered, and the remaining ones are named out of scope — codex_review_transport.run_codex_review (shared/scripts/lib/codex_review_transport.py:210, 244-255) still runs `codex exec` in the ambient home: scrubbed_env passes CODEX_HOME through unchanged, and `--cd <worktree_root>` is a git root holding the repo's own AGENTS.md. It also calls is_codex_available(env=scrubbed_env()), which skips the new refusal on purpose. The code reviewer's rebuttal is plausible: this transport is used when the session itself is Codex, so that home's AGENTS.md already goes to the same provider. But plan.md:7 names only note_panel_voices as out of scope, so the record says the gap does not exist.",
+          "suggestion": "Add codex_review_transport to the out-of-scope line of plan.md, together with the same-provider reason.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/external_review_default_legs.py",
+          "line": null,
+          "finding": "Claim under doubt: a legitimate operator who follows the fix ends up with a working leg — An operator creates ~/.codex-panel (as the refusal and the guide suggest) but logs in with CODEX_HOME unset, or the panel home's login expires. codex_home() now picks ~/.codex-panel because the directory exists, `codex login status` fails, and the reason is the generic 'codex CLI is not authenticated (run `codex login`)' (external_review_default_legs.py:152). It does not name the home, so the obvious response, a plain `codex login`, logs into ~/.codex and the leg stays broken. Before this change, the mere existence of an empty ~/.codex-panel did not affect the review leg. Now it silently moves the leg to that directory.",
+          "suggestion": "When env is None, put the resolved home into the not-authenticated reason (for example 'run `codex login` with CODEX_HOME=<home>'). No credential is involved, only a path.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-10T06:40:16.180310+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "9f7dcd391f297918abe14e911fb492eb0ee0b118"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T06:35:50.238369+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "9f7dcd391f297918abe14e911fb492eb0ee0b118",
+      "ac_verdicts": [
+        {
+          "ac": "item-1",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/codex_review_home.py:55-65",
+          "reason": "review_env resolves the home in the panel's order through the resolver the panel also uses, refuses a home holding a non-empty AGENTS.md or AGENTS.override.md with the cause and the fix, and keeps the ambient environment with only CODEX_HOME set; is_codex_available and review_codex (external_review_default_legs.py:135-138, 229-231) turn a refusal into an unavailable leg, which resolve_openai_route sends to the existing API fallback. Minor doubt: the new 'cannot be resolved' message states the ca",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    }
+  }
+}

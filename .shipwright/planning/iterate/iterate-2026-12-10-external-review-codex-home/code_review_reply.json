@@ -1,0 +1,31 @@
+{
+  "section": "iterate-2026-12-10-external-review-codex-home",
+  "verdict": "PASS",
+  "review": [
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/tests/test_codex_review_home.py",
+      "line": 53,
+      "finding": "The refusal tests cover only the default home (~/.codex). Nothing checks that a home named by SHIPWRIGHT_PANEL_CODEX_HOME or by CODEX_HOME is refused when it holds AGENTS.md. That named-home path is the one the guide tells operators to use. Resolution and refusal are each tested on their own, so the code is very likely correct, but the end-to-end case AC158 describes ('the one named for the panel ... a home that holds a global instruction file is refused') has no direct test.",
+      "suggestion": "Add a case to the parametrized refusal test (or a small separate test): set HOME_VAR to tmp_path/'named', put AGENTS.md in that directory, and assert that is_codex_available() returns False and names the file."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "shared/scripts/lib/external_review_default_legs.py",
+      "line": 229,
+      "finding": "review_codex resolves the home twice: once through is_codex_available() (line 214, which calls review_env()) and again at line 229. The refusal branch at lines 230-231 can only fire if AGENTS.md shows up between the two calls, and no test reaches it. It is harmless (the second call is needed for `env`), but a reader may take it for the main guard.",
+      "suggestion": "Optional, not required: add a one-line comment that the second review_env() call is there for the env and the refusal re-check is a TOCTOU guard (TOCTOU = time-of-check to time-of-use: the file could change between the check and the call). Or keep it as it is."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "docs/guide.md",
+      "line": 1578,
+      "finding": "Option D documents the refusal for AGENTS.md / AGENTS.override.md. It does not cover the new failure added in 9f7dcd391: a home named by SHIPWRIGHT_PANEL_CODEX_HOME or CODEX_HOME that does not exist now makes the leg unavailable ('the Codex home ... does not exist'). The conventions rule 'A changed rule ... is changed in every place that states it' applies, but only weakly, because the tool message itself is clear.",
+      "suggestion": "Add one clause: 'a named home that does not exist is reported the same way (fix the variable or log in there)'."
+    }
+  ],
+  "notes": "Checked against plan.md and AC158. Resolution order (panel var, CODEX_HOME, ~/.codex-panel if it exists, ~/.codex) matches the AC. Environment is os.environ with only CODEX_HOME overridden; on Windows os.environ keys are upper-cased, so the override replaces the ambient key cleanly. Empty-string variables fall through correctly. global_instructions fails closed on OSError, and the check is whitespace-only (BOM or NBSP-only files count as present, which is acceptable fail-closed behaviour). review_env catches RuntimeError/OSError from Path.home and from resolve (including WinError 123 for invalid Windows names), so is_codex_available keeps its 'never raises' contract. The default ~/.codex that does not exist is unchanged (no refusal; login status decides). The panel preflight now imports the shared resolver; a single implementation is confirmed by test. Round-1 fixes were checked: unresolvable home, named-missing home, syspath_prepend, unreadable-file test. Callers of is_codex_available() with env=None (external_review_routes.py:53, external_review_config.py:162, resolve_openai_route) now pick up the refusal, as the AC intends. Test isolation: every shared/tests file outside the fixture's prefix list that reaches the leg stubs is_codex_available or review_codex (test_llm_review*, test_review_via_codex_*, test_ac_claims_all_paths). No plugin or integration test imports the legs module. Scope observation, not a finding: codex_review_transport.run_codex_review (line 210/255) also runs `codex exec` in the ambient home with scrubbed_env(). It is the internal-review transport used when the session itself is Codex, where that home's AGENTS.md already reaches the same provider, so there is no new leak. plan.md lists only note_panel_voices as out of scope, though; consider naming the transport there too. Architecture rules: the block in .shipwright/agent_docs/conventions.md is present and paired, and its 13 rule ids match .shipwright/profiles/shipwright-monorepo.json. The diff violates no rule, and the diff does not edit the block or the profile. External LLM review not run by this reviewer."
+}

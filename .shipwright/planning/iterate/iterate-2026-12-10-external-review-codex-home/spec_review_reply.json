@@ -1,0 +1,15 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "spec_citations": [],
+  "summary": "Round 2 at 9f7dcd391: every part of AC158 (FR-01.11, .shipwright/planning/01-adopted/spec.md:L1456) is in the code and matches the spec. Code-reviewer may run. (1) The review uses the same home as the conversion panel. shared/scripts/lib/codex_review_home.py:24-31 resolves the home in the order the spec gives: SHIPWRIGHT_PANEL_CODEX_HOME, then CODEX_HOME, then ~/.codex-panel if it exists, then ~/.codex. conversion_panel_codex_preflight.py:21 imports this same resolver, so there is one implementation, not two. (2) A home holding AGENTS.md or AGENTS.override.md is refused, and the message names the cause and the fix (codex_review_home.py:34-52). is_codex_available (external_review_default_legs.py:135-138) and review_codex (L229-231) both report the leg unavailable when this happens. resolve_openai_route (L290-298) then falls back to the existing API routes. (3) Nothing else changes: the environment is the full os.environ with only CODEX_HOME set (codex_review_home.py:62), and the argv of codex exec is unchanged (L239-242). Without an instruction file the default home ~/.codex is used as before. (4) The round-2 hardening stays in scope. A home that cannot be resolved (L58-61) and a named home that does not exist (L63-64) now make the leg unavailable with a stated reason instead of raising. This keeps the never-raises contract of is_codex_available and matches the existing check in the panel's prepare() (conversion_panel_codex_preflight.py:132-133). It changes no outcome for an operator with a valid setup. (5) The note panel GPT voice still runs codex in the ambient home. plan.md:7 declares it out of scope, and it is untouched here. (6) The tests cover each clause of the AC (shared/tests/test_codex_review_home.py). The fixture in shared/tests/codex_review_env_isolation.py:33-44 keeps the host's own Codex home out of these tests and is limited to the named test files.",
+  "ac_verdicts": [
+    {
+      "ac": "item-1",
+      "verdict": "matches",
+      "diff_location": "shared/scripts/lib/codex_review_home.py:55-65",
+      "reason": "review_env resolves the home in the panel's order through the resolver the panel also uses, refuses a home holding a non-empty AGENTS.md or AGENTS.override.md with the cause and the fix, and keeps the ambient environment with only CODEX_HOME set; is_codex_available and review_codex (external_review_default_legs.py:135-138, 229-231) turn a refusal into an unavailable leg, which resolve_openai_route sends to the existing API fallback. Minor doubt: the new 'cannot be resolved' message states the cause but no fix; the AC requires the fix only for the instruction-file refusal, where it is given.",
+      "weakens": false
+    }
+  ]
+}
