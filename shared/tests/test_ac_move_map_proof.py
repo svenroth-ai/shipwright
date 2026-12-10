@@ -65,3 +65,17 @@ def test_a_commented_source_criterion_is_not_still_active(tmp_path):
     result = _check(tmp_path, tuple(_MOVES), tuple(_MOVES.values()), changed_spec=after)
     assert result.data["lost_links"] == [], result.detail
     assert result.ok or result.severity == "warning", result.detail
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+@pytest.mark.parametrize("indent", ["    ", "\t"])
+@pytest.mark.parametrize("moves", [False, True])
+def test_an_indented_literal_hides_neither_active_criterion_nor_move(tmp_path, indent, moves):
+    example = f"# Spec\n\n{indent}<!--\n\n"
+    after = _spec(rows=_MOVES) if moves else _spec(before=True)
+    after = after.replace("# Spec\n\n", example, 1)
+    new_tags = tuple(_MOVES.values()) if moves else (_SOURCE,)
+    result = _check(tmp_path, (_SOURCE + "/AC01", _SOURCE), (*new_tags, _SOURCE) if moves else new_tags,
+                    changed_spec=after)
+    assert result.data["lost_links"] == ([] if moves else [f"{_ID}::{_SOURCE}/AC01"]), result.detail
+    assert (result.ok or result.severity == "warning") == moves, result.detail

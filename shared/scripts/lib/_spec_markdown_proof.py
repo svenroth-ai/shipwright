@@ -18,6 +18,7 @@ _BLOCK_START = re.compile(r" {0,3}(?:<!--|(?:[-*+]|\d{1,9}[.)])\s)")
 _TABLE_LINE = re.compile(r" {0,3}\|")
 _TABLE_RULE = re.compile(r" {0,3}\|(?:[ \t]*:?-+:?[ \t]*\|)+[ \t]*")
 _RAW_HTML = re.compile(r" {0,3}<(pre|script|style|textarea)(?=[\s>]|$)", re.IGNORECASE)
+_LEADING_INDENT = re.compile(r"[ \t]*")
 
 
 def _without_comments(text: str, in_comment: bool) -> tuple[str, bool]:
@@ -83,6 +84,12 @@ def proof_lines(lines: list[str]) -> list[str]:
             continue
         if fence_start and not in_comment:
             fence = mark[1]
+            out.append("")
+            continue
+        # An indented code block can start only outside a paragraph. Keep an
+        # already open HTML comment authoritative across indented lines.
+        indent = _LEADING_INDENT.match(line)
+        if not paragraph and not in_comment and indent and len(indent[0].expandtabs(4)) >= 4:
             out.append("")
             continue
         paragraph.append(line)
