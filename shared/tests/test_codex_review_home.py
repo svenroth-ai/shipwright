@@ -117,8 +117,34 @@ def test_the_spawned_exec_carries_the_chosen_home_and_keeps_the_ambient_environm
         assert env["HTTPS_PROXY"] == "http://proxy.invalid:3128" and env["SSL_CERT_FILE"] == "ca.pem"
 
 
-def test_the_panel_and_the_review_leg_share_one_resolver():
-    sys.path.insert(0, str(_LIB_DIR.parent))
+def test_the_panel_and_the_review_leg_share_one_resolver(monkeypatch):
+    monkeypatch.syspath_prepend(str(_LIB_DIR.parent))
     from lib import codex_review_home as packaged
     from lib import conversion_panel_codex_preflight as pre
     assert pre.codex_home is packaged.codex_home and pre.HOME_VAR == packaged.HOME_VAR == home_mod.HOME_VAR
+
+
+def test_an_unreadable_instruction_file_counts_as_present(monkeypatch, tmp_path):
+    (tmp_path / "AGENTS.md").mkdir()   # read_bytes() raises on a directory: fail closed, never send it along
+    assert home_mod.global_instructions(tmp_path) == "AGENTS.md" and home_mod.refusal(tmp_path)
+
+
+def test_a_named_home_that_does_not_exist_is_reported_as_such(monkeypatch, tmp_path):
+    _fake_home(monkeypatch, tmp_path)
+    monkeypatch.setenv(home_mod.HOME_VAR, str(tmp_path / "typo"))
+    monkeypatch.setattr(cmd_resolver.shutil, "which", lambda _n: "/usr/bin/codex")
+    monkeypatch.setattr(legs.subprocess, "run", lambda *a, **k: pytest.fail("codex must not run"))
+    available, reason = legs.is_codex_available()
+    assert available is False and "does not exist" in reason and home_mod.HOME_VAR in reason
+
+
+def test_an_unresolvable_home_makes_the_leg_unavailable_instead_of_raising(monkeypatch, tmp_path):
+    _fake_home(monkeypatch, tmp_path)
+    monkeypatch.setattr(cmd_resolver.shutil, "which", lambda _n: "/usr/bin/codex")
+
+    def _no_home():
+        raise RuntimeError("no home directory")
+
+    monkeypatch.setattr(home_mod.Path, "home", staticmethod(_no_home))
+    available, reason = legs.is_codex_available()
+    assert available is False and "cannot be resolved" in reason

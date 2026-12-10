@@ -55,5 +55,11 @@ def refusal(home: Path) -> str:
 def review_env() -> tuple[dict[str, str], str]:
     """``(env, refusal)`` of a Codex review call: the process environment exactly as before (proxy and certificate variables
     keep working) with only ``CODEX_HOME`` set explicitly to the chosen home, and why that home may not be used (``""`` = it may)."""
-    home = codex_home()
-    return {**os.environ, "CODEX_HOME": str(home)}, refusal(home)
+    try:
+        home = codex_home()
+    except (RuntimeError, OSError) as exc:  # Path.home() raises where no home variable is set
+        return dict(os.environ), f"the Codex home cannot be resolved: {exc}"
+    env = {**os.environ, "CODEX_HOME": str(home)}
+    if (os.environ.get(HOME_VAR) or os.environ.get("CODEX_HOME")) and not home.is_dir():  # a named home that is not there = a typo
+        return env, f"the Codex home {home} does not exist; log in with CODEX_HOME set to it, or fix {HOME_VAR}"
+    return env, refusal(home)
