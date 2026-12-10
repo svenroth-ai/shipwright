@@ -151,7 +151,11 @@ def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set
         fr, ac = src.split("/", 1)
         return src in tagged_criteria or ac in criteria_in_source(fr, block)
 
-    moves, split_sources = criterion_moves(base, head, changed, read, source_still_live=source_still_live)
+    dropped_criteria = {unit for pair, criteria in base_pairs.items() if split(pair[0])[0] in changed
+                        for unit in criteria - head_pairs.get(pair, frozenset())}
+    proof_frs = {unit.split("/", 1)[0] for unit in dropped_criteria}
+    moves, split_sources = criterion_moves(base, head, changed, read, proof_frs=proof_frs,
+                                           source_still_live=source_still_live)
     checkable = live | split_sources
     split_frs = {u.split("/", 1)[0] for u in split_sources}
     has_bare_evidence = "bare_fr_bindings" in base and "bare_fr_bindings" in head

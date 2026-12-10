@@ -4,6 +4,7 @@ import pytest
 
 from lib._spec_markdown_proof import MoveProofError
 from lib.ac_move_map import parse_move_map, render_section
+from lib.fr_split_spec import split_spec
 from shared.tests.test_tag_binding_criterion_moves import (
     _check, _DEST, _ID, _OTHER, _SOURCE, _SPEC, _spec, _TEST, _test, _TEXT,
 )
@@ -205,6 +206,7 @@ def test_indented_example_cannot_end_the_live_source_section(tmp_path, marker):
     ("fence", f"**{_SOURCE}: Account**"),
     ("fence", f"##### {_SOURCE}: Account"),
     ("inline-code", f"**{_SOURCE}: Account**"),
+    ("quote", f"> **{_SOURCE}: Account**"),
     ("prose", f"**{_SOURCE}** and **another requirement**"),
 ])
 def test_a_second_active_source_definition_vetoes_the_move(tmp_path, context, anchor):
@@ -247,6 +249,40 @@ def test_refused_infrastructure_class_counts_the_claimed_criterion_in_loss_share
     result = gate.check_test_tag_binding(root, RUN, head)
     assert result.data["lost_links"] == [f"{_ID}::{_SOURCE}"], result.detail
     assert "bad-infra-class" in result.detail and "lost-link-share" in result.detail, result.detail
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+@pytest.mark.parametrize("intermediate_stays", [False, True])
+def test_two_recorded_splits_preserve_the_same_link_only_without_a_live_copy(tmp_path, intermediate_stays):
+    before = (
+        "# Spec\n\n## Functional Requirements\n\n"
+        "| ID | Name | Description | Priority | Layers |\n|---|---|---|---|---|\n"
+        f"| {_SOURCE} | Account | Account balances | Must | unit |\n\n### {_SOURCE} — Account\n\n"
+        + "".join(f"- (E) [AC{n:02d}] The account shows balance {n}.\n" for n in range(1, 10))
+    )
+    first, _, [middle] = split_spec(before, {"source": _SOURCE, "parts": [
+        {"title": "Displays", "description": "View balances", "acs": [1, 2, 3, 4, 5, 6]},
+    ]})
+    after, _, [final] = split_spec(first, {"source": middle, "parts": [
+        {"title": "History", "description": "View historical balances", "acs": [1, 2, 3]},
+    ]})
+    if intermediate_stays:
+        label = f"### {middle} — Displays\n\n"
+        assert label in after
+        after = after.replace(label, label + "- (E) [AC01] The account shows balance 1.\n")
+    root, head = _repo(tmp_path, {_SPEC: before, _TEST: _test(_SOURCE + "/AC01")},
+                       {_SPEC: after, _TEST: _test(final + "/AC01")})
+    result = gate.check_test_tag_binding(root, RUN, head)
+    assert result.data["lost_links"] == ([f"{_ID}::{_SOURCE}"] if intermediate_stays else []), result.detail
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+def test_spec_only_change_does_not_require_move_evidence(tmp_path):
+    before = _spec(before=True)
+    root, head = _repo(tmp_path, {_SPEC: before, _TEST: _test(*_MOVES)},
+                       {_SPEC: before + "\n## Notes\n\n```text\nAn unclosed example.\n"})
+    result = gate.check_test_tag_binding(root, RUN, head)
+    assert result.ok and result.data.get("lost_links", []) == [], result.detail
 
 
 @pytest.mark.covers("FR-01.11/AC148")

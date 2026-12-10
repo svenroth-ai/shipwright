@@ -35,8 +35,11 @@ _FR_LABEL = re.compile(rf"^({_FR_ID})\b")
 def _bold_fr_labels(document: ProofDocument) -> list[tuple[int, int, str]]:
     """Return alternate anchors and the line spans of their containing paragraphs."""
     labels: list[tuple[int, int, str]] = []
+    quote_depth = 0
     for parent, token in zip(document.tokens, document.tokens[1:]):
-        if parent.type != "paragraph_open" or token.type != "inline" or not parent.map:
+        if parent.type in {"blockquote_open", "blockquote_close"}:
+            quote_depth += parent.nesting
+        if quote_depth or parent.type != "paragraph_open" or token.type != "inline" or not parent.map:
             continue
         for is_break, children in groupby(token.children or (), key=lambda c: c.type in {"softbreak", "hardbreak"}):
             if is_break:
@@ -98,12 +101,29 @@ def _criteria(document: ProofDocument, visible: list[str], sections: dict[str, t
     return catalog
 
 
-def criterion_moves(base: dict, head: dict, changed: set[str], read, *,
+def _recorded_path(src: str, dst: str, rows: dict[str, str],
+                   intermediate_is_gone: Callable[[str], bool]) -> bool:
+    """All newly recorded hops keep the criterion number and leave no live copy."""
+    number = src.split("/", 1)[1]
+    seen = {src}
+    while (target := rows.get(src)) is not None and target not in seen:
+        if target.split("/", 1)[1] != number:
+            return False
+        if target == dst:
+            return True
+        if not intermediate_is_gone(target):
+            return False
+        seen.add(target)
+        src = target
+    return False
+
+
+def criterion_moves(base: dict, head: dict, changed: set[str], read, *, proof_frs: set[str],
                     source_still_live: Callable[[str, tuple[str, ...]], bool]) -> tuple[dict[str, str], set[str]]:
     """Return proven moves and source units that must not be mistaken for ordinary retirements.
 
     Split bullet bodies prove wording; the caller's broader live inventory must also agree that the source is gone.
-    The split tool appends a direct row in the same spec. Historical rows cannot supply today's proof.
+    The split tool appends each hop in the same spec. Historical rows cannot supply today's proof.
     A source named by a new row or copied verbatim to a new requirement still has a binding to account
     for, even when the proof is incomplete. Mere removal without either signal follows the retirement rule.
     """
@@ -112,6 +132,8 @@ def criterion_moves(base: dict, head: dict, changed: set[str], read, *,
     candidates: set[str] = set()
     base_specs, head_specs = _spec_requirements(base), _spec_requirements(head)
     for path in sorted(changed & base_specs.keys() & head_specs.keys()):
+        if not proof_frs & base_specs[path]:
+            continue  # only a dropped binding can need proof from this document
         before, after = read(path, "base"), read(path, "head")
         if not before or not after:
             raise ReadError(f"cannot read both spec texts at {path} to compare criterion moves")
@@ -142,12 +164,18 @@ def criterion_moves(base: dict, head: dict, changed: set[str], read, *,
             continue
         source_lines = after_doc.structural_lines(retain_indented=True)
         source_blocks = {fr: tuple(source_lines[start:stop]) for fr, (start, stop) in new_sections.items()}
+
+        def intermediate_is_gone(unit: str) -> bool:
+            fr, _ = unit.split("/", 1)
+            return fr not in base_frs and fr in new and not source_still_live(unit, source_blocks[fr])
+
         for dest, source in real_moves(old_keys, new_keys, proven_rows).items():
             fr, ac = dest
             src, dst = "/".join(source), "/".join(dest)
             if (source[0] in new and fr not in base_frs
                     and int(fr[6:]) not in taken_fr_numbers(visible_base, fr[3:5])
-                    and proven_rows.get(src) == dst and old[source[0]][source[1]] == new[fr][ac]
+                    and old[source[0]][source[1]] == new[fr][ac]
+                    and _recorded_path(src, dst, proven_rows, intermediate_is_gone)
                     and not source_still_live(src, source_blocks[source[0]])):
                 confirmed[src] = dst
     return confirmed, candidates
