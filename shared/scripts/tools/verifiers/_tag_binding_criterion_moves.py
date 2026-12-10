@@ -15,6 +15,7 @@ if str(_SHARED_SCRIPTS) not in sys.path:
 
 from lib._spec_markdown_proof import MoveProofError, ProofDocument, parse_proof  # noqa: E402
 from lib.ac_move_map import claimed_move_sources, read_proof_map, real_moves  # noqa: E402
+from lib.fr_criteria import _FR_ID, normalise_fr_id  # noqa: E402
 from lib.fr_split_spec import SplitError, split_criterion_lines, taken_fr_numbers  # noqa: E402
 
 from ._keystone_base_manifest import ReadError  # noqa: E402
@@ -28,7 +29,7 @@ def _spec_requirements(manifest: dict) -> dict[str, set[str]]:
     return specs
 
 
-_FR_LABEL = re.compile(r"^(FR[- ]?\d{2}\.\d{2,})\b")
+_FR_LABEL = re.compile(rf"^({_FR_ID})\b")
 
 
 def _bold_fr_labels(document: ProofDocument) -> list[tuple[int, int, str]]:
@@ -49,7 +50,7 @@ def _bold_fr_labels(document: ProofDocument) -> list[tuple[int, int, str]]:
                     or any(child.level == opening.level for child in line[1:-1])):
                 continue
             if match := _FR_LABEL.match(label.content.lstrip()):
-                labels.append((*parent.map, match[1].replace(" ", "-")))
+                labels.append((*parent.map, normalise_fr_id(match[1])))
     return labels
 
 
@@ -64,7 +65,7 @@ def _sections(document: ProofDocument, frs: set[str]) -> dict[str, tuple[int, in
         match = _FR_LABEL.match(heading.title)
         if not match:
             continue
-        fr = match[1].replace(" ", "-")
+        fr = normalise_fr_id(match[1])
         if fr not in frs:
             continue
         if fr in seen:
