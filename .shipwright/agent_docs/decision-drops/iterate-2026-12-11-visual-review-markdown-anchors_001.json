@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-11-visual-review-markdown-anchors",
+  "date": "2026-12-11",
+  "section": "Iterate: Visual review scope",
+  "title": "Scope offline report exceptions to the official repository",
+  "context": "K0 was classified as web UI because an unchanged Markdown anchor was present in a touched generator. The new visual gate introduced this false positive when it searched entire changed source files without distinguishing their output destinations.",
+  "decision": "Both inline HTML probes exclude only verified offline document paths when local Git origin identifies the official repository.",
+  "consequences": "The same paths in other projects still trigger normal detection. Revisit the exact exception if any listed generator begins feeding a live UI.",
+  "rationale": "A project-scoped exact list preserves markup-only server render helpers while keeping receipt validation and declared scope independent.",
+  "rejected": "Route-only heuristics miss render helpers; a no-visible-effect declaration cannot and should not override detected browser source.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

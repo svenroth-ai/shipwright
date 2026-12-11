@@ -1,0 +1,83 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-11-visual-review-markdown-anchors",
+    "date": "2026-12-11",
+    "unit": {
+      "status": "passed",
+      "total": 32025,
+      "skipped": 97,
+      "passed": 31928
+    },
+    "integration": {
+      "status": "passed",
+      "total": 718,
+      "skipped": 1,
+      "passed": 717
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "Source edits to verified offline reports do not require a browser receipt on the official origin.",
+          "disposition": "tested",
+          "evidence": "test_visual_review_check.py::test_editing_offline_report_source_does_not_require_browser_evidence (five actual sources)"
+        },
+        {
+          "behavior": "Offline report markup does not turn a translation-only change into a web change.",
+          "disposition": "tested",
+          "evidence": "test_visual_review_check.py::test_offline_reports_do_not_make_localization_a_web_surface"
+        },
+        {
+          "behavior": "Live inline HTML still triggers local and host review, including a removal or translation-only diff and an identical path in another repo.",
+          "disposition": "tested",
+          "evidence": "test_visual_review_check.py::test_non_exempt_inline_renderer_still_requires_evidence; ::test_server_rendered_change_requires_evidence_even_without_frontend_files"
+        }
+      ],
+      "counts": {
+        "testable": 3,
+        "tested": 3,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 2,
+        "covered_acs": 2
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run --python 3.11 --extra dev python -m pytest shared/tests/test_visual_review_check.py -q",
+      "exit_code": 0,
+      "tests_run": 28,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-11-visual-review-markdown-anchors/surface_verification.log",
+      "timestamp": "2026-12-11T15:17:27.728Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-11-visual-review-markdown-anchors",
+    "commit": "9294c1721da6e867ee425229b323cfaf522405eb",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}
