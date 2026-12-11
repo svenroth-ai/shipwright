@@ -41,9 +41,15 @@ def test_missing_parser_is_a_finding_through_both_uv_entry_points(tmp_path, via_
         "    return real_import(name, *args, **kwargs)\n"
         "builtins.__import__ = no_parser\n", encoding="utf-8",
     )
+    # Project sync can cache the wheels without the registry metadata needed by an inline script.
+    # Let uv resolve the two script pins from PyPI without using caller-supplied package sources.
+    source_overrides = {"UV_INDEX", "UV_DEFAULT_INDEX", "UV_INDEX_URL", "UV_EXTRA_INDEX_URL",
+                        "UV_FIND_LINKS", "UV_NO_INDEX", "UV_OFFLINE"}
+    env = {key: value for key, value in os.environ.items() if key.upper() not in source_overrides}
     result = subprocess.run(
-        ["uv", "run", "--no-project", "--no-config", "--offline", "--script", str(entry), *args],
-        cwd=root, env={**os.environ, "PYTHONPATH": str(tmp_path), "PYTHONIOENCODING": "utf-8"},
+        ["uv", "run", "--no-project", "--no-config", "--default-index", "https://pypi.org/simple",
+         "--script", str(entry), *args],
+        cwd=root, env={**env, "PYTHONPATH": str(tmp_path), "PYTHONIOENCODING": "utf-8"},
         capture_output=True, text=True, encoding="utf-8", timeout=90, check=False,
     )
     report = result.stdout + result.stderr
