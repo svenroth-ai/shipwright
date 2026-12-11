@@ -16,7 +16,7 @@ from conversion_panel_helpers import ID, Fake  # noqa: E402
 from lib import conversion_panel_auth as auth  # noqa: E402
 from test_conversion_panel_cli import AUTH, T0, git, grant, project, record, run  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC110")
+pytestmark = pytest.mark.covers("FR-01.27/AC110")
 
 
 def test_a_local_branch_or_tag_called_origin_main_never_stands_in_for_the_remote_ref(tmp_path):

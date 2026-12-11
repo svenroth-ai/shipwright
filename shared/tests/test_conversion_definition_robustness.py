@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "shared" / "scripts"))
 
 from lib.conversion_definition import validate  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC77")
+pytestmark = pytest.mark.covers("FR-01.27/AC77")
 
 
 def test_the_real_registry_shape_is_matched():

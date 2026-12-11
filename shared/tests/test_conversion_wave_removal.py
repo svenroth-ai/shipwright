@@ -19,7 +19,7 @@ from lib.conversion_repo_view import open_view  # noqa: E402
 from testkit import golden_lock  # noqa: E402
 
 FILE = f"{T}/test_cand_a.py"
-pytestmark = pytest.mark.covers("FR-01.11/AC121")
+pytestmark = pytest.mark.covers("FR-01.27/AC121")
 
 
 @pytest.fixture

@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "shared" / "scripts" / "tools"))
 
 from lib import conversion_stops as stops  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC94")
+pytestmark = pytest.mark.covers("FR-01.27/AC94")
 
 
 def conds(obs):

@@ -17,7 +17,7 @@ from lib.conversion_definition import DefinitionError, default_path, load_defini
 from lib.conversion_repo_view import CommitView, ViewError  # noqa: E402
 from shared.tests.conversion_definition_helpers import CHANGELOG_P0, FIXTURES, GOOD, _git, _messages, _monorepo, _repo  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC77")
+pytestmark = pytest.mark.covers("FR-01.27/AC77")
 
 
 def test_a_valid_definition_in_a_customer_repo_validates_without_monorepo_sources(tmp_path):

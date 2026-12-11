@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT / "shared" / "scripts"))
 from lib.conversion_definition import validate  # noqa: E402
 from shared.tests.conversion_definition_helpers import GOOD, _messages, _repo  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC78")
+pytestmark = pytest.mark.covers("FR-01.27/AC78")
 
 
 def _with(**changes):

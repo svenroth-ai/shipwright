@@ -11,7 +11,7 @@ from lib import conversion_panel_record as prec
 from lib.conversion_gate1_text import plain_language_problems
 from shared.tests.test_conversion_report import T0, make_repo, report, run
 
-pytestmark = pytest.mark.covers("FR-01.11/AC110")
+pytestmark = pytest.mark.covers("FR-01.27/AC110")
 STAMP = ".shipwright/planning/iterate/campaigns/dfp-acme/panel_version.json"
 NOW = "2026-12-06T10:00:00+00:00"
 TEST = "plugins/acme/tests/test_x.py::test_x"

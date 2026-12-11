@@ -53,29 +53,29 @@ def _same(got: dict, part: str) -> None:
         assert eq.norm(got[key]) == want[key], f"{part}.{key} differs from the original harness"
 
 
-@pytest.mark.covers("FR-01.11/AC97")
+@pytest.mark.covers("FR-01.27/AC97")
 def test_build_part_equals_the_original(tmp_path):
     _same(eq.compute_build(API, tmp_path), "build")
 
 
-@pytest.mark.covers("FR-01.11/AC97")
+@pytest.mark.covers("FR-01.27/AC97")
 def test_collect_part_equals_the_original(tmp_path):
     _same(eq.compute_collect(API, tmp_path), "collect")
 
 
-@pytest.mark.covers("FR-01.11/AC97")
+@pytest.mark.covers("FR-01.27/AC97")
 def test_report_part_equals_the_original(tmp_path):
     _same(eq.compute_report(API, tmp_path), "report")
 
 
-@pytest.mark.covers("FR-01.11/AC97")
+@pytest.mark.covers("FR-01.27/AC97")
 def test_launch_stays_disabled():
     with pytest.raises(SystemExit) as stopped:
         runscenario.main(["launch", "--out", "x"])
     assert "launch is disabled" in str(stopped.value)
 
 
-@pytest.mark.covers("FR-01.11/AC97")
+@pytest.mark.covers("FR-01.27/AC97")
 def test_the_command_line_starts_from_another_directory(tmp_path):
     done = subprocess.run([sys.executable, str(_TESTKIT / "runscenario.py"), "collect", "--help"], cwd=str(tmp_path),
                           capture_output=True, text=True, encoding="utf-8", check=False)
@@ -83,7 +83,7 @@ def test_the_command_line_starts_from_another_directory(tmp_path):
     assert "--transcript" in done.stdout
 
 
-@pytest.mark.covers("FR-01.11/AC97")
+@pytest.mark.covers("FR-01.27/AC97")
 def test_every_harness_file_stays_under_the_line_cap():
     files = sorted(_TESTKIT.glob("fullrun_*.py")) + [_TESTKIT / "runscenario.py", _TESTKIT / "gh_model_shim.py"]
     assert len(files) >= 11
@@ -91,7 +91,7 @@ def test_every_harness_file_stays_under_the_line_cap():
     assert not too_long, f"split the module, the cap is 300 lines: {too_long}"
 
 
-@pytest.mark.covers("FR-01.11/AC97")
+@pytest.mark.covers("FR-01.27/AC97")
 def test_build_refuses_a_run_directory_inside_the_repository(tmp_path, monkeypatch):
     monkeypatch.setattr(fullrun_tree, "WORK_ROOT", tmp_path / "home")
     repo = _TESTS.parent.parent
@@ -110,7 +110,7 @@ def isolated_imports():
         sys.modules.pop(name, None)
 
 
-@pytest.mark.covers("FR-01.11/AC97")
+@pytest.mark.covers("FR-01.27/AC97")
 def test_build_then_collect_run_offline_through_the_command_line(tmp_path, monkeypatch, capsys, isolated_imports):
     repo, out, home = _TESTS.parent.parent, tmp_path / "rundir", tmp_path / "home"
     monkeypatch.setattr(fullrun_tree, "WORK_ROOT", home)
@@ -147,7 +147,7 @@ def test_build_then_collect_run_offline_through_the_command_line(tmp_path, monke
     assert differs.value.code == 1 and "dry trace differs from the committed replay trace" in capsys.readouterr().out
 
 
-@pytest.mark.covers("FR-01.11/AC97")
+@pytest.mark.covers("FR-01.27/AC97")
 def test_build_refuses_paths_the_prompt_would_have_to_quote(tmp_path, monkeypatch):
     monkeypatch.setattr(fullrun_tree, "WORK_ROOT", tmp_path / "home")
     repo = _TESTS.parent.parent
@@ -156,7 +156,7 @@ def test_build_refuses_paths_the_prompt_would_have_to_quote(tmp_path, monkeypatc
     assert "whitespace" in str(stopped.value)
 
 
-@pytest.mark.covers("FR-01.11/AC97")
+@pytest.mark.covers("FR-01.27/AC97")
 def test_the_shell_shim_is_executable_where_the_mode_matters(tmp_path):
     ghbin = fullrun_env.write_shims(tmp_path, Path("/work/t-abc"))
     assert {p.name for p in ghbin.iterdir()} == {"gh", "gh.cmd", "gh_model_shim.py"}
@@ -170,7 +170,7 @@ def _git(cwd, *args):
                    cwd=str(cwd), check=True, capture_output=True, env=env)
 
 
-@pytest.mark.covers("FR-01.11/AC97")
+@pytest.mark.covers("FR-01.27/AC97")
 def test_nothing_is_written_into_the_main_checkout_that_holds_the_worktree(tmp_path, monkeypatch):
     main, linked = tmp_path / "main", tmp_path / "main" / ".worktrees" / "unit"
     main.mkdir()

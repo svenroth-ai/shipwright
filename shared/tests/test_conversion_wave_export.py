@@ -17,7 +17,7 @@ from lib import conversion_wave as wave  # noqa: E402
 from shared.tests.conversion_tools_helpers import DEFINITION  # noqa: E402
 from shared.tests.test_conversion_wave_cli import T0, commit, git, make_repo, run  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC137")
+pytestmark = pytest.mark.covers("FR-01.27/AC137")
 
 REGISTRY = "shared/config/plugin_conversion.json"
 LIST = "plugins/acme/tests/golden/promise_list.json"

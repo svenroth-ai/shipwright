@@ -18,7 +18,7 @@ from lib import conversion_wave as wave  # noqa: E402
 from shared.tests.test_conversion_wave import RESOLVED, change, ctx  # noqa: E402
 from shared.tests.test_conversion_wave_cli import CAMPAIGN, T0, commit, git, make_repo, run  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC94", "FR-01.11/AC95", "FR-01.11/AC96")
+pytestmark = pytest.mark.covers("FR-01.27/AC94", "FR-01.27/AC95", "FR-01.27/AC96")
 
 RES = {**RESOLVED, "weight": {**RESOLVED["weight"], "W-03": {"entry": "e-guard", "do": "remove_if_tp_test"}}}
 

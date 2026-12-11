@@ -92,7 +92,7 @@ def _answers(repo):
     return data
 
 
-@pytest.mark.covers("FR-01.11/AC83")
+@pytest.mark.covers("FR-01.27/AC83")
 def test_gate1_renders_every_section_with_the_weight_list_and_conditional_rows(repo):
     rc, out, err = run(repo, "gate1")
     assert rc == 0, err
@@ -117,7 +117,7 @@ def test_gate1_renders_every_section_with_the_weight_list_and_conditional_rows(r
     assert "an example inside" not in out
 
 
-@pytest.mark.covers("FR-01.11/AC83")
+@pytest.mark.covers("FR-01.27/AC83")
 def test_gate1_states_fewer_than_half_and_no_model_runs(repo):
     cov = json.loads((repo / T0 / "coverage.json").read_text(encoding="utf-8"))
     cov["acs"] = {k: [] for k in cov["acs"]}
@@ -127,7 +127,7 @@ def test_gate1_states_fewer_than_half_and_no_model_runs(repo):
     assert "no model runs are planned" in out
 
 
-@pytest.mark.covers("FR-01.11/AC83")
+@pytest.mark.covers("FR-01.27/AC83")
 def test_gate1_budget_follows_the_definition_model_and_scenarios(repo):
     d = json.loads((repo / "def.json").read_text(encoding="utf-8"))
     d["model_for_real_runs"] = "opus"
@@ -137,7 +137,7 @@ def test_gate1_budget_follows_the_definition_model_and_scenarios(repo):
     assert "private throwaway repository with a private remote" in out
 
 
-@pytest.mark.covers("FR-01.11/AC83")
+@pytest.mark.covers("FR-01.27/AC83")
 def test_the_document_is_plain_language(repo):
     out = run(repo, "gate1")[1]
     assert plain_language_problems(out) == []
@@ -150,7 +150,7 @@ def test_the_document_is_plain_language(repo):
     assert not re.search(r"\b(T0|Tp|Tz|L[123]|P\d+)\b", body)
 
 
-@pytest.mark.covers("FR-01.11/AC83")
+@pytest.mark.covers("FR-01.27/AC83")
 def test_the_template_is_written_once_and_never_overwritten(repo):
     t = repo / "answers.json"
     assert run(repo, "gate1", "--template", str(t))[0] == 0
@@ -162,14 +162,14 @@ def test_the_template_is_written_once_and_never_overwritten(repo):
     assert out.startswith("# Gate 1")
 
 
-@pytest.mark.covers("FR-01.11/AC83")
+@pytest.mark.covers("FR-01.27/AC83")
 def test_gate1_needs_the_t0_outputs(repo):
     (repo / T0 / "pins.json").unlink()
     rc, _, err = run(repo, "gate1")
     assert rc == 2 and "pins.json" in err
 
 
-@pytest.mark.covers("FR-01.11/AC84")
+@pytest.mark.covers("FR-01.27/AC84")
 def test_a_complete_decisions_file_validates(repo):
     (repo / T0 / "decisions.json").write_text(json.dumps(_answers(repo)), encoding="utf-8")
     rc, out, err = run(repo, "decisions")
@@ -180,7 +180,7 @@ def test_a_complete_decisions_file_validates(repo):
     assert summary["resolved"]["findings"] == {"F-01": "fix", "F-02": "later", "F-03": "nothing"}
 
 
-@pytest.mark.covers("FR-01.11/AC84")
+@pytest.mark.covers("FR-01.27/AC84")
 def test_the_empty_template_does_not_validate_and_names_every_gap(repo):
     rows = _rows(repo)
     assert run(repo, "gate1", "--template")[0] == 0   # the empty file the tool writes, as the operator first gets it
@@ -190,7 +190,7 @@ def test_the_empty_template_does_not_validate_and_names_every_gap(repo):
     assert all(f"weight {r['id']}: action must be" in out for r in rows)
 
 
-@pytest.mark.covers("FR-01.11/AC84")
+@pytest.mark.covers("FR-01.27/AC84")
 def test_a_no_approval_is_valid_but_reported(repo):
     data = _answers(repo)
     data["approvals"]["canary"] = "no"
@@ -199,12 +199,12 @@ def test_a_no_approval_is_valid_but_reported(repo):
     assert rc == 0 and "extend decides" in out and json.loads(run(repo, "decisions", "--json")[1])["all_approved"] is False
 
 
-@pytest.mark.covers("FR-01.11/AC83")
+@pytest.mark.covers("FR-01.27/AC83")
 def test_finding_titles_read_rows_and_bullets_outside_code_blocks():
     assert titles(FINDINGS) == {"F-01": "The skill asks twice", "F-02": "The docs name a removed flag", "F-03": "A promise has no test"}
 
 
-@pytest.mark.covers("FR-01.11/AC84")
+@pytest.mark.covers("FR-01.27/AC84")
 def test_answers_written_against_other_t0_outputs_are_refused(repo):
     (repo / T0 / "decisions.json").write_text(json.dumps(_answers(repo)), encoding="utf-8")
     assert run(repo, "decisions")[0] == 0
@@ -215,33 +215,33 @@ def test_answers_written_against_other_t0_outputs_are_refused(repo):
     assert rc == 1 and "t0_fingerprint does not match" in out
 
 
-@pytest.mark.covers("FR-01.11/AC83")
+@pytest.mark.covers("FR-01.27/AC83")
 def test_exactly_half_tested_is_not_a_warning(repo):
     out = run(repo, "gate1")[1]
     assert "**1 of 2** promises" in out and "Fewer than half" not in out
 
 
-@pytest.mark.covers("FR-01.11/AC83")
+@pytest.mark.covers("FR-01.27/AC83")
 def test_a_missing_findings_file_is_unusable_not_empty(repo):
     (repo / ".shipwright/planning/campaigns/dfp-acme-FINDINGS.md").unlink()
     rc, _, err = run(repo, "gate1")
     assert rc == 2 and "does not exist" in err
 
 
-@pytest.mark.covers("FR-01.11/AC83")
+@pytest.mark.covers("FR-01.27/AC83")
 def test_the_template_defaults_to_the_decisions_path_and_out_cannot_clobber_it(repo):
     assert run(repo, "gate1", "--template")[0] == 0 and (repo / T0 / "decisions.json").is_file()
     rc, _, err = run(repo, "gate1", "--out", str(repo / T0 / "decisions.json"))
     assert rc == 2 and "must not be the answers file" in err
 
 
-@pytest.mark.covers("FR-01.11/AC83")
+@pytest.mark.covers("FR-01.27/AC83")
 def test_the_command_line_entry_point_runs(repo):
     p = subprocess.run([sys.executable, str(CLI), "gate1", "--definition", str(repo / "def.json"), "--repo-root", str(repo)], capture_output=True, text=True, encoding="utf-8")
     assert p.returncode == 0 and p.stdout.startswith("# Gate 1 for acme")
 
 
-@pytest.mark.covers("FR-01.11/AC83")
+@pytest.mark.covers("FR-01.27/AC83")
 def test_findings_the_reader_would_skip_make_the_input_unusable(repo):
     f = repo / ".shipwright/planning/campaigns/dfp-acme-FINDINGS.md"
     f.write_text(FINDINGS + "\n```\n- **F-04: after a fence that never closes**\n", encoding="utf-8")
@@ -249,7 +249,7 @@ def test_findings_the_reader_would_skip_make_the_input_unusable(repo):
     assert rc == 2 and "cannot be read in full" in err
 
 
-@pytest.mark.covers("FR-01.11/AC83")
+@pytest.mark.covers("FR-01.27/AC83")
 def test_shorthand_from_the_plugin_data_is_warned_about_not_silently_shown(repo):
     f = repo / ".shipwright/planning/campaigns/dfp-acme-FINDINGS.md"
     f.write_text(FINDINGS.replace("The skill asks twice", "T0 and P11 disagree"), encoding="utf-8")
@@ -257,7 +257,7 @@ def test_shorthand_from_the_plugin_data_is_warned_about_not_silently_shown(repo)
     assert rc == 0 and "plain-language warning" in err and "T0" in err and "T0 and P11 disagree" in out
 
 
-@pytest.mark.covers("FR-01.11/AC84")
+@pytest.mark.covers("FR-01.27/AC84")
 def test_answers_written_against_an_edited_findings_body_are_refused(repo):
     (repo / T0 / "decisions.json").write_text(json.dumps(_answers(repo)), encoding="utf-8")
     f = repo / ".shipwright/planning/campaigns/dfp-acme-FINDINGS.md"
@@ -266,7 +266,7 @@ def test_answers_written_against_an_edited_findings_body_are_refused(repo):
     assert rc == 1 and "t0_fingerprint does not match" in out
 
 
-@pytest.mark.covers("FR-01.11/AC84")
+@pytest.mark.covers("FR-01.27/AC84")
 def test_a_null_weight_answer_is_named_not_resolved(repo):
     data = _answers(repo)
     data["weight"][_rows(repo)[0]["id"]] = None
@@ -275,7 +275,7 @@ def test_a_null_weight_answer_is_named_not_resolved(repo):
     assert rc == 1 and "must be an object" in out
 
 
-@pytest.mark.covers("FR-01.11/AC150")
+@pytest.mark.covers("FR-01.27/AC150")
 def test_the_gate1_command_shows_a_retire_finding_in_its_own_block_and_the_template_lists_it(repo):
     path = repo / ".shipwright/planning/campaigns/dfp-acme-FINDINGS.md"
     path.write_text(FINDINGS + "  - Evidence: nothing reads this rule and no promise names it.\n  - Severity: retire (b).\n", encoding="utf-8")

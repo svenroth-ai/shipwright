@@ -18,7 +18,7 @@ from lib import conversion_wave as wave  # noqa: E402
 from shared.tests.test_conversion_final import CLOSED, SAVINGS, decisions, weight_report  # noqa: E402
 from shared.tests.test_conversion_wave import ENTRIES, RESOLVED, TEST_ID, change, ctx, refused, removal  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC94", "FR-01.11/AC95", "FR-01.11/AC96")
+pytestmark = pytest.mark.covers("FR-01.27/AC94", "FR-01.27/AC95", "FR-01.27/AC96")
 
 GONE = "plugins/acme/scripts/gone.py"
 

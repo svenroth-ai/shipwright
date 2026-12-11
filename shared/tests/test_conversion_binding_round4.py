@@ -8,7 +8,7 @@ import pytest
 from lib.conversion_binding_chain import gaps
 from shared.tests.conversion_binding_helpers import COVER_AC1, analyse, build, by_test, pytest_file
 
-pytestmark = pytest.mark.covers("FR-01.11/AC109")
+pytestmark = pytest.mark.covers("FR-01.27/AC109")
 PLAIN = "def test_x():\n    assert 1\n"
 
 

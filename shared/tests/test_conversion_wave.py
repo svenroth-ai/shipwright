@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT / "shared" / "scripts"))
 from lib import conversion_baseline as bl  # noqa: E402
 from lib import conversion_wave as wave  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC95")
+pytestmark = pytest.mark.covers("FR-01.27/AC95")
 
 TEST_ID = "plugins/acme/tests/test_promise_x.py::test_gate_condition"
 ENTRIES = {

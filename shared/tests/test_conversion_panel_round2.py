@@ -15,7 +15,7 @@ from lib import conversion_panel as panel  # noqa: E402
 from lib import conversion_panel_record as prec  # noqa: E402
 from test_conversion_panel_cli import AUTH, T0, reply_name, git, grant, project, record, run  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC110")
+pytestmark = pytest.mark.covers("FR-01.27/AC110")
 
 
 def test_a_rerun_of_prepare_after_a_ledger_commit_keeps_the_record(tmp_path):

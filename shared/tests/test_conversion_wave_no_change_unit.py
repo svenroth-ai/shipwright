@@ -17,7 +17,7 @@ from lib import conversion_wave_collect as collect  # noqa: E402
 from shared.tests.test_conversion_wave import change, ctx, refused  # noqa: E402
 from shared.tests.test_conversion_wave_cli import commit, git, make_repo, run  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC145")
+pytestmark = pytest.mark.covers("FR-01.27/AC145")
 
 NO_ITEM = "no ac-at-start"
 FINDINGS = ".shipwright/planning/campaigns/dfp-acme-FINDINGS.md"

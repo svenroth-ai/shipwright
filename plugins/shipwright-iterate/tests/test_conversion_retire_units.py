@@ -23,7 +23,7 @@ def _units(findings: dict, inventory: dict | None = None) -> list[dict]:
     return eunits.units_after_gate(DEF, "dfp-x", "d.json", inventory or {}, {"findings": findings, "weight": {}})
 
 
-@pytest.mark.covers("FR-01.11/AC150")
+@pytest.mark.covers("FR-01.27/AC150")
 def test_a_taken_along_retire_finding_gets_a_unit_in_a_chain_right_after_t0_and_before_the_seams_and_the_harness():
     units = _units({"F-02": "retire", "F-01": "retire", "F-03": "fix", "F-04": "later"}, SEAM_INV)
     ids = [u["id"] for u in units]
@@ -35,14 +35,14 @@ def test_a_taken_along_retire_finding_gets_a_unit_in_a_chain_right_after_t0_and_
     assert deps["Wf-F-03"] == ["Tz"]
 
 
-@pytest.mark.covers("FR-01.11/AC150")
+@pytest.mark.covers("FR-01.27/AC150")
 def test_without_a_retire_finding_the_units_are_exactly_what_they_were():
     assert [u["id"] for u in _units({"F-01": "fix"})][:2] == ["T1", "Tp"]
     assert _units({"F-01": "fix"}) == eunits.units_after_gate(DEF, "dfp-x", "d.json", {}, {"findings": {"F-01": "fix"}, "weight": {}})
     assert _units({})[0]["depends_on"] == ["T0"]
 
 
-@pytest.mark.covers("FR-01.11/AC150")
+@pytest.mark.covers("FR-01.27/AC150")
 def test_the_retire_unit_text_tells_the_runner_to_check_the_evidence_strike_refresh_and_record_the_ac_kinds():
     text = _units({"F-07": "retire"})[0]["spec"]
     for needle in ("finding `F-07`", "Evidence:", "irreversible or outward", "security check", "`confirmed` intent element", "required CI check",
@@ -52,13 +52,13 @@ def test_the_retire_unit_text_tells_the_runner_to_check_the_evidence_strike_refr
     assert "conversion_tools.py inventory --definition d.json --data .shipwright/planning/campaigns/dfp-x-t0/inventory.json --refresh" in text
 
 
-@pytest.mark.covers("FR-01.11/AC150")
+@pytest.mark.covers("FR-01.27/AC150")
 def test_t0_asks_for_retire_candidates_with_the_four_reasons_and_the_never_list():
     text = cunits.t0_unit({**DEF, "plugin_root": "plugins/x", "skill_path": "s", "scope_frs": ["FR-1"], "test_roots": ["t"]}, "dfp-x", "d.json")["scope"]
     assert "Severity: retire" in text and "(a)" in text and "(d)" in text and "Evidence:" in text and "required CI check" in text
 
 
-@pytest.mark.covers("FR-01.11/AC150")
+@pytest.mark.covers("FR-01.27/AC150")
 def test_the_retire_text_forbids_striking_what_later_units_depend_on_and_ties_the_criterion_edit_to_the_ac_item():
     text = _units({"F-07": "retire"})[0]["spec"]
     for needle in ("scenario of the definition", "extraction block", "planned test seam", "approved promise", "weight row (`W-nn`)", "matching edit of the criterion text",

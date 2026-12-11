@@ -18,7 +18,7 @@ from lib.conversion_final import _gate_rows, _unit_of, unit_label  # noqa: E402
 from lib.conversion_final_tests import section  # noqa: E402
 from lib.conversion_removal_record import removals, safe_test_id  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC121")
+pytestmark = pytest.mark.covers("FR-01.27/AC121")
 FILE = f"{T}/test_cand_a.py"
 
 
@@ -138,7 +138,7 @@ def test_a_test_lost_without_an_approved_removal_is_a_problem(tmp_path):
     assert code == 1 and "no approved removal explains it" in doc and OTHER in doc, doc
 
 
-@pytest.mark.covers("FR-01.11/AC150")
+@pytest.mark.covers("FR-01.27/AC150")
 @pytest.mark.parametrize("how", ["orphan", "gate unit", "moved", "prose pin", "retire unit"])
 def test_a_lost_test_the_campaign_can_explain_keeps_the_report_closed(tmp_path, how):
     extra, body = f"{T}/test_extra.py", "def test_extra():\n    pass\n"

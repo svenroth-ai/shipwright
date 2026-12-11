@@ -22,19 +22,19 @@ import conversion_report as report  # noqa: E402
 DEFINITION = json.loads((ROOT / "shared" / "tests" / "fixtures" / "conversion_definitions" / "grade.json").read_text(encoding="utf-8"))
 
 
-@pytest.mark.covers("FR-01.11/AC83")
+@pytest.mark.covers("FR-01.27/AC83")
 def test_the_report_reads_the_files_and_folder_t0_writes(tmp_path):
     assert report.T0_FILES == cunits.T0_OUTPUTS
     slug = cunits.campaign_slug_for(DEFINITION)
     assert report.t0_dir_for(DEFINITION, tmp_path, None) == tmp_path / cunits.t0_dir(slug)
 
 
-@pytest.mark.covers("FR-01.11/AC109")
+@pytest.mark.covers("FR-01.27/AC109")
 def test_the_binding_stamp_init_writes_is_the_one_gate_1_looks_for():
     assert report.BINDING_MARKER == cunits.BINDING_MARKER and cunits.T0_OUTPUTS["binding"] == "binding.json" and cunits.BINDING_VERSION == 1
 
 
-@pytest.mark.covers("FR-01.11/AC83")
+@pytest.mark.covers("FR-01.27/AC83")
 @pytest.mark.parametrize("fixture", ["grade.json", "changelog_p0.json"])
 def test_the_folder_does_not_depend_on_the_findings_file_name(tmp_path, fixture):
     d = json.loads((ROOT / "shared" / "tests" / "fixtures" / "conversion_definitions" / fixture).read_text(encoding="utf-8"))

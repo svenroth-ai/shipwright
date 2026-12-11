@@ -27,7 +27,7 @@ def _blocking(report):
     return sorted({p["check"] for p in report["problems"] if p["severity"] == "blocking"})
 
 
-@pytest.mark.covers("FR-01.11/AC80")
+@pytest.mark.covers("FR-01.27/AC80")
 def test_clean_repo_passes_and_reports_the_cluster_row(tmp_path):
     d = make_repo(tmp_path / "r")
     rep = _report(tmp_path / "r", d)
@@ -37,14 +37,14 @@ def test_clean_repo_passes_and_reports_the_cluster_row(tmp_path):
     assert any(p["check"] == "cache-sync" and p["severity"] == "advisory" for p in rep["problems"])  # no script in the fixture repo
 
 
-@pytest.mark.covers("FR-01.11/AC80")
+@pytest.mark.covers("FR-01.27/AC80")
 def test_missing_q1_artifact_blocks(tmp_path):
     d = make_repo(tmp_path / "r", q1=False)
     rep = _report(tmp_path / "r", d)
     assert _blocking(rep) == ["q1"] and "ac_decision.py" in rep["problems"][0]["message"]
 
 
-@pytest.mark.covers("FR-01.11/AC80")
+@pytest.mark.covers("FR-01.27/AC80")
 def test_cache_out_of_step_blocks_and_in_step_passes(tmp_path):
     root = tmp_path / "r"
     d = make_repo(root)
@@ -56,7 +56,7 @@ def test_cache_out_of_step_blocks_and_in_step_passes(tmp_path):
     assert good["ok"]
 
 
-@pytest.mark.covers("FR-01.11/AC80")
+@pytest.mark.covers("FR-01.27/AC80")
 def test_a_splittable_requirement_blocks_and_thin_evidence_does_not(tmp_path):
     d = make_repo(tmp_path / "r")
     split = _report(tmp_path / "r", d, build_report=lambda r: [{"fr": "FR-01.18", "verdict": "yes", "ac_count": 8, "reason": "two groups"}])
@@ -68,7 +68,7 @@ def test_a_splittable_requirement_blocks_and_thin_evidence_does_not(tmp_path):
     assert _report(tmp_path / "r", d, build_report=lambda r: 1 / 0, skip=("cluster",))["ok"]
 
 
-@pytest.mark.covers("FR-01.11/AC80")
+@pytest.mark.covers("FR-01.27/AC80")
 def test_overlap_comes_from_real_branch_and_worktree_diffs(tmp_path):
     root = tmp_path / "r"
     d = make_repo(root)
@@ -93,7 +93,7 @@ def test_overlap_comes_from_real_branch_and_worktree_diffs(tmp_path):
     assert [r["source"].split(":")[0] for r in _report(root, d)["overlap"]] == ["worktree"]
 
 
-@pytest.mark.covers("FR-01.11/AC80")
+@pytest.mark.covers("FR-01.27/AC80")
 def test_a_squash_merged_branch_is_not_an_overlap(tmp_path):
     root = tmp_path / "r"
     d = make_repo(root)
@@ -108,7 +108,7 @@ def test_a_squash_merged_branch_is_not_an_overlap(tmp_path):
     assert _report(root, d)["overlap"] == []
 
 
-@pytest.mark.covers("FR-01.11/AC80")
+@pytest.mark.covers("FR-01.27/AC80")
 def test_skip_is_named_and_cli_exit_codes(tmp_path, capsys):
     root = tmp_path / "r"
     make_repo(root, q1=False)
@@ -121,7 +121,7 @@ def test_skip_is_named_and_cli_exit_codes(tmp_path, capsys):
     assert "definition is unusable" in capsys.readouterr().err
 
 
-@pytest.mark.covers("FR-01.11/AC80")
+@pytest.mark.covers("FR-01.27/AC80")
 def test_own_campaign_match_is_exact_and_an_ignored_ref_is_named(tmp_path):
     root = tmp_path / "r"
     d = make_repo(root)
@@ -143,7 +143,7 @@ def _failing(match):
     return run
 
 
-@pytest.mark.covers("FR-01.11/AC80")
+@pytest.mark.covers("FR-01.27/AC80")
 def test_a_git_read_that_fails_is_a_blocking_problem_not_a_clear_start(tmp_path):
     root = tmp_path / "r"
     d = make_repo(root)
@@ -162,7 +162,7 @@ def test_a_git_read_that_fails_is_a_blocking_problem_not_a_clear_start(tmp_path)
     assert ignored["ok"]
 
 
-@pytest.mark.covers("FR-01.11/AC80")
+@pytest.mark.covers("FR-01.27/AC80")
 def test_a_rename_out_of_the_plugin_and_an_untracked_new_file_both_count(tmp_path):
     root = tmp_path / "r"
     d = make_repo(root)
@@ -176,7 +176,7 @@ def test_a_rename_out_of_the_plugin_and_an_untracked_new_file_both_count(tmp_pat
     assert _report(root, d)["overlap"][0]["files"] == ["plugins/shipwright-grade/scripts/lib/brand new.py"]
 
 
-@pytest.mark.covers("FR-01.11/AC80")
+@pytest.mark.covers("FR-01.27/AC80")
 def test_a_local_and_a_remote_ref_of_one_name_are_both_read(tmp_path):
     root = tmp_path / "r"
     d = make_repo(root, with_remote=True)
@@ -191,7 +191,7 @@ def test_a_local_and_a_remote_ref_of_one_name_are_both_read(tmp_path):
     assert [r["source"] for r in _report(root, d)["overlap"]] == ["branch:feature/x"]
 
 
-@pytest.mark.covers("FR-01.11/AC80")
+@pytest.mark.covers("FR-01.27/AC80")
 def test_a_committed_rename_out_of_the_plugin_on_a_branch_blocks_and_a_one_letter_file_counts(tmp_path):
     root = tmp_path / "r"
     d = make_repo(root)

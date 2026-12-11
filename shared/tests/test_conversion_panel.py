@@ -16,7 +16,7 @@ from lib import conversion_panel as panel  # noqa: E402
 from lib import conversion_panel_record as prec  # noqa: E402
 from lib import conversion_panel_voices as voices  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC110")
+pytestmark = pytest.mark.covers("FR-01.27/AC110")
 
 
 def test_the_unanimous_remove_of_an_eligible_candidate_resolves_to_remove(tmp_path):

@@ -26,7 +26,7 @@ from lib import external_review_default_legs as legs  # noqa: E402
 from lib.external_review_config import load_review_config  # noqa: E402
 from test_conversion_panel_cli import T0, flow, grant, project, record, run  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC127")
+pytestmark = pytest.mark.covers("FR-01.27/AC127")
 
 #: byte for byte what the operator committed for the grade conversion (``.shipwright/planning/campaigns/dfp-grade-t0/panel_authorization.json``)
 OPERATOR = """{

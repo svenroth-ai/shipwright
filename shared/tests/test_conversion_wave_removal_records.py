@@ -15,7 +15,7 @@ from conversion_removal_helpers import A, DEF_FILE, T, T0, Camp, git  # noqa: E4
 import append_iterate_entry  # noqa: E402  (shared/scripts/tools, on the path through the helpers)
 from lib.conversion_removal_basis import edit_problems  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC121")
+pytestmark = pytest.mark.covers("FR-01.27/AC121")
 FILE = f"{T}/test_cand_a.py"
 HIST = ".shipwright/agent_docs/iterates"
 BLOAT = ".shipwright/config/shipwright_bloat_baseline.json"
