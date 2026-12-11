@@ -45,8 +45,7 @@ def _resolve(doc: Path, written: str) -> Path | None:
     tail = re.sub(r"^(\$?\{[^}]*\}|\.\.)/", "", written)
     tail = re.sub(r"^(\.\./)+", "", tail)
     parts = doc.relative_to(_ROOT).parts
-    # shipwright-security: iterate's F11 calls its pr_review.py via {security_plugin_root}.
-    bases = [_ROOT, _ROOT / "shared", _ROOT / "plugins" / "shipwright-security"]
+    bases = [_ROOT, _ROOT / "shared"]
     if parts[0] == "plugins":
         bases.insert(0, _ROOT / "plugins" / parts[1])
     return next((base / tail for base in bases if (base / tail).is_file()), None)

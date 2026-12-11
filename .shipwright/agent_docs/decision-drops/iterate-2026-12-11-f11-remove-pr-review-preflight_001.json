@@ -1,0 +1,18 @@
+{
+  "run_id": "iterate-2026-12-11-f11-remove-pr-review-preflight",
+  "date": "2026-12-11",
+  "section": "Iterate finalization",
+  "title": "PR Review governs merge, not push",
+  "context": "The pre-push copy of PR Review can require maintainer sign-off before a pull request exists.",
+  "decision": "Use existing iterate push authorization after the deterministic local guards. The required GitHub PR Review remains the merge gate; the manual diagnostic CLI remains available.",
+  "consequences": "F11 needs no review-provider key for push. A failed review is diagnosed at delivery and does not reopen push authorization.",
+  "rationale": "The review result belongs to the pull request and cannot confer or revoke branch push authority.",
+  "rejected": "Keeping the local copy as a warning still duplicates the model call and its credential requirement.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes": [
+    "ADR-459"
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "run_id": "iterate-2026-12-11-f11-remove-pr-review-preflight",
+  "date": "2026-12-11T17:02:55.459868Z",
+  "event_at": "2026-12-11T13:46:31.620325+00:00",
+  "type": "bug",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/f11-remove-pr-review-preflight",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-11-f11-remove-pr-review-preflight",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "An authorized push is reached without the local PR reviewer; refresh and mirror failures still prevent it.",
+        "disposition": "tested",
+        "evidence": "Offline shell probe with stubbed reviewer, Git, and gate commands: old branch blocked, revised branch reached push, both gate errors stopped."
+      },
+      {
+        "behavior": "Delivery uses the verified commit and refuses a differing head or red verifier.",
+        "disposition": "tested",
+        "evidence": "Offline shell probe: matching head reaches the stub delivery, different head and a failing verifier do not."
+      },
+      {
+        "behavior": "GitHub PR Review and the existing review record checks remain in place.",
+        "disposition": "tested",
+        "evidence": "Git diff comparison of CI workflows and security plugin is empty; F0 iterate and security unit roots passed."
+      }
+    ],
+    "counts": {
+      "testable": 3,
+      "tested": 3,
+      "untestable": 0,
+      "untested_testable": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "none",
+    "runner": "",
+    "exit_code": 0,
+    "tests_run": 0,
+    "evidence_path": "",
+    "timestamp": "2026-12-11T17:02:07.612Z",
+    "attempts": 0,
+    "justification": "The change is an iterate prompt and its documentation. No user interface, API, or executable CLI implementation changed; the embedded shell flow was tested offline.",
+    "reason_code": "no-startable-surface"
+  },
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

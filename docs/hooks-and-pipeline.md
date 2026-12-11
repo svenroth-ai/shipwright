@@ -330,13 +330,9 @@ or merge stale.
 - Because the refresh runs first, the verifier's `--commit HEAD` can be a merge commit:
   branch-scoped checks must use `git_helpers._iterate_changed_paths`, not `_commit_changed_paths`.
 - Being behind is not a merge requirement of the `main-protection` ruleset; `ensure_current` integrates anyway.
-- **Local PR-review preflight, before push.** F11 runs `pr_review.py --base <default>` on the
-  merge-base diff of the unpushed branch (module `pr_review_local`, private temporary index), with
-  CI's prompts, model and generated-file filter. It is a preflight, never a waiver: it posts
-  nothing, writes nothing that `review_record_tier.decide()` reads, and cannot satisfy the required
-  gate. Exit 1 (BLOCK) and exit 3 (`EXIT_USAGE`: bad invocation, unresolvable `--base`, unreadable
-  `--diff-file`) stop F11; exit 2 (no `OPENROUTER_API_KEY`, model or transport failure) is advisory
-  and surfaced in F12; any other exit code (e.g. 127) also stops.
+- **Push authorization and merge review are separate.** F11 does not run a local PR review.
+  GitHub's required `PR Review` runs after push and still governs merge; its verdict never
+  requires operator approval for an otherwise authorized `iterate/*` push.
 - **Silent-revert check** (`verifiers/silent_revert.check_no_silent_revert`, F11): for each merge of
   the default branch that this branch performed (`<default>..HEAD`), what the merged-in side gained
   over the common ancestor must still be in the branch's tree. A branch that has not integrated is
