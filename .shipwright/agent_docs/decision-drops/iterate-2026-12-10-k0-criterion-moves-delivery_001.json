@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-10-k0-criterion-moves-delivery",
+  "date": "2026-12-10",
+  "section": "Iterate - bug: recorded criterion moves",
+  "title": "Recognise a recorded criterion move in the tag gate",
+  "context": "A requirement split changes the link key although the same test can still prove the same criterion.",
+  "decision": "Implemented the existing signed criterion decision using strict direct move proof and the same test before loss accounting.",
+  "consequences": "Unproven and independent losses still need existing records. The published manifest and unaffected rename behavior remain unchanged.",
+  "rationale": "",
+  "rejected": "",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": ".shipwright/planning/adr/iterate-2026-12-10-k0-criterion-moves-delivery-proof.md",
+  "kind": "finished-work",
+  "supersedes_none": true
+}

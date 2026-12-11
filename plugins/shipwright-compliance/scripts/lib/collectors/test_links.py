@@ -68,14 +68,10 @@ def _make_link(hit, layer: str, evidence: dict, *, resolved_from: str = "") -> d
         "executed": executed if executed in _EXECUTED_VOCAB else "not_run",
         "tag_source": hit.tag_source,
     }
-    # Provenance ONLY, and only when a fold was actually used — the link is filed against
-    # the surviving FR, so `resolved_from` records the folded id the source literally
-    # carries. Omitted otherwise so a repo with no fold-map emits a byte-identical link.
+    # A fold keeps the tag's original FR id as provenance; direct tags omit it.
     if resolved_from:
         link["resolved_from"] = resolved_from
-    # v4, D9: present only when the source tag named an AC alongside its FR (a bare FR
-    # tag stays valid with no AC, E1) — omitted otherwise so a repo with no AC tags yet
-    # emits a byte-identical v3-shaped link.
+    # v4, D9: only criterion tags have an ac_id, leaving bare tags in the v3 shape.
     if hit.ac_id:
         link["ac_id"] = hit.ac_id
     return link
@@ -89,11 +85,12 @@ def build_manifest(
     prune_dirs: frozenset[str] | None = None,
     evidence: dict | None = None,
     enumerate_untagged: bool = True,
+    include_bare_bindings: bool = False,
     generated_at: str = _DEFAULT_TS,
     source_commit: str = io._ZERO_SHA,
     collector_version: str = COLLECTOR_VERSION,
 ) -> dict:
-    """Build the schema-v4 traceability manifest (pure; no writes)."""
+    """Build the schema-v4 manifest (pure; no writes). Bare binding evidence is for in-memory gates only."""
     grammar = _load_grammar()
     project_root = Path(project_root)
     evidence = evidence or {}
@@ -134,12 +131,11 @@ def build_manifest(
 
     # 3. Bind each hit to its FR (coverage link) or record it as an orphan.
     tests_by_key: dict[str, dict[str, list]] = {}
-    # v4, D9: the SAME shape as tests_by_key, one extra level down (ac_id), filed only
-    # for hits that named an AC. A separate COPY per bucket, not an alias of the
-    # tests_by_key entry — same reasoning as the per-requirement copy just below.
+    # Criterion hits also get independent copies one level deeper, keyed by AC.
     acs_by_key: dict[str, dict[str, dict[str, list]]] = {}
     orphans: list = []
     tagged_ids: set[str] = set()
+    bare_bindings: set[tuple[str, str]] = set()
     for h in hits:
         tagged_ids.add(h.test)
         matches = by_display_id.get(h.fr_id, [])
@@ -158,6 +154,8 @@ def build_manifest(
             for r in active:
                 file_hit(tests_by_key, acs_by_key, r.key, layer, link, h.ac_id,
                          resolved_from=resolved_from)
+                if include_bare_bindings and not h.ac_id:
+                    bare_bindings.add((h.test, r.id))
         else:
             # Classify by what the tag actually points AT. The tagged id itself is the
             # first answer; failing that, the id the fold walk stopped at — so a tag whose
@@ -202,6 +200,7 @@ def build_manifest(
         # DECLINED (a drop is reported, never silent); `fold_map`/`fold_defects`
         # appear only where a fold-map is actually declared.
         **({"invalid_ids": index.invalid_ids} if index.invalid_ids else {}),
+        **({"bare_fr_bindings": sorted(bare_bindings)} if include_bare_bindings else {}),
         **fold_ctx.as_manifest_fields(),
     }
 

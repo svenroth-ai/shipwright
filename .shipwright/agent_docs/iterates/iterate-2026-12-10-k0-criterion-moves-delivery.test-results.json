@@ -1,0 +1,194 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-10-k0-criterion-moves-delivery",
+    "date": "2026-12-10",
+    "unit": {
+      "status": "passed",
+      "passed": 32944,
+      "skipped": 95,
+      "total": 33039
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 715,
+      "skipped": 1,
+      "total": 716
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "counts": {
+        "testable": 21,
+        "tested": 21,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      },
+      "behaviors": [
+        {
+          "behavior": "a live criterion dropped under the retained pair is still lost",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_a_live_criterion_dropped_under_the_retained_pair_is_still_lost: 1 passed in WSL F0"
+        },
+        {
+          "behavior": "ambiguous or historically claimed move row cannot keep a link",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_ambiguous_or_historically_claimed_move_row_cannot_keep_a_link: 2 passed in WSL F0"
+        },
+        {
+          "behavior": "an end note cannot hide a criterion still in the live source catalog",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_an_end_note_cannot_hide_a_criterion_still_in_the_live_source_catalog: 1 passed in WSL F0"
+        },
+        {
+          "behavior": "an unproven split never pays for the lost link",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_an_unproven_split_never_pays_for_the_lost_link: 8 passed in WSL F0"
+        },
+        {
+          "behavior": "bare loss still counts when only another test carried the moved criterion",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_bare_loss_still_counts_when_only_another_test_carried_the_moved_criterion: 1 passed in WSL F0"
+        },
+        {
+          "behavior": "complete move table can end with prose but not resume after it",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_complete_move_table_can_end_with_prose_but_not_resume_after_it: 2 passed in WSL F0"
+        },
+        {
+          "behavior": "explicit binding evidence does not alter published manifest",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_explicit_binding_evidence_does_not_alter_published_manifest: 1 passed in WSL F0"
+        },
+        {
+          "behavior": "fenced example is not a move record",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_fenced_example_is_not_a_move_record: 2 passed in WSL F0"
+        },
+        {
+          "behavior": "independent bare mark drops even when another criterion retains the pair",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_independent_bare_mark_drops_even_when_another_criterion_retains_the_pair: 2 passed in WSL F0"
+        },
+        {
+          "behavior": "invalid or missing move record cannot preserve a binding under a retained pair",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_invalid_or_missing_move_record_cannot_preserve_a_binding_under_a_retained_pair: 1 passed in WSL F0"
+        },
+        {
+          "behavior": "move rows need a canonical header and separator",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_move_rows_need_a_canonical_header_and_separator: 3 passed in WSL F0"
+        },
+        {
+          "behavior": "moving one criterion does not excuse losing the source link for another",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_moving_one_criterion_does_not_excuse_losing_the_source_link_for_another: 2 passed in WSL F0"
+        },
+        {
+          "behavior": "old map rows and unwritten base criteria do not prove moves",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_old_map_rows_and_unwritten_base_criteria_do_not_prove_moves: 2 passed in WSL F0"
+        },
+        {
+          "behavior": "real split keeps a binding when the source has introductory prose",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_real_split_keeps_a_binding_when_the_source_has_introductory_prose: 1 passed in WSL F0"
+        },
+        {
+          "behavior": "retained pair cannot hide a move without a destination mark",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_retained_pair_cannot_hide_a_move_without_a_destination_mark: 1 passed in WSL F0"
+        },
+        {
+          "behavior": "same body under a different test id cannot use a criterion move",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_same_body_under_a_different_test_id_cannot_use_a_criterion_move: 1 passed in WSL F0"
+        },
+        {
+          "behavior": "same requirement rename cannot replace a bare tag with an implied link",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_same_requirement_rename_cannot_replace_a_bare_tag_with_an_implied_link: 2 passed in WSL F0"
+        },
+        {
+          "behavior": "source catalog read failure cannot establish continuity",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_source_catalog_read_failure_cannot_establish_continuity: 1 passed in WSL F0"
+        },
+        {
+          "behavior": "split does not tighten the rename rule for another requirement",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_split_does_not_tighten_the_rename_rule_for_another_requirement: 1 passed in WSL F0"
+        },
+        {
+          "behavior": "unpaired backtick does not prove a criterion move",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_unpaired_backtick_does_not_prove_a_criterion_move: 1 passed in WSL F0"
+        },
+        {
+          "behavior": "valid move conserves the criterion with or without a retained bare mark",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_tag_binding_criterion_moves.py::test_valid_move_conserves_the_criterion_with_or_without_a_retained_bare_mark: 2 passed in WSL F0"
+        }
+      ]
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run python -I ../campaign-fr-split-cuts/.shipwright/runs/sub_iterate-20261209-204854/K0/a1/replay.py . ../campaign-fr-split-cuts/.shipwright/runs/sub_iterate-20261209-172041/K1/a0",
+      "exit_code": 0,
+      "tests_run": 2,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-10-k0-criterion-moves-delivery/surface_verification.log",
+      "timestamp": "2026-12-10T07:27:11.382Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-10-k0-criterion-moves-delivery",
+    "commit": "74081112b431e3bce3594f698e74780e2e6f8257",
+    "dirty": false,
+    "base": "24ef6069b64e535aef2d7483631c50e07f8b94c2",
+    "release": null
+  }
+}

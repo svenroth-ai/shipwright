@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "claude_cli",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** No new standing mechanism is needed: option 2 \u2014 folding split-proof comparison into the existing tag-binding verifier's loss accounting \u2014 is the right move, and the persistent provenance field (option 3) should not be built.\n\n2. **The smallest thing that would do.** Extend the existing verifier pass: when a loss is about to be reported, check whether the recorded split proof plus the test's own base/head bindings explain the move, and suppress only those losses. No new data is written, no new artifact is published, nothing new has to be kept alive.\n\n3. **What it costs to keep.** The verifier gains one rule (\"a recorded split that carries the destination criterion and both catalogs proves the move\"), which must be kept consistent with the split writer's output format. That is an obligation on existing machinery, not a new mechanism.\n\n4. **What it forecloses.** none identified.\n\n**Findings**\n\n- Category: existence\n- Severity: high\n- Finding: The persistent provenance-field option (option 3) creates a standing mechanism \u2014 a new published manifest field that every producer and consumer of test links must write, read, migrate, and explain indefinitely \u2014 to solve a problem the in-verifier comparison already solves with data the split writer already emits.\n- Suggestion: Take option 2. Drop option 3 entirely; if a future consumer genuinely needs provenance, it can be derived from the recorded split proof at read time.\n\n- Category: proportionality\n- Severity: medium\n- Finding: Option 1 (per-split review exemptions) trades a one-off human review for a permanent escape hatch: a standing convention of \"sometimes we skip the check,\" which decays into undocumented exemptions that no one can audit and every future change has to reason around.\n- Suggestion: Do not adopt per-split exemptions; a check with an exception list is worse than a check with a correct rule.\n\n- Category: simpler-alternative\n- Severity: low\n- Finding: The verifier-side rule as specced risks over-suppression if implemented as \"any split suppresses matching losses\" \u2014 but the spec already constrains this (declared source tags and unmoved-sibling pairs still report), so the small version is exactly as specified: suppression only when the same test carries the destination criterion in both catalogs.\n- Suggestion: Keep the suppression rule scoped to same-test, both-catalogs-proven moves and nothing broader.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "opus": {
+      "feedback": "1. **Should this mechanism exist?** Yes. Option 2 adds no new place data is written and no new process. It teaches the existing verifier to read a proof the split writer already emits. That is cheaper than either alternative.\n\n2. **The smallest thing that would do.** Option 2 as proposed. Before loss accounting, the verifier checks two things together: the recorded move map in base and head, and that the same test carries the destination criterion. Only then does it treat the re-keyed link as continuous. Everything else falls through to the existing loss reporting unchanged.\n   - Option 1 is not smaller. It turns every future split into a manual exemption, a recurring human step that someone has to remember to do correctly.\n   - Option 3 adds a permanent provenance field to every test link. That is a field every producer and consumer must keep honest forever. It also breaks the manifest-shape constraint, all to cover one event, splits.\n\n3. **What it costs to keep.** The move-map table's format, including the rule that a complete table may be followed by prose but no rows may come after it, becomes a contract between the split writer and the verifier. Anyone who changes how splits are recorded now has to know the verifier parses that output. Otherwise splits silently go back to being reported as losses. That failure is noisy rather than silent-permissive, so it is acceptable.\n\n4. **What it forecloses.** None identified. The move-map format becomes harder to change casually, but that is the coupling in item 3, not a closed door.\n\n5. **Findings**\n\n- Category: ownership\n- Severity: low\n- Finding: The split writer's output format is becoming a machine-read input to the verifier. Nothing at the writer's side signals that, so a future edit to the writer can break continuity detection without anyone touching the verifier.\n- Suggestion: State in the existing reference that the move-map table is verifier-consumed, in one line within the current size ceiling. Have the writer's own tests round-trip their output through the verifier's parser, so the contract has a single test owner.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "claude_cli",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "codex",
+  "driver_requested": "codex",
+  "codextender_active": true,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-10-k0-criterion-moves-delivery",
+    "at": "2026-12-10T07:14:44.725380+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "opus": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "opus": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, opus=approve"
+  }
+}

@@ -29,6 +29,7 @@ Coverage is checked at requirement level and at criterion level. Pure: no git, n
 from __future__ import annotations
 
 import sys
+from functools import cache
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Callable
@@ -42,6 +43,7 @@ from lib import fr_criteria  # noqa: E402
 from lib._ac_markers import AcIdentityError, parse_marker  # noqa: E402
 
 from ._keystone_base_manifest import ReadError  # noqa: E402
+from ._tag_binding_criterion_moves import bare_pairs, criterion_moves
 from ._tag_binding_infra_pass import uncovered, units_by_test
 
 __all__ = ["apply_lost_links", "lost_link_lines", "pairs"]
@@ -70,41 +72,46 @@ def _spec_criteria(text: str, fr: str) -> set[str]:
     block ending at the next heading of its level or higher (``## AC-Move-Map``, ``## Provenance``), every block of a
     requirement named twice pooled. Raises ``ReadError`` on a marker that cannot be trusted (fail closed)."""
     target = fr_criteria.normalise_fr_id(fr)
+    return {ac for anchored, block in fr_criteria.iter_anchored_blocks(text)
+            if anchored == target for ac in _block_criterion_ids(fr, block)}
+
+
+def _block_criterion_ids(fr: str, block: list[str]) -> set[str]:
     found: set[str] = set()
     try:
-        for anchored, block in fr_criteria.iter_anchored_blocks(text):
-            if anchored != target:
-                continue
-            # strict=False: a criterion below a sub-heading of the block is still the requirement's (over-firing is the safe side)
-            for crit in fr_criteria.block_criteria(block, strict=False, strip_ac_marker=False):
-                num, _rest = parse_marker(crit, fr_id=fr)
-                if num is not None:
-                    found.add(f"AC{num:02d}")
+        for crit in fr_criteria.block_criteria(block, strict=False, strip_ac_marker=False):
+            num, _rest = parse_marker(crit, fr_id=fr)
+            if num is not None:
+                found.add(f"AC{num:02d}")
     except AcIdentityError as exc:
         raise ReadError(f"the acceptance-criteria markers of {fr} are not trustworthy: {exc}") from exc
     return found
 
 
 def _live_units(head: dict, read) -> set[str]:
-    """Requirement and criterion units alive at head: a requirement moved under ``Removed Requirements`` (status
-    ``removed``) is not; a criterion counts when a head test is tagged with it OR the head spec still writes it."""
+    """Read live tags and criteria from the original specification."""
     units: set[str] = set()
+    active_specs: dict[str, str] = {}
     for key, node in (head.get("requirements") or {}).items():
         fr = str(key).split("::")[-1]
         if not isinstance(node, dict) or node.get("status") == "removed":
             continue
         crits = set(node.get("acs") or {})
         if node.get("spec_path"):
-            spec = read(str(node["spec_path"]), "head")
-            if spec is None or not spec.strip():  # absent or empty is not "no criteria": fail closed (the gate turns a ReadError into FAIL)
-                raise ReadError(f"the head spec {node['spec_path']} is absent or empty, so the live criteria are unknown")
-            crits |= _spec_criteria(spec, fr)
+            path = str(node["spec_path"])
+            if path not in active_specs:
+                spec = read(path, "head")
+                if spec is None or not spec.strip():
+                    raise ReadError(f"the head spec {path} is absent or empty, so the live criteria are unknown")
+                active_specs[path] = spec
+            crits |= _spec_criteria(active_specs[path], fr)
         units |= {fr, *(f"{fr}/{ac}" for ac in crits)}
     return units
 
 
 def _moved(lost: Pair, crits: frozenset[str], head_pairs: dict[Pair, frozenset[str]], base_ids: set[str],
-           digests: Callable[[str, str], "tuple | None"], claimed: set[Pair], retired: set[str]) -> bool:
+           digests: Callable[[str, str], "tuple | None"], claimed: set[Pair], retired: set[str],
+           *, bare_targets: set[Pair] | None = None) -> bool:
     """One lost link pairs with ONE distinct head link, and a head link pays for one move only. A criterion the head
     spec no longer writes (``retired``) need not be kept: it is no loss, as in the criterion-drop rule."""
     crits = crits - retired
@@ -114,6 +121,8 @@ def _moved(lost: Pair, crits: frozenset[str], head_pairs: dict[Pair, frozenset[s
     for (test, fr), head_crits in head_pairs.items():
         if fr != lost[1] or test == lost[0] or test in base_ids or (test, fr) in claimed or not crits <= head_crits:
             continue
+        if bare_targets is not None and (test, fr) not in bare_targets:
+            continue  # a criterion-implied pair cannot replace an independently declared link
         if before & set(digests(test, "head") or ()):
             claimed.add((test, fr))
             return True
@@ -128,12 +137,37 @@ def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set
                      is_test_id: Callable[[str], bool], split, exemptions: list[dict], records,
                      share_max: float) -> None:
     """Fold the lost-link verdict into ``v`` (a ``TagVerdict``): findings, warnings and ``v.lost``."""
+    bare_before, bare_after = bare_pairs(base, "base"), bare_pairs(head, "head")
     base_pairs, head_pairs = pairs(base, is_test_id), pairs(head, is_test_id)
     live = _live_units(head, read)
-    # retired = a base criterion of a requirement whose head spec was read and no longer writes it (no spec path: unknown, kept)
+
+    tagged_criteria = {f"{key.split('::')[-1]}/{ac}" for key, node in (head.get("requirements") or {}).items()
+                       if isinstance(node, dict) and node.get("status") != "removed" for ac in (node.get("acs") or {})}
+
+    @cache
+    def criteria_in_source(fr: str, block: tuple[str, ...]) -> set[str]:
+        return _block_criterion_ids(fr, list(block))
+
+    def source_still_live(src: str, block: tuple[str, ...]) -> bool:
+        fr, ac = src.split("/", 1)
+        return src in tagged_criteria or ac in criteria_in_source(fr, block)
+
+    dropped_criteria = {unit for pair, criteria in base_pairs.items() if split(pair[0])[0] in changed
+                        for unit in criteria - head_pairs.get(pair, frozenset())}
+    proof_frs = {unit.split("/", 1)[0] for unit in dropped_criteria}
+    # A criterion-only rename target may also need a split check for an explicit FR loss.
+    implied_rename_frs = {fr for test, fr in head_pairs.keys() - bare_after if test not in base_ids}
+    proof_frs.update(fr for test, fr in bare_before - head_pairs.keys()
+                     if fr in implied_rename_frs and split(test)[0] in changed)
+    moves, split_sources = criterion_moves(base, head, changed, read, proof_frs=proof_frs,
+                                           source_still_live=source_still_live)
+    checkable = live | split_sources
+    # A claim keeps a dropped criterion checkable, but only proof changes rename rules.
+    split_frs = {u.split("/", 1)[0] for u in moves}
+    # Retired criteria are free only if the head spec no longer writes them and they were not moved.
     spec_frs = {str(k).split("::")[-1] for k, n in (head.get("requirements") or {}).items()
                 if isinstance(n, dict) and n.get("spec_path")}
-    retired = {u for crits in base_pairs.values() for u in crits if u.split("/", 1)[0] in spec_frs and u not in live}
+    retired = {u for crits in base_pairs.values() for u in crits if u.split("/", 1)[0] in spec_frs and u not in checkable}
     skip = v.infra | v.infra_origins
     claimed: set[Pair] = set()
     lost: list[tuple[str, str]] = []
@@ -146,18 +180,29 @@ def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set
             continue
         if test in skip and (test, fr) not in head_pairs:
             infra_lost.append((test, fr))
-            weight += 1 + len(crits & live)
+            weight += 1 + len(crits & checkable)
             continue
-        if (test, fr) in head_pairs:
-            dropped = [u for u in sorted(crits - head_pairs[(test, fr)]) if u in live]  # a retired one is no loss
+        pair = (test, fr)
+        conserved = {u for u in crits if u in moves
+                     and moves[u] in head_pairs.get((test, moves[u].split("/", 1)[0]), ())}
+        remaining = crits - conserved
+        if pair in head_pairs:
+            dropped = sorted((remaining - head_pairs[pair]) & checkable)
             crit_loss += [(test, u) for u in dropped]
-            weight += len(dropped)  # a criterion drop of a kept pair is 1 each
-            continue
-        if fr not in live or _moved((test, fr), crits, head_pairs, base_ids, digests, claimed, retired):
-            continue
-        lost.append((test, fr))
-        carried[(test, fr)] = crits
-        weight += 1 + len(crits & live)
+            weight += len(dropped)
+            if pair not in bare_before or pair in bare_after:
+                continue
+            remaining = frozenset()  # only the independent bare FR is lost; criteria were judged above
+        else:
+            bare_targets = bare_after if fr in split_frs and pair in bare_before else None
+            if fr not in live or _moved(pair, crits, head_pairs, base_ids, digests, claimed, retired,
+                                        bare_targets=bare_targets):
+                continue
+            if conserved and not remaining and pair not in bare_before:
+                continue  # every criterion implying this link followed its move; retirement alone does not pay for it
+        lost.append(pair)
+        carried[pair] = remaining
+        weight += 1 + len(remaining & checkable)
     lines = lost_link_lines(lost)
     crit_lines = [f"{t}::{u}" for t, u in crit_loss]  # a dropped criterion tag is a lost link of its own
     v.lost = sorted(lines + lost_link_lines(infra_lost) + crit_lines)
@@ -189,7 +234,7 @@ def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set
     v.warnings += [f"tag-misfit for {s} matches no lost link (unused)" for s in sorted(misfit - set(lines) - set(crit_lines))]
     done = {t for t, _ in lost if all(f"{t}::{fr}" in accepted for tt, fr in lost if tt == t)}
     v.findings = [f for f in v.findings if not (f[0] == "tag-removed" and f[1] in done)]
-    _coverage(v, [p for p in lost if p not in muted], carried, crit_loss, head_pairs, live, records)
+    _coverage(v, [p for p in lost if p not in muted], carried, crit_loss, head_pairs, live, records, moves)
     # ONE unit: a link is a (test, requirement) pair OR a (test, criterion) tag. Denominator = every eligible merge-base
     # pair of a real test plus every criterion tag those pairs carried; numerator = every lost pair with the live criterion
     # tags it carried (deleted, swapped and reclassified tests included) plus every criterion drop (counted BEFORE any approval)
@@ -201,7 +246,7 @@ def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set
                            "the decision (record_misfit_pass.py operator --decision lost-link-share=change)"))
 
 
-def _coverage(v, lost, carried, crit_loss, head_pairs, live: set[str], records) -> None:
+def _coverage(v, lost, carried, crit_loss, head_pairs, live: set[str], records, moves: dict[str, str]) -> None:
     """The infra pass's own ``uncovered`` rule, applied to every unit a lost link or a dropped criterion carried."""
     head_units: dict[str, set[str]] = {}
     for (test, fr), crits in head_pairs.items():
@@ -209,9 +254,9 @@ def _coverage(v, lost, carried, crit_loss, head_pairs, live: set[str], records) 
     wanted: dict[str, set[str]] = {}  # unit -> the tests that lost it
     for (test, fr) in lost:
         for unit in (fr, *carried[(test, fr)]):
-            wanted.setdefault(unit, set()).add(test)
+            wanted.setdefault(moves.get(unit, unit), set()).add(test)
     for test, unit in crit_loss:
-        wanted.setdefault(unit, set()).add(test)
+        wanted.setdefault(moves.get(unit, unit), set()).add(test)
     for unit in sorted(wanted):
         if unit not in live or (_UNCOVERED, unit) in records.operator:
             continue

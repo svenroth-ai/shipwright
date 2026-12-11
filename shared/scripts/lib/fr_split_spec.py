@@ -17,11 +17,13 @@ from __future__ import annotations
 
 import re
 
+from lib._ac_blocks import embedded_ac_num
+from lib._ac_markers import AcIdentityError
 from lib._fr_table_cells import split_cells
 from lib._fr_table_columns import header_map
 from lib.ac_move_map import MOVE_HEADING, parse_move_map, render_section
 
-__all__ = ["SplitError", "split_spec", "taken_fr_numbers"]
+__all__ = ["SplitError", "split_criterion_lines", "split_spec", "taken_fr_numbers"]
 
 _AC_MARK = re.compile(r"^-\s+(?:\([A-Z]\)\s+)?\[AC(\d+)\]")
 _ANY_BULLET = re.compile(r"^-\s")
@@ -85,30 +87,48 @@ def _find_section(lines: list[str], fr: str) -> tuple[int, int, int]:
     return start, head, end
 
 
-def _bullets(lines: list[str], head: int, end: int) -> tuple[list[str], dict[int, list[str]]]:
+def _bullets(lines: list[str], head: int, end: int, *, original: list[str] | None = None) -> tuple[list[str], dict[int, list[str]]]:
     """``(lead, {ac number: bullet lines})`` of one section; refuses any shape it cannot move bullet-for-bullet."""
     lead: list[str] = []
     found: dict[int, list[str]] = {}
     cur = 0
-    for ln in lines[head + 1:end]:
+    for i in range(head + 1, end):
+        ln = lines[i]
         m = _AC_MARK.match(ln)
         if m:
             cur = int(m.group(1))
             if cur in found:
                 raise SplitError(f"criterion AC{cur:02d} appears twice in the section")
-            found[cur] = [ln]
+            found[cur] = [original[i] if original is not None else ln]
         elif _ANY_BULLET.match(ln):
             raise SplitError("the section has a criterion without an [ACnn] marker; mint ids first (lib.ac_identity)")
         elif cur and (ln.startswith(" ") or not ln.strip()):
-            found[cur].append(ln)
+            raw = original[i] if original is not None else ln
+            # Preserve literal continuation text, even if the structural view
+            # masked it; unindented hidden examples cannot be continuations.
+            found[cur].append(raw if original is None or ln.strip() or raw.startswith((" ", "\t")) else "")
         elif not cur:
             lead.append(ln)
         elif ln.strip():
+            if original is not None and not lines[i - 1].strip() and not any(_ANY_BULLET.match(rest) for rest in lines[i + 1:end]):
+                break  # trailing section notes are not criterion text; the writer still refuses to move them
             raise SplitError(f"unexpected text between or after the criteria: {ln.strip()[:60]!r}")
     for body in found.values():
         while body and not body[-1].strip():
             body.pop()
     return lead, found
+
+
+def split_criterion_lines(visible: list[str], original: list[str], fr: str, *,
+                          start: int, stop: int) -> dict[str, tuple[str, ...]]:
+    """Read marked bullets within the proof parser's section bounds."""
+    _, found = _bullets(visible, start - 1, stop, original=original)
+    try:
+        for body in found.values():
+            embedded_ac_num(body[0], fr_id=fr)
+    except AcIdentityError as exc:
+        raise SplitError(str(exc)) from exc
+    return {f"AC{num:02d}": tuple(body) for num, body in found.items()}
 
 
 def _validate(grouping: dict, have: set[int]) -> None:

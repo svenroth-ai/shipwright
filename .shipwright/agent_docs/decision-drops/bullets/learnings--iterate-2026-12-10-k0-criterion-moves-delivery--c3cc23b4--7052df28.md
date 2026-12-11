@@ -1,0 +1,1 @@
+- (2026-12-10) Iterate — A permissive parse can locate proof candidates, but only the strict result may authorize a binding move.

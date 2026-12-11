@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["jsonschema>=4.18", "pyyaml>=6.0"]  # incl. the verifier it starts
+# dependencies = ["jsonschema>=4.18", "pyyaml>=6.0", "markdown-it-py==4.0.0", "mdurl==0.1.2"]  # incl. the verifier it starts
 # ///
 """Deliver an iterate PR — the F11 capability ladder
 (iterate-2026-07-31-f11-delivery-truth).

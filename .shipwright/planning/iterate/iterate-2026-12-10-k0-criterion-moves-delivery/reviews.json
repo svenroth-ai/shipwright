@@ -1,0 +1,224 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-10-k0-criterion-moves-delivery",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T07:14:55.859215+00:00",
+      "disposition": "closed by reason_code independent-review-follows",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "independent-review-follows"
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The spec says a loss must still be reported when a test explicitly declares the source requirement tag. The plan covers bare loss and implied pairs. Explicit requirement-level tags are covered only by the general line \"preserve unrelated loss rules.\" A move credit applied by requirement rather than by criterion would silently absorb these losses.",
+          "suggestion": "State that a move credits only criterion-level links. - Make an explicit source-requirement tag, such as a test tagged with the source FR, still report a loss after its criterion moves. - Add this case to the step 3 test matrix.  ### 2. Cache key may not separate the collector-flag variants",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "The cache keys include the requested commit, but the plan does not say they include the private collector flag. If a gate run (flag on) and a publication run (flag off) share a key, private fields could leak into the published manifest. That would break the \"preserve published manifest shape\" requirement, or the reverse case would starve the gate of bare-binding evidence.",
+          "suggestion": "Include the flag state, or the manifest variant, in the cache key. - Add a test that publication output matches the pre-change shape after a gate run on the same commit.  ### 3. Test matrix omits several map-proof rejections the spec names",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Step 1 defines rejection rules for: - malformed tables, including unpaired cell backticks - conflicting rows - old (not newly appended) rows - fenced examples - a row after prose  Step 3 tests only \"prose versus detached rows.\" The spec says \"malformed, conflicting or old map rows alone are insufficient,\" and none of those three is listed as a test.",
+          "suggestion": "Add Git-backed negative cases for: - a malformed table, which should reject the whole table - two rows mapping the same criterion to different destinations - a row already present at the merge-base - a valid-looking row inside a fenced block  Each case should keep the loss reported.  ### 4. Merge-base availability and uniqueness",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Step 2 regenerates manifests from \"the archived merge-base.\" The plan does not say what happens if: - the clone is shallow and the merge-base is missing - there are multiple merge-bases (criss-cross history)",
+          "suggestion": "Fail closed with a clear diagnostic, granting no move credit, if the merge-base is absent or ambiguous. Do not fall back to the head-only parse.  ### 5. \"Removes the live source\" and \"preserves the criterion number\" are ambiguous",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The spec asks for the criterion body to be unchanged and the move to be proven. The plan also requires the criterion number to be preserved and the source to be \"removed.\" It is unclear whether this means the criterion is removed from the source, or the source requirement is removed. If it means the requirement, valid partial splits, where the source keeps other criteria, would be rejected.",
+          "suggestion": "Word it as \"the criterion is absent from the source in head and present, with the same number and body, under the destination.\" Include a partial-split case where the source FR survives with other criteria.  ### 6. Fenced-example exclusion scope",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Only fenced blocks are excluded. Tables inside indented code blocks or HTML comments could still be parsed as proof, depending on the reused parser.",
+          "suggestion": "Confirm that the reused split-writer parser already ignores these. If it does not, exclude them in the same place.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-10T07:14:55.611509+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] **Findings**\n\n- **Category: approach — Severity: medium**\n  Step 1 introduces a dual-parser model: a strict parse that rejects a whole malformed table (including unpaired cell backticks after trimming) and a tolerant parse \"only to identify possible split sources.\" Two parsers over the same markdown are a known divergence source. If the strict parse fails, does the tolerant parse result get discarded entirely, or can a source identified tolerantly still be credited via other evidence? Specify that tolerant-parse candidates are only advisory and can never appear in a blocking diagnostic or a continuity credit, and add a test where the two parsers disagree (e.g., a cell containing an escaped/triple backtick).\n\n- **Category: edge-case — Severity: medium**\n  \"Require an unambiguous, newly appended direct move\" — define \"newly appended\" operationally. If a move row is edited in place (same position, changed destination) rather than appended, is that rejected, and is it rejected as *conflict* or silently ignored? In-place edits are the most likely real-world failure mode and the spec's \"conflicting or old map rows alone are insufficient\" suggests they should be rejected; make sure the rejection is a blocking diagnostic, not a silent non-credit that gets reported as a new loss.\n\n- **Category: edge-case — Severity: medium**\n  \"A disappearing implied pair requires all its criteria to move with it\" — what happens when only some criteria of an implied pair move and the remainder are *retired at head but live at base*? The spec says retirement doesn't pay for the link; confirm the loss is reported as a loss (blocking without approval) and that the diagnostic names the specific unmoved criterion, otherwise the \"keep reporting losses\" requirement is met only in aggregate, which is unverifiable by the operator.\n\n- **Category: risk — Severity: medium**\n  Regenerating both manifests from the archived merge-base with the private collector flag \"on for both gate inputs, o […truncated]\n\n[opus] # Review: Recorded criterion continuity across a requirement split\n\nThe plan tracks the spec closely. Reusing the split writer's parsers, failing closed on missing evidence and crediting a move only when the same test carries the destination criterion are all correct. The gaps are mostly about naming spec-required behavior in the plan and tests.\n\n### 1. Explicitly declared source requirement tags are not addressed directly\n- **Category:** edge-case\n- **Severity:** medium\n- **Finding:** The spec says a loss must still be reported when a test explicitly declares the source requirement tag. The plan covers bare loss and implied pairs. Explicit requirement-level tags are covered only by the general line \"preserve unrelated loss rules.\" A move credit applied by requirement rather than by criterion would silently absorb these losses.\n- **Suggestion:**\n  - State that a move credits only criterion-level links.\n  - Make an explicit source-requirement tag, such as a test tagged with the source FR, still report a loss after its criterion moves.\n  - Add this case to the step 3 test matrix.\n\n### 2. Cache key may not separate the collector-flag variants\n- **Category:** risk\n- **Severity:** medium\n- **Finding:** The cache keys include the requested commit, but the plan does not say they include the private collector flag. If a gate run (flag on) and a publication run (flag off) share a key, private fields could leak into the published manifest. That would break the \"preserve published manifest shape\" requirement, or the reverse case would starve the gate of bare-binding evidence.\n- **Suggestion:**\n  - Include the flag state, or the manifest variant, in the cache key.\n  - Add a test that publication output matches the pre-change shape after a gate run on the same commit.\n\n### 3. Test matrix omits several map-proof rejections the spec names\n- **Category:** edge-case\n- **Severity:** medium\n- **Finding:** Step 1 defines rejection rules for:\n  - malformed tables, including […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "opus": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-11T20:20:07.263708+00:00",
+      "disposition": "The reviewed patch is unchanged after integrating main at c80cd79335f1df6048cd90012ad3e8f53278607d: all 38 base-relative paths match, ignoring only blob hashes and hunk offsets. Visual scope was recalculated on the integrated tree and does not require browser evidence for K0.",
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "89d8ab42ced42611adc38b5b6b7a4aaec9ebd9f7",
+      "reviewer_notes": "Stage 2 reviewed the evidence guard and runtime test follow-up. Its two medium findings concerned a malformed identifier accepted as evidence and a test child overriding explicit offline mode. Both were rechecked on 89d8ab42ced42611adc38b5b6b7a4aaec9ebd9f7: evidence must match a link in the same manifest, and script provisioning is separate from the offline verifier and delivery subprocesses. The recheck returned no remaining findings. Prior conservative-refusal advisories remain in the previous delivery review record."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-11T12:54:27.406142+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "89d8ab42ced42611adc38b5b6b7a4aaec9ebd9f7"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/tests/test_ac_move_map_proof_runtime.py",
+          "line": null,
+          "finding": "A cold cache without access to the approved package index cannot be provisioned. This is a test-environment constraint.",
+          "suggestion": "Keep the approved index and use the prepared cache for offline runs.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "regression",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py",
+          "line": null,
+          "finding": "Synthesized manifests must supply the explicit-binding evidence field. The verifier and its fixtures already do.",
+          "suggestion": "Retain the documented evidence contract.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_criterion_moves.py",
+          "line": null,
+          "finding": "A hypothetical synthetic bare evidence row pointing only at an acceptance-criterion link passes the requirement check. The regenerated collector supplies its actual explicit rows with their requirement links.",
+          "suggestion": "Treat further restrictions for synthetic inputs as optional hardening.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_tag_binding_core.py",
+          "line": null,
+          "finding": "An additional mismatched-test-ID fixture could vary the existing mismatched-requirement-ID regression.",
+          "suggestion": "Optional additional coverage.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        }
+      ],
+      "provider": "claude_cli",
+      "completed_at": "2026-12-11T12:59:07.059560+00:00",
+      "disposition": "Both configured reviewer legs approved the follow-up diff at 89d8ab42ced42611adc38b5b6b7a4aaec9ebd9f7 with the unchanged producer and test context. Advisory findings only; raw responses retained locally.",
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] - Category: edge-case\n  Severity: low\n  File: shared/tests/test_ac_move_map_proof_runtime.py\n  Finding: A cold cache without access to the approved package index cannot be provisioned. This is a test-environment constraint.\n  Suggestion: Keep the approved index and use the prepared cache for offline runs.\n\n- Category: regression\n  Severity: low\n  File: shared/scripts/tools/verifiers/_tag_binding_lost_links.py\n  Finding: Synthesized manifests must supply the explicit-binding evidence field. The verifier and its fixtures already do.\n  Suggestion: Retain the documented evidence contract.\n\nSHIPWRIGHT_VERDICT: approve\n\n[opus] - Category: edge-case\n  Severity: low\n  File: shared/scripts/tools/verifiers/_tag_binding_criterion_moves.py\n  Finding: A hypothetical synthetic bare evidence row pointing only at an acceptance-criterion link passes the requirement check. The regenerated collector supplies its actual explicit rows with their requirement links.\n  Suggestion: Treat further restrictions for synthetic inputs as optional hardening.\n\n- Category: test\n  Severity: low\n  File: shared/tests/test_tag_binding_core.py\n  Finding: An additional mismatched-test-ID fixture could vary the existing mismatched-requirement-ID regression.\n  Suggestion: Optional additional coverage.\n\nSHIPWRIGHT_VERDICT: approve",
+      "verdicts": {
+        "glm": "approve",
+        "opus": "approve"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-11T12:54:27.052818+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "96e960faf6d9dcd30417074b40fa30b385e87bfe",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.11.AC148",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py:140",
+          "reason": "The same test keeps criterion credit only with a valid recorded move. Missing or invalid independent requirement-tag evidence now blocks before any loss can be waived.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T07:12:52.943866+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T07:11:43.424789+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}
