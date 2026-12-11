@@ -41,19 +41,21 @@ from tools.verifiers.review_record_check import check_review_record  # noqa: E40
 
 @pytest.mark.covers("FR-01.11/AC11")
 def test_skill_payload_table_matches_the_recorder_contract():
-    doc = (_SHARED.parent / "plugins/shipwright-iterate/skills/iterate/references/iteration-reviews.md")
+    refs = _SHARED.parent / "plugins/shipwright-iterate/skills/iterate/references"
+    doc = (refs / "iteration-reviews.md").read_text(encoding="utf-8")
+    table = doc.split("| Pass | `--review-type` | `--from` | `--payload-file`", 1)[1].split("\n\n", 1)[0]
     rows = []
-    for line in doc.read_text(encoding="utf-8").splitlines():
-        if not line.startswith("| "):
-            continue
+    for line in table.splitlines()[2:]:
         cells = [cell.strip() for cell in line.split("|", 5)]
-        if len(cells) == 6 and cells[2].strip("`") in REVIEW_TYPES:
-            rows.append((cells[2].strip("`"), cells[4]))
+        rows.append((cells[2].strip("`"), cells[4]))
     assert sorted(rows) == sorted(
         (review_type, f"`{CANONICAL_PAYLOAD_BASENAMES[review_type]}`"
          if review_type in CANONICAL_PAYLOAD_BASENAMES else "— (no payload file)")
         for review_type in REVIEW_TYPES
     )
+    f11 = (refs / "F11.md").read_text(encoding="utf-8")
+    assert ("--from spec-reviewer --payload-file .shipwright/planning/iterate/{run_id}/"
+            + CANONICAL_PAYLOAD_BASENAMES["spec"]) in f11
 
 
 @pytest.fixture

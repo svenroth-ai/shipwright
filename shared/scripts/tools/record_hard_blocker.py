@@ -86,8 +86,12 @@ def main(argv: list[str] | None = None) -> int:
             p.error(f"{DEPENDENCY_BLOCKER} requires --card <triage id>")
         from triage import read_all_items
 
-        if not any(item.get("id") == args.card for tree in dict.fromkeys((main_root, root))
-                   for item in read_all_items(tree)):
+        try:
+            found = any(item.get("id") == args.card for tree in dict.fromkeys((main_root, root))
+                        for item in read_all_items(tree))
+        except OSError:
+            p.error("could not read the triage store to verify --card; nothing changed")
+        if not found:
             p.error(f"--card {args.card!r} was not found in triage; file the dependency first")
     try:
         state = record_hard_blocker(main_root, args.run_id, args.reason_code, args.detail, card=args.card)

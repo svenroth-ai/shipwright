@@ -59,9 +59,21 @@ def test_an_operator_stop_survives_a_question_but_not_a_status_change(tmp_path):
 
 
 def test_dependency_blocker_survives_a_card_lookup_without_campaign_progress(tmp_path):
+    import subprocess
+    from triage import append_triage_item
+
     main = _seed(tmp_path, [_unit("U1", "in_progress")])
-    isg.record_hard_blocker(main, "campaign-demo", "blocked-by-dependency", "Waiting for a base repair.",
-                            card="trg-12345678")
+    card = append_triage_item(main, source="test", severity="medium", kind="bug",
+                              title="Repair the base", detail="A separate check failed.")
+    tool = Path(__file__).resolve().parents[1] / "scripts" / "tools" / "record_hard_blocker.py"
+    cmd = [sys.executable, str(tool), "--project-root", str(main), "--campaign", "campaign-demo",
+           "--reason-code", "blocked-by-dependency", "--detail", "Waiting for a base repair."]
+    bad = subprocess.run(cmd, capture_output=True, text=True, check=False, env=TOOL_ENV)
+    assert bad.returncode == 2 and "--card" in bad.stderr
+    assert "blocker" not in isg.read_state(main, "campaign-demo")
+    done = subprocess.run([*cmd, "--card", card], capture_output=True, text=True, check=False, env=TOOL_ENV)
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout)["blocker"]["card"] == card
     assert _stop(main, tmp_path, tools=1) is None
     assert _stop(main, tmp_path, tools=4) is None
     assert _codes(main)[-1] == "recorded-blocker"

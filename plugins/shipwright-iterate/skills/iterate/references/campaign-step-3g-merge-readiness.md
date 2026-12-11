@@ -8,11 +8,10 @@ when `--watch` exits non-zero.
 
 ## Routing after a failed `--watch`
 
-The `--watch` line in 3g is itself the control flow: `gh pr checks "$pr_url" --watch || campaign_merge.py merge-readiness ... || STRICT-STOP`.
-A green watch skips the tool. A failed watch runs it, and its exit code decides: 0 (`merge`) falls through to 3g's own checks
-and merge (the fresh `merging` re-check, the session-lock touch, `gh pr merge`, the MERGED poll); 10 and 20 and 2 STRICT-STOP exactly
-as before. Exit 10 (`review_red_only`) is the one stop the operator's standing admin-merge grant may resolve, by hand, as below.
-The command the line runs:
+A green watch skips this route. A failed watch runs the readiness command below in the same shell: exit 0 falls through to the rest of 3g; exit 10, 20 or 2 exits only the merge attempt before any merge command. Retain the readiness output; to act in a new call, reload `pr_url` from the same unit's recorded PR and `head_sha` from a fresh shipped-head pin verification, and repeat 3g's PR identity checks.
+Fix an in-scope CodeQL finding without asking for approval. While this unit still owns its `merging` attempt, invalidate the old pin with `check_review_attribution.py --mode invalidate`, fix and rerun F0/F11 on the same unit, then use 3f-bis's pin, review, push and ship commands for the repaired head without repeating its state transitions. Recheck that the attempt still owns the `merging` row before re-entering 3g at its pin and identity checks; if drained to `held`, use the normal held-unit resume path instead. Never merge a red or stale head.
+If a separate defect blocks the unit, hold it with `blocked-by-dependency` and its triage card as described in the autonomous contract; continue independent units.
+Otherwise route by the table below; never override or re-ask an explicit operator prohibition.
 
 ```
 uv run "{plugin_root}/scripts/tools/campaign_merge.py" merge-readiness --pr-url "$pr_url" --head "$head_sha" --state "{project_root}/.shipwright/loop_state.json" --unit-id "{id}" --project-root "{project_root}" --campaign-worktree "{project_root}" --loop-id "{loop_id}"
@@ -37,7 +36,7 @@ and stops.
 | 20 | `stop` | STRICT-STOP as before (a failed branch-rule read, an unreadable source, any required context not yet reported included): another required check red, pending or unknown, head moved, behind or conflicting base, attribution failed, `PR Review` red for "preparation stage failed", "could not determine whether a review was required", "review waiver consumption failed" or any description the tool does not know, no review comment that belongs to this head, or a GitHub read that failed. |
 | 2 | `error` | Any unexpected failure (gh missing or timed out included). Treat as STRICT-STOP; `error` says what could not be read. Do not run any merge command. |
 
-Before any permitted admin merge, fetch the current base and run the same `visual_review_host.py` command from 3g against the pinned head. A missing or red required `Shipwright Visual Review` context is never a `PR Review` exemption.
+Before any permitted admin merge, fetch the current base and run the same `visual_review_host.py` command from 3g against the pinned head; for `Wt-T-*` run the same `conversion_wave.py check` from 3g and apply the same refusal path if it fails. These checks are in addition to the fresh identity, state and lock checks; standing permission waives only the eligible `PR Review` context.
 
 `review_red_only` is NOT a merge recommendation (the output says so): a model block found problems or the review did not
 finish, and the tool cannot tell which. `review_reasons` is quoted data from the workflow's own comment (author
