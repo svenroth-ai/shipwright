@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-11-visual-pilot-startup",
+  "date": "2026-12-11",
+  "section": "Iterate: visual review pilot startup",
+  "title": "Use the existing read-only PR signal for the visual pilot",
+  "context": "The new advisory workflow never reached a job because GitHub blocks pull_request_target by default for public repositories.",
+  "decision": "Trigger from completion of PR Review Prepare and resolve the current PR through the API. Run only trusted default-branch code and read candidate Git objects at the verified head.",
+  "consequences": "The status and evidence contract remain unchanged. The upstream verdict and artifacts are not trusted, and no repository policy is relaxed.",
+  "rationale": "This matches the existing PR review event pattern without granting credentials to candidate code.",
+  "rejected": "Enabling pull_request_target at repository scope widens event policy for more than this pilot.",
+  "commit": "",
+  "architecture_impact": "data-flow",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}
