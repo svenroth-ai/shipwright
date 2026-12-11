@@ -89,152 +89,86 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 1,
-      "findings": [
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/scripts/tools/verifiers/_tag_binding_criterion_moves.py",
-          "line": 145,
-          "finding": "An ordinary test rename with unchanged criterion and test body may be refused if the same change appends an unclosed fenced note to the spec. The parser declines to evaluate the changed document before regular rename matching can run, although no move is written.",
-          "suggestion": "Keep strict parsing for plausible moves; consider excluding this ordinary rename edge from move-proof evaluation.",
-          "source": "code-reviewer"
-        }
-      ],
+      "findings_count": 0,
+      "findings": [],
       "provider": null,
-      "completed_at": "2026-12-11T01:05:42.766121+00:00",
+      "completed_at": "2026-12-11T12:54:27.230051+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "c37bbf2f62e1132ddeccba6fec27729492db1d35",
-      "reviewer_notes": "Stage 2 on 1ac5473794a78357b422c97838bab0bb4f84dcc1 found no core-path blocker. The low finding is a conservative refusal. Independent follow-up on the test-only delta through c37bbf2f62e1132ddeccba6fec27729492db1d35 found no blocker: the base catalog permits the class, the other tests do not prove the criterion, and the assertions require the missing-coverage refusal and the two lost links. No production code changed after the preceding cascade."
+      "reviewed_commit": "89d8ab42ced42611adc38b5b6b7a4aaec9ebd9f7",
+      "reviewer_notes": "Stage 2 reviewed the evidence guard and runtime test follow-up. Its two medium findings concerned a malformed identifier accepted as evidence and a test child overriding explicit offline mode. Both were rechecked on 89d8ab42ced42611adc38b5b6b7a4aaec9ebd9f7: evidence must match a link in the same manifest, and script provisioning is separate from the offline verifier and delivery subprocesses. The recheck returned no remaining findings. Prior conservative-refusal advisories remain in the previous delivery review record."
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 1,
-      "findings": [
-        {
-          "severity": "low",
-          "category": "boundary & contract",
-          "file": "shared/scripts/tools/verifiers/_tag_binding_criterion_moves.py:134",
-          "line": null,
-          "finding": "Claim under doubt: A valid move can still be proved if the specification file itself is renamed in the same change. — The comparison requires the same specification path at base and head; a working move combined with a spec rename is conservatively reported as a loss.",
-          "suggestion": "For K0, state that a spec-file rename and a split are separate changes. No new detection mechanism is required.",
-          "source": "doubt-reviewer"
-        }
-      ],
+      "findings_count": 0,
+      "findings": [],
       "provider": null,
-      "completed_at": "2026-12-10T23:06:57.103326+00:00",
-      "disposition": "Keep spec-file renames separate from splits. This edge blocks safely and is outside K0; the same-path K1 replay and core loss tests cover the intended workflow.",
+      "completed_at": "2026-12-11T12:54:27.406142+00:00",
+      "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "1ac5473794a78357b422c97838bab0bb4f84dcc1"
+      "reviewed_commit": "89d8ab42ced42611adc38b5b6b7a4aaec9ebd9f7"
     },
     "external_code": {
       "review_type": "external_code",
       "status": "completed",
-      "findings_count": 9,
+      "findings_count": 4,
       "findings": [
         {
           "severity": "low",
           "category": "edge-case",
-          "file": "shared/scripts/lib/_spec_markdown_proof.py",
+          "file": "shared/tests/test_ac_move_map_proof_runtime.py",
           "line": null,
-          "finding": "Heading adjacency assumes a complete parser token stream.",
-          "suggestion": "Keep the version-pinned parser contract; no change needed.",
-          "source": "external-review"
-        },
-        {
-          "severity": "low",
-          "category": "edge-case",
-          "file": "shared/scripts/lib/ac_move_map.py",
-          "line": null,
-          "finding": "Strict ID rows reject escaped pipes.",
-          "suggestion": "Keep the canonical ID-only row format.",
+          "finding": "A cold cache without access to the approved package index cannot be provisioned. This is a test-environment constraint.",
+          "suggestion": "Keep the approved index and use the prepared cache for offline runs.",
           "source": "external-review"
         },
         {
           "severity": "low",
           "category": "regression",
-          "file": "plugins/shipwright-compliance/scripts/lib/collectors/test_links.py",
-          "line": null,
-          "finding": "Private bare-tag evidence relies on matching the requirement ID in the manifest key.",
-          "suggestion": "The current key contract and collector regression cover the shipped shape.",
-          "source": "external-review"
-        },
-        {
-          "severity": "low",
-          "category": "edge-case",
-          "file": "shared/scripts/tools/verifiers/_tag_binding_criterion_moves.py",
-          "line": null,
-          "finding": "Removing the entire source requirement does not get split credit.",
-          "suggestion": "Keep the source-retaining split workflow in scope.",
-          "source": "external-review"
-        },
-        {
-          "severity": "low",
-          "category": "edge-case",
           "file": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py",
           "line": null,
-          "finding": "The per-verification cache holds source blocks.",
-          "suggestion": "No change for the supported input size.  SHIPWRIGHT_VERDICT: approve",
-          "source": "external-review"
-        },
-        {
-          "severity": "low",
-          "category": "regression",
-          "file": "shared/scripts/tools/verifiers/_tag_binding_criterion_moves.py",
-          "line": null,
-          "finding": "An unrelated retirement in a malformed changed spec may block safely.",
-          "suggestion": "Retain fail-closed handling for this edge.",
+          "finding": "Synthesized manifests must supply the explicit-binding evidence field. The verifier and its fixtures already do.",
+          "suggestion": "Retain the documented evidence contract.  SHIPWRIGHT_VERDICT: approve",
           "source": "external-review"
         },
         {
           "severity": "low",
           "category": "edge-case",
-          "file": "shared/scripts/lib/_spec_markdown_proof.py",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_criterion_moves.py",
           "line": null,
-          "finding": "An unclosed inline comment may veto a later otherwise valid move table.",
-          "suggestion": "Retain the conservative refusal.",
+          "finding": "A hypothetical synthetic bare evidence row pointing only at an acceptance-criterion link passes the requirement check. The regenerated collector supplies its actual explicit rows with their requirement links.",
+          "suggestion": "Treat further restrictions for synthetic inputs as optional hardening.",
           "source": "external-review"
         },
         {
           "severity": "low",
           "category": "test",
-          "file": "shared/tests/test_ac_move_map_proof_runtime.py",
+          "file": "shared/tests/test_tag_binding_core.py",
           "line": null,
-          "finding": "The offline script test needs dependencies in the uv cache.",
-          "suggestion": "Check the environment through F0 and CI.",
-          "source": "external-review"
-        },
-        {
-          "severity": "low",
-          "category": "regression",
-          "file": "pyproject.toml",
-          "line": null,
-          "finding": "Check that the exact pins have corresponding lock entries.",
-          "suggestion": "Verify the committed lock; it is already part of the outgoing diff.  SHIPWRIGHT_VERDICT: approve",
+          "finding": "An additional mismatched-test-ID fixture could vary the existing mismatched-requirement-ID regression.",
+          "suggestion": "Optional additional coverage.  SHIPWRIGHT_VERDICT: approve",
           "source": "external-review"
         }
       ],
       "provider": "claude_cli",
-      "completed_at": "2026-12-10T23:13:41.308573+00:00",
-      "disposition": "Both reviewers approved. This record contains only curated verdicts and findings; raw provider output remains local. The committed lock includes both exact pins.",
+      "completed_at": "2026-12-11T12:59:07.059560+00:00",
+      "disposition": "Both configured reviewer legs approved the follow-up diff at 89d8ab42ced42611adc38b5b6b7a4aaec9ebd9f7 with the unchanged producer and test context. Advisory findings only; raw responses retained locally.",
       "recorded_by": "external-review-json",
       "parse_status": "structured",
-      "raw_excerpt": "[glm] - Category: edge-case\n  Severity: low\n  File: shared/scripts/lib/_spec_markdown_proof.py\n  Finding: Heading adjacency assumes a complete parser token stream.\n  Suggestion: Keep the version-pinned parser contract; no change needed.\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/lib/ac_move_map.py\n  Finding: Strict ID rows reject escaped pipes.\n  Suggestion: Keep the canonical ID-only row format.\n\n- Category: regression\n  Severity: low\n  File: plugins/shipwright-compliance/scripts/lib/collectors/test_links.py\n  Finding: Private bare-tag evidence relies on matching the requirement ID in the manifest key.\n  Suggestion: The current key contract and collector regression cover the shipped shape.\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/tools/verifiers/_tag_binding_criterion_moves.py\n  Finding: Removing the entire source requirement does not get split credit.\n  Suggestion: Keep the source-retaining split workflow in scope.\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/tools/verifiers/_tag_binding_lost_links.py\n  Finding: The per-verification cache holds source blocks.\n  Suggestion: No change for the supported input size.\n\nSHIPWRIGHT_VERDICT: approve\n\n[opus] - Category: regression\n  Severity: low\n  File: shared/scripts/tools/verifiers/_tag_binding_criterion_moves.py\n  Finding: An unrelated retirement in a malformed changed spec may block safely.\n  Suggestion: Retain fail-closed handling for this edge.\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/lib/_spec_markdown_proof.py\n  Finding: An unclosed inline comment may veto a later otherwise valid move table.\n  Suggestion: Retain the conservative refusal.\n\n- Category: test\n  Severity: low\n  File: shared/tests/test_ac_move_map_proof_runtime.py\n  Finding: The offline script test needs dependencies in the uv cache.\n  Suggestion: Check the environment through F0 and CI.\n\n- Category: regression\n  Severity: low\n  File: pyproject.toml\n  Finding: Check that the exact pins have corresponding lock entries.\n  Suggestion: Verify the committed lock; it is already part of the outgoing diff.\n\nSHIPWRIGHT_VERDICT: approve",
+      "raw_excerpt": "[glm] - Category: edge-case\n  Severity: low\n  File: shared/tests/test_ac_move_map_proof_runtime.py\n  Finding: A cold cache without access to the approved package index cannot be provisioned. This is a test-environment constraint.\n  Suggestion: Keep the approved index and use the prepared cache for offline runs.\n\n- Category: regression\n  Severity: low\n  File: shared/scripts/tools/verifiers/_tag_binding_lost_links.py\n  Finding: Synthesized manifests must supply the explicit-binding evidence field. The verifier and its fixtures already do.\n  Suggestion: Retain the documented evidence contract.\n\nSHIPWRIGHT_VERDICT: approve\n\n[opus] - Category: edge-case\n  Severity: low\n  File: shared/scripts/tools/verifiers/_tag_binding_criterion_moves.py\n  Finding: A hypothetical synthetic bare evidence row pointing only at an acceptance-criterion link passes the requirement check. The regenerated collector supplies its actual explicit rows with their requirement links.\n  Suggestion: Treat further restrictions for synthetic inputs as optional hardening.\n\n- Category: test\n  Severity: low\n  File: shared/tests/test_tag_binding_core.py\n  Finding: An additional mismatched-test-ID fixture could vary the existing mismatched-requirement-ID regression.\n  Suggestion: Optional additional coverage.\n\nSHIPWRIGHT_VERDICT: approve",
       "verdicts": {
         "glm": "approve",
         "opus": "approve"
-      },
-      "reviewed_commit": "1ac5473794a78357b422c97838bab0bb4f84dcc1"
+      }
     },
     "spec": {
       "review_type": "spec",
@@ -242,20 +176,20 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-10T23:05:13.070081+00:00",
+      "completed_at": "2026-12-11T12:54:27.052818+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "1ac5473794a78357b422c97838bab0bb4f84dcc1",
+      "reviewed_commit": "96e960faf6d9dcd30417074b40fa30b385e87bfe",
       "ac_verdicts": [
         {
           "ac": "FR-01.11.AC148",
           "verdict": "matches",
-          "diff_location": "shared/scripts/lib/ac_move_map.py:46",
-          "reason": "A recorded and text-preserving move still requires the same test to carry the destination criterion, while ordinary retirement and independently declared requirement links retain their separate checks.",
+          "diff_location": "shared/scripts/tools/verifiers/_tag_binding_lost_links.py:140",
+          "reason": "The same test keeps criterion credit only with a valid recorded move. Missing or invalid independent requirement-tag evidence now blocks before any loss can be waived.",
           "weakens": false
         }
       ]
