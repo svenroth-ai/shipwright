@@ -26,9 +26,10 @@ def _manifest(untagged=(), links=(), orphans=(), invalid=()):
 
 @pytest.mark.covers("FR-01.11/AC148")
 @pytest.mark.parametrize("side", ["base", "head"])
-@pytest.mark.parametrize("evidence", [None, {}, ["not a pair"], [("", "FR-01.11")]])
+@pytest.mark.parametrize("evidence", [None, {}, ["not a pair"], [("", "FR-01.11")],
+                                      [(f"{F}::test_bound", " FR-01.11")]])
 def test_incomplete_bare_binding_evidence_stops_even_without_a_move(side, evidence):
-    manifests = {"base": _manifest(), "head": _manifest()}
+    manifests = {name: _manifest(links=[f"{F}::test_bound"]) for name in ("base", "head")}
     if evidence is None:
         del manifests[side]["bare_fr_bindings"]
     else:

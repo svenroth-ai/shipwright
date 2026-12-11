@@ -19,6 +19,7 @@ from lib.fr_criteria import _FR_ID, normalise_fr_id  # noqa: E402
 from lib.fr_split_spec import SplitError, split_criterion_lines, taken_fr_numbers  # noqa: E402
 
 from ._keystone_base_manifest import ReadError  # noqa: E402
+from ._tag_binding_infra_pass import units_by_test  # noqa: E402
 
 
 def _spec_requirements(manifest: dict) -> dict[str, set[str]]:
@@ -186,10 +187,15 @@ def bare_pairs(manifest: dict, side: str) -> set[tuple[str, str]]:
     rows = manifest.get("bare_fr_bindings")
     if not isinstance(rows, list):
         raise ReadError(f"regenerated {side} test tags lack valid bare requirement binding evidence")
+    linked = units_by_test(manifest)
     pairs = set()
     for row in rows:
         if (not isinstance(row, (list, tuple)) or len(row) != 2
                 or not all(isinstance(value, str) and value.strip() for value in row)):
             raise ReadError(f"regenerated {side} test tags contain malformed bare requirement binding evidence")
-        pairs.add((row[0], row[1]))
+        test, fr = row
+        if not any(unit.split('/', 1)[0] == fr for unit in linked.get(test, ())):
+            raise ReadError(f"regenerated {side} test tags contain bare requirement binding evidence "
+                            "that does not match a manifest link")
+        pairs.add((test, fr))
     return pairs
