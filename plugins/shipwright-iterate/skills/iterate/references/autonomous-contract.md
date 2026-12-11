@@ -39,7 +39,7 @@ uv run "{shared_root}/scripts/tools/record_hard_blocker.py" --project-root "{pro
 | `resource-limit` | A usage, rate, or host-capacity limit prevents further work and the run can resume when capacity returns. |
 | `abandoned-by-operator` | The operator explicitly told you to pause, stop, abandon the run, or switch to other work. |
 
-A `PR Review` check is not itself a stop: fix actionable findings, apply the standing admin-merge rule only when all its conditions hold, and preserve any explicit operator prohibition without asking again or overriding it. Fix an in-scope CodeQL finding directly and rerun verification; it does not require a repair approval.
+A `PR Review` finding is work to diagnose, not by itself a request for a decision. Apply standing admin authority only when all its conditions hold on the verified head; otherwise the merge remains blocked. Fix an in-scope CodeQL finding and rerun verification. Neither repair nor a check verdict grants authority to skip a gate, override an explicit operator prohibition, or bypass a denied action.
 
 For an open acceptance-criterion question (`operator-only-decision`) use exactly this fixed `--detail` sentence, never interpolated text: `an acceptance-criterion question is open; the operator answers it through ac_decision.py answer and the run continues`.
 
