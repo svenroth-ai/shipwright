@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-11-visual-review-markdown-anchors",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-11T14:56:04.308838+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-11T15:09:15.218274+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewer_notes": "The previous correctness finding is closed. shared/scripts/tools/verifiers/visual_review_check.py:102-125 and :135-158 apply the exact-path exception to both probes only when the checkout's local Git origin matches the official Shipwright repository. A missing, ambiguous, or nonmatching origin leaves ordinary detection in force, and the proposed Git tree does not supply the origin. Frontend detection and declared scope remain independent. shared/tests/test_visual_review_check.py:175-196 exercises both consumers for renderer deletion and translation changes at an exact listed path in another repository and at a different path in Shipwright. docs/hooks-and-pipeline.md:4235 matches the implementation. No architecture-rule or reducibility findings. Source review only; no edits made and no tests run independently."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": "shared/scripts/tools/verifiers/visual_review_check.py:76",
+          "line": null,
+          "finding": "Claim under doubt: The Grade report has no effect on live web review scope. — The excluded html_report.py imports its stylesheet from plugins/shipwright-grade/scripts/lib/_html_styles.py, but that companion file is not excluded. Its existing docstring contains `<img>` at line 6, which matches _INLINE_HTML. A comment-only edit in that file on the official origin requires visual evidence via visual_scope lines 141-148, even though the report is emitted to stdout by grade.py:155-161. The same marker also survives the translation-only scan. The regressions cover html_report.py but not its stylesheet.",
+          "suggestion": "Add the exact stylesheet path to the existing origin-scoped exclusion and cover the actual source in the offline regression.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-11T15:09:15.400787+00:00",
+      "disposition": "Fixed: added the exact offline stylesheet path and a red-to-green regression",
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-11T14:54:02.114575+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    }
+  }
+}
