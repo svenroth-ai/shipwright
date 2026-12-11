@@ -35,7 +35,25 @@ sys.path.insert(0, str(_SHARED / "scripts"))
 
 from lib.review_payloads import CANONICAL_PAYLOAD_BASENAMES  # noqa: E402
 from lib.review_record import record_path  # noqa: E402,F401
+from lib.review_record_schema import REVIEW_TYPES  # noqa: E402
 from tools.verifiers.review_record_check import check_review_record  # noqa: E402,F401
+
+
+@pytest.mark.covers("FR-01.11/AC11")
+def test_skill_payload_table_matches_the_recorder_contract():
+    doc = (_SHARED.parent / "plugins/shipwright-iterate/skills/iterate/references/iteration-reviews.md")
+    rows = []
+    for line in doc.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("| "):
+            continue
+        cells = [cell.strip() for cell in line.split("|", 5)]
+        if len(cells) == 6 and cells[2].strip("`") in REVIEW_TYPES:
+            rows.append((cells[2].strip("`"), cells[4]))
+    assert sorted(rows) == sorted(
+        (review_type, f"`{CANONICAL_PAYLOAD_BASENAMES[review_type]}`"
+         if review_type in CANONICAL_PAYLOAD_BASENAMES else "— (no payload file)")
+        for review_type in REVIEW_TYPES
+    )
 
 
 @pytest.fixture

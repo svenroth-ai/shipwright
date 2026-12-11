@@ -2106,7 +2106,8 @@ Codex (elements stay `assumption`).
   the agent. It is registered without an `if:` filter (never put one on a Stop hook), and its bounds
   are its own counters, not `stop_hook_active`, which is true on every Stop after the first block.
 - Allows the Stop after a recorded hard blocker (`shared/scripts/tools/record_hard_blocker.py`,
-  state `.shipwright/runtime/iterate-stop-guard/<run_id>.json`, printed to stderr), after 3
+  state `.shipwright/runtime/iterate-stop-guard/<run_id>.json`, printed to stderr; `blocked-by-dependency`
+  requires an existing triage id via `--card` and stores it on the blocker), after 3
   consecutive blocks without a tool call, after 40 blocks per run, while a background task is
   unfinished (2 h agent / 30 min shell; persistent monitors excluded; a finished agent woken by
   `SendMessage` counts again), or when the run's PR is MERGED after the run started (one
@@ -2140,10 +2141,10 @@ Codex (elements stay `assumption`).
   running is asked about once, then `ownership-stale`. A merge-timeout hold is reconciled before a
   stalled stop.
 - **Blocker:** `record_hard_blocker.py --campaign campaign-<slug>` (refused for a non-owner session;
-  codes include `action-denied`, `resource-limit`); a single unit's problem uses `--run-id`. It ends
-  when work resumes; operator-bound codes (`abandoned-by-operator`, `admin-merge-required`,
-  `operator-only-decision`, `action-denied`, `credential-missing`, `non-converging-delivery`) end
-  only on a unit-status change plus work, or `--clear`.
+  a single unit's problem uses `--run-id`). It ends when work resumes; persistent codes
+  (`abandoned-by-operator`, `admin-merge-required`, `operator-only-decision`, `action-denied`,
+  `credential-missing`, `non-converging-delivery`, `blocked-by-dependency`) end only on a
+  unit-status change plus work, or authorized `--clear`. A dependency needs `--card <id>`.
 - Fail-open and recorded; repeated fail-opens are named on stderr and in the log. Kill switch
   `SHIPWRIGHT_CAMPAIGN_STOP_GUARD=0` (read before any I/O, not logged, not named in the block
   message).

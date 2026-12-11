@@ -660,7 +660,7 @@ marker without both verdicts blocks.
 Record and marker status are bound: a completed record can only write or repair
 a completed marker, while a skipped marker cannot carry reviewer evidence.
 
-| Pass | `--review-type` | `--from` | canonical basename (`.shipwright/planning/iterate/{run_id}/…`) | payload |
+| Pass | `--review-type` | `--from` | `--payload-file` basename (under `.shipwright/planning/iterate/{run_id}/`) | payload |
 |---|---|---|---|---|
 | Step 7 Self-Review | `self` | `self-review` | `self-review-payload.json` | `{"items":[{"name","verdict":"pass\|fail\|n/a","note"}]}` — one entry per checklist item |
 | External plan/iterate review (Branch A) | `plan` | `external-review-json` | `external-plan-review-raw.json` | `external_review.py` stdout, verbatim. Add `--marker-status` |
