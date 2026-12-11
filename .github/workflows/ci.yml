@@ -130,6 +130,16 @@ jobs:
           rm -f "$TARBALL"
           gitleaks version
 
+      - name: Install Playwright Chromium for visual acceptance tests
+        if: matrix.group == 'plugins-misc'
+        shell: bash
+        run: |
+          # Reuse the checked-in Playwright lockfile. Do not run the WebUI suite.
+          prefix="$GITHUB_WORKSPACE/integration-tests/e2e-webui"
+          npm ci --prefix "$prefix" --include=dev --ignore-scripts --no-audit --no-fund
+          node "$prefix/node_modules/playwright/cli.js" install --with-deps chromium
+          printf 'SHIPWRIGHT_PLAYWRIGHT_NODE_MODULES=%s/node_modules\n' "$prefix" >> "$GITHUB_ENV"
+
       - name: Plan test-root JUnit outputs
         # AC4: every test root writes its --junit-xml to a path resolved from ONE
         # upfront plan.json, the same base convention F0's retention uses

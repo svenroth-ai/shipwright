@@ -46,6 +46,7 @@ from .plan_stub_check import check_plan_stub_recorded
 from .post_build_ac_check import check_post_build_ac_review
 from .pre_build_ac_check import check_pre_build_ac_recorded
 from .tag_binding_gate import check_test_tag_binding
+from .visual_review_check import check_visual_review
 
 __all__ = ["CLAIM_CHECKS", "run_claim_checks"]
 
@@ -63,6 +64,7 @@ CLAIM_CHECKS: list[Callable[[Path, str, str], CheckResult]] = [
     check_intent_confirmation,
     check_findings_closed,
     check_frozen_authority,
+    check_visual_review,
 ]
 
 
