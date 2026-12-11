@@ -130,7 +130,7 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
 
 **Pre-requisite:** `.shipwright/planning/iterate/campaigns/{slug}/status.json` must exist. **Campaign Worktree + session lock (unconditional, first):** set up/resume the worktree and acquire the session-liveness lock per `references/campaign-worktree.md`; `{project_root}` below is that worktree, never main. A lock rejection aborts startup — see that reference for what to tell the operator.
 
-**Hard blockers:** Use the [shared reason table](autonomous-contract.md#the-only-legitimate-early-stop-a-recorded-hard-blocker); a dependency needs `--card`, a denial is not a decision, and a unit-local blocker does not stop independent units.
+**Hard blockers:** Classify with the [shared reason table](autonomous-contract.md#the-only-legitimate-early-stop-a-recorded-hard-blocker); classification does not change `STRICT-STOP` or the existing hold and resume paths.
 1. **Export env vars:**
    ```bash
    export SHIPWRIGHT_ROOT_SESSION_ID="${SHIPWRIGHT_SESSION_ID}"
@@ -1409,7 +1409,7 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
            [ "$(jq -r .headRefName <<<"$pr_identity")" = "$pinned_pr_head_ref" ] || STRICT-STOP
            [ "$(jq -r .baseRefName <<<"$pr_identity")" = "$pinned_pr_base_ref" ] || STRICT-STOP
            uv run "{shared_root}/scripts/checks/check_campaign_session_lock.py" touch --campaign-worktree "{project_root}" --session-id "$SHIPWRIGHT_SESSION_ID" || LOCK-LOST  # as 3a — NOT step 4; --watch below is UNBOUNDED, 3a's heartbeat alone can't cover it
-           gh pr checks "$pr_url" --watch || uv run "{plugin_root}/scripts/tools/campaign_merge.py" merge-readiness --pr-url "$pr_url" --head "$head_sha" --state "{project_root}/.shipwright/loop_state.json" --unit-id "{id}" --project-root "{project_root}" --campaign-worktree "{project_root}" --loop-id "{loop_id}" || exit 1  # no merge on nonzero; apply its exact disposition in campaign-step-3g-merge-readiness.md before any retry
+           gh pr checks "$pr_url" --watch || uv run "{plugin_root}/scripts/tools/campaign_merge.py" merge-readiness --pr-url "$pr_url" --head "$head_sha" --state "{project_root}/.shipwright/loop_state.json" --unit-id "{id}" --project-root "{project_root}" --campaign-worktree "{project_root}" --loop-id "{loop_id}" || STRICT-STOP   # exit 0 = merge, continue; 10 = review_red_only, 20 = stop: both STRICT-STOP, see campaign-step-3g-merge-readiness.md
            git -C "$unit_wt" fetch --no-tags origin "refs/heads/$pinned_pr_base_ref" && uv run "{shared_root}/scripts/tools/visual_review_host.py" --project-root "$unit_wt" --base "$(git -C "$unit_wt" rev-parse FETCH_HEAD)" --head "$head_sha" || STRICT-STOP
            # Re-check this unit's status before merging: the watch above is
            # UNBOUNDED — campaign_drain.py's own bounded drain can force
