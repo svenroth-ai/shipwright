@@ -4121,7 +4121,7 @@ A phase that finds a prerequisite artifact missing derives it from project conte
 
 ### F0 Fresh Verification Gate (the suite runner)
 
-F0 re-runs the suite before every iterate commit (every unit the change can reach, see "Diff-driven unit selection"; CI runs everything):
+F0 runs the suite before F6 (see "Diff-driven unit selection"). The maintainer wrapper can [checkpoint staged changes](guide.md#21-fresh-machine-baseline) on exit 76. The canonical suite command is:
 
 ```bash
 uv run "{shared_root}/scripts/tools/run_test_suite.py" \

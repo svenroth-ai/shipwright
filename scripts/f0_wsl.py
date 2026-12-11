@@ -37,6 +37,7 @@ from f0_wsl_results import copy_back, rewrite_paths
 from f0_wsl_setup import mirror_setup, preflight, prepare_helper, wslconfig_note
 
 RC_NATIVE, RC_DIRTY, RC_SETUP = 75, 76, 77
+RC_INPUT_CHANGED = 78  # wrapper-only: never retry by committing a change made during this run
 RC_SLOT_FAILED, RC_DEPS_FAILED, RC_NO_TESTS, RC_BUSY = 79, 80, 81, 94  # inner exit codes that mean "setup", not "red"
 SETUP_CODES = {RC_SLOT_FAILED, RC_DEPS_FAILED, RC_NO_TESTS, RC_BUSY, 95, 126, 127}
 SLOT = Path(__file__).with_name("f0_wsl_slot.py")
@@ -47,7 +48,7 @@ def native(msg: str) -> int:
     return RC_NATIVE
 
 
-def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+def parse_args(argv: list[str] | None = None, *, checkpoint_option: bool = False) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--repo", required=True, type=Path, help="Windows worktree (or checkout) to certify")
     ap.add_argument("--run-id", required=True)
@@ -56,6 +57,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--full", action="store_true", help="suite repos: run every unit (no diff selection)")
     ap.add_argument("--collect", action="append", default=[], metavar="PATH",
                     help="report file or glob (repo-relative) to bring back, even if git-ignored; repeatable")
+    if checkpoint_option:
+        ap.add_argument("--iterate-checkpoint", action="store_true",
+                        help="on exit 76, commit explicitly staged work in a linked iterate worktree, then retry once")
     ap.add_argument("cmd", nargs="*", help="explicit test command (after --)")
     return ap.parse_args(argv)
 
@@ -93,7 +97,7 @@ def run_script(a: argparse.Namespace, name: str, token: str, wdir: str, body: st
             f'touch "{MARKERS}/{ident}"; cd {wdir} || {{ echo "worktree vanished"; exit {RC_BUSY}; }}; {body}')
 
 
-def main(a: argparse.Namespace | None = None) -> int:
+def main(a: argparse.Namespace | None = None, *, expected_head: str | None = None) -> int:
     a = a or parse_args()
     if not SAFE.fullmatch(a.run_id) or ".." in a.run_id:
         print(f"f0_wsl: unsafe --run-id {a.run_id!r} (allowed: letters, digits, . _ - ; max 64)", file=sys.stderr)
@@ -110,7 +114,9 @@ def main(a: argparse.Namespace | None = None) -> int:
         main_root = common.parent
         name = main_root.name
         sha = git(repo, "rev-parse", "HEAD")
-        dirty = [x for x in git(repo, "status", "--porcelain", "--untracked-files=no").splitlines() if x]
+        checkpoint = getattr(a, "iterate_checkpoint", False)
+        untracked = "all" if checkpoint else "no"
+        dirty = git(repo, "status", "--porcelain", f"--untracked-files={untracked}").splitlines()
     except (RuntimeError, OSError) as exc:
         print(f"f0_wsl: not a git repository: {exc}", file=sys.stderr)
         return RC_SETUP
@@ -118,14 +124,29 @@ def main(a: argparse.Namespace | None = None) -> int:
     if not SAFE.fullmatch(name):
         print(f"f0_wsl: repository directory name {name!r} is not allowed (letters, digits, . _ -)", file=sys.stderr)
         return RC_SETUP
+    if expected_head is not None and sha != expected_head:
+        print("f0_wsl: REFUSED - HEAD changed after the checkpoint; rerun F0 on the intended snapshot", file=sys.stderr)
+        return RC_DIRTY
     if dirty:
-        print("f0_wsl: REFUSED - uncommitted tracked changes (commit first):", *dirty, sep="\n  ", file=sys.stderr)
+        hint = "checking staged work for an iterate checkpoint" if checkpoint and expected_head is None else "resolve changes first"
+        print(f"f0_wsl: uncommitted changes ({hint}):", *dirty, sep="\n  ", file=sys.stderr)
         return RC_DIRTY
     # only this monorepo carries the canonical suite runner (no config-file literal here:
     # the repo's resolver guard forbids naming root files outside shipwright_paths)
     suite = (repo / "shared/scripts/tools/run_test_suite.py").is_file()
     why = preflight(needs_node=not suite)
     if why:
+        if checkpoint:
+            # Native fallback executes in the live checkout rather than fetching sha.
+            try:
+                changed = (git(repo, "rev-parse", "HEAD") != sha
+                           or git(repo, "status", "--porcelain", "--untracked-files=all"))
+            except (RuntimeError, OSError) as exc:
+                print(f"f0_wsl: cannot recheck the native test input: {exc}", file=sys.stderr)
+                return RC_SETUP
+            if changed:
+                print("f0_wsl: checkpoint checkout changed during preflight; refusing native fallback", file=sys.stderr)
+                return RC_INPUT_CHANGED
         return native(why)
     if note := wslconfig_note():
         print(f"f0_wsl: note: {note}", file=sys.stderr)

@@ -1,0 +1,1 @@
+{"section":"iterate-2026-12-11-f0-dirty-checkpoint","verdict":"PASS","review":[],"notes":"Re-review passed after extending native input recheck to clean resumed checkpoints and adding a regression for concurrent staging during preflight."}

@@ -1,0 +1,85 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-11-f0-dirty-checkpoint",
+    "date": "2026-12-11",
+    "unit": {
+      "status": "passed",
+      "total": 33081,
+      "skipped": 98,
+      "passed": 32983
+    },
+    "integration": {
+      "status": "passed",
+      "total": 718,
+      "skipped": 1,
+      "passed": 717
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "Exit 76 checkpoints staged additions and deletions only, runs the requested suite, and does not repeat on a clean tree.",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "test_f0_iterate_checkpoint.py::test_exit_76_checkpoints_staged_work_before_retrying; full WSL F0 on automatically created 4249e044a8a5."
+        },
+        {
+          "behavior": "WSL hands off the checkpoint commit; HEAD drift and native preflight drift refuse without testing another snapshot.",
+          "disposition": "tested",
+          "evidence": "test_f0_iterate_checkpoint.py::test_wsl_handoff_uses_the_checkpoint_commit, ::test_retry_refuses_if_head_moves_after_checkpoint, ::test_native_fallback_refuses_file_changes_during_wsl_preflight."
+        },
+        {
+          "behavior": "Ordinary runs still refuse dirty trees; unsafe branches, Git state, staging, environment overrides and hook failure cannot trigger the suite.",
+          "disposition": "tested",
+          "evidence": "test_f0_iterate_checkpoint.py::test_without_opt_in_exit_76_still_does_not_commit, ::test_refusal_preserves_head_index_and_worktree, ::test_checkpoint_refuses_inherited_git_overrides."
+        },
+        {
+          "behavior": "Finalization sees changes from an earlier commit rather than relying on the last commit alone.",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_spec_impact_branch_range.py; shared/tests/test_verify_iterate_finalization.py multi-commit cases."
+        }
+      ],
+      "counts": {
+        "testable": 4,
+        "tested": 4,
+        "untestable": 0,
+        "untested_testable": 0
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run --offline --extra dev python -m pytest shared/scripts/tests/test_f0_iterate_checkpoint.py -q",
+      "exit_code": 0,
+      "tests_run": 16,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-11-f0-dirty-checkpoint/surface_verification.log",
+      "timestamp": "2026-12-11T13:44:04.907Z",
+      "attempts": 1
+    },
+    "degraded": []
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-11-f0-dirty-checkpoint",
+    "commit": "4249e044a8a5393be85395c465fffe3fb8916af8",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}
