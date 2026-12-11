@@ -1,0 +1,1 @@
+{"stage":"spec-compliance","verdict":"PASS","spec_citations":[],"summary":"Keine Abweichung von AC159 oder AC161. Die vier Offline-Generatoren lösen weder direkt noch über Übersetzungsänderungen einen Browsernachweis aus. Die Nachweispflicht für echte serverseitig erzeugte Webseiten und geänderte Frontend-Dateien bleibt unverändert."}

@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "claude_cli",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- Category: edge-case\n  Severity: medium\n  File: scripts/f0.py \u2014 `iterate_checkpoint()` (diff lines ~54\u201378)\n  Finding: There is a TOCTOU window between the safety checks (`git diff`, `ls-files --others`, the `.env` scan) and `git commit`. A concurrent process can stage a `.env` file or other content into the index after the checks run but before the commit executes, and the commit is not restricted to the paths that were scanned. The `expected_head`/WSL recheck cannot catch this because the committed sha will match.\n  Suggestion: Derive the commit from the verified state rather than re-reading the index at commit time (e.g., run `git write-tree` after validation and use `git commit-tree` + `git update-ref` \u2014 but note the spec requires hooks, so alternatively re-run the `.env` scan on `git ls-files --cached` immediately before `git commit` and treat any change as refusal).\n\n- Category: security\n  Severity: low\n  File: scripts/f0.py \u2014 `main()` env guard (diff lines ~80\u201385)\n  Finding: The Git override guard checks `GIT_DIR`, `GIT_COMMON_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE` but misses `GIT_OBJECT_DIRECTORY`, `GIT_ALTERNATE_OBJECT_DIRECTORIES`, and `GIT_CONFIG` / `GIT_CONFIG_GLOBAL`, which can also redirect where the checkpoint commit writes or read different config.\n  Suggestion: Extend the checked variable list to include `GIT_OBJECT_DIRECTORY` and `GIT_CONFIG*` (or reject any `GIT_*` override except an allowlist), or document the accepted residual risk.\n\n- Category: test\n  Severity: medium\n  File: shared/scripts/tests/test_f0_iterate_checkpoint.py \u2014 `test_native_fallback_refuses_file_changes_during_wsl_preflight`\n  Finding: This test cannot distinguish which refusal path fired. The concurrent edit made in the stubbed `preflight` leaves `app.py` with an unstaged modification, which the earlier `--untracked-files=all` dirty check in `f0_wsl.main` already catches before the new \"checkpoint checkout changed during preflight\" recheck runs. The test would pass identically if the new recheck block were deleted, so the recheck code is untested.\n  Suggestion: Make the concurrent edit produce a state the dirty check misses (e.g., only change `HEAD`, or make the preflight stub run after a clean dirty check), or assert on the specific stderr message (\"checkpoint checkout changed during preflight\") to prove the intended path executed.\n\n- Category: test\n  Severity: low\n  File: shared/scripts/tests/test_f0_iterate_checkpoint.py \u2014 parametrized refusal test\n  Finding: The `hook` case would also pass if `iterate_checkpoint` refused for some unrelated reason (e.g., the untracked-file check); only the HEAD assertion proves the hook actually ran and blocked the commit. It does not assert the commit was *attempted* and blocked by the hook specifically.\n  Suggestion: Assert the commit was attempted with hooks enabled (e.g., the refusal message references the hook failure, or a passing control case shows a commit succeeds when the hook allows it).\n\n## Notes on things that are correct\n\n- The spec's opt-in, single-retry, no-ordinary-run-change, and clean-at-handoff native-fallback semantics are implemented: `--untracked-files=all` only when the flag is set, one retry, refusal paths preserve HEAD/index/worktree (and the tests verify that invariance, which is strong).\n- The `.env` guard correctly ignores deletions (`--diff-filter=d`) and `.env.example`, and uses basename matching so nested `.env` files are caught.\n- API changes (`parse_args`, `main`) are backward-compatible keyword-only additions; exit-code contract for ordinary runs is unchanged.\n\nOverall assessment: the implementation is faithful to the spec and behaviorally sound; the findings are a race window in checkpoint validation, an incomplete env guard, and one test that doesn't pin its intended code path \u2014 ship-with-fixes, none blocking.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "opus": {
+      "feedback": "## Review: F0 iterate-checkpoint recovery\n\nThe diff meets the spec. It requires explicit opt-in (`--iterate-checkpoint`) and restricts checkpoints to a linked worktree on `iterate/*`. It commits only the index and leaves hooks enabled. It refuses on partial staging, untracked files and in-progress Git operations. It retries once and pins the retry to the checkpoint SHA. The native fallback is gated on a clean recheck at handoff. Ordinary runs only change in the wording of the stderr message. Refusals are safe: no commit is made and the original 76 is returned. The test suite uses real worktrees and checks that refusals leave HEAD, index and status unchanged. That is a strong regression net. The findings below are refinements.\n\n---\n\n- **Category:** test\n- **Severity:** medium\n- **File:line:** `shared/scripts/tests/test_f0_iterate_checkpoint.py:45` (fixture `preflight` stub) / `scripts/f0_wsl.py:126-128`\n- **Finding:** Every test stubs `preflight` to return a message, so WSL always counts as unavailable and only the native path runs. Two parts of the spec are never tested: the WSL branch (\"WSL runs a detached snapshot\" of the checkpoint SHA) and the guard at `f0_wsl.py:126` (`sha != expected_head` \u2192 76). If that guard were deleted or inverted, the suite would still pass.\n- **Suggestion:** Add a test where `preflight` returns `None` and the WSL executor (`run_script` or equivalent) is stubbed to record the SHA. Assert it equals the checkpoint. Add a second case that moves HEAD between the checkpoint and the retry and asserts 76.\n\n---\n\n- **Category:** test\n- **Severity:** low\n- **File:line:** `scripts/f0.py:81-85`\n- **Finding:** No test covers the refusal when `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE` or `GIT_COMMON_DIR` is set. This guard is what stops the commit landing in a different repo or index than the one validated. A regression here would go unnoticed.\n- **Suggestion:** Parametrize one test with `monkeypatch.setenv(\"GIT_INDEX_FILE\", ...)` and assert exit 77, an unchanged HEAD, and no executions.\n\n---\n\n- **Category:** security\n- **Severity:** low\n- **File:line:** `scripts/f0.py:81-83`\n- **Finding:** The spec requires \"normal Git hooks\", but the env guard misses `GIT_CONFIG_PARAMETERS` and `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_*`/`GIT_CONFIG_VALUE_*`. These can inject `core.hooksPath=/dev/null` and silently skip hooks during the checkpoint commit.\n- **Suggestion:** Add those variables to the refusal list, or remove them from the environment passed to the `git commit` call.\n\n---\n\n- **Category:** edge-case\n- **Severity:** low\n- **File:line:** `scripts/f0.py:71-76`\n- **Finding:** The credential-file scan runs before `git commit`. A pre-commit hook that re-stages files (lint-staged, formatters calling `git add`) can therefore add paths that were never scanned. The scan also only matches `.env` and `.env.*`; `.envrc`, `*.env`, `*.pem` and `id_rsa` pass. The secret check goes beyond the spec, so this only matters if the check is meant as a real control.\n- **Suggestion:** After the commit, run `git diff-tree --no-commit-id --name-only -r HEAD` through the same filter and `git reset --soft HEAD^` on a match. Alternatively, document the check as best-effort.\n\n---\n\nOverall: ship-with-fixes is optional. The implementation is correct and fails safe. The main gap is that the WSL snapshot path and its HEAD-pinning guard are untested, and a follow-up test would close it.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "claude_cli",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "codex",
+  "driver_requested": "codex",
+  "codextender_active": true,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-11-f0-dirty-checkpoint",
+    "at": "2026-12-11T12:58:53.760829+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "opus": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "opus": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, opus=approve"
+  }
+}

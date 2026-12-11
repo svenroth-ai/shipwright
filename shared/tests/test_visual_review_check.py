@@ -2,6 +2,7 @@
 
 import json
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -21,6 +22,11 @@ def commit(root, message):
     git(root, "add", ".")
     git(root, "-c", "commit.gpgsign=false", "commit", "-m", message)
     return git(root, "rev-parse", "HEAD")
+
+
+def set_origin(root, url):
+    git(root, "remote", "add", "origin", url)
+    git(root, "update-ref", "refs/remotes/origin/main", "main")
 
 
 @pytest.fixture
@@ -121,6 +127,79 @@ def test_host_cli_separates_evidence_refusal_from_git_failure(repo, monkeypatch,
 def test_docs_do_not_trigger_visual_review_even_in_a_web_project(repo):
     (repo / "README.md").write_text("No screen change", encoding="utf-8")
     assert check_visual_review(repo, RUN, commit(repo, "documentation only")).is_skipped
+
+
+_SHIPWRIGHT_ORIGIN = "https://github.com/svenroth-ai/shipwright"
+_OFFLINE_REPORTS = (
+    "shared/scripts/lib/fr_split_spec.py",
+    "shared/scripts/lib/intent_page.py",
+    "plugins/shipwright-compliance/scripts/lib/sbom_render.py",
+    "plugins/shipwright-grade/scripts/lib/html_report.py",
+    "plugins/shipwright-grade/scripts/lib/_html_styles.py",
+)
+
+
+@pytest.mark.covers("FR-01.11/AC161")
+@pytest.mark.parametrize("path", _OFFLINE_REPORTS)
+def test_editing_offline_report_source_does_not_require_browser_evidence(repo, path):
+    git(repo, "switch", "main")
+    source = repo / path
+    source.parent.mkdir(parents=True)
+    original = (Path(__file__).resolve().parents[2] / path).read_bytes()
+    source.write_bytes(original)
+    base = commit(repo, "offline report generator")
+    set_origin(repo, _SHIPWRIGHT_ORIGIN + ".git")
+    git(repo, "switch", "-c", "iterate/offline-edit")
+    # The markup stays on both sides of the diff, as in K0's Markdown split.
+    source.write_bytes(original + b"\nREPORT_REVISION = 2\n")
+    head = commit(repo, "edit report code without changing its markup")
+
+    assert check_visual_review(repo, RUN, head).is_skipped
+    assert verify_candidate(repo, base, head)["required"] is False
+
+
+@pytest.mark.covers("FR-01.11/AC161")
+def test_offline_reports_do_not_make_localization_a_web_surface(repo):
+    git(repo, "switch", "main")
+    (repo / "index.html").unlink()
+    path = _OFFLINE_REPORTS[0]
+    generator = repo / path
+    generator.parent.mkdir(parents=True)
+    generator.write_bytes((Path(__file__).resolve().parents[2] / path).read_bytes())
+    base = commit(repo, "only an offline generator contains markup")
+    set_origin(repo, _SHIPWRIGHT_ORIGIN)
+    git(repo, "switch", "-c", "iterate/offline-localization")
+    locale = repo / "locales" / "en.json"
+    locale.parent.mkdir()
+    locale.write_text('{"help":"New text"}', encoding="utf-8")
+    head = commit(repo, "change translations without a live page")
+
+    assert check_visual_review(repo, RUN, head).is_skipped
+    assert verify_candidate(repo, base, head)["required"] is False
+
+
+@pytest.mark.covers("FR-01.11/AC159")
+@pytest.mark.parametrize("official,path", [(True, "fr_split_spec.py"), (False, _OFFLINE_REPORTS[0])])
+@pytest.mark.parametrize("change", ["remove-renderer", "translate"])
+def test_non_exempt_inline_renderer_still_requires_evidence(repo, official, path, change):
+    git(repo, "switch", "main")
+    (repo / "index.html").unlink()
+    renderer = repo / path
+    renderer.parent.mkdir(parents=True, exist_ok=True)
+    renderer.write_text("def render():\n    return '<a href=\"/help\">Help</a>'\n", encoding="utf-8")
+    base = commit(repo, "render a browser link from Python")
+    set_origin(repo, _SHIPWRIGHT_ORIGIN if official else "https://github.com/example/shipwright.git")
+    git(repo, "switch", "-c", "iterate/browser-link")
+    if change == "remove-renderer":
+        renderer.unlink()
+    else:
+        locale = repo / "locales" / "en.json"
+        locale.parent.mkdir()
+        locale.write_text('{"help":"New text"}', encoding="utf-8")
+    head = commit(repo, change)
+
+    assert check_visual_review(repo, RUN, head).is_failure
+    assert verify_candidate(repo, base, head)["required"] is True
 
 
 @pytest.mark.covers("FR-01.11/AC159")

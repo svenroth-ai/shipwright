@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "claude_cli",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "**Findings**\n\n- Category: spec | Severity: medium\n  File: `shared/scripts/tools/verifiers/visual_review_check.py` (`_without_offline_reports`, used in `visual_scope` and `_has_inline_ui`)\n  Finding: The exemption filters purely by path presence, regardless of change type. If a change *deletes* one of the exempt generators (e.g., removes `intent_page.py`), it is filtered out of the server list and the change skips visual review. The spec explicitly says \"Live frontend and inline rendering, including removal, still require review.\" Deletion of an inline-rendering source is exactly the removal case the spec keeps in scope.\n  Suggestion: Only exempt paths whose diff status is add/modify, not delete \u2014 e.g., pass change status from the diff (`--name-status` or the caller's change list) and skip filtering for `D` entries.\n\n- Category: edge-case | Severity: low\n  File: `visual_review_check.py`, `origin.strip().lower().removesuffix(\".git\")`\n  Finding: URL normalization misses trailing slashes and other common origin forms (`https://github.com/upstream-example/shipwright/`, `git://`, `git@github.com:.../ShipWright.git` is handled by `lower()`, but `https://GitHub.com/.../shipwright.git/` would not match). On a checkout whose origin is set slightly differently, the exemption silently disappears \u2014 which is the safe direction (over-requires review), so severity is low, but it can cause the new tests' real-repo counterpart to behave inconsistently.\n  Suggestion: Strip both a trailing `.git` and trailing `/` before comparing, or match on the normalized `owner/repo` tail.\n\n- Category: test | Severity: low\n  File: `shared/tests/test_visual_review_check.py`, `test_editing_offline_report_source_does_not_require_browser_evidence`\n  Finding: The test copies the *real* generator source into the fixture repo. If a future edit to the generator removes its HTML markup entirely, the test would pass for the wrong reason (no markup to detect) and stop guarding the exemption. It also couples the test to files outside the test tree, so the exemption could silently break the test later.\n  Suggestion: Assert the copied source still contains inline HTML (e.g., a simple `b\"<\" in original` sanity check) so the test fails loudly if its premise erodes.\n\n- Category: edge-case | Severity: low\n  File: `visual_review_check.py`, `_without_offline_reports` in `_has_inline_ui`\n  Finding: `_run_git(... --get-all remote.origin.url)` is run on every translation-only diff in any repo (when any exempt path is present in the tree \u2014 which for `_has_inline_ui` is an `ls-tree` of the whole candidate tree, so it runs whenever the official repo contains these files, i.e., always). Harmless but adds a subprocess + 15s potential timeout to the hot path; more importantly, in a repo with *no* origin configured, `rc != 0` falls back to requiring review \u2014 correct, but worth confirming that `check_visual_review`'s sandbox/review environment actually has the origin remote configured, or the exemption will never fire in production and the tests (which call `set_origin` explicitly) won't catch it.\n  Suggestion: Verify the review-runner environment configures `remote.origin.url`; consider caching the origin check per invocation since it's now called twice per `visual_scope` run.\n\nThe core mechanism (exact-path list + origin-URL gate, applied to both the generator-change path and the translation/inline-UI lookup path) matches the spec, and the tests exercise both exempt and non-exempt repos plus removal/translation cases for non-exempt renderers. The main gap is the deletion case, which the spec calls out explicitly.\n\nOverall: works for the stated acceptance criteria except for the removal-of-generator case; ship after fixing that and confirming origin availability in the review environment.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "opus": {
+      "feedback": "## Review\n\nThe implementation matches the spec. It exempts exact paths only, and only when the local `remote.origin.url` is the upstream URL. Both detection sites are covered: `visual_scope` for server sources and `_has_inline_ui` for the translation fallback. Non-official origins and non-exact paths keep normal detection, and removing a live renderer still triggers review. Anything unexpected falls back to strict detection: a non-zero rc, multiple `--get-all` lines, a trailing slash or an unknown URL all leave `paths` unchanged. The origin comes from local git config, not the PR tree, so a PR cannot add itself to the allowlist.\n\n### Findings\n\n- **Category:** test\n- **Severity:** medium\n- **File:line:** `shared/tests/test_visual_review_check.py` (`test_editing_offline_report_source_does_not_require_browser_evidence`, the `source.write_bytes(original + b\"\\nREPORT_REVISION = 2\\n\")` line)\n- **Finding:** The edit test only appends a non-markup line, so the inline HTML is identical on both sides. If `surface_texts` before/after comparison already ignores unchanged markup, this test passes without the exemption and does not prove AC161. The spec also says a change to the generator itself, including its markup, must not require review on its own. No test edits the inline HTML inside an exempt file under the official origin.\n- **Suggestion:** Add a case that changes a markup string inside an exempt path with the official origin and asserts a skip. Confirm it fails when the `_without_offline_reports` call in `visual_scope` is removed.\n\n- **Category:** test\n- **Severity:** low\n- **File:line:** `shared/tests/test_visual_review_check.py` (`original = (Path(__file__).resolve().parents[2] / path).read_bytes()` and the matching line in `test_offline_reports_do_not_make_localization_a_web_surface`)\n- **Finding:** The exemption tests copy the real generator files from the working tree. If a generator such as `_html_styles.py` contains no `_INLINE_HTML` match, or is later refactored to drop it, these tests pass vacuously. The tests also break if a file is moved.\n- **Suggestion:** Assert in the test that the copied content matches the inline-HTML/server-surface detector, so a skip result actually exercises the exemption. Alternatively, use synthetic markup like the negative test does.\n\n- **Category:** security\n- **Severity:** low\n- **File:line:** `shared/scripts/tools/verifiers/visual_review_check.py:74-82`\n- **Finding:** The exemption is keyed on path, not behaviour. A PR to the official repo could make one of these five files serve or feed a live response, and visual review would not fire. The spec accepts \"exact verified offline source paths\", so this is a known residual risk, not a spec violation.\n- **Suggestion:** None needed for this change. Optionally, add a guard test that these modules are not imported from any live server entrypoint.\n\n### Overall assessment\n\nThe logic is correct, the scope is narrow, and it fails closed. The main gap is that the positive test may not discriminate. Ship with the added markup-edit test.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "claude_cli",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "codex",
+  "driver_requested": "codex",
+  "codextender_active": true,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-11-visual-review-markdown-anchors",
+    "at": "2026-12-11T15:11:11.384044+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "opus": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "opus": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, opus=approve"
+  }
+}

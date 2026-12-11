@@ -281,7 +281,7 @@ Fail-closed conditions enforced by `surface_verification.py` (orchestrator) + th
 
 | Phase | Reference | One-liner |
 |---|---|---|
-| F1 | [F1](references/F1.md) | `artifact_sync.py --ref "HEAD~1..HEAD"`; update specs if drift; then F1b `ac_drift_review.py --changed-since` (advisory, see F1) |
+| F1 | [F1](references/F1.md) | `artifact_sync.py --ref "{base}"`; update specs if drift; then F1b `ac_drift_review.py --changed-since` (advisory, see F1) |
 | F2 | [F2](references/F2.md) | Architecture update; triggers: new route/component/schema/service/write-surface/read-surface/convention |
 | F3 | [F3](references/F3.md) | `write_decision_drop.py` keyed by `run_id`; ADR-NNN assigned at `/shipwright-changelog` release; field cap 1-3 sentences / 500 chars |
 | F3a | [F3a](references/F3a.md) | Reflection — append learnings per `references/reflection.md` |

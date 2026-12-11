@@ -1,0 +1,187 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-11-visual-pilot-startup",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-11T14:00:29.603881+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-11T13:46:23.024376+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-11T13:56:25.364513+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewer_notes": "PASS für den beratenden Pilotbetrieb. .github/workflows/visual-review.yml:52–63 ermittelt genau einen offenen PR mit Ziel main und passendem Event-Commit. Zeilen 69–73 prüfen zuerst den tatsächlich geholten PR-Commit und verwenden dann den frisch geholten main-Commit statt des API-Basisfelds. Beide geprüften Commit-IDs stehen im Log. Eine Änderung nur auf main löst keine automatische Neubewertung aus; der Status gilt für den protokollierten Stand. Das Schreibtoken bleibt auf die gh-Aufrufe beschränkt. shared/tests/test_visual_review_workflow.py:39–47 und 80–93 prüft die abweichende API-Basis, den inzwischen geänderten PR-Commit und die Token-Isolation. Nur die beiden Dateien statisch geprüft. Keine Änderungen, keine Tests oder externen Aufrufe."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-11T13:57:44.222044+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Fork PRs from first-time contributors whose `PR Review Prepare` run is blocked pending workflow approval will never emit the advisory status at all, and PRs whose Prepare run fails before \"completed\" of a `pull_request`-event run are also silent. The spec accepts Prepare as the signal, but the pilot is silently absent in these states.",
+          "suggestion": "Document this gap in the visual-review reference, or monitor for open PRs with no status context; no code change strictly required.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "If the PR head moves between the API lookup and the `refs/pull/N/head` fetch, the run posts a `failure` (\"could not validate this head\") status on the superseded SHA. Since statuses are per-SHA and the new synchronize run handles the new head, this is mostly cosmetic, but a PR that is force-updated and then closed could leave a lingering failure on its final head.",
+          "suggestion": "Consider exiting 0 (or posting nothing) when the fetch mismatch is the only problem, since the head is provably no longer current; at minimum note the behavior in the run log.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": null,
+          "line": null,
+          "finding": "The stubs enforce \"GH_TOKEN is unset\" only at call time; if the implementation removed the `unset` but only ever passed the token to the status call last (as it does), the test still passes — correct here, but the assertion is about ordering, not the invariant itself. Also `--slurp` requires gh ≥ 2.63; the test stub can't detect a runner with an older gh.",
+          "suggestion": "No change needed; optionally assert in the test that `api_token` handling is present by checking the API call is prefixed with an inline `GH_TOKEN=` in the shell text if that guarantee matters.  No security issues found: PR_NUMBER is regex-validated before interpolation into a fetch ref, the checkout is trusted default-branch code with `persist-credentials: false`, the token is excluded from the verifier environment, and no upstream artifact or verdict is consumed. No regressions: the status context name and the success/failure description strings are unchanged, so existing consumers of the commit status are unaffected.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_visual_review_workflow.py:83-88` (git stub)",
+          "line": null,
+          "finding": "No case covers `git fetch ... refs/heads/main` failing, or `git fetch refs/pull/42/head` returning non-zero. Both should post the generic \"could not validate\" failure without calling the verifier. Nothing guards that branch of the `&&` chain if it is later reordered or split.",
+          "suggestion": "Add a parametrized case where the main fetch stub returns 1, and assert the `fetch` description plus no `verifier` output.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": ".github/workflows/visual-review.yml:57-61",
+          "line": null,
+          "finding": "The ambiguous and API-error paths exit 1 without posting a status. If an earlier run already posted a status for the same `HEAD_SHA` (for example, a re-run of PR Review Prepare), that older status stays visible. A fork can also open a second PR with an identical head SHA, which forces \"ambiguous\" and suppresses the status. This is acceptable while the check is advisory. It matters before any branch-protection change.",
+          "suggestion": "Note this in the follow-up for the protection decision. Optionally post a `failure` status for the ambiguous case, since `HEAD_SHA` is known there.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": ".github/workflows/visual-review.yml:31` vs `:68-69",
+          "line": null,
+          "finding": "The verifier code comes from `github.sha`, captured when the run was created. The evaluated base comes from a later `main` fetch. If `main` moves in between, the verifier evaluates against a slightly newer base than the code it runs. This is harmless unless the receipt format changes in that window.",
+          "suggestion": "No change needed. The log line already records both commits for diagnosis.  Overall assessment: Ship as-is. The approach matches the spec, the security boundary is preserved, and the shell tests exercise real behavior. The remaining items are test and operational refinements to handle before any branch-protection change.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-11T14:53:25.112271+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] Overall this is a solid, spec-compliant restoration: trigger switched to `workflow_run` on PR Review Prepare, event head verified via Git, PR resolved from the base-repo API with ambiguous/failed-lookup refusal, main snapshotted from Git at run time, default-branch checkout (`github.sha` is the default-branch head for `workflow_run`), token kept out of the verifier's environment, and no upstream artifact use. The test drives the real shell through stubs and covers all six verification scenarios in the spec (exact head, stale head, ambiguous, API failure, evidence refusal, verifier failure), including negative assertions that no status is posted on skip/refuse — it would catch most implementation drift.\n\nFindings:\n\n- Category: edge-case — Severity: low — .github/workflows/visual-review.yml (trigger + `if` guard)\n  Finding: Fork PRs from first-time contributors whose `PR Review Prepare` run is blocked pending workflow approval will never emit the advisory status at all, and PRs whose Prepare run fails before \"completed\" of a `pull_request`-event run are also silent. The spec accepts Prepare as the signal, but the pilot is silently absent in these states.\n  Suggestion: Document this gap in the visual-review reference, or monitor for open PRs with no status context; no code change strictly required.\n\n- Category: edge-case — Severity: low — visual-review.yml, head-verification branch\n  Finding: If the PR head moves between the API lookup and the `refs/pull/N/head` fetch, the run posts a `failure` (\"could not validate this head\") status on the superseded SHA. Since statuses are per-SHA and the new synchronize run handles the new head, this is mostly cosmetic, but a PR that is force-updated and then closed could leave a lingering failure on its final head.\n  Suggestion: Consider exiting 0 (or posting nothing) when the fetch mismatch is the only problem, since the head is provably no longer current; at minimum note the behavior in the run log.\n\n- Category: test […truncated]\n\n[opus] **Review: visual-review.yml trigger restore**\n\nThe diff does what the spec asks:\n- **Trigger:** it switches to `workflow_run` on `PR Review Prepare` and uses it only as a signal. No artifact download and no verdict consumption.\n- **Trusted code:** it checks out the default branch with `github.sha` and `persist-credentials: false`.\n- **PR resolution:** it finds the unique open PR targeting `main` through the API.\n- **Head check:** it pins the head through `refs/pull/N/head`.\n- **Base snapshot:** it takes `main` from Git and logs it.\n- **Status:** the status context and description strings are unchanged.\n- **Token isolation:** `api_token` is never exported, so `git` and `uv` children don't receive the token. The stubs check this (`[[ ! -v GH_TOKEN ]]`).\n\nThe tests run the real YAML shell against stubs. They cover:\n- exact head\n- stale head\n- ambiguous match\n- failed lookup\n- evidence refusal\n- verifier failure\n- head-fetch mismatch\n- a base taken from Git rather than the API (the `OLD` base case asserts `--base $FETCHED_BASE`)\n\nA broken implementation would fail these, so they test real behavior. I found no blocking defects. These are minor points:\n\n- **Category:** test\n- **Severity:** low\n- **File:line:** `shared/tests/test_visual_review_workflow.py:83-88` (git stub)\n- **Finding:** No case covers `git fetch ... refs/heads/main` failing, or `git fetch refs/pull/42/head` returning non-zero. Both should post the generic \"could not validate\" failure without calling the verifier. Nothing guards that branch of the `&&` chain if it is later reordered or split.\n- **Suggestion:** Add a parametrized case where the main fetch stub returns 1, and assert the `fetch` description plus no `verifier` output.\n\n- **Category:** edge-case\n- **Severity:** low\n- **File:line:** `.github/workflows/visual-review.yml:57-61`\n- **Finding:** The ambiguous and API-error paths exit 1 without posting a status. If an earlier run already posted a status for the same `HEAD_SHA` (for exampl […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "opus": "approve"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-11T13:55:19.330805+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.11.AC159",
+          "verdict": "diverges",
+          "diff_location": ".github/workflows/visual-review.yml:69-82",
+          "reason": "Der Diff stellt die beratende Prüfung eines vorhandenen Nachweises wieder her, aber nicht das vollständige versprochene Verhalten: Er erstellt keine Aufnahmen, prüft keine Browserkonsole, holt kein unabhängiges Urteil ein und verweigert nicht die lokale Fertigstellung.",
+          "weakens": null
+        },
+        {
+          "ac": "FR-01.11.AC161",
+          "verdict": "diverges",
+          "diff_location": ".github/workflows/visual-review.yml:69-82",
+          "reason": "Der Diff stellt das beratende Ergebnis für PRs ohne sichtbare Änderung wieder her, führt aber die im vollständigen Restore-Claim versprochene Browser- und Konsolenprüfung für geänderte Frontend-Dateien bei der lokalen Fertigstellung weder aus noch wieder ein.",
+          "weakens": null
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-11T13:46:23.140411+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-11T13:46:23.272693+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

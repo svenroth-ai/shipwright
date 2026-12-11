@@ -1,0 +1,198 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-11-f11-remove-pr-review-preflight",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-11T16:24:50.123686+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-11T16:27:35.432439+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "close-missing",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "correctness",
+          "file": "plugins/shipwright-iterate/skills/iterate/references/F11.md",
+          "line": 235,
+          "finding": "The new missing-review recovery can arm auto-merge on the unrepaired commit. F11 has already pushed and opened the PR. The recovery tells the agent to recommit and verify locally before arming, but never to push the repaired commit. The normal arming path in deliver_pr.py reads the remote head SHA but does not compare it to --verified-commit before arming, so GitHub can merge the old commit if its own checks pass. The locally verified commit and the PR commit then differ, and the repaired review evidence never ships.",
+          "suggestion": "After Step 8 repair, route the new commit through the guarded pre-push checks, push it to the existing authorized iterate branch, and confirm the PR head matches the verified commit before resuming delivery. Reuse the existing PR; do not force-push or request new push authority.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-11T16:20:18.165470+00:00",
+      "disposition": "Finding requires a repair and re-review before delivery.",
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewer_notes": "Static source review only. Removing the shipwright-security fallback from the documentation test is consistent with the removal of its F11 call site. The diff leaves the GitHub workflow, explicit diagnostic CLI, initial and refresh-push gate wiring, and exit 8 implementation untouched. Step 8 still owns any review-spawn permission question for projects without a standing grant."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-iterate/skills/iterate/references/F11.md",
+          "line": null,
+          "finding": "Claim under doubt: Delivery recovery retries only with a commit that passed finalization verification and preserves the deterministic pre-push guards. — A CI fix or a changed HEAD can be named as verified on retry without running the verifier on that commit. The self-merge driver trusts the seeded verified commit, and the normal arm does not compare the argument to the PR head.",
+          "suggestion": "Route each retry push through the pre-push guards; capture the SHA passed to a successful verifier; require it to match the PR head and pass that exact SHA to delivery.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "high",
+          "category": "concurrency & ordering",
+          "file": "plugins/shipwright-iterate/skills/iterate/references/F11.md",
+          "line": null,
+          "finding": "Claim under doubt: Verifying the repaired head after push but before arming prevents unverified merges. — If auto-merge is already armed from the first attempt, GitHub can merge the new head before any local re-verification runs.",
+          "suggestion": "Verify the exact post-refresh commit before re-push and check the PR head again before resuming delivery.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-11T16:37:36.614435+00:00",
+      "disposition": "The two findings are being addressed before delivery.",
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "shared/tests/test_documented_script_environment.py (~line 48)",
+          "line": null,
+          "finding": "Removing the `plugins/shipwright-security` base from `_resolve` means any remaining doc that references a script under that plugin via a `{security_plugin_root}`-style path now fails resolution. The diff only removes the one reference in context-loading.md; if the diagnostic CLI (`pr_review.py --diff-file` local mode, which the spec says stays) is documented elsewhere using that placeholder, this test now reports a broken doc link even though the CLI legitimately remains.",
+          "suggestion": "Before shipping, grep the docs for `security_plugin_root`; if any other page (e.g. the security plugin's own reference for the diagnostic CLI) still uses it, keep the base in `_resolve` scoped to that doc rather than deleting it globally.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test |",
+          "file": "plugins/shipwright-iterate/tests/test_f11_review_record_grant.py (deleted test)",
+          "line": null,
+          "finding": "The removed test pinned that an ungranted project still gets \"the ask\" for a session-policy obstacle. The replacement text says \"Record the actual outcome and commit the repaired evidence\" but no surviving test asserts that the ungranted path still has any non-silent disposition — a future edit could silently drop the ungranted handling and these tests would stay green.",
+          "suggestion": "Add a lightweight assertion pinning that the F11 review-record paragraph still covers the no-grant case (e.g. it mentions returning to Step 8 or the documented fallback for projects without standing subagent grants).  No correctness, security, or regression defects found: no code paths changed, guards fail closed as before, and the exit-code contract of `deliver_pr.py` is preserved verbatim for 0–8.  Overall assessment: the change is a faithful, documentation-scoped implementation of the spec; the two findings are refinements. Ship-as-is with a quick grep for lingering `security_plugin_root` references.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "plugins/shipwright-iterate/tests/test_f11_review_record_grant.py:85-100` (removed test), `F11.md:224-238",
+          "line": null,
+          "finding": "The old test pinned the \"ask the operator\" branch. It was deleted, and nothing pins the new contract. Two regressions would pass the suite: - re-adding a late operator ask, or dropping the \"return to Step 8\" instruction; - re-adding `pr_review.py` / `OPENROUTER_API_KEY` to F11.",
+          "suggestion": "Replace the deleted test with assertions on the new paragraph: it contains \"return to Step 8\" and \"Do not turn an unfinished review into an F11 operator decision\". Add a test that F11.md contains neither `pr_review.py` nor `OPENROUTER_API_KEY`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test / regression",
+          "file": "F11.md:231-233` vs `test_f11_review_record_grant.py::test_the_four_blockers_are_immune_to_the_grant",
+          "line": null,
+          "finding": "The text changed from \"The four blockers in `iteration-reviews.md` step 0 are unaffected by any grant\" to \"The blockers in … are unaffected by any grant\". The test body isn't in the diff. If it asserts on \"four blockers\" or the bolded phrase, it now fails.",
+          "suggestion": "Run the test. Either keep \"four\" in the doc or update the assertion to match the new wording.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "regression",
+          "file": "outside diff. Candidates are F12.md, SKILL.md and shipwright-security tests.",
+          "line": null,
+          "finding": "The old flow pointed to F12 in two places: the F11 bash said \"Note in F12\", and the hooks doc said exit 2 is \"surfaced in F12\". F12 or the handoff template may still tell the agent to report preflight status. Separately, the preflight rc handling (1/2/3/127) came from a \"dogfooded finding\", so a test pinning that F11 wiring may still exist and would now fail. The spec says to \"Remove F11-only test assumptions\", but only one test file was touched for that.",
+          "suggestion": "Grep the repo for `preflight`, `security_plugin_root`, `pr_review_local` and `OPENROUTER_API_KEY` outside `plugins/shipwright-security` and the PR Review workflow. Remove F11-specific remnants and leave the CLI and workflow untouched.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "F11.md:233-238`; guide.md step 10 and step 11",
+          "line": null,
+          "finding": "The new repair path adds a follow-up commit after push: return to Step 8, \"commit the repaired evidence\", push without force. The guide still describes F10 as a \"single atomic commit\" carrying the `work_completed` event. If any F11 check is scoped to `--commit HEAD` rather than branch-scoped, it could fail closed on the repair commit, because that commit doesn't contain the event. Examples: the \"tracked log's event isn't in the commit\" check, or the Run-ID trailer check.",
+          "suggestion": "Confirm those checks use `_iterate_changed_paths`/branch scope. Also say whether the repair commit needs its own `Run-ID` trailer.",
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-11T16:35:07.683198+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] Reviewing the diff against the F11 spec.\n\n**Spec compliance check:**\n- AC1 (no local PR reviewer / no OPENROUTER_API_KEY inspection in F11, tests and context loader aligned): the preflight block is fully removed from F11.md, `{security_plugin_root}` is dropped from context-loading.md, hooks-and-pipeline.md is rewritten, guide.md step 12 is aligned, and the F11-specific test assumption removal is confined to the F11 test file. ✔\n- AC2 (leave GitHub PR Review workflow, diagnostic CLI, isolation guard, ensure_current, local CI mirror, finalization verifier, exit-8 unchanged): none of those mechanisms are touched; ensure_current guard still fails closed (only message reworded), the delivery exit table including exit 8 is intact. ✔\n- AC3 (outstanding review returns to Step 8; recoverable delivery failures diagnosed/retried; missing merge authority still blocks): the review-record paragraph now routes back to Step 8, and the new \"Recover before escalating\" paragraph plus the reworded exit 6 preserve the no-widening rule. ✔\n\n**Findings:**\n\n- Category: edge-case | Severity: low\n  File: shared/tests/test_documented_script_environment.py (~line 48)\n  Finding: Removing the `plugins/shipwright-security` base from `_resolve` means any *remaining* doc that references a script under that plugin via a `{security_plugin_root}`-style path now fails resolution. The diff only removes the one reference in context-loading.md; if the diagnostic CLI (`pr_review.py --diff-file` local mode, which the spec says stays) is documented elsewhere using that placeholder, this test now reports a broken doc link even though the CLI legitimately remains.\n  Suggestion: Before shipping, grep the docs for `security_plugin_root`; if any other page (e.g. the security plugin's own reference for the diagnostic CLI) still uses it, keep the base in `_resolve` scoped to that doc rather than deleting it globally.\n\n- Category: test | Severity: low\n  File: plugins/shipwright-iterate/tests/test_f11_rev […truncated]\n\n[opus] # Review: F11 removes the local PR-review push prerequisite\n\nThe diff does what the spec asks:\n\n- **Spec item 1:** The local preflight block, its `OPENROUTER_API_KEY` check and the `{security_plugin_root}` resolution are gone. Both manuals and the context loader are aligned.\n- **Spec item 2:** The `ensure_current` guard, the local CI mirror (still re-run on the refresh push in guide step 13), the finalization verifier and exit 8 are all kept.\n- **Spec item 3:** An outstanding review now returns to Step 8. A new \"Recover before escalating\" paragraph covers retries. The exit 6 text now refuses to widen permissions; it no longer suggests `SHIPWRIGHT_ITERATE_SELF_MERGE=1`.\n\nThe findings are about test coverage and possibly stale references outside the diff.\n\n---\n\n- **Category:** test\n- **Severity:** medium\n- **File:line:** `plugins/shipwright-iterate/tests/test_f11_review_record_grant.py:85-100` (removed test), `F11.md:224-238`\n- **Finding:** The old test pinned the \"ask the operator\" branch. It was deleted, and nothing pins the new contract. Two regressions would pass the suite:\n  - re-adding a late operator ask, or dropping the \"return to Step 8\" instruction;\n  - re-adding `pr_review.py` / `OPENROUTER_API_KEY` to F11.\n- **Suggestion:** Replace the deleted test with assertions on the new paragraph: it contains \"return to Step 8\" and \"Do not turn an unfinished review into an F11 operator decision\". Add a test that F11.md contains neither `pr_review.py` nor `OPENROUTER_API_KEY`.\n\n---\n\n- **Category:** test / regression\n- **Severity:** medium (unverified)\n- **File:line:** `F11.md:231-233` vs `test_f11_review_record_grant.py::test_the_four_blockers_are_immune_to_the_grant`\n- **Finding:** The text changed from \"**The four blockers in `iteration-reviews.md` step 0 are unaffected by any grant**\" to \"The blockers in … are unaffected by any grant\". The test body isn't in the diff. If it asserts on \"four blockers\" or the bolded phrase, it now fails.\n- **Suggestion:** […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "opus": "approve"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-11T16:17:00.374025+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-11T16:27:35.432439+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "close-missing",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-11T16:27:35.432439+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "close-missing",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

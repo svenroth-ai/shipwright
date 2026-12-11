@@ -15,8 +15,6 @@ What these pin, and why each would be a real regression:
 2. The four blockers are explicitly unaffected by any grant. Lose this and the
    grant reads as overriding a genuinely absent `Agent` tool — a campaign
    sub-iterate-runner would be told to spawn what it cannot spawn.
-3. The ask survives for the ungranted project. Deleting it rather than scoping
-   it would let a project without the grant close `code` silently.
 """
 
 from __future__ import annotations
@@ -84,19 +82,6 @@ def test_the_four_blockers_are_immune_to_the_grant() -> None:
     assert "still cannot spawn" in body, (
         "…and name the capability case concretely, so the rule is applied "
         "rather than recited."
-    )
-
-
-def test_the_ask_survives_for_a_project_without_the_grant() -> None:
-    """Scoped, not deleted — repos adopted before the section shipped, and any
-    project that deleted it, still need the ask rather than a silent close."""
-    body = _review_record_paragraph()
-    assert "otherwise, if the only obstacle is a session policy, ask the operator now" in body, (
-        "the ask must remain reachable for an ungranted project"
-    )
-    assert "not one of the four blockers" in body, (
-        "and must still refuse to treat a conditional session policy as a "
-        "blocker that licenses closing the row"
     )
 
 

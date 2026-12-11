@@ -1,0 +1,79 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-11-visual-pilot-startup",
+    "date": "2026-12-11",
+    "unit": {
+      "status": "passed",
+      "passed": 32984,
+      "skipped": 106,
+      "total": 33090
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 717,
+      "skipped": 1,
+      "total": 718
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "Use the read-only PR event signal and trusted default-branch code without consuming upstream artifacts.",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_visual_review_workflow.py::test_pilot_uses_the_read_only_pr_workflow_as_a_signal PASSED"
+        },
+        {
+          "behavior": "Resolve a unique live PR, pin the exact candidate, snapshot main and keep the write token out of Git and the verifier.",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_visual_review_workflow.py::test_pilot_shell_resolves_and_checks_the_current_head PASSED with current, stale, ambiguous and moved-ref fixtures"
+        },
+        {
+          "behavior": "Publish success for the valid candidate, distinguish rejected evidence from a fault, and never publish success on an invalid lookup.",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_visual_review_workflow.py::test_pilot_shell_resolves_and_checks_the_current_head PASSED with success, evidence refusal, tool failure and failed lookup fixtures"
+        }
+      ],
+      "counts": {
+        "testable": 3,
+        "tested": 3,
+        "untestable": 0,
+        "untested_testable": 0
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run --offline --with pytest pytest shared/tests/test_visual_review_workflow.py -q",
+      "exit_code": 0,
+      "tests_run": 9,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-11-visual-pilot-startup/surface_verification.log",
+      "timestamp": "2026-12-11T15:15:08.604Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-11-visual-pilot-startup",
+    "commit": "958a1d389901697b13e8a07dd48942e92a5aa15a",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

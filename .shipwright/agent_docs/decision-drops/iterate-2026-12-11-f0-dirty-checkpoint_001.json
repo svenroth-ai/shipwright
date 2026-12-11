@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-11-f0-dirty-checkpoint",
+  "date": "2026-12-11",
+  "section": "Iterate: F0 checkpoint recovery",
+  "title": "F0 checkpoints staged iterate work before the full suite",
+  "context": "The maintainer WSL executor fetches a committed tree, but the iterate writes final delivery evidence only after its full test run.",
+  "decision": "On explicit iterate opt-in, the wrapper commits staged files with normal hooks after exit 76 in a linked iterate worktree and retries once. The checkpoint stays on the branch; F6 records delivery evidence and F11 squash-merges.",
+  "consequences": "Callers must stage intended paths, including new tests. Native fallback rechecks the live checkout and does not issue a WSL certificate. The existing receipt namespace requires unique run IDs.",
+  "rationale": "F11 already sees the merge-base diff over multiple commits. Reusing the existing Git handoff keeps the same snapshot and review boundaries.",
+  "rejected": "Automatic staging could capture unintended files; a detached native fallback would need a second artifact transfer. Rewriting the branch to fold the checkpoint locally is unnecessary.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}
