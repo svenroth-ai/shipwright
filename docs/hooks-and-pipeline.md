@@ -4232,7 +4232,7 @@ Browser Verify is **mandatory** whenever the section or iterate diff touches a f
 
 **`surface = native`:** `_surface_native.py` checks every touched UI file's package at the base and commit. F11 needs passing Jest evidence from each native scope; see [F0.5](../plugins/shipwright-iterate/skills/iterate/references/F0.5.md).
 
-**Visual review:** `iterate_visual.py` keeps images private; F6 stages scope and receipt. F11 checks freshness. Campaign 3g and `visual-review.yml` use `visual_review_host.py`; the host pilot is advisory. See [visual review](../plugins/shipwright-iterate/skills/iterate/references/visual-review.md).
+**Visual review:** F6 stages scope and receipt; F11 checks freshness. `visual-review.yml` uses `PR Review Prepare` only as a signal. It checks the exact PR head against the fetched `main` snapshot with default-branch code, never upstream artifacts. The advisory status is not refreshed on base-only updates; the run log identifies the base evaluated. See [visual review](../plugins/shipwright-iterate/skills/iterate/references/visual-review.md).
 
 ### Iterate F11 gates and event fields
 
