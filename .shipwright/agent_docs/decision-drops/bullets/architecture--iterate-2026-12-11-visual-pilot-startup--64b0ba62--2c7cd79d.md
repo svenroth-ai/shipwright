@@ -1,0 +1,1 @@
+- **iterate-2026-12-11-visual-pilot-startup** (2026-12-11): Data-flow — The advisory visual review pilot uses the read-only PR Review Prepare completion signal and verifies the exact candidate with trusted default-branch code. → decision_log (ADR via Run-ID: iterate-2026-12-11-visual-pilot-startup)

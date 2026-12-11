@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-11-visual-pilot-startup",
+  "ci_supplychain_ack": {
+    "run_id": "iterate-2026-12-11-visual-pilot-startup",
+    "paths_fingerprint": "c661717dfe0198bfd81bbed2a2cac79696ebd914bda0348de145edcd40cae716",
+    "consistent_with": "ADR-118",
+    "statement": "GitHub-owned checkout stays on its approved version tag and third-party setup-uv stays pinned. The visual pilot consumes only the read-only workflow completion signal and exact Git objects, never its artifacts or candidate code. The status token is reserved for GitHub API calls.",
+    "ci_paths": [
+      ".github/workflows/visual-review.yml"
+    ],
+    "provenance": "commit",
+    "provenance_ref": "958a1d389901697b13e8a07dd48942e92a5aa15a"
+  }
+}
