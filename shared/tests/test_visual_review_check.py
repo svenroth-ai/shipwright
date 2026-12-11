@@ -105,6 +105,13 @@ def test_host_cli_separates_evidence_refusal_from_git_failure(repo, monkeypatch,
     assert visual_review_host.main() == 10
     assert "needs a committed declaration" in json.loads(capsys.readouterr().out)["detail"]
 
+    declaration = path.with_name("visual-scope.json")
+    declaration.mkdir()
+    (declaration / "note.txt").write_text("Not a file declaration", encoding="utf-8")
+    monkeypatch.setattr("sys.argv", [*args, commit(repo, "directory instead of scope file")])
+    assert visual_review_host.main() == 10
+    assert json.loads(capsys.readouterr().out)["detail"] == "visual-scope.json must be a regular file"
+
     monkeypatch.setattr("sys.argv", [*args, "0" * 40])
     assert visual_review_host.main() == 2
     assert "cannot resolve" in json.loads(capsys.readouterr().out)["detail"]

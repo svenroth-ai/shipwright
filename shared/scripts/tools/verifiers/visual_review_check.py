@@ -167,6 +167,8 @@ def _read_visual_json(root: Path, commit: str, path: str) -> tuple[bool, object]
         raise ValueError(f"cannot locate visual evidence file {Path(path).name} in Git")
     if not entry:
         return False, None
+    if entry.split(maxsplit=1)[0] not in {"100644", "100755"}:
+        raise VisualReceiptError(f"{Path(path).name} must be a regular file")
     rc, raw, _ = _run_git(root, "show", f"{commit}:{path}", timeout=15)
     if rc:
         raise ValueError(f"cannot read visual evidence file {Path(path).name} from Git")
