@@ -3,14 +3,14 @@
   "run_id": "iterate-2026-12-10-visual-ui-gate",
   "ci_supplychain_ack": {
     "run_id": "iterate-2026-12-10-visual-ui-gate",
-    "paths_fingerprint": "0a308ddd131f597f429c60a46cbe96f73cf0c955f4a5049fe20e841b019be6b8",
+    "paths_fingerprint": "1d089db06e4c9cce1234e21d2b6d38bd1a8e0c542c2438848f4bd9bc5067aafa",
     "consistent_with": "ADR-118",
-    "statement": "The pilot reads trusted base code and uses a narrowly scoped status token. The existing read-only plugins-misc test leg uses the repository Playwright lockfile without npm lifecycle scripts and provisions Chromium. The acceptance gate is unchanged.",
+    "statement": "The pilot inspects Git objects from a trusted base checkout, distinguishes absent evidence from verifier failure, and posts an advisory status to the verified head. The existing read-only plugins-misc leg uses the repository Playwright lockfile without npm lifecycle scripts.",
     "ci_paths": [
       ".github/workflows/ci.yml",
       ".github/workflows/visual-review.yml"
     ],
     "provenance": "commit",
-    "provenance_ref": "fcef60876fdddbffe906176fff2276ff4cfa9679"
+    "provenance_ref": "ae49acd73d5cef86ef82edf8f93eca5d770bb457"
   }
 }
