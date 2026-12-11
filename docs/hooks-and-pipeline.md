@@ -4121,7 +4121,7 @@ A phase that finds a prerequisite artifact missing derives it from project conte
 
 ### F0 Fresh Verification Gate (the suite runner)
 
-F0 re-runs the suite before the F6 delivery commit (every unit the change can reach, see "Diff-driven unit selection"; CI runs everything). The unshipped maintainer wrapper `scripts/f0.py --iterate-checkpoint` can first commit explicitly staged work on a linked `iterate/*` worktree after exit 76. It keeps Git hooks on and retries once on that exact commit. The F6 artifacts and F11 squash delivery still follow. The canonical suite command for other projects is:
+F0 runs the suite before F6 (see "Diff-driven unit selection"). The maintainer wrapper can [checkpoint staged changes](guide.md#21-fresh-machine-baseline) on exit 76. The canonical suite command is:
 
 ```bash
 uv run "{shared_root}/scripts/tools/run_test_suite.py" \
