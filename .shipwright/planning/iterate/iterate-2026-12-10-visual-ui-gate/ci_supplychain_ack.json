@@ -3,14 +3,14 @@
   "run_id": "iterate-2026-12-10-visual-ui-gate",
   "ci_supplychain_ack": {
     "run_id": "iterate-2026-12-10-visual-ui-gate",
-    "paths_fingerprint": "1d089db06e4c9cce1234e21d2b6d38bd1a8e0c542c2438848f4bd9bc5067aafa",
+    "paths_fingerprint": "9f484a547d8f65bd867dd87f1dd21ab2acbd516ff8223b8e5a4f085f215ed82c",
     "consistent_with": "ADR-118",
-    "statement": "The pilot inspects Git objects from a trusted base checkout, distinguishes absent evidence from verifier failure, and posts an advisory status to the verified head. The existing read-only plugins-misc leg uses the repository Playwright lockfile without npm lifecycle scripts.",
+    "statement": "The advisory pilot reads only Git objects from a trusted base checkout and posts a status on the verified head. A reserved evidence refusal code distinguishes candidate evidence from verifier failure. The existing read-only plugins-misc leg uses the repository Playwright lockfile without npm lifecycle scripts.",
     "ci_paths": [
       ".github/workflows/ci.yml",
       ".github/workflows/visual-review.yml"
     ],
     "provenance": "commit",
-    "provenance_ref": "ae49acd73d5cef86ef82edf8f93eca5d770bb457"
+    "provenance_ref": "10b69ea2b4c168d365dd8c96fbc9d5e2c101c67a"
   }
 }
