@@ -63,7 +63,7 @@ def iterate_checkpoint(repo: Path, run_id: str) -> str:
     operations = ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-apply", "rebase-merge", "sequencer", "BISECT_START")
     if any((git_dir / op).exists() for op in operations):
         raise RuntimeError("finish the Git operation before starting F0")
-    if git(repo, "diff", "--name-only", "--ignore-submodules=none", "--") or git(
+    if git(repo, "diff", "--name-only", "-z", "--ignore-submodules=none", "--") or git(
         repo, "ls-files", "--others", "--exclude-standard", "-z",
     ):
         raise RuntimeError("stage the intended files by path and remove or ignore unrelated untracked files")
@@ -72,7 +72,10 @@ def iterate_checkpoint(repo: Path, run_id: str) -> str:
         name = Path(path).name.lower()
         if name == ".env" or (name.startswith(".env.") and name != ".env.example"):
             raise RuntimeError("environment files with possible credentials must not enter a checkpoint")
-    git(repo, "commit", "-m", f"chore(f0): checkpoint staged iterate work ({run_id})")
+    try:
+        git(repo, "commit", "-m", f"chore(f0): checkpoint staged iterate work ({run_id})")
+    except (RuntimeError, OSError) as exc:
+        raise RuntimeError(f"Git commit failed; inspect any changes left by hooks: {exc}") from exc
     return git(repo, "rev-parse", "HEAD")
 
 
@@ -80,8 +83,10 @@ def main() -> int:
     a = f0_wsl.parse_args(checkpoint_option=True)
     if a.iterate_checkpoint and any(k in os.environ for k in (
         "GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE",
+        "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+        "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM",
     )):
-        print("f0: clear Git directory, worktree and index overrides before checkpointing", file=sys.stderr)
+        print("f0: clear Git repository, index and configuration overrides before checkpointing", file=sys.stderr)
         return f0_wsl.RC_SETUP
     rc = f0_wsl.main(a)
     if rc == f0_wsl.RC_DIRTY and a.iterate_checkpoint:
@@ -92,6 +97,8 @@ def main() -> int:
             return rc
         print(f"f0: testing local iterate checkpoint {checkpoint[:12]}", flush=True)
         rc = f0_wsl.main(a, expected_head=checkpoint)
+    if rc == f0_wsl.RC_INPUT_CHANGED:
+        return f0_wsl.RC_DIRTY
     if rc != f0_wsl.RC_NATIVE:
         return rc
     print("f0: WSL not usable - running F0 natively on Windows", file=sys.stderr)

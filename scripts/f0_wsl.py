@@ -37,6 +37,7 @@ from f0_wsl_results import copy_back, rewrite_paths
 from f0_wsl_setup import mirror_setup, preflight, prepare_helper, wslconfig_note
 
 RC_NATIVE, RC_DIRTY, RC_SETUP = 75, 76, 77
+RC_INPUT_CHANGED = 78  # wrapper-only: never retry by committing a change made during this run
 RC_SLOT_FAILED, RC_DEPS_FAILED, RC_NO_TESTS, RC_BUSY = 79, 80, 81, 94  # inner exit codes that mean "setup", not "red"
 SETUP_CODES = {RC_SLOT_FAILED, RC_DEPS_FAILED, RC_NO_TESTS, RC_BUSY, 95, 126, 127}
 SLOT = Path(__file__).with_name("f0_wsl_slot.py")
@@ -135,6 +136,17 @@ def main(a: argparse.Namespace | None = None, *, expected_head: str | None = Non
     suite = (repo / "shared/scripts/tools/run_test_suite.py").is_file()
     why = preflight(needs_node=not suite)
     if why:
+        if checkpoint:
+            # Native fallback executes in the live checkout rather than fetching sha.
+            try:
+                changed = (git(repo, "rev-parse", "HEAD") != sha
+                           or git(repo, "status", "--porcelain", "--untracked-files=all"))
+            except (RuntimeError, OSError) as exc:
+                print(f"f0_wsl: cannot recheck the native test input: {exc}", file=sys.stderr)
+                return RC_SETUP
+            if changed:
+                print("f0_wsl: checkpoint checkout changed during preflight; refusing native fallback", file=sys.stderr)
+                return RC_INPUT_CHANGED
         return native(why)
     if note := wslconfig_note():
         print(f"f0_wsl: note: {note}", file=sys.stderr)

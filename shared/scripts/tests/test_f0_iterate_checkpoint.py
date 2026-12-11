@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import importlib
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -77,6 +78,89 @@ def test_exit_76_checkpoints_staged_work_before_retrying(worktrees, tool):
     assert git(repo, "rev-parse", "HEAD") == checkpoint
 
 
+def test_wsl_handoff_uses_the_checkpoint_commit(worktrees, tool, monkeypatch):
+    main, repo = worktrees
+    run, native_executions = tool
+    (repo / "shared/scripts/tools").mkdir(parents=True)
+    (repo / "shared/scripts/tools/run_test_suite.py").write_text("# fixture\n", encoding="utf-8")
+    git(repo, "add", "--", "shared/scripts/tools/run_test_suite.py")
+    wsl = sys.modules["f0_wsl"]
+    handed_off = []
+
+    def mirror(_name, _run, _token, sha, *_args):
+        handed_off.append(sha)
+        return subprocess.CompletedProcess([], 0, "HOME=/home/f0\n", "")
+
+    monkeypatch.setattr(wsl, "preflight", lambda **_: None)
+    monkeypatch.setattr(wsl, "wslconfig_note", lambda: "")
+    monkeypatch.setattr(wsl, "reap_all", lambda: "")
+    monkeypatch.setattr(wsl, "mirror_setup", mirror)
+    monkeypatch.setattr(wsl, "wsl", lambda *_args, **_kw: subprocess.CompletedProcess([], 0))
+    monkeypatch.setattr(wsl, "collect_back", lambda *_args: ([], []))
+    monkeypatch.setattr(wsl, "copy_back", lambda *_args: ([], []))
+    monkeypatch.setattr(wsl, "rewrite_paths", lambda *_args: [])
+    monkeypatch.setattr(wsl, "reap_one", lambda *_args: True)
+
+    assert run(repo, "--iterate-checkpoint", "--full") == 0
+    checkpoint = git(repo, "rev-parse", "HEAD")
+    receipt = main / ".shipwright" / "runs" / "f0-wsl" / f"{RUN_ID}.json"
+    assert handed_off == [checkpoint]
+    assert json.loads(receipt.read_text(encoding="utf-8"))["certified_commit"] == checkpoint
+    assert native_executions == []
+
+
+@pytest.mark.parametrize("resumed", [False, True])
+def test_native_fallback_refuses_file_changes_during_wsl_preflight(worktrees, tool, monkeypatch, resumed):
+    _, repo = worktrees
+    run, executions = tool
+    (repo / "app.py").write_text("checkpoint = True\n", encoding="utf-8")
+    git(repo, "add", "--", "app.py")
+    if resumed:
+        git(repo, "commit", "-qm", "previous checkpoint")
+
+    def changed_during_preflight(**_):
+        (repo / "app.py").write_text("concurrent_edit = True\n", encoding="utf-8")
+        if resumed:
+            git(repo, "add", "--", "app.py")
+        return "WSL unavailable"
+
+    monkeypatch.setattr(sys.modules["f0_wsl"], "preflight", changed_during_preflight)
+    assert run(repo, "--iterate-checkpoint") == 76
+    assert git(repo, "show", "HEAD:app.py") == "checkpoint = True"
+    assert (repo / "app.py").read_text(encoding="utf-8") == "concurrent_edit = True\n"
+    assert executions == []
+
+
+def test_retry_refuses_if_head_moves_after_checkpoint(worktrees, tool, monkeypatch):
+    _, repo = worktrees
+    run, executions = tool
+    (repo / "app.py").write_text("checkpoint = True\n", encoding="utf-8")
+    git(repo, "add", "--", "app.py")
+    checkpoint = sys.modules["f0"].iterate_checkpoint
+
+    def advance_head(repo, run_id):
+        sha = checkpoint(repo, run_id)
+        git(repo, "commit", "--allow-empty", "-qm", "another commit")
+        return sha
+
+    monkeypatch.setattr(sys.modules["f0"], "iterate_checkpoint", advance_head)
+    assert run(repo, "--iterate-checkpoint") == 76
+    assert git(repo, "log", "-1", "--format=%s") == "another commit"
+    assert executions == []
+
+
+@pytest.mark.parametrize("variable", ["GIT_INDEX_FILE", "GIT_CONFIG_COUNT"])
+def test_checkpoint_refuses_inherited_git_overrides(worktrees, tool, monkeypatch, variable):
+    _, repo = worktrees
+    run, executions = tool
+    head = git(repo, "rev-parse", "HEAD")
+    monkeypatch.setenv(variable, "1")
+    assert run(repo, "--iterate-checkpoint") == 77
+    monkeypatch.delenv(variable)
+    assert git(repo, "rev-parse", "HEAD") == head
+    assert executions == []
+
+
 def test_without_opt_in_exit_76_still_does_not_commit(worktrees, tool):
     _, repo = worktrees
     run, executions = tool
@@ -89,7 +173,7 @@ def test_without_opt_in_exit_76_still_does_not_commit(worktrees, tool):
 
 
 @pytest.mark.parametrize("case", ["main", "non-iterate", "detached", "partial", "untracked", "operation", "secret", "hook"])
-def test_refusal_preserves_head_index_and_worktree(worktrees, tool, case):
+def test_refusal_preserves_head_index_and_worktree(worktrees, tool, case, capsys):
     main, iterate = worktrees
     repo = main if case == "main" else iterate
     run, executions = tool
@@ -124,3 +208,5 @@ def test_refusal_preserves_head_index_and_worktree(worktrees, tool, case):
     assert git(repo, "write-tree") == index
     assert git(repo, "status", "--porcelain") == status
     assert executions == []
+    if case == "hook":
+        assert "Git commit failed; inspect any changes left by hooks" in capsys.readouterr().err
