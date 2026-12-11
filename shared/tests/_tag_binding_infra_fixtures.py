@@ -20,7 +20,8 @@ def _manifest(untagged=(), links=(), acs=None):
     tests = {"unit": [{"id": t, "path": t} for t in links]}
     ac_nodes = {ac: {"tests": {"unit": [{"id": t, "path": t} for t in ts]}} for ac, ts in (acs or {}).items()}
     return {"requirements": {"01::FR-01.11": {"tests": tests, "acs": ac_nodes}},
-            "untagged_tests": sorted(untagged), "orphans": [], "invalid_tags": []}
+            "untagged_tests": sorted(untagged), "orphans": [], "invalid_tags": [],
+            "bare_fr_bindings": [(t, "FR-01.11") for t in links]}
 
 
 def _run(base_m, head_m, base_files, head_files, catalog=frozenset({F}), exemptions=()):

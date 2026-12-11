@@ -17,7 +17,8 @@ _OLD = "def test_old():\n    assert 1 + 1 == 2\n"
 def _manifest(untagged=(), links=()):
     tests = {"unit": [{"id": t, "path": t} for t in links]}
     return {"requirements": {"01::FR-01.11": {"tests": tests, "acs": {}}},
-            "untagged_tests": sorted(untagged), "orphans": [], "invalid_tags": []}
+            "untagged_tests": sorted(untagged), "orphans": [], "invalid_tags": [],
+            "bare_fr_bindings": [(t, "FR-01.11") for t in links]}
 
 
 def _reader(base, head):

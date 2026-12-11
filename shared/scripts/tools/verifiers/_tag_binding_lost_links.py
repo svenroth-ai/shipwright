@@ -137,6 +137,7 @@ def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set
                      is_test_id: Callable[[str], bool], split, exemptions: list[dict], records,
                      share_max: float) -> None:
     """Fold the lost-link verdict into ``v`` (a ``TagVerdict``): findings, warnings and ``v.lost``."""
+    bare_before, bare_after = bare_pairs(base, "base"), bare_pairs(head, "head")
     base_pairs, head_pairs = pairs(base, is_test_id), pairs(head, is_test_id)
     live = _live_units(head, read)
 
@@ -154,8 +155,6 @@ def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set
     dropped_criteria = {unit for pair, criteria in base_pairs.items() if split(pair[0])[0] in changed
                         for unit in criteria - head_pairs.get(pair, frozenset())}
     proof_frs = {unit.split("/", 1)[0] for unit in dropped_criteria}
-    has_bare_evidence = "bare_fr_bindings" in base and "bare_fr_bindings" in head
-    bare_before, bare_after = (bare_pairs(base), bare_pairs(head)) if has_bare_evidence else (set(), set())
     # A criterion-only rename target may also need a split check for an explicit FR loss.
     implied_rename_frs = {fr for test, fr in head_pairs.keys() - bare_after if test not in base_ids}
     proof_frs.update(fr for test, fr in bare_before - head_pairs.keys()
@@ -165,8 +164,6 @@ def apply_lost_links(v, base: dict, head: dict, base_ids: set[str], changed: set
     checkable = live | split_sources
     # A claim keeps a dropped criterion checkable, but only proof changes rename rules.
     split_frs = {u.split("/", 1)[0] for u in moves}
-    if split_sources and not has_bare_evidence:
-        bare_before, bare_after = bare_pairs(base), bare_pairs(head)  # refuses incomplete evidence
     # Retired criteria are free only if the head spec no longer writes them and they were not moved.
     spec_frs = {str(k).split("::")[-1] for k, n in (head.get("requirements") or {}).items()
                 if isinstance(n, dict) and n.get("spec_path")}

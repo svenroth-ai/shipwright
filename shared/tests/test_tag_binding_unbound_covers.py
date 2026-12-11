@@ -17,7 +17,8 @@ UNBOUND = {"test": "", "raw": "app/unit/a.test.ts:3: // @covers FR-01.01", "reas
 
 
 def _manifest(**extra) -> dict:
-    return {"requirements": {}, "orphans": [], "invalid_tags": [], "untagged_tests": [], **extra}
+    return {"requirements": {}, "orphans": [], "invalid_tags": [], "untagged_tests": [],
+            "bare_fr_bindings": [], **extra}
 
 
 def test_unbound_covers_is_one_warning_and_no_finding():

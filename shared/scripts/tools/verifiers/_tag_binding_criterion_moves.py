@@ -181,8 +181,15 @@ def criterion_moves(base: dict, head: dict, changed: set[str], read, *, proof_fr
     return confirmed, candidates
 
 
-def bare_pairs(manifest: dict) -> set[tuple[str, str]]:
-    """Only the collector's pre-coalescing evidence can distinguish an independent bare mark."""
-    if "bare_fr_bindings" not in manifest:
-        raise ReadError("regenerated test tags lack bare requirement binding evidence")
-    return {tuple(pair) for pair in manifest["bare_fr_bindings"]}
+def bare_pairs(manifest: dict, side: str) -> set[tuple[str, str]]:
+    """Distinguish an explicitly declared mark from a link implied by a criterion."""
+    rows = manifest.get("bare_fr_bindings")
+    if not isinstance(rows, list):
+        raise ReadError(f"regenerated {side} test tags lack valid bare requirement binding evidence")
+    pairs = set()
+    for row in rows:
+        if (not isinstance(row, (list, tuple)) or len(row) != 2
+                or not all(isinstance(value, str) and value.strip() for value in row)):
+            raise ReadError(f"regenerated {side} test tags contain malformed bare requirement binding evidence")
+        pairs.add((row[0], row[1]))
+    return pairs
