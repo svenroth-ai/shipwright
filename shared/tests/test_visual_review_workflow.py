@@ -10,6 +10,7 @@ import pytest
 import yaml
 
 from scripts.test_hygiene import is_ci
+from shared.tests.bash import bash as resolve_bash
 
 WORKFLOWS = Path(__file__).resolve().parents[2] / ".github" / "workflows"
 HEAD = "1" * 40
@@ -49,17 +50,17 @@ def test_pilot_uses_the_read_only_pr_workflow_as_a_signal(pilot):
     ("api-error", BASE, HEAD, 0, "refuse"),
 ])
 def test_pilot_shell_resolves_and_checks_the_current_head(pilot, tmp_path, match, fetched_base, fetched_head, rc, expected):
-    bash = shutil.which("bash")
-    if os.name == "nt":
-        # Windows can resolve bash.exe to the WSL launcher instead of Git Bash.
-        git = shutil.which("git")
-        git_bash = Path(git).parent.parent / "bin" / "bash.exe" if git else None
-        bash = str(git_bash) if git_bash and git_bash.is_file() else None
-    jq = shutil.which("jq")
-    if not bash or not jq:
+    try:
+        bash = resolve_bash()
+    except pytest.skip.Exception as exc:
         if is_ci():
-            pytest.fail("Pilot workflow test requires bash and jq")
-        pytest.skip("Pilot workflow test requires bash and jq")
+            raise AssertionError("Pilot workflow test requires usable Bash in CI") from exc
+        raise
+    jq = shutil.which("jq")
+    if not jq:
+        if is_ci():
+            pytest.fail("Pilot workflow test requires jq in CI")
+        pytest.skip("Pilot workflow test requires jq")
     item = {"number": 42, "state": "open", "head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}}
     entries = {"one": [[item]], "stale": [[{**item, "head": {"sha": OLD}}]],
                "ambiguous": [[item], [{**item, "number": 43}]], "api-error": []}[match]
