@@ -18,6 +18,12 @@ Keep the existing recording command and campaign lifetime rules; add the new cod
 - Campaign workflow and F11 instructions to the existing delivery checks: remediation and waiting change, merge checks remain fail-closed.
 - Review recording instructions to the enforced payload basename registry: pin the table to the registry.
 
+## Review disposition
+
+The architecture and plan arms ran after implementation, not as pre-build approval. Both external architecture reviewers approved the additive design; the external plan recheck returned approve and revise. The revision items about mechanically classifying human intent or storing raw denials would expand scope and can retain sensitive tool feedback; the skill instructs the agent and the recorder checks only mechanically verifiable inputs. Card identity is an exact lookup at recording time, not proof of when a defect arose or that it remains unresolved. No polling, automatic clear, cross-tree status arbitration, or accumulation of holds is introduced. The CLI is the only production caller of the persistence helper, and rejects unknown or unreadable card references before writing.
+
+The code recheck cleared the original findings without rewriting their record. The doubt review led to an explicit statement that the fallback durable unit hold preserves the real blocker reason, and requires a card only for a dependency. Both external code reviewers approved the narrowed implementation. Their residual error-message refinements are optional; the unknown-card rejection is covered by the standalone regression, and the campaign regression now drives the real recorder and guard together. Existing authorization still governs `--clear`.
+
 ## Confidence Calibration
 
 - The CLI probe drives missing-card rejection and recording of an actual card in an isolated campaign fixture.

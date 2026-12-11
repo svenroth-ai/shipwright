@@ -151,6 +151,6 @@ def block_message(campaign: st.Campaign, hint: str) -> str:
         f'first run `uv run "{_blocker_tool()}" --campaign {_safe(campaign.slug, 120)} '
         f'--reason-code <{"|".join(HARD_BLOCKER_CODES)}> --detail "<exact action and missing prerequisite>"`, '
         f"add `--card <triage id>` for `{DEPENDENCY_BLOCKER}`, then stop (the 3i no-progress rule is a blocker too). "
-        f"A campaign-wide blocker ends when work resumes (a tool call or a unit-status change); persistent reasons ({'/'.join(OPERATOR_STOPS)}) need both, or the existing authorized `--clear` action. Report a dependency card and wait for its fix, not an operator decision. Record a problem of one unit for that unit only. "
+        f"A campaign-wide blocker ends when work resumes (a tool call or a unit-status change); persistent reasons ({'/'.join(OPERATOR_STOPS)}) need both, or `--clear` after explicit operator authorization. Report a dependency card and wait for its fix, not an operator decision. Record a problem of one unit for that unit only. "
         "Never work around a denied action."
     )

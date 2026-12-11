@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "claude_cli",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "- Category: bug\n- Severity: low\n- File: shared/scripts/tools/record_hard_blocker.py:88 (`from triage import read_all_items`)\n- Finding: The `ImportError` (and any non-`OSError` raised by `read_all_items`) from the lazily imported triage module is uncaught. If the triage module isn't importable in the tool's environment, the operator gets a raw traceback instead of the clean `--card ... requires` / \"could not read the triage store\" error the surrounding code carefully produces, and the guard's state is left untouched but with a confusing exit.\n- Suggestion: Wrap the import and lookup in `try/except (ImportError, OSError)` (or move the import to module top with the other lib imports) and route both to the existing `p.error(\"could not read the triage store...\")` path.\n\n- Category: edge-case\n- Severity: low\n- File: shared/scripts/tools/record_hard_blocker.py:81\u201395\n- Finding: `--card` is accepted for any reason code and only validated/stored when `reason_code == DEPENDENCY_BLOCKER`. An operator passing `--card` with, say, `external-outage` gets a success response with the card silently discarded, which can mislead someone who believes the card was recorded.\n- Suggestion: Reject `--card` when the reason is not `DEPENDENCY_BLOCKER` (e.g., `p.error(\"--card is only valid with blocked-by-dependency\")`), keeping the CLI honest about what was persisted.\n\n- Category: edge-case\n- Severity: low\n- File: shared/scripts/lib/iterate_stop_guard.py:107 (`re.fullmatch(r\"trg-[0-9a-f]{8}\", card or \"\")`)\n- Finding: The format check in `record_hard_blocker` runs only for the dependency reason, but the ordering means a card that passes the CLI's triage-existence check can still be rejected here on format. That is correct defensive behavior, but any triage id that doesn't match lowercase `trg-` + 8 lowercase hex (e.g., an uppercase or longer id produced by `append_triage_item` in some configuration) would make a legitimately filed card unusable. The test exercises the happy path with `append_triage_item`, which does verify format consistency for the current generator, so this is only a risk if the id generator ever changes independently of this regex.\n- Suggestion: Consider deriving the accepted pattern from the triage id generator (or a shared constant) so the two can't drift; at minimum, add a negative test for a format-mismatched but \"existing-looking\" card.\n\n- Category: test\n- Severity: low\n- File: shared/tests/test_campaign_stop_guard_blockers.py:61\u201378\n- Finding: The test is behavior-based and good (verifies exit code 2, no state written on missing card, persistence on success, and stop-guard survival). However, it relies on `TOOL_ENV` and `sys`/`json`/`isg` imports from module scope; if `TOOL_ENV` doesn't propagate a needed env var (e.g., disabling the guard for the child), the subprocess could fail for environmental rather than logical reasons. Also, no test covers the `OSError`/unreadable-triage-store path or the standalone (`--run-id`) CLI path's card validation, which the spec says shares the same routing.\n- Suggestion: Add one test for the `--run-id` path requiring `--card`, and one for an unreadable triage store asserting exit 2 and \"nothing changed.\"\n\nNo security issues: the card value is only compared against triage ids and persisted into a JSON state file via the existing `write_state` atomic writer; it is never used as a path. The `re.fullmatch` prevents injection into the stored value's shape. No regressions to existing callers: `record_hard_blocker`'s new `card` parameter is keyword-only with a default, and existing reason codes are unchanged.\n\nOverall assessment: ship-as-is; the findings are refinements (error-path polish and test coverage for the run-id/OS-error paths) rather than correctness defects in the specified behavior.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "opus": {
+      "feedback": "## Review: dependency blocker reason (`blocked-by-dependency`)\n\nI reviewed the diff against the scoped spec and found no correctness regressions. The new reason is added to `HARD_BLOCKER_CODES`. The CLI requires `--card` and checks that the card exists before writing anything. The library enforces the `trg-<8 hex>` format. The `card` field is saved only for dependency blockers, and clear behavior is unchanged. Adding the reason to `OPERATOR_STOPS` gives it the persistent lifetime the spec describes. It does not change who can release or clear a blocker.\n\nSome things I couldn't check from the diff, though the new test covers them indirectly:\n- That `re` is imported in `iterate_stop_guard.py`.\n- That `root` is bound in `record_hard_blocker.py:main`.\n- That `triage` can be imported from `shared/scripts`.\n\nThe test's successful `--card` call runs all three paths, so a `NameError` or `ImportError` would fail it.\n\n### Findings\n\n- **Category:** test\n- **Severity:** low\n- **File:line:** `shared/tests/test_campaign_stop_guard_blockers.py:61-79`\n- **Finding:** The context says failure is covered for both missing and *unknown* card ids. This test only covers a missing `--card`. Nothing in the diff runs the \"not found in triage\" branch (`record_hard_blocker.py:95-96`). If that branch were removed, a well-formed but nonexistent id like `trg-deadbeef` would be accepted, and the suite would still pass. The library's format rejection (`iterate_stop_guard.py:111-112`) is also untested on its own.\n- **Suggestion:** Add one assertion that runs the CLI with `--card trg-00000000`. Check for exit code 2, `\"not found\"` in stderr, and no `blocker` in the saved state.\n\n---\n\n- **Category:** edge-case\n- **Severity:** low\n- **File:line:** `shared/scripts/tools/record_hard_blocker.py:89-94`\n- **Finding:** Only `OSError` is caught around `read_all_items`. If the triage store has a corrupt record, it raises a `ValueError` or `JSONDecodeError`. The tool then exits with a traceback (exit 1) instead of the clean \"could not read the triage store; nothing changed\" error. Nothing is written, so state stays consistent. The agent just gets a confusing failure.\n- **Suggestion:** Catch `(OSError, ValueError)` there.\n\n---\n\nThe change is narrowly scoped and matches the spec. The fail-closed ordering is correct: the card is validated before `record_hard_blocker` writes, and `p.error` exits before `found` could be used unbound. The two items above are small hardening steps. Ship with fixes, or ship as-is.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "claude_cli",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "codex",
+  "driver_requested": "codex",
+  "codextender_active": true,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-11-blocker-reason-taxonomy",
+    "at": "2026-12-11T20:33:54.535808+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "opus": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "opus": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, opus=approve"
+  }
+}
