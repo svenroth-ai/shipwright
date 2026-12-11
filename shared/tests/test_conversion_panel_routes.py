@@ -1,4 +1,4 @@
-"""The panel's routes: GPT through Codex, GLM through OpenRouter; the setup is checked before the first reservation (FR-01.11 AC127)."""
+"""The panel's routes: GPT through Codex, GLM through OpenRouter; the setup is checked before the first reservation (FR-01.27 AC127)."""
 
 from __future__ import annotations
 

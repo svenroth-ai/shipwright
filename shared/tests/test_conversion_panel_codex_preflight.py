@@ -1,4 +1,4 @@
-"""Before GPT is asked: the panel shows that the Codex program gets no tool and adds nothing, else it refuses (FR-01.11 AC127). Fake program only."""
+"""Before GPT is asked: the panel shows that the Codex program gets no tool and adds nothing, else it refuses (FR-01.27 AC127). Fake program only."""
 
 from __future__ import annotations
 

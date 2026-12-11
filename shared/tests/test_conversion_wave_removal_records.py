@@ -157,7 +157,7 @@ def test_the_merge_check_takes_the_orchestrators_run_id_and_the_recorded_definit
     "Run-ID: iterate-2026-12-07-run-foreign\n\nCo-Authored-By: A <a@example.test>\nSigned-off-by: B <b@example.test>",
 ])
 def test_the_merge_check_refuses_a_contradictory_footer_even_with_an_own_commit(tmp_path, footer):
-    """FR-01.11/AC121: an own commit does not clear a stacked commit's contradictory footer."""
+    """FR-01.27/AC121: an own commit does not clear a stacked commit's contradictory footer."""
     camp = Camp(tmp_path)
     uid = camp.branch(A, {FILE: None})
     run = f"iterate-2026-12-07-run-{uid[3:]}"

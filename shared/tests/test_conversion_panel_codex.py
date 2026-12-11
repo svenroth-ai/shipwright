@@ -1,4 +1,4 @@
-"""The GPT voice of the conversion panel through a locked-down ``codex exec``: the event check, the command line, one call (FR-01.11 AC127).
+"""The GPT voice of the conversion panel through a locked-down ``codex exec``: the event check, the command line, one call (FR-01.27 AC127).
 
 The Codex program is always a fake (a stand-in for ``subprocess.run`` and recorded event lines); no provider is ever called.
 """
