@@ -58,6 +58,15 @@ def test_an_operator_stop_survives_a_question_but_not_a_status_change(tmp_path):
     assert _stop(main, tmp_path, tools=5) is not None  # the campaign moved: guarded again
 
 
+def test_dependency_blocker_survives_a_card_lookup_without_campaign_progress(tmp_path):
+    main = _seed(tmp_path, [_unit("U1", "in_progress")])
+    isg.record_hard_blocker(main, "campaign-demo", "blocked-by-dependency", "Waiting for a base repair.",
+                            card="trg-12345678")
+    assert _stop(main, tmp_path, tools=1) is None
+    assert _stop(main, tmp_path, tools=4) is None
+    assert _codes(main)[-1] == "recorded-blocker"
+
+
 def test_a_lost_lock_is_logged_even_when_the_pointer_is_gone(tmp_path):
     main = _seed(tmp_path, [_unit("U1", "in_progress")])
     assert _stop(main, tmp_path) is not None
