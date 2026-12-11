@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import re
 
+from lib._spec_markdown_proof import ProofDocument, move_section_lines, move_table_rows, parse_proof
+
 __all__ = ["AC_ID", "MOVE_HEADING", "aliases", "moved_catalog", "parse_move_map", "real_moves", "render_section", "resolve_ac", "split_sources"]
 
 MOVE_HEADING = "## AC-Move-Map"
@@ -25,19 +27,65 @@ AC_ID = re.compile(r"^FR-\d{2}\.\d{2}/AC\d{2,}$")
 _HEADER = ("Old id", "New id")
 
 
-def parse_move_map(spec_text: str) -> dict[str, str]:
-    """``{old id: new id}`` from the ``## AC-Move-Map`` section (``{}`` when there is none). Malformed rows are skipped."""
+def parse_move_map(spec_text: str, *, strict: bool = False) -> dict[str, str]:
+    """Read ``## AC-Move-Map``. Strict proof needs one complete, unambiguous table."""
+    if strict:
+        return read_proof_map(parse_proof(spec_text or ""))
     out: dict[str, str] = {}
     inside = False
     for line in (spec_text or "").splitlines():
         if line.startswith("#"):
             inside = line.strip().lower() == MOVE_HEADING.lower()
+        elif inside and line.startswith("|"):
+            cells = [c.strip().strip("`") for c in line.strip().strip("|").split("|")]
+            if len(cells) >= 2 and AC_ID.match(cells[0]) and AC_ID.match(cells[1]):
+                out[cells[0]] = cells[1]
+    return out
+
+
+def claimed_move_sources(document: ProofDocument) -> set[str]:
+    """New row claims prevent ordinary retirement even if they cannot prove a move."""
+    sources = set()
+    for line, in_table in move_section_lines(document, MOVE_HEADING.removeprefix("## ")):
+        raw = line.strip()
+        cells = [c.strip().strip("`") for c in raw.strip("|").split("|")]
+        if len(cells) < 2 or not AC_ID.fullmatch(cells[0]):
             continue
-        if not inside or not line.startswith("|"):
-            continue
-        cells = [c.strip().strip("`") for c in line.strip().strip("|").split("|")]
-        if len(cells) >= 2 and AC_ID.match(cells[0]) and AC_ID.match(cells[1]):
-            out[cells[0]] = cells[1]
+        # A detached or malformed table may parse as a paragraph. Require
+        # additional row evidence there: outer pipes or a complete target ID.
+        if in_table or (raw.startswith("|") and raw.endswith("|")) or AC_ID.fullmatch(cells[1]):
+            sources.add(cells[0])
+    return sources
+
+
+def read_proof_map(document: ProofDocument) -> dict[str, str]:
+    rows = move_table_rows(document, MOVE_HEADING.removeprefix("## "))
+    if not rows:
+        return {}
+    if len(rows) < 3:
+        raise ValueError("AC-Move-Map table has no move rows")
+    out: dict[str, str] = {}
+    targets: set[str] = set()
+    for i, line in enumerate(rows):
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if not line.lstrip().startswith("|") or not line.rstrip().endswith("|") or line.count("|") != 3 or len(cells) != 2:
+            raise ValueError("malformed AC-Move-Map table")
+        if i == 0:
+            if tuple(cells) != _HEADER:
+                raise ValueError("AC-Move-Map needs its Old id and New id header")
+        elif i == 1:
+            if not all(re.fullmatch(r":?-{3,}:?", c) for c in cells):
+                raise ValueError("AC-Move-Map needs a separator after its header")
+        else:
+            if not all(re.fullmatch(r"[^`]+|`[^`]+`", c) for c in cells):
+                raise ValueError("malformed AC-Move-Map cell quoting")
+            src, dst = (c.strip("`") for c in cells)
+            if not AC_ID.fullmatch(src) or not AC_ID.fullmatch(dst):
+                raise ValueError("malformed AC-Move-Map row")
+            if src in out or dst in targets:
+                raise ValueError("ambiguous AC-Move-Map row")
+            out[src] = dst
+            targets.add(dst)
     return out
 
 

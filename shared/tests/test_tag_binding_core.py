@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import pytest
 
+from tools.verifiers._keystone_base_manifest import ReadError
 from tools.verifiers._tag_binding_core import evaluate
 from tools.verifiers._tag_binding_identity import body_digests, would_collect
 
@@ -19,7 +20,22 @@ def _manifest(untagged=(), links=(), orphans=(), invalid=()):
     return {
         "requirements": {"01::FR-01.11": {"tests": tests, "acs": {}}},
         "untagged_tests": sorted(untagged), "orphans": list(orphans), "invalid_tags": list(invalid),
+        "bare_fr_bindings": [(t, "FR-01.11") for t in links],
     }
+
+
+@pytest.mark.covers("FR-01.11/AC148")
+@pytest.mark.parametrize("side", ["base", "head"])
+@pytest.mark.parametrize("evidence", [None, {}, ["not a pair"], [("", "FR-01.11")],
+                                      [(f"{F}::test_bound", " FR-01.11")]])
+def test_incomplete_bare_binding_evidence_stops_even_without_a_move(side, evidence):
+    manifests = {name: _manifest(links=[f"{F}::test_bound"]) for name in ("base", "head")}
+    if evidence is None:
+        del manifests[side]["bare_fr_bindings"]
+    else:
+        manifests[side]["bare_fr_bindings"] = evidence
+    with pytest.raises(ReadError, match=f"{side}.*bare requirement binding evidence"):
+        evaluate(manifests["base"], manifests["head"], set(), lambda *_: "", [], set())
 
 
 def _reader(base: dict[str, str], head: dict[str, str]):

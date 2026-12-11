@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["jsonschema>=4.18", "pyyaml>=6.0"]
+# dependencies = ["jsonschema>=4.18", "pyyaml>=6.0", "markdown-it-py==4.0.0", "mdurl==0.1.2"]
 # ///
 """Deterministic post-commit verifier for iterate finalization.
 

@@ -36,7 +36,8 @@ def _links(*pairs):
             node["acs"].setdefault(ac, {"tests": {"unit": []}})["tests"]["unit"].append(link)
         else:
             node["tests"]["unit"].append(link)
-    return {"requirements": reqs, "untagged_tests": [], "orphans": [], "invalid_tags": []}
+    return {"requirements": reqs, "untagged_tests": [], "orphans": [], "invalid_tags": [],
+            "bare_fr_bindings": [(test, unit) for test, unit in pairs if "/" not in unit]}
 
 
 def _run(base_pairs, head_pairs, base_src=None, head_src=None, exemptions=(), records=None, share=1.0):

@@ -189,6 +189,7 @@ def _build(test_links, io, root: Path, evidence: dict, source_commit: str,
         prune_dirs=io.configured_prune_dirs(root) if prune_dirs is None else prune_dirs,
         evidence=evidence,
         source_commit=source_commit,
+        include_bare_bindings=True,
     )
 
 
