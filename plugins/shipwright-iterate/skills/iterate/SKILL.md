@@ -139,7 +139,7 @@ Resolve model tiers first (`references/iteration-planning.md` → "Model Tier Re
 |---|---|---|
 | **Mandatory** | Pre-build AC record when the diff is observable (computed by `tools/ac_decision.py`; never skipped by a label; the operator is asked only for a changed or removed AC or a new AC with no single owning FR), Self-review (trivial/small), unit test, commit, ADR, compliance, test results JSON, iterate_history, Confidence Calibration (medium+), Test Completeness Ledger (medium+; trivial → one recorded `n/a` row, `reason_code: trivial-auto`), Review Record (every complexity — `self` completed at trivial/small, at medium+ `not_applicable` with `independent-review-follows`; a skipped pass closed `not_run`/`not_applicable` with a `--reason-code`, never left unanswered) | Never skippable |
 | **Safety-enforced** | Full review (when risk flags), full test suite (when shared infra), down.sql (when migrations), Boundary Probe (when `touches_io_boundary`), Confidence Calibration (small with `touches_io_boundary`), Test Completeness Ledger (small) | Only with explicit risk acknowledgment |
-| **Advisory** | Design check, mini-plan, design fidelity, E2E update, external LLM review, release prompt, Confidence Calibration (trivial / small without `touches_io_boundary`) | Freely skippable |
+| **Advisory** | Design check, mini-plan, E2E update, external LLM review, release prompt, Confidence Calibration (trivial / small without `touches_io_boundary`) | Freely skippable |
 | **Complexity-gated** | Iterate spec, context scan depth | Adjustable via "make it medium/small" |
 
 ## Path A: FEATURE (new functionality)
@@ -231,13 +231,13 @@ See `references/campaign-mode.md` for the full protocol: campaign setup, autonom
 | Integration Coverage (cross-component) | if `cross_component` | if `cross_component` | if `cross_component` | if `cross_component` |
 | Full Code Review | only if risk flags | only if risk flags | always | — |
 | Review Record (all 6 types closed) | n/a (auto) | always | always | always |
-| Browser Verify | if UI | if UI | if UI | — |
+| Browser Verify + visual delivery review | if applicable | if applicable | if applicable | if applicable on forced iterate |
 | Smoke Test | if server up | if server up | if server up | — |
 | Unit Test | `--related` | `--related` | full suite | — |
 | Integration Test | if CRUD | if CRUD | full suite | — |
 | pgTAP DB Test | if new RLS | if new RLS | full suite | — |
 | E2E Verification (author + execute) | if feature+UI | if feature+UI or `touches_io_boundary` | always | — |
-| Design Fidelity | skip | if structural UI | if UI | — |
+| Mockup comparison | if referenced for a changed screen | same | same | same on forced iterate |
 | Performance Budget | if `touches_build` | if `touches_build` | if `touches_build` OR if UI | — |
 | architecture.md | if structural impact | if structural impact | if structural impact | — |
 | Test Results JSON | always | always | always | — |
@@ -271,7 +271,7 @@ See [F0](references/F0.md). Leak-guard (`check_iterate_isolation.py --stage f0`)
 
 ### F0.5: End-to-End Verification Gate
 
-See [F0.5](references/F0.5.md). **Mandatory at medium+.** Safety-enforced at small with `touches_io_boundary` or UI. Advisory at trivial.
+See [F0.5](references/F0.5.md). **Mandatory at medium+.** Safety-enforced at small with `touches_io_boundary` or UI. Advisory at trivial. The separate [visual delivery review](references/visual-review.md) runs before F6 at every complexity when applicable.
 
 Fail-closed conditions enforced by `surface_verification.py` (orchestrator) + the post-commit audit `verify_iterate_finalization.py`: (1) `surface != "none"` AND `tests_run == 0`; (2) non-zero `exit_code` after the 3-retry cap; (3) `surface == "none"` without a `justification` AND (medium+) a closed `--reason-code`; (4) `surface_verification` block missing at medium+ without an opt-out. At medium+ F11 also refuses `none` when the diff touches a UI / API route / SSE-WS / message-contract file, and checks `tests_run` / `exit_code` against this run's staged evidence (F5 staging; absent or stale fails). Non-zero exit at F0.5 = STOP.
 

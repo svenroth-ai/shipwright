@@ -1455,6 +1455,12 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-09-s1c-classed-reporting)
 - (E) [AC158] Given the outside second opinion runs through the Codex program, when the review is sent, then it runs in the same separate, empty Codex home the conversion panel uses (the one named for the panel, else the one named for Codex, else the separate panel home when it exists, else the default home), a home that holds a global instruction file is refused so the operator's private instructions are never sent along with the review, the leg is reported unavailable with the cause and the fix and the existing fallback applies, and where no such file exists nothing changes for the operator, and the Codex program is otherwise started exactly as before, with only the Codex home set explicitly.
   (iterate-2026-12-10-external-review-codex-home)
+- (E) [AC159] Given a change with a visible effect in the web interface, when the shipwright-iterate skill finishes it, then the running screen is captured at desktop and phone widths with its browser console checked, and finishing is refused until an independent reviewer accepts layout and usability on both widths for the version being delivered.
+  (iterate-2026-12-10-visual-ui-gate)
+- (E) [AC160] Given a change references a local HTML design, a Shipwright design or a Claude Artifact, when the running screen is reviewed, then the report compares it to the referenced design at the same widths, names the differences, and distinguishes a missing or unreadable reference from a screen for which no design was supplied.
+  (iterate-2026-12-10-visual-ui-gate)
+- (E) [AC161] Given a change has no visible effect, when the shipwright-iterate skill finishes it, then no layout or usability approval is required, while changed frontend files still require the browser and console check.
+  (iterate-2026-12-10-visual-ui-gate)
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
 pool behavior. On a systemd Linux host with cgroup v2, an unavailable user

@@ -374,9 +374,9 @@
           "id": "browser-verify-frontend",
           "tier": "always",
           "text_hash": "7b96d2a3050a",
-          "enforcement": "prompt-only (mechanisable)",
-          "mechanism": [],
-          "note": ""
+          "enforcement": "validator",
+          "mechanism": ["shared/scripts/tools/verifiers/visual_review_check.py"],
+          "note": "Iterate delivery only: F11 checks current desktop/phone and console evidence when frontend files change. Build remains prompt-enforced."
         },
         {
           "id": "log-deviations",

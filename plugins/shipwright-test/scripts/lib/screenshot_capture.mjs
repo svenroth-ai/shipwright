@@ -11,8 +11,10 @@
 // `playwright` is resolved from the PROJECT (where playwright_setup installed it), not from here.
 // stdout: one JSON object {"ok": bool, "captured": [...], "errors": [{"out","error"}]}.
 import { createRequire } from "node:module";
-import { readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { createHash } from "node:crypto";
+import { readFileSync, realpathSync } from "node:fs";
+import { dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
+import { readMockupAsset } from "./read_mockup_asset.mjs";
 
 function arg(name, fallback) {
   const i = process.argv.indexOf(`--${name}`);
@@ -51,6 +53,47 @@ try {
   console.log(JSON.stringify({ ok: false, captured: [], errors: [{ out: "", error: `browser did not launch (run playwright_setup.py): ${String(e.message || e).split(/\r?\n/)[0].slice(0, 200)}` }] }));
   process.exit(0);
 }
+// Iterate mockups run on a synthetic origin, without credentials or network.
+// Relative assets are served only from the selected HTML file's directory.
+const mockupMedia = {
+  '.html': 'text/html', '.htm': 'text/html', '.css': 'text/css',
+  '.js': 'text/javascript', '.jsx': 'text/javascript', '.mjs': 'text/javascript',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpeg': 'image/jpeg', '.jpg': 'image/jpeg',
+  '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon',
+  '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf',
+};
+
+async function mockupOrigin(context, filename, inputs, missing) {
+  const document = realpathSync(filename);
+  const directory = dirname(document);
+  const origin = "https://mockup.invalid";
+  await context.route("**/*", async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const unavailable = () => { missing.add(request.resourceType()); return route.abort(); };
+    if (url.origin !== origin || request.method() !== "GET") return unavailable();
+    try {
+      const file = realpathSync(resolve(directory, `.${decodeURIComponent(url.pathname)}`));
+      const rel = relative(directory, file);
+      if (!rel || isAbsolute(rel) || rel === ".." || rel.startsWith("../") || rel.startsWith("..\\")) return unavailable();
+      const contentType = mockupMedia[extname(file).toLowerCase()];
+      if (!contentType) return unavailable();
+      const body = readMockupAsset(file);
+      const digest = createHash("sha256").update(body).digest("hex");
+      if (inputs[file] && inputs[file] !== digest) return unavailable();
+      // Reserve the digest before awaiting fulfill so overlapping requests cannot
+      // serve two versions. Failed fulfills mark this capture unavailable below.
+      inputs[file] = digest;
+      return await route.fulfill({ body, contentType, headers: {
+        "Content-Security-Policy": "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'none'; form-action 'none'; object-src 'none'"
+      } });
+    } catch {
+      return unavailable();
+    }
+  });
+  return `${origin}/${encodeURIComponent(relative(directory, document))}`;
+}
+
 try {
   for (const job of jobs) {
     // One context per job: a step that saves state (localStorage, cookies, a submitted form) never reaches the next screen.
@@ -62,11 +105,25 @@ try {
       continue;
     }
     const jobViewport = vp ? { width: vp.width, height: vp.height } : viewport;
-    const context = await browser.newContext({ viewport: jobViewport, deviceScaleFactor: 1, reducedMotion: "reduce" });
-    const page = await context.newPage();
+    const mockup = typeof job.mockupFile === "string";
+    const context = await browser.newContext({ viewport: jobViewport, deviceScaleFactor: 1, reducedMotion: "reduce",
+      ...(mockup ? { offline: true, serviceWorkers: "block" } : {}) });
     try {
-      const response = await page.goto(job.url, { waitUntil: "load", timeout: 30000 });
-      if (response && !response.ok()) throw new Error(`HTTP ${response.status()} for ${job.url}`);
+      const inputs = {};
+      const missing = new Set();
+      const url = mockup ? await mockupOrigin(context, job.mockupFile, inputs, missing) : job.url;
+      const page = await context.newPage();
+      let consoleErrors = 0;
+      if (job.observeConsole) {
+        page.on("console", message => { if (message.type() === "error") consoleErrors++; });
+        page.on("pageerror", () => { consoleErrors++; });
+      }
+      const response = await page.goto(url, { waitUntil: "load", timeout: 30000 });
+      if (response && !response.ok()) throw new Error(`HTTP ${response.status()} for the requested screen`);
+      const expected = job.observeConsole ? new URL(job.expectedUrl || url) : null;
+      if (expected && (!response || new URL(page.url()).origin !== expected.origin)) {
+        throw new Error("built entry route did not stay on the test origin");
+      }
       await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
       // Steps run in order, 10 s each; one that cannot run fails THIS job (never a silent shot of the initial state).
       for (const [i, step] of (job.steps || []).entries()) {
@@ -85,7 +142,23 @@ try {
         await page.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur()).catch(() => {});
       }
       // Playwright's own switches, not an injected <style>: an inline style is blocked by a page CSP (style-src without 'unsafe-inline').
+      if (job.ready) await page.waitForSelector(job.ready, { state: "visible", timeout: 10000 });
+      const verifyRoute = () => {
+        if (!expected) return;
+        const actual = new URL(page.url());
+        const canonicalPath = url => url.pathname.replace(/\/$/, "") || "/";
+        if (actual.origin !== expected.origin || canonicalPath(actual) !== canonicalPath(expected)) {
+          throw new Error("built capture did not reach the expected screen route");
+        }
+      };
+      verifyRoute();
       await page.screenshot({ path: job.out, fullPage: false, animations: "disabled", caret: "hide" });
+      verifyRoute();
+      if (job.observeConsole) (result.consoleErrors ??= {})[job.out] = consoleErrors;
+      if (mockup) {
+        if (missing.size) throw new Error(`mockup required unavailable resources: ${[...missing].sort().join(", ")}`);
+        (result.mockupInputs ??= {})[job.out] = inputs;
+      }
       result.captured.push(job.out);
     } catch (e) {
       result.ok = false;

@@ -1,0 +1,1 @@
+- **iterate-2026-12-10-visual-ui-gate** (2026-12-10): Data-flow — Iterate delivery validates the application-bound visual receipt produced by the Test capture worker and independent review; the monorepo GitHub pilot reads the exact PR head without checking it out. → decision_log (ADR via Run-ID: iterate-2026-12-10-visual-ui-gate)
