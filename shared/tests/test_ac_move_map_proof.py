@@ -1,5 +1,7 @@
 """The strict move-proof reader distinguishes comments from literal Markdown."""
 
+import json
+
 import pytest
 
 from lib._spec_markdown_proof import MoveProofError
@@ -10,6 +12,7 @@ from shared.tests.test_tag_binding_criterion_moves import (
 )
 from shared.tests.test_tag_binding_gate_integration import RUN, _repo
 from tools.verifiers import tag_binding_gate as gate
+from tools.verifiers._tag_binding_catalog import CATALOG_PATH
 
 _MOVES = {"FR-02.01/AC01": "FR-02.02/AC01"}
 
@@ -243,12 +246,16 @@ def test_refused_infrastructure_class_counts_the_claimed_criterion_in_loss_share
     unchanged = "import pytest\n\n" + "\n".join(
         f'@pytest.mark.covers("{_SOURCE}")\ndef test_other{i}():\n    assert True\n' for i in range(8)
     )
-    base = {_SPEC: _spec(before=True), _TEST: _test(*_MOVES), "tests/test_others.py": unchanged}
+    base = {
+        _SPEC: _spec(before=True), _TEST: _test(*_MOVES), "tests/test_others.py": unchanged,
+        CATALOG_PATH: json.dumps({"version": 1, "files": {_TEST: ["infra"]}}),
+    }
     classified = 'import pytest\n\n@pytest.mark.covers_none("infra")\ndef test_same():\n    assert 1\n'
     root, head = _repo(tmp_path, base, {_SPEC: _spec(rows=_MOVES), _TEST: classified})
     result = gate.check_test_tag_binding(root, RUN, head)
     assert result.data["lost_links"] == [f"{_ID}::{_SOURCE}"], result.detail
-    assert "bad-infra-class" in result.detail and "lost-link-share" in result.detail, result.detail
+    assert "bad-infra-class" in result.detail and "reclassifying it would leave" in result.detail, result.detail
+    assert "lost-link-share: 2 of 10" in result.detail, result.detail
 
 
 @pytest.mark.covers("FR-01.11/AC148")
