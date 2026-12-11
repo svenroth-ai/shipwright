@@ -102,15 +102,15 @@
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-10T23:05:24.838652+00:00",
+      "completed_at": "2026-12-11T01:05:42.766121+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "1ac5473794a78357b422c97838bab0bb4f84dcc1",
-      "reviewer_notes": "Stage 2 on 1ac5473794a78357b422c97838bab0bb4f84dcc1: no core-path blocker. Static review confirmed quoted labels are not definitions, same-change chains preserve criterion numbers, spec-only edits do not trigger strict parsing, and explicit requirement tags are judged independently. The low finding preserves fail-closed behavior for ambiguous documents rather than granting an invalid move. No tests executed by the reviewer."
+      "reviewed_commit": "c37bbf2f62e1132ddeccba6fec27729492db1d35",
+      "reviewer_notes": "Stage 2 on 1ac5473794a78357b422c97838bab0bb4f84dcc1 found no core-path blocker. The low finding is a conservative refusal. Independent follow-up on the test-only delta through c37bbf2f62e1132ddeccba6fec27729492db1d35 found no blocker: the base catalog permits the class, the other tests do not prove the criterion, and the assertions require the missing-coverage refusal and the two lost links. No production code changed after the preceding cascade."
     },
     "doubt": {
       "review_type": "doubt",
