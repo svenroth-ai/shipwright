@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   validate:
-    name: Validate visual evidence from trusted base
+    name: Check visual receipts from trusted base (advisory)
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -45,12 +45,13 @@ jobs:
           state=failure
           description='Visual review check could not validate this head'
           if git fetch --no-tags origin "refs/pull/$PR_NUMBER/head" && [[ $(git rev-parse FETCH_HEAD) == "$HEAD_SHA" ]]; then
-            if uv run --no-project --python 3.11 python shared/scripts/tools/visual_review_host.py --project-root . --base "$BASE_SHA" --head "$HEAD_SHA"; then
-              state=success
-              description='Visual receipt validated or no surface change detected'
-            elif [[ $? == 1 ]]; then
-              description='Required visual evidence missing, stale or not approved'
-            fi
+            rc=0
+            uv run --no-project --python 3.11 python shared/scripts/tools/visual_review_host.py --project-root . --base "$BASE_SHA" --head "$HEAD_SHA" || rc=$?
+            case "$rc" in
+              0) state=success; description='Visual receipt validated or no surface change detected' ;;
+              1) description='Required visual evidence missing, stale or not approved' ;;
+              *) description='Visual review verifier failed; inspect the workflow logs' ;;
+            esac
           fi
           gh api --method POST "repos/$REPO/statuses/$HEAD_SHA" --raw-field context='Shipwright Visual Review' \
             --raw-field state="$state" --raw-field description="$description"

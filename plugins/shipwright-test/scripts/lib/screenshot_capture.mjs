@@ -81,6 +81,8 @@ async function mockupOrigin(context, filename, inputs, missing) {
       const body = readMockupAsset(file);
       const digest = createHash("sha256").update(body).digest("hex");
       if (inputs[file] && inputs[file] !== digest) return unavailable();
+      // Reserve the digest before awaiting fulfill so overlapping requests cannot
+      // serve two versions. Failed fulfills mark this capture unavailable below.
       inputs[file] = digest;
       return await route.fulfill({ body, contentType, headers: {
         "Content-Security-Policy": "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'none'; form-action 'none'; object-src 'none'"

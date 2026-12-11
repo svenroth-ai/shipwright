@@ -73,6 +73,20 @@ def test_visual_gate_refuses_a_missing_uncommitted_or_stale_receipt(repo):
     assert check_visual_review(repo, RUN, commit(repo, "later application change")).is_failure
 
 
+@pytest.mark.covers("FR-01.11/AC159")
+def test_declaration_without_receipt_requires_review_even_without_code_changes(repo):
+    base = git(repo, "rev-parse", "main")
+    declaration = (repo / receipt_path(RUN)).with_name("visual-scope.json")
+    declaration.parent.mkdir(parents=True)
+    declaration.write_text('{"screens":{"home":null}}', encoding="utf-8")
+    head = commit(repo, "declare a screen but omit the visual review")
+
+    result = verify_candidate(repo, base, head)
+    assert result == {"ok": False, "required": True,
+                      "detail": "One current visual review receipt is required for the declared change"}
+    assert check_visual_review(repo, RUN, head).is_failure
+
+
 @pytest.mark.covers("FR-01.11/AC161")
 def test_docs_do_not_trigger_visual_review_even_in_a_web_project(repo):
     (repo / "README.md").write_text("No screen change", encoding="utf-8")
