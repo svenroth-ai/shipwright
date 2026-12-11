@@ -1,0 +1,1 @@
+- (2026-12-11) F0 diff coverage measures plugin scripts in plugin suites and shared code in shared or integration suites; put direct coverage of shared branches in a shared root while keeping plugin CLI regressions.
