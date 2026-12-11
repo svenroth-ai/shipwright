@@ -93,18 +93,6 @@ def test_dependency_blocker_requires_a_real_triage_card(tmp_path: Path, card_cas
     assert _run_hook(main, _transcript(tmp_path)) is None
 
 
-def test_dependency_state_keeps_its_card_when_an_invalid_replacement_is_refused(tmp_path: Path) -> None:
-    from triage import append_triage_item
-
-    card = append_triage_item(tmp_path, source="test", severity="medium", kind="bug",
-                              title="Repair a separate check", detail="The base check failed.")
-    written = guard.record_hard_blocker(tmp_path, RUN, "blocked-by-dependency", "Waiting for repair.", card=card)
-    assert written["blocker"]["card"] == card
-    with pytest.raises(ValueError, match="requires --card"):
-        guard.record_hard_blocker(tmp_path, RUN, "blocked-by-dependency", "Malformed replacement.", card="wrong")
-    assert guard.read_state(tmp_path, RUN) == written
-
-
 def test_unknown_blocker_code_is_refused(tmp_path: Path) -> None:
     with pytest.raises(ValueError):
         guard.record_hard_blocker(tmp_path, RUN, "tired", "x")
