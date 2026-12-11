@@ -4232,7 +4232,7 @@ Browser Verify is **mandatory** whenever the section or iterate diff touches a f
 
 **`surface = native`:** `_surface_native.py` checks every touched UI file's package at the base and commit. F11 needs passing Jest evidence from each native scope; see [F0.5](../plugins/shipwright-iterate/skills/iterate/references/F0.5.md).
 
-**Visual review:** `iterate_visual.py` keeps images private; F6 stages scope and receipt. F11 checks freshness. Campaign 3g and `visual-review.yml` use `visual_review_host.py`; the host pilot is advisory. All share `visual_review_check.py`: inline HTML in server-source files is a browser signal, except at the exact paths of verified offline document generators in a checkout whose local Git `origin` identifies the official Shipwright repository. The exception also applies when checking whether translation or published content changes have an inline renderer. It does not override frontend detection or a declared `visual-scope.json`; remove a path from the exception if a live web surface starts using that generator. See [visual review](../plugins/shipwright-iterate/skills/iterate/references/visual-review.md).
+**Visual review:** F6 stages scope and receipt, not images; F11 checks freshness. Campaign 3g and the advisory `visual-review.yml` use `visual_review_host.py`. Both inline HTML probes in `visual_review_check.py` exclude verified offline generators by exact path only on the official Shipwright Git `origin`. Frontend and declared scope still apply. See [visual review](../plugins/shipwright-iterate/skills/iterate/references/visual-review.md).
 
 ### Iterate F11 gates and event fields
 
