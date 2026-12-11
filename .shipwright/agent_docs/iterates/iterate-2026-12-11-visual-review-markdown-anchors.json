@@ -1,0 +1,57 @@
+{
+  "run_id": "iterate-2026-12-11-visual-review-markdown-anchors",
+  "date": "2026-12-11T15:56:50.995864Z",
+  "event_at": "2026-12-11T15:54:40.927925+00:00",
+  "type": "bug",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/visual-review-markdown-anchors",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-11-visual-review-markdown-anchors",
+  "risk_flags": [],
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "Source edits to verified offline reports do not require a browser receipt on the official origin.",
+        "disposition": "tested",
+        "evidence": "test_visual_review_check.py::test_editing_offline_report_source_does_not_require_browser_evidence (five actual sources)"
+      },
+      {
+        "behavior": "Offline report markup does not turn a translation-only change into a web change.",
+        "disposition": "tested",
+        "evidence": "test_visual_review_check.py::test_offline_reports_do_not_make_localization_a_web_surface"
+      },
+      {
+        "behavior": "Live inline HTML still triggers local and host review, including a removal or translation-only diff and an identical path in another repo.",
+        "disposition": "tested",
+        "evidence": "test_visual_review_check.py::test_non_exempt_inline_renderer_still_requires_evidence; ::test_server_rendered_change_requires_evidence_even_without_frontend_files"
+      }
+    ],
+    "counts": {
+      "testable": 3,
+      "tested": 3,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 2,
+      "covered_acs": 2
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --python 3.11 --extra dev python -m pytest shared/tests/test_visual_review_check.py -q",
+    "exit_code": 0,
+    "tests_run": 28,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-11-visual-review-markdown-anchors/surface_verification.log",
+    "timestamp": "2026-12-11T15:17:27.728Z",
+    "attempts": 1
+  }
+}
