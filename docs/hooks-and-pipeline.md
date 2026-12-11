@@ -2894,6 +2894,7 @@ Gates that make finalization enforce a documented claim register in `shared/scri
 | `check_intent_confirmation` | `intent_confirmation_check.py` | confirmed intent is backed by a record | error |
 | `check_findings_closed` | `findings_closed_check.py` | campaign findings carry a disposition | warning |
 | `check_frozen_authority` | `frozen_authority.py` | frozen-file changes carry a resolving authority | error |
+| `check_visual_review` | `visual_review_check.py` | visually gated changes carry a current committed browser and reviewer receipt | STOP |
 <!-- claim-checks:end -->
 
 "Warning" rows are advisory (strict-exempt): never an error, a hold or a crash.
@@ -4089,7 +4090,7 @@ uv run shared/scripts/tools/check_required_checks.py --project-root .
 
 **Fail-closed hand-off.** Every leg leaves a sentinel in `.ci-junit/legs/`; `Gather test-group reports (every leg, every shard)` fails on a missing sentinel or slow-lane report and folds a sharded root's reports into its ONE report only after proving the shards partitioned one identical collection exactly once. Everything downstream (JUnit verification, manifest, coverage) sees one report per root. `ci.yml` runs each root as a serial pytest process and has no Windows leg.
 
-**How to add a test root.** Add its path to one group's `roots` (the group with the lowest measured total, or a new group if one exceeds the target). Until then `Plan test groups` refuses, and `test_every_discovered_test_root_is_in_exactly_one_group` (`shared/scripts/tools/tests/test_ci_test_groups.py`) fails. A root under `shared/` also goes into one group of the `windows` block.
+**How to add a test root.** Add it to one group's `roots` (choose the lowest measured total, or make a group if all exceed the target). The CI planner rejects missing roots. A `shared/` root also needs a `windows` group. The `plugins-misc` leg installs Chromium for the shipped visual acceptance tests in `shipwright-test`.
 
 **The Windows job.** `windows-tests.yml` (not required; PRs touching `shared/**`, `scripts/**` and the root environment files, and every push to main) runs the shared roots on Windows. Matrix from the `windows` block (`shared/scripts/lib/ci_groups_windows.py`; CLI `ci_test_groups_windows.py`): every root under `shared/` in exactly one group, roots and shards only. A root in the `xdist` allowlist keeps its workers, capped at 4. `Plan Windows test legs` refuses an unmapped or doubled root; `Shared tests (Windows)` is the fail-closed verdict (all legs green, `check-shards` proves exact coverage). Its `paths` filter omits `shipwright_test_config.json`, so a reshape of only the `windows` block first runs on main (`test_ci_test_groups_windows.py` still catches a missing or doubled root before merge). The `_comment` records leg count against GitHub's concurrent-job limit.
 
@@ -4229,7 +4230,9 @@ Browser Verify is **mandatory** whenever the section or iterate diff touches a f
 - The audit adds at medium+: `none` needs a closed `surface_none` reason code and is refused when the diff touches a UI, API-route, SSE/WS or message-contract file (`_surface_detect.py`); a real surface's numbers must be backed by this run's staged evidence at the verified revision (`_surface_evidence.py`; absent or stale fails; trunk-merge hunks do not make it stale, a later fix, amend or hand-resolved conflict does).
 - Staging (`evidence_drop.stage`, `stage_f0_evidence.py`) refuses reports older than a branch-changed file, deletions included (`lib/_evidence_drop_guard.py`): re-run the tests, then stage.
 
-**`surface = native`** (Expo / React Native): a UI diff is driven in a browser (`web`, Playwright report) unless EVERY touched UI file lies in a native package; then `--surface native` takes Jest results (`_surface_native.py`). Native means the nearest `package.json`, at the verified commit AND the merge-base (unless new), depends on `react-native` or `expo` and no web framework (`react-dom` counts only without `react-native-web`); `*.web.tsx`, `.html`, `.vue` are refused. Evidence: Jest JSON (`evidence_drop.py stage --vitest`) or JUnit with the `file` attribute (jest-junit `addFileAttribute`, `--junit <package dir>=<xml>`); only JS/TS results under a touched native package count, each touched package needs a passing one, and `tests_run` is checked against the assertion count. A backend `src/**/*.ts` in the same diff still counts as UI.
+**`surface = native`:** `_surface_native.py` checks every touched UI file's package at the base and commit. F11 needs passing Jest evidence from each native scope; see [F0.5](../plugins/shipwright-iterate/skills/iterate/references/F0.5.md).
+
+**Visual review:** `iterate_visual.py` keeps images private; F6 stages scope and receipt. F11 checks freshness. Campaign 3g and `visual-review.yml` use `visual_review_host.py`; the host pilot is advisory. See [visual review](../plugins/shipwright-iterate/skills/iterate/references/visual-review.md).
 
 ### Iterate F11 gates and event fields
 

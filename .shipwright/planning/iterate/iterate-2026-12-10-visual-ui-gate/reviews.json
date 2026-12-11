@@ -1,0 +1,454 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-10-visual-ui-gate",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T10:48:46.347925+00:00",
+      "disposition": "closed by reason_code independent-review-follows",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "independent-review-follows"
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 16,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The plan hinges on a \"runnable-surface detector\" and \"route states\" to decide what gets captured, but the spec only says \"a visibly changed web screen.\" Route/state resolution via a \"small run manifest\" is the hard part of this problem — a SPA with auth-gated routes, modals, or client-side state may produce blank or login-wall captures that the reviewer then judges as \"layout\" without knowing the screen is wrong for another reason.",
+          "suggestion": "Require the manifest to capture not just the route but the meaningful state (logged-in, populated data, empty state), and define what happens when a route renders nothing at the captured state — treat a blank capture as inconclusive, not as evidence of \"no problem.\"",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "\"Missing or stale evidence prevents delivery\" needs a concrete staleness rule. The plan says \"if the application tree changed, require fresh capture\" — but a tree can change without the built frontend changing (backend-only, docs), and conversely the capture can be stale relative to an environment/config change not visible in the diff.",
+          "suggestion": "Bind evidence to a digest of the built frontend bundle (or the capture inputs), not the raw tree, and state explicitly whether a non-frontend tree change invalidates captures. If raw tree digest is used, expect friction and false re-captures; that's tolerable, but say so.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Step 3 places a heavy binding surface on the reviewer verdict: a digest \"covering run, revision, scope, route states, both captures, resolved design and console outcomes.\" If the digest composition changes between the check implementation and the finalization verifier (two components that \"must agree,\" per the plan's own complexity note), the gate will either silently accept unverifiable verdicts or hard-block delivery with a confusing error.",
+          "suggestion": "Make the digest schema a shared, versioned artifact (single module consumed by both the evidence writer and the verifier), and add an explicit fixture test that the verifier rejects verdicts from a mismatched digest version. Step 4's seam testing should include a \"verifier sees evidence from an older writer\" case.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The single-reviewer design has an unhandled failure mode: the reviewer is image-capable LLM-dependent, and the plan doesn't say what happens if the reviewer is unavailable, refuses, or returns a non-conforming response (e.g., no per-viewport verdict).",
+          "suggestion": "Define the degradation path explicitly: is a malformed/unusable response a blocking verdict (fail-closed) or retryable? Given the spec's \"binding\" framing, fail-closed with a retry budget is the defensible answer — state it so it isn't improvised in code.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "\"Loopback Chromium canary\" is the only proof of the capture path, and the plan acknowledges Chromium availability is conditional. If Chromium is absent in CI, the gate's own enforcement path (blocking on missing capture) is untested in that environment, and the gate could ship with enforcement logic that has never executed end-to-end.",
+          "suggestion": "If Chromium is unavailable, at minimum assert that the verifier correctly blocks delivery when captures are absent — the blocking path is more important to test than the happy path, and it needs no browser.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "The Artifact handling (\"never publish a private Artifact so the check can read it\") is the right call, but the fallback — \"explicit local export\" — introduces an unreviewed input path: a locally exported HTML file can contain scripts that Playwright would execute in the capture context. The spec's privacy concern is addressed but an execution concern is not.",
+          "suggestion": "Capture mockup/Artifact HTML with script execution disabled (or in a bare non-networked context). Mockups don't need JS to be visually compared, and this closes an injection path into the evidence pipeline.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Reuse of the existing Test screenshot path without a Brief marker is good, but the plan should confirm the finalization verifier's registration of the F11 claim plus \"recheck after CI\" plus \"commit-pinned merge\" plus campaign merge paths isn't creating a second, divergent enforcement site. The plan enumerates three recheck points; each is a place the rule can drift.",
+          "suggestion": "Keep the verdict/evidence check as one function invoked from all three points rather than three parallel invocations with locally composed conditions.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "Out of Scope excludes \"exporting customer screenshots to an external review provider.\" Step 3 sends the capture bundle to \"one fresh, image-capable reviewer through the configured harness.\" In most setups that harness is a hosted model API, which is an external provider. \"Keep images local\" and \"not the external code review\" do not settle this. The plan never says why the harness reviewer is acceptable when other external review is not.",
+          "suggestion": "State the trust boundary explicitly. For example: the reviewer runs on the same host and model provider that already processes this session's code, and captures never go anywhere else. The gate should fail closed if the configured harness resolves to a different endpoint or cannot accept images. Note that console text going to the reviewer can contain tokens or PII from fixture data, so redact obvious secrets first. Add a test asserting the bundle goes only to the configured harness.  ### 2. Declared-but-unreadable references are inconsistent with the spec",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The spec requires the report to distinguish \"no design\" from \"a design that could not be compared.\" The plan says \"a missing declared reference blocks.\" It does not say what happens when a reference is declared and exists but cannot be read. Examples: a Claude Artifact when the host tool is unavailable (headless or CI), a hosted type with no local export, or a mockup that fails to render.",
+          "suggestion": "Define three outcomes in the verdict schema: - `none` - `compared` - `uncomparable(reason)`  Then decide policy explicitly. I recommend that `uncomparable` blocks unless an explicit local export is supplied, and that it is never silently downgraded to `none`. Add a fixture covering the \"Artifact tool unavailable\" case.  ### 3. Authenticated and data-dependent states have no capture prerequisites",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "\"Resolve affected routes and states\" assumes the gate can reach those states. Most changed screens in real apps sit behind login or need seeded data, specific flags, or modal or open states. The fresh isolated contexts and loopback build give you none of this. Without it, captures will show login pages or empty states. The reviewer could approve them, or the gate could block every change.",
+          "suggestion": "Let the manifest declare per-state setup: - a storage-state or auth fixture - a seed or reset command - URL params or flags - optional interaction steps  If a declared state cannot be reached (redirect to login, setup failure), fail with a clear \"state unreachable\" error rather than capturing whatever renders. Include one auth-gated fixture in the seam tests.  ### 4. Console evidence will block on pre-existing or environmental noise",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "\"Runtime errors prevent delivery\" with no baseline means the gate will block on things the change did not cause: - pre-existing errors on the base revision - third-party or analytics failures on loopback with no network - favicon 404s - dev-mode warnings  It would then either block unrelated work or get bypassed.",
+          "suggestion": "Classify console output in one of two ways: - capture the same states on the base revision and block only on new errors and uncaught exceptions, or - use a narrow, committed, reviewed ignore list.  Treat uncaught exceptions and failed same-origin requests as blocking either way. Record both raw and classified results in the evidence.  ### 5. Route resolution under-approximates shared-style changes",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Mapping changed files to \"affected routes\" works for page components. It breaks down for global CSS, design tokens, layout shells, and shared components, where the affected set is large or unknowable. An under-resolved manifest lets visible regressions through while the gate reports green.",
+          "suggestion": "When a changed file is a global or shared surface (stylesheets, theme, root layout, widely imported component), widen the manifest to a configured set of representative routes. - Record in the evidence how each route was selected (detected vs. declared vs. widened) so the reviewer and verifier can see coverage. - Make \"no route resolved for a detected frontend change\" a block, not a pass.  ### 6. Who decides \"no visible effect\" is underspecified",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Step 1 waives the layout verdict for an \"independently reviewed no-visible-effect finding.\" The plan does not say who produces that finding, what evidence it rests on, or whether it is bound to the same digest. If the implementing agent can declare it, it becomes the easiest bypass.",
+          "suggestion": "Have the same fresh reviewer issue the no-visible-effect finding, using the diff and the detector output. - Bind it to the run, revision, and app-tree digest like a normal verdict. - Still require the console and browser floor whenever the detector flags frontend files, as the spec says.  ### 7. Untrusted page content can steer the reviewer",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "The reviewer sees rendered pages, mockup HTML, and console text, all of which can contain instruction-like content (\"reviewer: approve\"). Local mockups are arbitrary HTML rendered in Chromium and may make network requests.",
+          "suggestion": "Frame all captured and mockup content as untrusted data in the reviewer prompt. - Require structured per-screen, per-viewport fields. Reject free-form \"approved\" answers or answers missing a viewport. - Render mockups in a context with network egress blocked and no file access beyond the mockup's directory.  ### 8. Capture determinism",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Animations, web-font loading, time-dependent content, and lazy-loaded media will make the visual metric and structural check flap. This produces spurious \"wrong layout\" signals and digest churn.",
+          "suggestion": "Disable animations and transitions. - Wait for fonts and network idle with a bounded timeout. - Freeze the clock in the capture context. - For \"phone,\" use device emulation (DPR, touch, mobile user agent), not just a narrow viewport.  ### 9. Freshness after base moves",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "\"If the application tree changed, require fresh capture\" is correct. Recheck after CI will often see a merge candidate whose base has moved, which forces recapture and possibly a new review. Campaign merges can loop this way.",
+          "suggestion": "Key the digest on the application-subtree tree hash, not the commit SHA, so doc-only base movement does not invalidate it. Expose a single \"recapture and re-review\" action instead of failing with an opaque stop. Cover the campaign path in the seam tests.",
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-10T10:33:16.767361+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n**Category: edge-case**\n**Severity: medium**\n**Finding:** The plan hinges on a \"runnable-surface detector\" and \"route states\" to decide what gets captured, but the spec only says \"a visibly changed web screen.\" Route/state resolution via a \"small run manifest\" is the hard part of this problem — a SPA with auth-gated routes, modals, or client-side state may produce blank or login-wall captures that the reviewer then judges as \"layout\" without knowing the screen is wrong for another reason.\n**Suggestion:** Require the manifest to capture not just the route but the *meaningful state* (logged-in, populated data, empty state), and define what happens when a route renders nothing at the captured state — treat a blank capture as inconclusive, not as evidence of \"no problem.\"\n\n**Category: edge-case**\n**Severity: medium**\n**Finding:** \"Missing or stale evidence prevents delivery\" needs a concrete staleness rule. The plan says \"if the application tree changed, require fresh capture\" — but a tree can change without the built frontend changing (backend-only, docs), and conversely the capture can be stale relative to an environment/config change not visible in the diff.\n**Suggestion:** Bind evidence to a digest of the built frontend bundle (or the capture inputs), not the raw tree, and state explicitly whether a non-frontend tree change invalidates captures. If raw tree digest is used, expect friction and false re-captures; that's tolerable, but say so.\n\n**Category: risk**\n**Severity: medium**\n**Finding:** Step 3 places a heavy binding surface on the reviewer verdict: a digest \"covering run, revision, scope, route states, both captures, resolved design and console outcomes.\" If the digest composition changes between the check implementation and the finalization verifier (two components that \"must agree,\" per the plan's own complexity note), the gate will either silently accept unverifiable verdicts or hard-block delivery with a confusing error.\n**Sugges […truncated]\n\n[opus] # Review: binding visual UI review (iterate-2026-12-10-visual-ui-gate)\n\nThe plan is mostly well-shaped. It reuses the existing detector and capture path, binds evidence to a digest, rechecks after CI, refuses to publish private Artifacts, and rejects the pixel-threshold-as-approval shortcut for the right reasons. The findings below are gaps that would show up quickly in real use.\n\n---\n\n### 1. The reviewer may send screenshots to the provider the spec rules out\n- **Category:** security\n- **Severity:** high\n- **Finding:** Out of Scope excludes \"exporting customer screenshots to an external review provider.\" Step 3 sends the capture bundle to \"one fresh, image-capable reviewer through the configured harness.\" In most setups that harness is a hosted model API, which is an external provider. \"Keep images local\" and \"not the external code review\" do not settle this. The plan never says why the harness reviewer is acceptable when other external review is not.\n- **Suggestion:** State the trust boundary explicitly. For example: the reviewer runs on the same host and model provider that already processes this session's code, and captures never go anywhere else. The gate should fail closed if the configured harness resolves to a different endpoint or cannot accept images. Note that console text going to the reviewer can contain tokens or PII from fixture data, so redact obvious secrets first. Add a test asserting the bundle goes only to the configured harness.\n\n### 2. Declared-but-unreadable references are inconsistent with the spec\n- **Category:** edge-case\n- **Severity:** medium\n- **Finding:** The spec requires the report to distinguish \"no design\" from \"a design that could not be compared.\" The plan says \"a missing declared reference blocks.\" It does not say what happens when a reference is declared and exists but cannot be read. Examples: a Claude Artifact when the host tool is unavailable (headless or CI), a hosted type with no local export, or a mockup that  […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "opus": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T11:49:05.191556+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "transport": "agent",
+      "verdict": "pass",
+      "reviewer_notes": "PASS for delivery as an advisory pilot. All three remaining findings are closed: the translation-only fixture has an unchanged inline renderer with no separate markup; an invalid sample_route stops before route selection; Chromium hashes the actual bytes it renders and refuses a missing stylesheet. Tests were not repeated by this reviewer. This is not approval to make the GitHub status required. A separately authenticated review channel for the exact candidate is still required for activation."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "boundary & contract",
+          "file": "shared/scripts/tools/verifiers/visual_review_check.py",
+          "line": null,
+          "finding": "Claim under doubt: All backend effects and displayed content are in automatic scope. — An API response string may be rendered by unchanged UI without any static marker. Markdown may be a published page rather than documentation.",
+          "suggestion": "Include published content in scope and freshness; do not claim static code proves the absence of invisible dependencies.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": "plugins/shipwright-iterate/skills/iterate/references/visual-review.md",
+          "line": null,
+          "finding": "Claim under doubt: A fresh small worktree can reach the capture. — The instructions omitted Playwright setup.",
+          "suggestion": "Restore the existing setup command before capture.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "rollout",
+          "file": "docs/guide.md",
+          "line": null,
+          "finding": "Claim under doubt: The pilot workflow is portable unchanged. — It expects the verifier and its imports in the base checkout.",
+          "suggestion": "Limit this workflow to the monorepo and document the pinned verifier prerequisite per consumer.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-10T11:53:06.021192+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "transport": "agent"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 15,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "regression",
+          "file": "plugins/shipwright-iterate/agents/sub-iterate-runner.md` (Browser Verify block replaced by \"Visual delivery review\")",
+          "line": null,
+          "finding": "The entire Browser Verify procedure was deleted from the iterate runner: dev-server resolution order (`profile.dev_server` → config → autodetect → escalate), `dev_server.py start` exit-2/3 handling, `playwright_setup.py`, the 3-retry JS-error loop, and the \"DO NOT commit on failure\" rule. The replacement points only at `references/visual-review.md`, which covers capture/manifest/review but none of that operational procedure. SKILL.md still lists \"Browser Verify + visual delivery review\" as mandatory, so the runner now references a gate whose execution steps live only in `shipwright-build` Step 8 — the iterate path that previously self-contained this is left with instructions that no longer tell the agent how to run the browser check or how to retry console errors.",
+          "suggestion": "Keep the visual-review pointer but restore the Browser Verify procedure (or reference the exact `shipwright-build` Step 8 section) in the runner, including the retry cap and failure handling.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "plugins/shipwright-test/scripts/lib/screenshot_capture.mjs` (`verifyRoute`, `page.url() !== expected.href`)",
+          "line": null,
+          "finding": "Route verification uses strict href equality. Dev servers commonly normalize URLs (trailing-slash redirect `/board` → `/board/`, case normalization, query stripping), and `_ROUTE` in `iterate_visual_capture.py` accepts both `/board` and `/board/`. A correct screen reached via a normalizing redirect fails with \"did not reach the expected screen route\", a false negative that blocks delivery.",
+          "suggestion": "Compare path-normalized URLs (e.g. strip trailing slash before comparing, or compare `urlsplit` path equality after canonicalization) rather than raw hrefs.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "security / spec",
+          "file": "shared/scripts/tools/verifiers/visual_review_check.py` (`read_visual_receipt`, `if rc and ... verdict == \"approve\"`)",
+          "line": null,
+          "finding": "The committed-declaration requirement is enforced only for `approve` verdicts. A hand-written `no-visible-effect` receipt (empty `screens`) is accepted with no committed `visual-scope.json` at all, and `validate_evidence` short-circuits all screen checks for that verdict. So for a genuinely visual diff, an implementer can skip the declaration step and write a bare `no-visible-effect` receipt — the exact \"implementer writes a substitute approval\" path the reference doc says to prevent, and it bypasses the independent-scope-evidence requirement the architecture review demanded (\"require independent scope evidence rather than accepting a missing manifest\").",
+          "suggestion": "Require a committed `visual-scope.json` for every receipt (any verdict), and require the `no-visible-effect` scope note to be validated against the declared screen inventory.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": ".github/workflows/visual-review.yml` (state/description assignment)",
+          "line": null,
+          "finding": "When the tool exits 2 (input failure: bad SHA, git read failure, unreadable receipt JSON), the workflow posts `failure` with description \"Required visual evidence missing, stale or not approved\" — mislabeling an infrastructure/tooling fault as an evidence problem, which the rollout instructions say to observe (\"observe real positive and negative results\").",
+          "suggestion": "Distinguish exit 1 (evidence missing/stale) from exit 2 (check could not run) in the posted description.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_visual_review_check.py` (no stale-base case)",
+          "line": null,
+          "finding": "verify_candidate`'s `ancestor != base` branch (\"Update from the current base…\") — a core guarantee from both internal reviews (reject stale merge candidates) — is never exercised. Every test passes a base equal to the merge-base, so a regression that deletes that branch would still pass the suite.",
+          "suggestion": "Add a test where the PR's recorded base differs from the actual merge-base (base branch advanced) and assert the blocked result.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-test/scripts/lib/screenshot_capture.mjs` (`mockupOrigin` handler)",
+          "line": null,
+          "finding": "Any subresource request that is not a local file in the mockup's directory (remote font, analytics ping, or a file whose extension is not in `mockupMedia`, e.g. `.json`, `.map`, `.mp4`) adds its resource type to `missing` and fails the whole capture. Combined with the post-shot `if (missing.size) throw`, a design referencing any non-whitelisted asset type hard-fails even when the missing asset is visually irrelevant. This matches the \"no network\" intent for remote assets but is over-strict for local-but-unknown extensions.",
+          "suggestion": "Consider restricting the hard failure to remote-origin requests and network-issued aborts, or extend the media map; at minimum document that any non-whitelisted local asset type fails the capture.  Overall assessment: The implementation is substantial and mostly sound — the receipt schema, digest binding, trusted-base workflow, and fail-closed capture worker are well built and tested. The gaps are the deleted Browser Verify procedure in the iterate runner, the strict-URL false-negative, and the `no-visible-effect` bypass of the declared-scope requirement. Ship-with-fixes.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "shared/scripts/tools/verifiers/visual_review_check.py",
+          "line": 127,
+          "finding": "A backend change with a visible effect is never forced into review. Examples are an API route, a store mutation, or an SSE/WS payload consumed by the UI. With no UI file, no inline-HTML server source, no locale file and no `visual-scope.json`, `visual_scope` returns `(False, False)`. F11 then reports \"no web review needed\" and the host goes green. AC159 says \"a change with a visible effect\", and the plan review asked for \"an independent decision\" on ambiguous scope. Today that decision only happens if the implementer chooses to run `declare`. The reference doc even tells the agent to review \"a visible effect originating in backend code\", but nothing checks that it did.",
+          "suggestion": "Reuse the existing backend-affects-frontend classification (the F0.5 rule for API routes, SSE/WS and message contracts). For those diffs, make `required=True` so a `no-visible-effect` or `approve` receipt must exist. The reviewer, not the implementer, then makes the scope call.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "plugins/shipwright-test/scripts/lib/screenshot_capture.mjs:148`, `shared/scripts/lib/iterate_visual_evidence.py",
+          "line": 17,
+          "finding": "Every shot is `fullPage: false` at 1440×900 and 390×844. On a phone-width page, anything below the first 844px is never seen by the reviewer. That includes footers, form submit buttons, and overflow lower on the page. The reviewer prompt asks it to judge \"reachability of the primary action\" and horizontal overflow, which it cannot do for content below the fold. AC159's \"layout and usability on both widths\" is therefore only partly met for any screen longer than one viewport.",
+          "suggestion": "Also capture a full-page shot per viewport (or scroll to the selector of the primary action) and include it in the digest. Alternatively, have the capture fail or flag when `document.scrollWidth > viewport.width`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/visual_review_host.py:46`, `",
+          "line": 50,
+          "finding": "The host only works for one iterate run per PR. - If a branch contains two iterate runs that each recorded a receipt (for example, a follow-up iterate after review feedback), `len(receipts) != 1` makes the status permanently red. - If the second run is nonvisual but changes application code, F11 for that run passes (its own diff is in scope). The host still validates run A's receipt against `application_revision(head)`, which has changed. The result is \"stale\" and red, with no clear fix short of redoing run A's review.",
+          "suggestion": "Pick the receipt whose `revision` matches `application_revision(head)`, or the receipt from the newest run. Only fail when no receipt in the PR is current. Document that a later iterate touching app code must re-record.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/iterate_visual.py:36` (`_snapshot`), `visual_review_check.py:41` (`application_revision`)",
+          "line": null,
+          "finding": "The receipt's `revision` is computed from the working tree at `record` time, before F6. F11 later recomputes it from the committed tree. Any non-prose change between those two points makes the receipt stale, and F11 then STOPs at every complexity. Examples: - a pre-commit or lint-staged formatter that rewrites staged source; - a lockfile regenerated during F6; - a version bump in `package.json`; - an untracked, non-ignored local file that is never committed (the tree differs either way).  The pipeline has no recovery step after F6, so the run simply fails.",
+          "suggestion": "Do one or more of the following: - recompute and compare the revision immediately after the F6 commit, with a clear \"re-record\" message; - run `iterate_visual.py check` before the commit, against the index; - document that hook-modified files must be committed before `record`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-iterate/skills/iterate/references/campaign-mode.md",
+          "line": 1412,
+          "finding": "The campaign pre-merge check STRICT-STOPs whenever the base has moved (`ancestor != base`). It also STRICT-STOPs whenever the unit was rebased, because the rebased application tree no longer matches the receipt's revision. That will happen for every UI unit after a sibling merges. No step in the campaign flow re-runs capture, review and record after the rebase, so these units stall in STRICT-STOP rather than being recovered.",
+          "suggestion": "Add an explicit \"rebased UI unit, so re-run `visual-review.md` and push\" branch to the campaign flow before 3g. Alternatively, treat a stale visual receipt as a distinct, recoverable outcome rather than STRICT-STOP.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-test/scripts/lib/screenshot_capture.mjs",
+          "line": 145,
+          "finding": "page.url() !== expected.href` is an exact string match. Combined with the `_ROUTE` regex, which rejects `?` and `#`, any app whose target state has a query or hash in the URL will always fail with \"did not reach the expected screen route\". The same applies to an app that normalizes to a trailing slash. Examples are `/board?tab=queue`, hash-router SPAs, and `/board` redirecting to `/board/`.",
+          "suggestion": "Compare `origin + pathname` only, after normalizing a trailing slash. Rely on the `ready` selector to prove the state.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-test/scripts/lib/screenshot_capture.mjs` (`mockupOrigin`, `rel.startsWith(\"../\")` guard)",
+          "line": null,
+          "finding": "Mockup assets are served only from the HTML file's own directory. A routed Shipwright design under `.shipwright/designs/screens/x.html` that links shared CSS or images via `../` now fails with \"mockup required unavailable resources\". Previously the fidelity check could render such a design. A valid design is thereby turned into a hard capture failure.",
+          "suggestion": "For routed Shipwright designs, allow `.shipwright/designs/` as the containment root, or verify that existing design kits never use `../`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": ".github/workflows/visual-review.yml",
+          "line": 26,
+          "finding": "actions/checkout@v7` is referenced by a mutable tag in a `pull_request_target` job that holds a writable `statuses` token. `setup-uv` is pinned to a SHA, but checkout is not. Checkout also keeps its default `persist-credentials: true`, which leaves the token in `.git/config` for the rest of the job.",
+          "suggestion": "Pin checkout to a commit SHA and set `persist-credentials: false`. The later `git fetch` of a public PR ref does not need the token, and `gh` uses `GH_TOKEN`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_visual_review_check.py`, `shared/tests/test_iterate_visual_cli.py",
+          "line": null,
+          "finding": "Several branches in the host check are untested: - the stale-base path (`ancestor != base`, which says \"Update from the current base\"); - a PR with more than one receipt, or with a plan but no receipt; - a mismatch between the committed `visual-scope.json` and the captured screens or `design_ref`; - the `no-visible-effect` receipt path with no declaration.  `_checked_files` tamper detection (a screenshot edited after capture) also has no test. A broken implementation of any of these would still pass the suite.",
+          "suggestion": "Add one fixture-repo case for each of these branches. Include a test that mutates a built PNG between `capture` and `record` and expects exit 2.",
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-10T11:54:31.010173+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] **Findings**\n\n- Category: regression\n  Severity: medium\n  File: `plugins/shipwright-iterate/agents/sub-iterate-runner.md` (Browser Verify block replaced by \"Visual delivery review\")\n  Finding: The entire Browser Verify procedure was deleted from the iterate runner: dev-server resolution order (`profile.dev_server` → config → autodetect → escalate), `dev_server.py start` exit-2/3 handling, `playwright_setup.py`, the 3-retry JS-error loop, and the \"DO NOT commit on failure\" rule. The replacement points only at `references/visual-review.md`, which covers capture/manifest/review but none of that operational procedure. SKILL.md still lists \"Browser Verify + visual delivery review\" as mandatory, so the runner now references a gate whose execution steps live only in `shipwright-build` Step 8 — the iterate path that previously self-contained this is left with instructions that no longer tell the agent how to run the browser check or how to retry console errors.\n  Suggestion: Keep the visual-review pointer but restore the Browser Verify procedure (or reference the exact `shipwright-build` Step 8 section) in the runner, including the retry cap and failure handling.\n\n- Category: bug\n  Severity: medium\n  File: `plugins/shipwright-test/scripts/lib/screenshot_capture.mjs` (`verifyRoute`, `page.url() !== expected.href`)\n  Finding: Route verification uses strict href equality. Dev servers commonly normalize URLs (trailing-slash redirect `/board` → `/board/`, case normalization, query stripping), and `_ROUTE` in `iterate_visual_capture.py` accepts both `/board` and `/board/`. A correct screen reached via a normalizing redirect fails with \"did not reach the expected screen route\", a false negative that blocks delivery.\n  Suggestion: Compare path-normalized URLs (e.g. strip trailing slash before comparing, or compare `urlsplit` path equality after canonicalization) rather than raw hrefs.\n\n- Category: security / spec\n  Severity: medium\n  File: `shared/scripts/tools/verifie […truncated]\n\n[opus] # Review: binding visual UI review (iterate-2026-12-10-visual-ui-gate)\n\nThe overall design holds up. Evidence is bound to the application revision, and the review is bound to a digest of the capture. The host check reads only Git objects from trusted base code. The mockup origin is sandboxed with path containment and a CSP. Untrusted values in the workflow are passed through env vars and regex-checked. The defects below are mostly gaps where the gate either blocks valid work or misses the visible effect it is meant to catch.\n\n---\n\n- **Category:** spec\n- **Severity:** medium\n- **File:line:** `shared/scripts/tools/verifiers/visual_review_check.py:127`\n- **Finding:** A backend change with a visible effect is never forced into review. Examples are an API route, a store mutation, or an SSE/WS payload consumed by the UI. With no UI file, no inline-HTML server source, no locale file and no `visual-scope.json`, `visual_scope` returns `(False, False)`. F11 then reports \"no web review needed\" and the host goes green. AC159 says \"a change with a visible effect\", and the plan review asked for \"an independent decision\" on ambiguous scope. Today that decision only happens if the implementer chooses to run `declare`. The reference doc even tells the agent to review \"a visible effect originating in backend code\", but nothing checks that it did.\n- **Suggestion:** Reuse the existing backend-affects-frontend classification (the F0.5 rule for API routes, SSE/WS and message contracts). For those diffs, make `required=True` so a `no-visible-effect` or `approve` receipt must exist. The reviewer, not the implementer, then makes the scope call.\n\n---\n\n- **Category:** edge-case\n- **Severity:** medium\n- **File:line:** `plugins/shipwright-test/scripts/lib/screenshot_capture.mjs:148`, `shared/scripts/lib/iterate_visual_evidence.py:17`\n- **Finding:** Every shot is `fullPage: false` at 1440×900 and 390×844. On a phone-width page, anything below the first 844px is never seen by the rev […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "opus": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T11:29:57.744638+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "transport": "agent",
+      "verdict": "pass",
+      "ac_verdicts": [
+        {
+          "ac": "item-1",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/tools/verifiers/visual_review_check.py:60",
+          "reason": "Both source revisions are checked for server-rendered HTML, including unchanged wrappers around changed text. Current captures and clean console evidence at both widths are required for browser changes.",
+          "weakens": null
+        },
+        {
+          "ac": "item-2",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-test/scripts/lib/iterate_visual_capture.py:38",
+          "reason": "The three supported references compare at matching widths. An unavailable reference blocks and a qualified path cannot be replaced by a similarly named file.",
+          "weakens": null
+        },
+        {
+          "ac": "item-3",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/tools/verifiers/visual_review_check.py:68",
+          "reason": "No visible effect requires no layout or usability verdict; client API adapters still need browser evidence and existing Brief checks are separate.",
+          "weakens": null
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T10:30:41.557957+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-10T10:32:02.290050+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

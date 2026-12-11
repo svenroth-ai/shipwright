@@ -124,12 +124,11 @@ def _screen_map(root: Path) -> dict:
     return data if isinstance(data, dict) else {}
 
 
-def _capture(root: Path, jobs: list[dict], timeout: int) -> str | None:
-    """Run the Playwright capture; ``None`` = all captured, else the reason it did not work."""
+def capture_jobs(root: Path, jobs: list[dict], jobs_file: Path, timeout: int) -> dict:
+    """Run the shared Chromium capture and return the browser result."""
     node = shutil.which("node")
     if not node:
-        return "node is not on PATH (Playwright needs it)"
-    jobs_file = root / "e2e" / "screenshots" / "screenshot-check" / "jobs.json"
+        return {"ok": False, "error": "node is not on PATH (Playwright needs it)"}
     jobs_file.write_text(json.dumps(jobs), encoding="utf-8")
     script = Path(__file__).resolve().parent / "screenshot_capture.mjs"
     try:
@@ -140,13 +139,22 @@ def _capture(root: Path, jobs: list[dict], timeout: int) -> str | None:
             cwd=str(root), capture_output=True, text=True, timeout=timeout, encoding="utf-8",
         )
     except (subprocess.TimeoutExpired, OSError) as exc:
-        return f"capture did not run: {exc}"
+        return {"ok": False, "error": f"capture did not run: {exc}"}
     try:
         out = json.loads(proc.stdout.strip().splitlines()[-1])
-    except (json.JSONDecodeError, IndexError):
-        return f"capture output unreadable: {(proc.stderr or proc.stdout)[:300]}"
+        if not isinstance(out, dict):
+            raise ValueError("not an object")
+        return out
+    except (ValueError, IndexError):
+        return {"ok": False, "error": f"capture output unreadable: {(proc.stderr or proc.stdout)[:300]}"}
+
+
+def _capture(root: Path, jobs: list[dict], timeout: int) -> str | None:
+    jobs_file = root / "e2e" / "screenshots" / "screenshot-check" / "jobs.json"
+    out = capture_jobs(root, jobs, jobs_file, timeout)
     errs = out.get("errors") or []
-    return "; ".join(f"{Path(e.get('out', '')).name}: {e.get('error')}" for e in errs) or (None if out.get("ok") else "capture failed")
+    return ("; ".join(f"{Path(e.get('out', '')).name}: {e.get('error')}" for e in errs)
+            or (None if out.get("ok") else out.get("error", "capture failed")))
 
 
 def run_screenshot_check(root: Path, base_url: str | None = None, tolerance: float = png_compare.TOLERANCE,

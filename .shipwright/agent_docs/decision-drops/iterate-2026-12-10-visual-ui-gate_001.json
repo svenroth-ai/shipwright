@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-10-visual-ui-gate",
+  "date": "2026-12-10",
+  "section": "Iterate: responsive visual review",
+  "title": "Bind visual evidence to the application revision",
+  "context": "Functional tests passed on web screens that were difficult to use. A referenced design could be overlooked without blocking delivery.",
+  "decision": "Require current browser evidence at both widths and an independent visual review where visible UI changes. Pilot the shared receipt validator on GitHub without changing branch protection.",
+  "consequences": "Nonvisual PRs need no visual receipt. Screenshots stay local. Before making the advisory status required, validate it live and authenticate the reviewer independently of the PR author.",
+  "rationale": "Image similarity does not measure usability. A reviewer judges the running screen and the verifier confirms scope, completeness and freshness.",
+  "rejected": "A pixel threshold misses usability. Replacing normal GitHub Auto-Merge with a local merge changes an unrelated contract.",
+  "commit": "",
+  "architecture_impact": "data-flow",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

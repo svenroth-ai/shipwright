@@ -1,0 +1,89 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-10-visual-ui-gate",
+    "date": "2026-12-10",
+    "unit": {
+      "passed": 32953,
+      "skipped": 96,
+      "total": 33049,
+      "status": "passed"
+    },
+    "integration": {
+      "passed": 717,
+      "skipped": 1,
+      "total": 718,
+      "status": "passed"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "Current approved desktop and phone captures unlock the receipt gate; missing, stale and superseded-head evidence is refused.",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_visual_review_check.py::test_visual_gate_refuses_a_missing_uncommitted_or_stale_receipt"
+        },
+        {
+          "behavior": "The command captures the worker result and refuses console errors, and the recorder rejects changed design inputs.",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_iterate_visual_cli.py::test_capture_observes_worker_result_and_only_stops_its_server; shared/tests/test_iterate_visual_cli.py::test_recorded_receipt_covers_capture_and_detects_stale_design"
+        },
+        {
+          "behavior": "Local, routed and Artifact HTML inputs resolve; unavailable and malformed references are not silently dropped.",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-test/tests/test_iterate_visual_capture.py::test_resolves_local_shipwright_and_artifact_html; plugins/shipwright-test/tests/test_iterate_visual_capture.py::test_qualified_shipwright_reference_never_falls_back_by_basename"
+        },
+        {
+          "behavior": "Docs and internal service changes need no visual receipt; browser-facing files, localized text and delivered content preserve the scope floor.",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_visual_review_check.py::test_host_goes_green_for_nonvisual_changes_in_web_repositories; shared/tests/test_visual_review_check.py::test_translation_only_change_in_web_app_requires_scope_decision; shared/tests/test_visual_review_check.py::test_rendered_markdown_is_a_visual_input"
+        }
+      ],
+      "counts": {
+        "testable": 4,
+        "tested": 4,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 3,
+        "covered_acs": 3
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run --with pytest pytest shared/tests/test_visual_review_check.py shared/tests/test_iterate_visual_evidence.py shared/tests/test_iterate_visual_cli.py -q",
+      "exit_code": 0,
+      "tests_run": 23,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-10-visual-ui-gate/surface_verification.log",
+      "timestamp": "2026-12-10T13:23:08.436Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-09-24-r5b-merge-lane",
+    "commit": "032d1ebbf0ef9c99eb98f240c8f1110e981a32a5",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

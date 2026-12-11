@@ -206,6 +206,10 @@
     ],
     [
       "SKIP",
+      "Visual browser review of the delivered UI"
+    ],
+    [
+      "SKIP",
       "F0 evidence is resumed-local (reused results) or diff-selected (skipped units)"
     ]
   ],
