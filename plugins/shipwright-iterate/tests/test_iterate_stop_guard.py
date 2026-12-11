@@ -67,6 +67,32 @@ def test_recorded_blocker_lifts_the_guard(tmp_path: Path) -> None:
     assert _run_hook(main, _transcript(tmp_path)) is None
 
 
+@pytest.mark.parametrize("card_case", ["omitted", "unknown", "existing"])
+def test_dependency_blocker_requires_a_real_triage_card(tmp_path: Path, card_case: str) -> None:
+    from triage import append_triage_item
+
+    main, worktree = _seed(tmp_path)
+    card = "trg-00000000"
+    if card_case == "existing":
+        card = append_triage_item(main, source="test", severity="medium", kind="bug",
+                                  title="Repair the unrelated gate", detail="Reproduced on the base.",
+                                  to_outbox=True)
+    cmd = [sys.executable, str(BLOCKER_TOOL), "--project-root", str(worktree), "--run-id", RUN,
+           "--reason-code", "blocked-by-dependency", "--detail", "The base gate is broken."]
+    if card_case != "omitted":
+        cmd.extend(["--card", card])
+    done = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    if card_case != "existing":
+        assert done.returncode == 2 and "--card" in done.stderr
+        assert "blocker" not in guard.read_state(main, RUN)
+        return
+    assert done.returncode == 0, done.stderr
+    blocker = json.loads(done.stdout)["blocker"]
+    assert blocker["reason_code"] == "blocked-by-dependency"
+    assert blocker["card"] == card == guard.read_state(main, RUN)["blocker"]["card"]
+    assert _run_hook(main, _transcript(tmp_path)) is None
+
+
 def test_unknown_blocker_code_is_refused(tmp_path: Path) -> None:
     with pytest.raises(ValueError):
         guard.record_hard_blocker(tmp_path, RUN, "tired", "x")

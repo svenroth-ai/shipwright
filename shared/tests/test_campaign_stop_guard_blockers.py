@@ -58,6 +58,41 @@ def test_an_operator_stop_survives_a_question_but_not_a_status_change(tmp_path):
     assert _stop(main, tmp_path, tools=5) is not None  # the campaign moved: guarded again
 
 
+def test_dependency_blocker_survives_a_card_lookup_without_campaign_progress(tmp_path):
+    import subprocess
+    from triage import append_triage_item
+
+    main = _seed(tmp_path, [_unit("U1", "in_progress")])
+    card = append_triage_item(main, source="test", severity="medium", kind="bug",
+                              title="Repair the base", detail="A separate check failed.")
+    tool = Path(__file__).resolve().parents[1] / "scripts" / "tools" / "record_hard_blocker.py"
+    cmd = [sys.executable, str(tool), "--project-root", str(main), "--campaign", "campaign-demo",
+           "--reason-code", "blocked-by-dependency", "--detail", "Waiting for a base repair."]
+    bad = subprocess.run(cmd, capture_output=True, text=True, check=False, env=TOOL_ENV)
+    assert bad.returncode == 2 and "--card" in bad.stderr
+    assert "blocker" not in isg.read_state(main, "campaign-demo")
+    done = subprocess.run([*cmd, "--card", card], capture_output=True, text=True, check=False, env=TOOL_ENV)
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout)["blocker"]["card"] == card
+    assert _stop(main, tmp_path, tools=1) is None
+    assert _stop(main, tmp_path, tools=4) is None
+    assert _codes(main)[-1] == "recorded-blocker"
+
+
+def test_dependency_state_keeps_its_card_when_an_invalid_replacement_is_refused(tmp_path):
+    from triage import append_triage_item
+
+    card = append_triage_item(tmp_path, source="test", severity="medium", kind="bug",
+                              title="Repair a separate check", detail="The base check failed.")
+    written = isg.record_hard_blocker(tmp_path, "campaign-demo", "blocked-by-dependency",
+                                    "Waiting for repair.", card=card)
+    assert written["blocker"]["card"] == card
+    with pytest.raises(ValueError, match="requires --card"):
+        isg.record_hard_blocker(tmp_path, "campaign-demo", "blocked-by-dependency",
+                                "Malformed replacement.", card="wrong")
+    assert isg.read_state(tmp_path, "campaign-demo") == written
+
+
 def test_a_lost_lock_is_logged_even_when_the_pointer_is_gone(tmp_path):
     main = _seed(tmp_path, [_unit("U1", "in_progress")])
     assert _stop(main, tmp_path) is not None

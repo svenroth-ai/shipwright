@@ -1,0 +1,1 @@
+{"stage":"spec-compliance","verdict":"PASS","spec_citations":[],"summary":"Both outstanding findings are resolved: readiness falls through on exit 0 in the same shell, a new call reloads PR identity and verified head, and Wt-T units still pass the same test-removal gate before an admin merge."}

@@ -22,6 +22,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from lib.iterate_stop_guard import (  # noqa: E402
+    DEPENDENCY_BLOCKER,
     HARD_BLOCKER_CODES,
     clear_hard_blocker,
     record_hard_blocker,
@@ -49,7 +50,8 @@ def main(argv: list[str] | None = None) -> int:
                                       "stable across the per-unit run pointer rewrites")
     p.add_argument("--clear", action="store_true", help="remove a resolved blocker and re-arm the guard")
     p.add_argument("--reason-code", choices=HARD_BLOCKER_CODES)
-    p.add_argument("--detail", help="one sentence: what blocks, what the operator must do")
+    p.add_argument("--detail", help="one sentence: what blocks and what must happen next")
+    p.add_argument("--card", help=f"existing triage card id, required for {DEPENDENCY_BLOCKER}")
     args = p.parse_args(argv)
     if not args.clear and not (args.reason_code and args.detail):
         p.error("--reason-code and --detail are required unless --clear is given")
@@ -79,7 +81,22 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"success": True, "run_id": args.run_id,
                           "cleared": clear_hard_blocker(main_root, args.run_id)}))
         return 0
-    state = record_hard_blocker(main_root, args.run_id, args.reason_code, args.detail)
+    if args.reason_code == DEPENDENCY_BLOCKER:
+        if not args.card:
+            p.error(f"{DEPENDENCY_BLOCKER} requires --card <triage id>")
+        from triage import read_all_items
+
+        try:
+            found = any(item.get("id") == args.card for tree in dict.fromkeys((main_root, root))
+                        for item in read_all_items(tree))
+        except OSError:
+            p.error("could not read the triage store to verify --card; nothing changed")
+        if not found:
+            p.error(f"--card {args.card!r} was not found in triage; file the dependency first")
+    try:
+        state = record_hard_blocker(main_root, args.run_id, args.reason_code, args.detail, card=args.card)
+    except ValueError as exc:
+        p.error(str(exc))
     print(json.dumps({"success": True, "run_id": args.run_id, "blocker": state["blocker"]}))
     return 0
 
