@@ -157,26 +157,43 @@ def scope(root: Path, commit: str, run_id: str, *, tree: str | None = None) -> t
     return visual_scope(root, base, commit, changed_paths(root, base, commit))
 
 
+class VisualReceiptError(ValueError):
+    """The committed evidence is absent, malformed or inconsistent."""
+
+
+def _read_visual_json(root: Path, commit: str, path: str) -> tuple[bool, object]:
+    rc, entry, _ = _run_git(root, "--literal-pathspecs", "ls-tree", commit, "--", path, timeout=15)
+    if rc:
+        raise ValueError(f"cannot locate visual evidence file {Path(path).name} in Git")
+    if not entry:
+        return False, None
+    rc, raw, _ = _run_git(root, "show", f"{commit}:{path}", timeout=15)
+    if rc:
+        raise ValueError(f"cannot read visual evidence file {Path(path).name} from Git")
+    try:
+        return True, json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise VisualReceiptError(f"invalid JSON in {Path(path).name}") from exc
+
+
 def read_visual_receipt(root: Path, commit: str, run_id: str) -> dict | None:
     """Read only Git objects and enforce an independently declared design inventory."""
     path = receipt_path(run_id)
-    rc, raw, _ = _run_git(root, "show", f"{commit}:{path}", timeout=15)
-    if rc:
+    present, receipt = _read_visual_json(root, commit, path)
+    if not present:
         return None
-    receipt = json.loads(raw)
     plan_path = path.replace("/visual-review.json", "/visual-scope.json")
-    rc, declared, _ = _run_git(root, "show", f"{commit}:{plan_path}", timeout=15)
-    if rc:
-        raise ValueError("visual evidence needs a committed declaration of the capture and design scope")
-    expected = json.loads(declared)
+    declared, expected = _read_visual_json(root, commit, plan_path)
+    if not declared:
+        raise VisualReceiptError("visual evidence needs a committed declaration of the capture and design scope")
     if not isinstance(receipt, dict) or not isinstance(receipt.get("capture"), dict):
-        raise ValueError("declared visual scope has no matching capture")
+        raise VisualReceiptError("declared visual scope has no matching capture")
     screens = receipt["capture"].get("screens")
     if not isinstance(screens, list) or not all(isinstance(s, dict) and isinstance(s.get("id"), str) for s in screens):
-        raise ValueError("declared visual scope has no matching capture")
+        raise VisualReceiptError("declared visual scope has no matching capture")
     observed = {s["id"]: s.get("design_ref") for s in screens}
     if expected != {"screens": observed}:
-        raise ValueError("the visual capture does not cover the declared screens and designs")
+        raise VisualReceiptError("the visual capture does not cover the declared screens and designs")
     return receipt
 
 

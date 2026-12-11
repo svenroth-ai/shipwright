@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Trusted host check: inspect a PR's Git objects without checking out its code.
 
-Exit 0 = approved or no visual review needed; 1 = blocked; 2 = input failure.
+Exit 0 = approved or not needed; 10 = evidence refused; 2 = input failure.
 Require the published status on the head with strict/up-to-date branch rules
 so a green check cannot be reused after the base application changes.
 """
@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from lib.iterate_visual_evidence import validate_evidence  # noqa: E402
 from tools.verifiers.git_helpers import _run_git  # noqa: E402
 from tools.verifiers.visual_review_check import (  # noqa: E402
-    application_revision, changed_paths, read_visual_receipt, visual_scope,
+    VisualReceiptError, application_revision, changed_paths, read_visual_receipt, visual_scope,
 )
 
 CONTEXT = "Shipwright Visual Review"
@@ -46,7 +46,10 @@ def verify_candidate(root: Path, base: str, head: str) -> dict:
     if len(receipts) != 1 or plans - set(receipts):
         return {"ok": False, "required": True, "detail": "One current visual review receipt is required for the declared change"}
     run_id = receipts[0]
-    receipt = read_visual_receipt(root, head, run_id)
+    try:
+        receipt = read_visual_receipt(root, head, run_id)
+    except VisualReceiptError as exc:
+        return {"ok": False, "required": True, "detail": str(exc)}
     problem = validate_evidence(receipt, run_id, application_revision(root, head), frontend=frontend)
     return {"ok": not problem, "required": True, "detail": problem or "Current visual review accepted"}
 
@@ -63,7 +66,7 @@ def main() -> int:
         print(json.dumps({"ok": False, "detail": str(exc)}))
         return 2
     print(json.dumps(result))
-    return 0 if result["ok"] else 1
+    return 0 if result["ok"] else 10
 
 
 if __name__ == "__main__":

@@ -49,7 +49,7 @@ jobs:
             uv run --no-project --python 3.11 python shared/scripts/tools/visual_review_host.py --project-root . --base "$BASE_SHA" --head "$HEAD_SHA" || rc=$?
             case "$rc" in
               0) state=success; description='Visual receipt validated or no surface change detected' ;;
-              1) description='Required visual evidence missing, stale or not approved' ;;
+              10) description='Required visual evidence missing, stale or not approved' ;;
               *) description='Visual review verifier failed; inspect the workflow logs' ;;
             esac
           fi

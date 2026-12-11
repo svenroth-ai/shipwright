@@ -5,6 +5,7 @@ import subprocess
 
 import pytest
 
+from tools import visual_review_host
 from tools.visual_review_host import verify_candidate
 from tools.verifiers.visual_review_check import application_revision, check_visual_review, receipt_path, scope
 from lib.iterate_visual_evidence import evidence_digest
@@ -50,6 +51,10 @@ def test_visual_gate_refuses_a_missing_uncommitted_or_stale_receipt(repo):
     assert check_visual_review(repo, RUN, code).is_failure
     receipt_commit = commit(repo, "capture receipt without scope")
     assert check_visual_review(repo, RUN, receipt_commit).is_failure
+    assert verify_candidate(repo, git(repo, "rev-parse", "main"), receipt_commit) == {
+        "ok": False, "required": True,
+        "detail": "visual evidence needs a committed declaration of the capture and design scope",
+    }
     (path.parent / "visual-scope.json").write_text('{"screens":{"home":null}}', encoding="utf-8")
     reviewed = commit(repo, "declare the reviewed screen")
     assert check_visual_review(repo, RUN, reviewed).ok is True
@@ -85,6 +90,24 @@ def test_declaration_without_receipt_requires_review_even_without_code_changes(r
     assert result == {"ok": False, "required": True,
                       "detail": "One current visual review receipt is required for the declared change"}
     assert check_visual_review(repo, RUN, head).is_failure
+
+
+@pytest.mark.covers("FR-01.11/AC159")
+def test_host_cli_separates_evidence_refusal_from_git_failure(repo, monkeypatch, capsys):
+    base = git(repo, "rev-parse", "main")
+    path = repo / receipt_path(RUN)
+    path.parent.mkdir(parents=True)
+    path.write_text('{"capture":{"screens":[]}}', encoding="utf-8")
+    head = commit(repo, "record a receipt without its scope")
+    args = ["visual-review-host", "--project-root", str(repo), "--base", base, "--head"]
+
+    monkeypatch.setattr("sys.argv", [*args, head])
+    assert visual_review_host.main() == 10
+    assert "needs a committed declaration" in json.loads(capsys.readouterr().out)["detail"]
+
+    monkeypatch.setattr("sys.argv", [*args, "0" * 40])
+    assert visual_review_host.main() == 2
+    assert "cannot resolve" in json.loads(capsys.readouterr().out)["detail"]
 
 
 @pytest.mark.covers("FR-01.11/AC161")
