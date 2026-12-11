@@ -71,6 +71,15 @@ _INLINE_HTML = re.compile(
     r"<(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?:\s|/?>)", re.I,
 )
 _SERVER_SOURCE = (".py", ".rb", ".php", ".js", ".ts", ".go", ".rs", ".cs", ".java", ".kt")
+# These Shipwright generators write documents or CLI output, not live responses.
+# Exact paths only: a real server renderer may also live under scripts/lib.
+_OFFLINE_REPORTS = frozenset({
+    "plugins/shipwright-compliance/scripts/lib/sbom_render.py",
+    "plugins/shipwright-grade/scripts/lib/_html_styles.py",
+    "plugins/shipwright-grade/scripts/lib/html_report.py",
+    "shared/scripts/lib/fr_split_spec.py",
+    "shared/scripts/lib/intent_page.py",
+})
 _JS_SOURCE = (".ts", ".js", ".mjs", ".cjs")
 _TRANSLATION_DIRS = {"locales", "locale", "i18n", "l10n", "translations"}
 _TRANSLATION_DATA = (".json", ".yaml", ".yml", ".po", ".properties", ".toml", ".ftl")
@@ -91,6 +100,20 @@ def _browser_path(path: str) -> bool:
     return True
 
 
+def _without_offline_reports(root: Path, paths: list[str]) -> list[str]:
+    if _OFFLINE_REPORTS.isdisjoint(paths):
+        return paths
+    # Git sets the host's origin from the base checkout, not from the PR tree.
+    rc, origin, _ = _run_git(root, "config", "--local", "--get-all", "remote.origin.url", timeout=15)
+    if rc or origin.strip().lower().removesuffix(".git") not in {
+        "https://github.com/svenroth-ai/shipwright",
+        "git@github.com:svenroth-ai/shipwright",
+        "ssh://git@github.com/svenroth-ai/shipwright",
+    }:
+        return paths
+    return [path for path in paths if path not in _OFFLINE_REPORTS]
+
+
 def _has_inline_ui(root: Path, revision: str) -> bool:
     # Search Git blobs directly on translation-only diffs; the app's renderer may
     # not itself have changed and reading the entire source tree is unnecessary.
@@ -100,7 +123,7 @@ def _has_inline_ui(root: Path, revision: str) -> bool:
     if rc not in (0, 1):
         raise ValueError("git could not determine whether localization affects an inline web surface")
     paths = [name.removeprefix(f"{revision}:") for name in out.split("\0") if name]
-    return any(_web_source(path) and not is_test_or_prose(path) for path in paths)
+    return any(_web_source(path) and not is_test_or_prose(path) for path in _without_offline_reports(root, paths))
 
 
 def changed_paths(root: Path, base: str, candidate: str) -> list[str]:
@@ -116,7 +139,7 @@ def visual_scope(root: Path, base: str, candidate: str, paths: list[str]) -> tup
     ui = [p for p in detect_surfaces(sources).get("ui", []) if _browser_path(p)]
     if ui and native_packages(root, candidate, base, ui)[0] is None:
         return True, True
-    server = [p for p in sources if p.lower().endswith(_SERVER_SOURCE)]
+    server = _without_offline_reports(root, [p for p in sources if p.lower().endswith(_SERVER_SOURCE)])
     if server:
         after = surface_texts(root, base, candidate, server)
         before = surface_texts(root, candidate, base, server)
