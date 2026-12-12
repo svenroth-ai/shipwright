@@ -1,4 +1,4 @@
-"""Stop-hook boundary test for the campaign guard (FR-01.11 AC100): a real subprocess
+"""Stop-hook boundary test for the campaign guard (FR-01.28/AC100): a real subprocess
 over a temporary campaign built with the REAL session lock, so the lock writer, the
 unit state and the guard compose. No model, no PR, no permission change."""
 
