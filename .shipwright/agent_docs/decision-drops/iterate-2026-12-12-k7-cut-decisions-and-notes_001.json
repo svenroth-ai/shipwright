@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-12-k7-cut-decisions-and-notes",
+  "date": "2026-12-12",
+  "section": "Iterate: decision records and agent guidance",
+  "title": "Separate decision records and agent guidance",
+  "context": "The ongoing-change requirement also owned evidence and guidance agents use across changes and releases.",
+  "decision": "Record 20 existing criteria under FR-01.32 and CAP-04; keep AC130 and AC131 with generated local views at FR-01.11.",
+  "consequences": "No runtime, scenario or intent changes. The exact-tree comparison remaps 238 links and preserves 3,999 bare links, all criterion wording and all prior move rows.",
+  "rationale": "Decision history, the active index and reviewed guidance explain what changed and what is still in force. CAP-05 describes handling the change itself.",
+  "rejected": "Leaving ownership as is conflates ongoing change handling with guidance; two new requirements would divide one document lifecycle.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "finished-work",
+  "supersedes_none": true
+}

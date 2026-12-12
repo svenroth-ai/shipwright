@@ -1,4 +1,4 @@
-"""A decision drop answers two questions, or nothing is written (FR-01.11/AC138, AC139)."""
+"""A decision drop answers two questions, or nothing is written (FR-01.32/AC138, AC139)."""
 
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ def _cli(root: Path, *answers: str) -> int:
 
 # --- refusals (AC138) -------------------------------------------------------
 
-@pytest.mark.covers("FR-01.11/AC138")
+@pytest.mark.covers("FR-01.32/AC138")
 @pytest.mark.parametrize("answers, expected", [
     ([], ["--supersedes", "--kind"]),
     (["--kind", "decision"], ["--supersedes", "decision_log_index.md", "--supersedes none"]),
@@ -72,7 +72,7 @@ def test_a_drop_without_a_usable_answer_is_refused_and_nothing_is_written(tmp_pa
     assert not wdd.drop_dir(root).exists()
 
 
-@pytest.mark.covers("FR-01.11/AC138")
+@pytest.mark.covers("FR-01.32/AC138")
 def test_the_function_refuses_an_empty_list_as_no_answer(tmp_path):
     root = _project(tmp_path)
     with pytest.raises(wdd.DecisionDropError, match="--supersedes"):
@@ -80,7 +80,7 @@ def test_the_function_refuses_an_empty_list_as_no_answer(tmp_path):
     assert _drops(root) == []
 
 
-@pytest.mark.covers("FR-01.11/AC138")
+@pytest.mark.covers("FR-01.32/AC138")
 @pytest.mark.parametrize("answers, phrase", [
     ({"kind": "decision"}, "decision_log_index.md"),
     ({"supersedes": "none"}, "finished-work"),
@@ -100,7 +100,7 @@ def test_a_finalize_payload_without_usable_answers_runs_no_tool(tmp_path, answer
     assert calls == []
 
 
-@pytest.mark.covers("FR-01.11/AC138")
+@pytest.mark.covers("FR-01.32/AC138")
 def test_the_finalize_bundle_hands_both_answers_to_the_writer(tmp_path):
     decision = {**{k: v for k, v in _FIELDS.items() if k != "run_id"}, "supersedes": "ADR-001", "kind": "decision"}
     argv = f3_argv(tmp_path, _RUN, decision)
@@ -108,7 +108,7 @@ def test_the_finalize_bundle_hands_both_answers_to_the_writer(tmp_path):
     assert argv[argv.index("--kind") + 1] == "decision"
 
 
-@pytest.mark.covers("FR-01.11/AC138")
+@pytest.mark.covers("FR-01.32/AC138")
 def test_finished_work_cannot_replace_a_decision_through_its_title(tmp_path):
     root = _project(tmp_path)
     marked = {**_FIELDS, "title": "Split the module (Supersedes ADR-001)"}
@@ -128,7 +128,7 @@ def test_finished_work_cannot_replace_a_decision_through_its_title(tmp_path):
 
 # --- accepted answers are recorded ------------------------------------------
 
-@pytest.mark.covers("FR-01.11/AC138")
+@pytest.mark.covers("FR-01.32/AC138")
 @pytest.mark.parametrize("answer", ["none", "None", ["none"]])
 def test_none_is_accepted_and_recorded(tmp_path, answer):
     root = _project(tmp_path)
@@ -138,7 +138,7 @@ def test_none_is_accepted_and_recorded(tmp_path, answer):
     assert "supersedes" not in data  # an older release tool refuses an empty list
 
 
-@pytest.mark.covers("FR-01.11/AC138")
+@pytest.mark.covers("FR-01.32/AC138")
 def test_a_valid_target_is_accepted_and_recorded(tmp_path):
     root = _project(tmp_path)
     assert _cli(root, "--supersedes", "ADR-001", "--kind", "decision") == 0
@@ -147,7 +147,7 @@ def test_a_valid_target_is_accepted_and_recorded(tmp_path):
     assert "supersedes_none" not in data
 
 
-@pytest.mark.covers("FR-01.11/AC138")
+@pytest.mark.covers("FR-01.32/AC138")
 @pytest.mark.parametrize("kind", ["decision", "finished-work"])
 def test_a_retry_returns_the_same_drop_also_for_a_drop_written_before_the_questions(tmp_path, kind):
     root = _project(tmp_path)
@@ -167,7 +167,7 @@ def test_a_retry_returns_the_same_drop_also_for_a_drop_written_before_the_questi
 
 # --- release (AC139) --------------------------------------------------------
 
-@pytest.mark.covers("FR-01.11/AC139")
+@pytest.mark.covers("FR-01.32/AC139")
 def test_finished_work_keeps_its_text_and_stays_out_of_the_in_force_index(tmp_path):
     root = _project(tmp_path)
     wdd.write_decision_drop(root, **_FIELDS, supersedes="none", kind="finished-work")
@@ -182,7 +182,7 @@ def test_finished_work_keeps_its_text_and_stays_out_of_the_in_force_index(tmp_pa
     assert "ADR-002" in _read(_docs(root) / "decision_log_index_superseded.md")
 
 
-@pytest.mark.covers("FR-01.11/AC139")
+@pytest.mark.covers("FR-01.32/AC139")
 def test_a_decision_stays_in_force_and_carries_no_status_line(tmp_path):
     root = _project(tmp_path)
     wdd.write_decision_drop(root, **_FIELDS, supersedes="none", kind="decision")
@@ -191,7 +191,7 @@ def test_a_decision_stays_in_force_and_carries_no_status_line(tmp_path):
     assert "ADR-002" in _read(_docs(root) / "decision_log_index.md")
 
 
-@pytest.mark.covers("FR-01.11/AC139")
+@pytest.mark.covers("FR-01.32/AC139")
 def test_a_drop_written_before_the_questions_still_folds_as_a_decision(tmp_path):
     root = _project(tmp_path)
     old = {"date": "2099-01-01", "rationale": "", "rejected": "", "commit": "",
@@ -205,7 +205,7 @@ def test_a_drop_written_before_the_questions_still_folds_as_a_decision(tmp_path)
     assert _drops(root) == []
 
 
-@pytest.mark.covers("FR-01.11/AC139")
+@pytest.mark.covers("FR-01.32/AC139")
 @pytest.mark.parametrize("broken", [
     {"kind": "chore"},
     {"kind": None},
@@ -226,7 +226,7 @@ def test_a_drop_with_unusable_stored_answers_is_kept_and_reported(tmp_path, brok
     assert _read(_docs(root) / "decision_log.md") == _LOG
 
 
-@pytest.mark.covers("FR-01.11/AC138")
+@pytest.mark.covers("FR-01.32/AC138")
 def test_every_waiting_drop_in_the_repository_carries_a_valid_kind():
     waiting = wdd.drop_dir(Path(__file__).resolve().parents[2])
     bad = []

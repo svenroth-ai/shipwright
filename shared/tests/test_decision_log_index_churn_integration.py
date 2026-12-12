@@ -213,7 +213,7 @@ def test_a_failed_index_refresh_is_reported_not_swallowed(
     assert "decision-log-index-refreshed" not in steps
 
 
-@pytest.mark.covers("FR-01.11/AC115")
+@pytest.mark.covers("FR-01.32/AC115")
 def test_both_indexes_refresh_through_a_real_merge_after_a_supersede(
     git_origin_repo, make_worktree, monkeypatch,
 ):

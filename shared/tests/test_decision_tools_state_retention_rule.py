@@ -1,4 +1,4 @@
-"""The tools that record a decision say what is not one (FR-01.11/AC116)."""
+"""The tools that record a decision say what is not one (FR-01.32/AC116)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import pytest
 from lib.adr_retention import RETENTION_RULE
 from tools import write_decision_log
 
-pytestmark = pytest.mark.covers("FR-01.11/AC116")
+pytestmark = pytest.mark.covers("FR-01.32/AC116")
 
 _TOOLS = Path(__file__).resolve().parents[1] / "scripts" / "tools"
 

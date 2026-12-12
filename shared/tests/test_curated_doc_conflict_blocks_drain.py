@@ -18,7 +18,7 @@ from test_integrate_main import _git, _set_repo_identity, _write  # noqa: E402
 from test_parallel_merge_cascade_integration import _ARCH, _ARCH_BASE, _append, _fake_regen  # noqa: E402
 from tools import integrate_main, integrate_merge  # noqa: E402
 
-pytestmark = [pytest.mark.scenario("SCN-07"), pytest.mark.covers("FR-01.11/AC147")]
+pytestmark = [pytest.mark.scenario("SCN-07"), pytest.mark.covers("FR-01.32/AC147")]
 
 
 def test_same_sentence_edit_of_a_curated_doc_blocks_the_drain(git_origin_repo, make_worktree, monkeypatch):

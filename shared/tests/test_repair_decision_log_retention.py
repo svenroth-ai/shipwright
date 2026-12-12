@@ -1,7 +1,7 @@
 """Retention stubs of this repository's decision log (agent-docs A4).
 
 A record of finished work, or an entry the log already marks superseded, is cut
-to its heading and the fields its readers use. Covers FR-01.11/AC115 (the index
+to its heading and the fields its readers use. Covers FR-01.32/AC115 (the index
 lists only decisions in force).
 """
 
@@ -20,7 +20,7 @@ from lib.plan_gate_extras import decisions_recorded
 from lib.rewritability_links import _RUN_ID_BULLET_RE
 from tools.verifiers.common import check_adr_status_valid, check_adr_supersession_exists
 
-pytestmark = pytest.mark.covers("FR-01.11/AC115")
+pytestmark = pytest.mark.covers("FR-01.32/AC115")
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _spec = importlib.util.spec_from_file_location(

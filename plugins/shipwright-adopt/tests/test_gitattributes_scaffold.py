@@ -60,7 +60,7 @@ def test_merges_into_existing_preserving_user_entries(tmp_project: Path) -> None
     assert UNION_EVENTS in text and UNION_TRIAGE in text
 
 
-@pytest.mark.covers("FR-01.11/AC147")
+@pytest.mark.covers("FR-01.32/AC147")
 def test_already_present_is_noop(tmp_project: Path) -> None:
     ga = tmp_project / ".gitattributes"
     # "already present" means EVERY fragment line — the JSONL logs AND the curated

@@ -17,7 +17,7 @@ def _rule(name: str) -> str:
     return " ".join(text.split(HEADING, 1)[1].split("\n### ", 1)[0].split())
 
 
-@pytest.mark.covers("FR-01.11/AC135")
+@pytest.mark.covers("FR-01.32/AC135")
 @pytest.mark.parametrize("name", ["CLAUDE.md", "AGENTS.md"])
 def test_the_rule_says_when_and_how_to_look_the_reference_up(name: str) -> None:
     rule = _rule(name)
@@ -37,7 +37,7 @@ def test_the_rule_says_when_and_how_to_look_the_reference_up(name: str) -> None:
         assert phrase in rule, f"{name}: the read rule lost {phrase!r}"
 
 
-@pytest.mark.covers("FR-01.11/AC135")
+@pytest.mark.covers("FR-01.32/AC135")
 @pytest.mark.parametrize("name", ["CLAUDE.md", "AGENTS.md"])
 def test_nothing_tells_the_reader_to_read_the_whole_reference_first(name: str) -> None:
     flat = " ".join((REPO_ROOT / name).read_text(encoding="utf-8").split())
@@ -45,7 +45,7 @@ def test_nothing_tells_the_reader_to_read_the_whole_reference_first(name: str) -
     assert "ALWAYS read it first" not in flat
 
 
-@pytest.mark.covers("FR-01.11/AC135")
+@pytest.mark.covers("FR-01.32/AC135")
 def test_claude_md_stays_within_its_line_limit() -> None:
     # The 200 comes from compliance audit F6: _CLAUDE_MD_LINE_CAP in
     # plugins/shipwright-compliance/scripts/audit/group_f.py.

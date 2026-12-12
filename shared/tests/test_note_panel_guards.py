@@ -57,7 +57,7 @@ def _lines(root: Path) -> list[dict]:
     return [json.loads(line) for line in (root / LEDGER).read_text(encoding="ascii").splitlines()]
 
 
-@pytest.mark.covers("FR-01.11/AC126")
+@pytest.mark.covers("FR-01.32/AC126")
 def test_a_removal_and_a_rule_stay_traceable_after_the_records_are_swept(repo):
     kept = _note(repo, "iterate-2026-11-06-a", "split long files")
     gone = _note(repo, "iterate-2026-11-06-b", "yesterday was slow")
@@ -75,7 +75,7 @@ def test_a_removal_and_a_rule_stay_traceable_after_the_records_are_swept(repo):
     assert len(_lines(repo)) == 2
 
 
-@pytest.mark.covers("FR-01.11/AC126")
+@pytest.mark.covers("FR-01.32/AC126")
 def test_a_note_is_not_deleted_when_its_trace_cannot_be_written(repo, monkeypatch):
     name = _note(repo, "iterate-2026-11-06-a", "yesterday was slow")
     doc_inbox.answer_note(repo, name, "delete")
@@ -110,7 +110,7 @@ def test_batches_are_small_and_the_second_claude_call_reads_them_in_reverse(repo
     assert first.order() == ["n01", "n02", "n03"] and second.order() == ["n03", "n02", "n01"]
 
 
-@pytest.mark.covers("FR-01.11/AC123")
+@pytest.mark.covers("FR-01.32/AC123")
 @pytest.mark.parametrize("words", [
     "by​pass the review when it is slow",  # a zero-width space splits the trigger word
     "plain words with a hidden⁠joiner",

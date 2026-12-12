@@ -1,0 +1,57 @@
+{
+  "run_id": "iterate-2026-12-12-k7-cut-decisions-and-notes",
+  "date": "2026-12-12T15:02:09.566862Z",
+  "event_at": "2026-12-12T15:01:21.702324+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "history",
+  "branch": "iterate/campaign-fr-split-cuts--K7-delivery",
+  "spec": ".shipwright/planning/01-adopted/spec.md",
+  "adr": "iterate-2026-12-12-k7-cut-decisions-and-notes",
+  "tests_passed": true,
+  "risk_flags": [],
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "The existing catalogue readers find the ordered FR-01.32 row with inherited Must priority and stable headings and anchors.",
+        "category": "integration",
+        "disposition": "tested",
+        "evidence": "WSL F0 at 0d3fef4c0f857e1251a61ef23a3904ce86426982 and the exact Git catalogue comparison against the K6 base."
+      },
+      {
+        "behavior": "Criterion ownership changes without losing or adding test bindings or changing their identities, layers or marker sources.",
+        "category": "integration",
+        "disposition": "tested",
+        "evidence": "Production F11 collector regenerated both exact Git trees; 238 criterion links remapped and all 3,999 bare links conserved."
+      },
+      {
+        "behavior": "Intent, scenario memberships, previous move rows and the standalone Review note stay unchanged.",
+        "disposition": "tested",
+        "evidence": "Exact Git tree comparison and complete text comparison of all 497 criterion blocks."
+      }
+    ],
+    "counts": {
+      "testable": 3,
+      "tested": 3,
+      "untestable": 0,
+      "untested_testable": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "none",
+    "runner": "",
+    "exit_code": 0,
+    "tests_run": 0,
+    "evidence_path": "",
+    "timestamp": "2026-12-12T15:01:21.329578+00:00",
+    "attempts": 0,
+    "justification": "This moves catalogue ownership and test metadata without adding a runnable or visual product surface.",
+    "reason_code": "no-behavior-change"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  }
+}

@@ -19,7 +19,7 @@ from lib import gitattributes_union as gu  # noqa: E402
 from lib.churn_merge import EVENTS_LOG  # noqa: E402
 from test_gitattributes_union_selfheal import _seed_managed_repo  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC147")
+pytestmark = pytest.mark.covers("FR-01.32/AC147")
 
 def test_self_heal_keeps_crlf_gitattributes_and_only_appends(git_origin_repo):
     work, _ = git_origin_repo
