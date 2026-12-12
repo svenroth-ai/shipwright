@@ -38,19 +38,20 @@ _GIVEN_WHEN_THEN_RE = re.compile(
 )
 
 
-def is_well_formed_criterion(text: str) -> bool:
-    """True when ``text`` (one already-extracted criterion) is in the
-    prescribed ``Given ... when ... then ...`` shape.
+_CATALOG_SHAPE = re.compile(r"\bgiven\b\s+\S.*?\bwhen\b\s+\S.*?\bthen\b\s+\S", re.IGNORECASE | re.DOTALL)
 
-    Empty/whitespace-only text is never well-formed — it is not a placeholder
-    a caller need special-case (``fr_criteria`` already drops those before a
-    criterion reaches this function), but a defensive default is still
-    correct for any other empty input.
-    """
+
+def is_well_formed_criterion(text: str) -> bool:
+    """Historical catalog check; retain compatibility with existing criterion syntax."""
+    return bool(text and _CATALOG_SHAPE.search(text))
+
+
+def is_well_formed_new_criterion(text: str) -> bool:
+    """Require explicit comma-separated clauses when freezing new wording."""
     # Quoted labels are clause content, but their words cannot delimit clauses.
     masked = _QUOTED.sub(lambda span: "q" if any(c.isalnum() for c in span[0]) else ".", text or "")
     match = _GIVEN_WHEN_THEN_RE.match(masked)
     return match is not None and all(any(c.isalnum() for c in clause) for clause in match.groups())
 
 
-__all__ = ["is_well_formed_criterion"]
+__all__ = ["CRITERION_FORM", "is_well_formed_criterion", "is_well_formed_new_criterion"]

@@ -21,8 +21,8 @@ line, it never replaces. An iterate writes it BEFORE the build; F5b only stamps 
 
 ``repair.json`` holds exactly ``{"item": 0, "old_text": "...", "new_text": "Given ... when ... then ..."}``.
 Only a malformed frozen add/change can be repaired. With the operator's environment opt-in
-``SHIPWRIGHT_AC_SHAPE_REVIEW=1``, a fresh, tool-free Claude CLI session receives just the two sentences
-and judges equivalence. No local verdict supplied by the caller is accepted. Exit 2 on invalid input,
+``SHIPWRIGHT_AC_SHAPE_REVIEW=1``, two isolated, tool-free Claude CLI sessions each receive just the
+two sentences and must agree on equivalence. No local verdict supplied by the caller is accepted. Exit 2 on invalid input,
 no opt-in, unavailable review or a verdict other than equivalent.
 
 Changing the frozen declaration through the normal writer requires a signed answer, even with ``--force``.
@@ -50,7 +50,7 @@ from lib.ac_record import append_record, history_for_write, record_path  # noqa:
 from lib.ac_wording import wording_violations  # noqa: E402
 from lib.atomic_write import durable_atomic_write  # noqa: E402
 from lib.file_lock import FileLock, LockTimeout  # noqa: E402
-from lib.fr_criterion_shape import CRITERION_FORM, is_well_formed_criterion  # noqa: E402
+from lib.fr_criterion_shape import CRITERION_FORM, is_well_formed_new_criterion  # noqa: E402
 from lib.spec_chain import plan_rel_path, render_stub, stub_kind  # noqa: E402
 
 
@@ -79,9 +79,9 @@ def _repair_shape(root: str, run_id: str, review_file: str) -> dict:
                 raise ValueError("the frozen record changed; read the current wording again")
             _repair_stub(root, run_id, _record_result(last))
         return last
-    if items[n].get("new_text") != old or is_well_formed_criterion(ac_body(old)):
+    if items[n].get("new_text") != old or is_well_formed_new_criterion(ac_body(old)):
         raise ValueError("old_text must exactly match the currently frozen, malformed new_text")
-    if not is_well_formed_criterion(ac_body(new)):
+    if not is_well_formed_new_criterion(ac_body(new)):
         raise ValueError(f"new_text must use the form {CRITERION_FORM}")
     if bad := wording_violations(new):
         raise ValueError("new_text must read as an outcome: " + "; ".join(bad))
@@ -193,10 +193,10 @@ def _write_stub(ap: argparse.ArgumentParser, args: argparse.Namespace) -> int:
             ap.error(f"--ac-decision unusable: {exc}")
     raw, prior = history_for_write(record_path(args.project_root, args.run_id))
     last = prior[-1] if prior else None
-    if last is not None and not decided:
-        ap.error("an existing AC freeze cannot be dropped from the plan stub; supply its decided items")
     approval = None
     write_record = bool(decided)
+    if last is not None and not decided:
+        decided = _record_result(last)
     if decided:
         rows = decided.get("resolved_items")
         decisions = decided.get("ac_decisions")
@@ -209,13 +209,18 @@ def _write_stub(ap: argparse.ArgumentParser, args: argparse.Namespace) -> int:
         old_items = last["items"] if last else []
         items = [frozen_fields(item) for item in rows]
         for n, item in enumerate(items):
-            if item not in old_items and item.get("kind") in ("add", "change") and not is_well_formed_criterion(ac_body(item.get("new_text"))):
+            if item not in old_items and item.get("kind") in ("add", "change") and not is_well_formed_new_criterion(ac_body(item.get("new_text"))):
                 ap.error(f"item {n}: new_text must use the form {CRITERION_FORM}")
         if last and items == old_items:
             decided = _record_result(last)
             write_record = False
         elif last:
-            question = replacement_question(args.project_root, args.run_id, raw, last, items)
+            previous = list(zip(old_items, last["decisions"], strict=True))
+            merged = []
+            for item, decision in zip(items, decisions, strict=True):
+                match = next((n for n, (old, _) in enumerate(previous) if old == item), None)
+                merged.append(decision if match is None else previous.pop(match)[1])
+            question = replacement_question(args.project_root, args.run_id, raw, last, items, merged)
             try:
                 answers = json.loads(Path(args.freeze_answers).read_text(encoding="utf-8")) if args.freeze_answers else None
                 approved = replacement_approved(question, answers)
@@ -225,10 +230,7 @@ def _write_stub(ap: argparse.ArgumentParser, args: argparse.Namespace) -> int:
                 print(json.dumps({"status": "ask", "questions": [question]}, ensure_ascii=True))
                 return 10
             approval = question["question_sha256"]
-            decided = {**decided, "unattended": last["unattended"], "ac_decisions": [
-                last["decisions"][old_items.index(item)] if item in old_items else row
-                for item, row in zip(items, decisions, strict=True)
-            ]}
+            decided = {**decided, "unattended": last["unattended"], "ac_decisions": merged}
     ac_lines = stub_lines(decided) if decided else []
     kind = "full" if ac_lines else stub_kind(args.ac, args.gap_fr, args.tiny)
     body = render_stub(kind, args.goal, args.reason, args.ref, args.ac, args.gap_fr) + "".join(line + "\n" for line in ac_lines)

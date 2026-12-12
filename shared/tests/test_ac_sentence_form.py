@@ -78,7 +78,7 @@ def test_shape_repair_appends_and_preserves_the_original_decision(tmp_path, monk
     monkeypatch.setattr(ac_freeze_revision, "make_runner", lambda *a, **kw: lambda data: (
         inputs.append(json.loads(data)) or {"text": json.dumps({"verdict": "equivalent", "reason": reason})}))
     assert repair(tmp_path, monkeypatch, {"item": 0, "old_text": _OLD, "new_text": _NEW}) == 0
-    assert inputs == [{"old_text": _OLD, "new_text": _NEW}]
+    assert inputs == [{"old_text": _OLD, "new_text": _NEW}] * 2
     before, after = read_records(tmp_path, _RUN)
     assert before == first and after["supersedes"] == first["seq"]
     assert after["items"] == [{**first["items"][0], "new_text": _NEW}]
@@ -95,13 +95,14 @@ def test_shape_repair_appends_and_preserves_the_original_decision(tmp_path, monk
     {"item": 0, "old_text": _OLD, "new_text": _NEW, "owner_fr": "FR-02.01"},
     {"item": 0, "old_text": _OLD, "new_text": "Given a saved draft, when the app restarts, then it is deleted.", "verdict": "changed"},
     {"item": 0, "old_text": _OLD, "new_text": _NEW, "verdict": "uncertain"},
-    {"item": 0, "old_text": _OLD, "new_text": _NEW, "verdict": "equivalent"},
-    {"item": 0, "old_text": _OLD, "new_text": _NEW},
+    {"item": 0, "old_text": _OLD, "new_text": _NEW, "verdict": "equivalent"},  # caller verdicts are never trusted
 ])
 def test_invalid_repair_leaves_both_files_alone(tmp_path, monkeypatch, legacy, payload):
     _, stub = legacy
     record = record_path(tmp_path, _RUN)
     original = record.read_bytes(), stub.read_bytes()
+    monkeypatch.setenv("SHIPWRIGHT_AC_SHAPE_REVIEW", "1")
+    monkeypatch.setattr(write_plan_stub, "review_shape", lambda *_: pytest.fail("invalid proposal reached the reviewer"))
     with pytest.raises(SystemExit) as exc:
         repair(tmp_path, monkeypatch, payload)
     assert exc.value.code == 2

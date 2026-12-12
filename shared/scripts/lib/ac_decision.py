@@ -31,7 +31,7 @@ from lib.ac_catalog import ac_body, candidates, catalog_texts, load_catalog, par
 from lib.ac_hold import load_key, question_sha, signature_ok
 from lib.ac_question import question_options, render_question, suggestion_meta
 from lib.ac_wording import wording_violations
-from lib.fr_criterion_shape import CRITERION_FORM, is_well_formed_criterion
+from lib.fr_criterion_shape import CRITERION_FORM, is_well_formed_new_criterion
 
 __all__ = ["KINDS", "ac_body", "candidates", "catalog_texts", "count_decisions", "decide", "frozen_fields", "load_catalog", "parse_catalog", "question_options", "question_sha", "render_question", "stub_lines"]
 
@@ -85,7 +85,7 @@ def _check(it: dict, n: int, cat: dict, surface: dict | None, idents: set[str] |
         files = it.get("files")
         if not isinstance(files, list) or not files or not all(isinstance(f, str) and f.strip() for f in files):
             errs.append(f"{tag}: unchanged needs 'files', the non-empty list of observable files this work changes while the promise stays")
-    if kind in ("add", "change") and not is_well_formed_criterion(ac_body(it.get("new_text"))):
+    if kind in ("add", "change") and not is_well_formed_new_criterion(ac_body(it.get("new_text"))):
         errs.append(f"{tag}: new_text must use the form {CRITERION_FORM}")
     if kind in ("add", "change", "restore") and _norm(it.get("new_text")):
         bad = wording_violations(it["new_text"], idents)
