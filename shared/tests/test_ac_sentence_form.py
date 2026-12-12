@@ -124,6 +124,30 @@ def test_only_positive_independent_review_may_change_the_record(tmp_path, monkey
     assert (record.read_bytes(), stub.read_bytes()) == original
 
 
+@pytest.mark.parametrize("case", ["disabled", "unavailable", "disagreement"])
+def test_repair_fails_closed_under_review_failures(tmp_path, monkeypatch, legacy, case):
+    _, stub = legacy
+    record = record_path(tmp_path, _RUN)
+    original = record.read_bytes(), stub.read_bytes()
+    monkeypatch.setenv("SHIPWRIGHT_AC_SHAPE_REVIEW", "0" if case == "disabled" else "1")
+    prompts = []
+
+    def runner(prompt, **kwargs):
+        prompts.append(prompt)
+        if case == "disabled":
+            pytest.fail("disabled review called a model")
+        if case == "unavailable":
+            raise ac_freeze_revision.ModelCallError("not available")
+        verdict = "equivalent" if len(prompts) == 1 else "changed"
+        return lambda _: {"text": json.dumps({"verdict": verdict, "reason": "Observed result."})}
+
+    monkeypatch.setattr(ac_freeze_revision, "make_runner", runner)
+    with pytest.raises(SystemExit) as exc:
+        repair(tmp_path, monkeypatch, {"item": 0, "old_text": _OLD, "new_text": _NEW})
+    assert exc.value.code == 2 and (record.read_bytes(), stub.read_bytes()) == original
+    assert len(set(prompts)) == {"disabled": 0, "unavailable": 1, "disagreement": 2}[case]
+
+
 def test_repair_refuses_to_overwrite_a_revision_that_arrived_during_review(tmp_path, monkeypatch, legacy):
     first, stub = legacy
     later = {**first["items"][0], "new_text": "Given a saved draft, when the account closes, then the draft is deleted."}

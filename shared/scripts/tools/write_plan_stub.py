@@ -65,14 +65,14 @@ def _repair_shape(root: str, run_id: str, review_file: str) -> dict:
     if not records:
         raise ValueError("no complete frozen record to repair")
     last = records[-1]
-    items, decisions = last.get("items"), last.get("decisions")
-    if (not isinstance(items, list) or not isinstance(decisions, list) or len(items) != len(decisions)
-            or not all(isinstance(row, dict) for row in items + decisions)):
-        raise ValueError("no usable frozen items and decisions")
+    result = _record_result(last)
+    items = result["resolved_items"]
     n, old, new = review["item"], review["old_text"], review["new_text"].strip()
     if not 0 <= n < len(items) or items[n].get("kind") not in ("add", "change"):
         raise ValueError("item must be the zero-based position of a frozen add or change")
-    prior_repair = last.get("shape_repair") or {}
+    prior_repair = last.get("shape_repair", {})
+    if not isinstance(prior_repair, dict):
+        raise ValueError("existing AC freeze has an invalid repair record")
     if prior_repair.get("item") == n and prior_repair.get("old_text") == old and items[n].get("new_text") == new:
         with _freeze_lock(root, run_id):
             if history.read_bytes() != raw:
@@ -101,7 +101,11 @@ def _repair_shape(root: str, run_id: str, review_file: str) -> dict:
 
 
 def _record_result(record: dict) -> dict:
-    return {"resolved_items": record["items"], "ac_decisions": record["decisions"], "unattended": record["unattended"]}
+    items, decisions, unattended = record.get("items"), record.get("decisions"), record.get("unattended")
+    if (not isinstance(items, list) or not isinstance(decisions, list) or len(items) != len(decisions)
+            or not all(isinstance(row, dict) for row in items + decisions) or not isinstance(unattended, bool)):
+        raise ValueError("existing AC freeze has no usable items and decisions")
+    return {"resolved_items": items, "ac_decisions": decisions, "unattended": unattended}
 
 
 def _repair_body(stub: Path, result: dict) -> str:
