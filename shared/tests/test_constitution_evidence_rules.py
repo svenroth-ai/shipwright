@@ -26,7 +26,7 @@ RULES = (
 )
 
 
-@pytest.mark.covers("FR-01.11/AC134")
+@pytest.mark.covers("FR-01.32/AC134")
 @pytest.mark.parametrize("fragments", RULES, ids=("defect-test", "claim-at-source", "filed-or-fixed"))
 def test_the_constitution_requires_the_evidence_rule_always(fragments: tuple[str, ...]) -> None:
     always = [r.text for r in cr.parse_rules(CONSTITUTION.read_text(encoding="utf-8")) if r.tier == "always"]

@@ -1,6 +1,6 @@
 """``--supersedes``: marking a decision as replaced (``lib/adr_supersede``).
 
-@covers FR-01.11/AC114
+@covers FR-01.32/AC114
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from lib.adr_supersede import SupersedeError, mark_superseded, parse_targets, re
 from tools.verifiers.common import check_adr_status_valid, check_adr_supersession_exists
 from tools.write_decision_log import append_decision
 
-pytestmark = pytest.mark.covers("FR-01.11/AC114")
+pytestmark = pytest.mark.covers("FR-01.32/AC114")
 
 _SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 

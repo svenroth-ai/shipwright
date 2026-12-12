@@ -6,7 +6,7 @@ mechanics (atomicity, locking, LF-exactness) live in
 ``test_decision_log_index_writing.py``. This file mirrors
 ``test_adr_index.py``'s split.
 
-@covers FR-01.11/AC115
+@covers FR-01.32/AC115
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from lib.decision_log_index import (
     render_superseded_index,
 )
 
-pytestmark = pytest.mark.covers("FR-01.11/AC115")
+pytestmark = pytest.mark.covers("FR-01.32/AC115")
 
 
 def _rows(out: str) -> list[str]:

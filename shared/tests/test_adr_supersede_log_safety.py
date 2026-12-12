@@ -18,7 +18,7 @@ from tools.verifiers.common import check_adr_supersession_exists
 from tools.write_decision_drop import write_decision_drop
 from tools.write_decision_log import append_decision, format_entry
 
-pytestmark = pytest.mark.covers("FR-01.11/AC114")
+pytestmark = pytest.mark.covers("FR-01.32/AC114")
 
 _SHARED = Path(__file__).resolve().parents[1]
 _OLD = "# Decision Log\n\n### ADR-001: Old\n- **Date:** 2026-01-01\n- **Decision:** x\n"

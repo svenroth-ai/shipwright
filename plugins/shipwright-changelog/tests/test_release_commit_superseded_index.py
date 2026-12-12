@@ -13,7 +13,7 @@ import pytest
 from lib import release_aggregate, release_commit
 from lib.release_runner import CmdResult, Recorder
 
-pytestmark = pytest.mark.covers("FR-01.11/AC115")
+pytestmark = pytest.mark.covers("FR-01.32/AC115")
 
 _SUPERSEDED = ".shipwright/agent_docs/decision_log_index_superseded.md"
 
@@ -32,7 +32,7 @@ def test_the_second_index_joins_the_release_pathspec_only_when_it_exists(tmp_pat
     assert _SUPERSEDED in log and _SUPERSEDED in paths
 
 
-@pytest.mark.covers("FR-01.11/AC114")
+@pytest.mark.covers("FR-01.32/AC114")
 @pytest.mark.parametrize("dry_run, slot", [(False, "decisions"), (True, "decisions_preview")])
 def test_the_aggregate_result_names_the_decisions_the_release_left_on_disk(tmp_path, dry_run, slot):
     kept = 'aggregated 0\nKEPT-DROPS: [{"drop": "a_001.json", "reason": "ADR-001 is not in decision_log.md"}]'

@@ -2,7 +2,7 @@
 
 ``scripts/repair_decision_log.py`` applies a reviewed plan: close a code block
 that swallowed entries, turn duplicate entries into stubs, and mark pairs whose
-successor is already in the log. Covers FR-01.11/AC115 (the index lists only
+successor is already in the log. Covers FR-01.32/AC115 (the index lists only
 decisions in force) for logs repaired this way.
 """
 
@@ -19,7 +19,7 @@ from lib.adr_entries import parse_entries
 from lib.decision_log_index import render_decision_log_index, render_superseded_index
 from tools.verifiers.common import check_adr_status_valid, check_adr_supersession_exists
 
-pytestmark = pytest.mark.covers("FR-01.11/AC115")
+pytestmark = pytest.mark.covers("FR-01.32/AC115")
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _spec = importlib.util.spec_from_file_location(

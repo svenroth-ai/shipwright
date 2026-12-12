@@ -45,7 +45,7 @@ def test_the_rules_block_stands_before_the_rules():
     assert doc.index("shipwright:architecture-rules:end") < doc.index("\n## Rules")
 
 
-@pytest.mark.covers("FR-01.11/AC111")
+@pytest.mark.covers("FR-01.32/AC111")
 def test_the_size_ceiling_is_required_here_and_every_doc_fits(capsys):
     assert check_agent_doc_ceiling.main(["--project-root", str(_REPO)]) == 0
     out = capsys.readouterr().out

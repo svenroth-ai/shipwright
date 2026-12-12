@@ -41,6 +41,7 @@ Shipwright is an AI-powered SDLC framework built on Claude Code. It is structure
 | FR-01.29 | Adopted | CAP-02 | Independent review of ongoing changes | Must | Keep the independent review of an ongoing change accountable: run the review passes required for the change, keep each separate answer with the record of the run, and show which passes are still open after an interruption. When an outside second opinion is asked for, the pair of reviewers stays independent of whichever tool drove the change, never the same vendor family reviewing its own output. | code | unit (inferred) |
 | FR-01.30 | Adopted | CAP-02 | Deliver finished changes | Must | Bring a finished change up to date without losing landed work, follow its checks and merge on the code host, and report what blocked or completed delivery. Respect the branch protections and the project's merge preference, and guide unfinished hands-off changes toward delivery without trapping the session. | code | unit (inferred) |
 | FR-01.31 | Adopted | CAP-02 | Verify ongoing changes with local tests | Must | Before finishing an ongoing change, select and run the local tests the change can affect, account for what ran and what was left out, and share machine capacity with other runs. Preserve the evidence needed after a fix or a mirrored run, exercise the one-sentence change scenario with an isolated local test, and keep the full code-host test run independent. | code | unit (inferred) |
+| FR-01.32 | Adopted | CAP-04 | Curate decision records and agent guidance | Must | Keep the decisions and guidance agents rely on current and traceable: distinguish decisions from finished work, index decisions still in force, review waiting notes before turning them into rules, and keep the shared guidance readable and conflicting edits visible. | code | unit (inferred) |
 
 ## Scenario paths
 
@@ -1055,38 +1056,10 @@ _Where the work detail lives_ at the end of this document.
 - (E) [AC99] Given the recorder is handed text that is not valid UTF-8, when it runs, then nothing is recorded, the reason is printed and the turn goes on.
 - (E) [AC101] Given the product intent is confirmed in a window that shows only the first 2000 characters of a question, when the intent holds long wording, then every question is split so that its whole text fits that limit and no confirmation line is cut off, and when several non-goals are confirmed together, a non-goal longer than 200 characters is still offered in the pick-list instead of turning the whole question into accept or reject.
   (iterate-2026-12-05-u2b-3-stop2-dialogs)
-- (E) [AC111] Given the documents every agent reads before it works (the project's conventions, architecture, decision index, constitution and top-level project instructions), when the iterate context loader runs, then it reports the size of each against one fixed ceiling of 80,000 bytes and says how much of an oversized document one read covers; by default, for every project, this only reports and never stops the work, and a project can set it so that a document over the ceiling fails the check.
-  (iterate-2026-12-06-c2-size-ceiling)
 - (E) [AC112] Given a person ticks several non-goals in a confirmation question about the product intent, when the wording of a ticked item holds a comma or quotation marks and the answer therefore arrives with that item in quotation marks, then every ticked item is recorded as ticked and the answer is not mistaken for a typed comment, while a comment the person typed is still recorded as a comment.
   (iterate-2026-12-06-intent-multiselect-quotes)
 - (E) [AC113] Given non-goals are asked as one accept or reject question instead of a list to tick, when the question is shown in English or German, then its wording asks for that one decision and says nothing about ticking or about unticked items being dropped.
   (iterate-2026-12-06-intent-multiselect-quotes)
-- (E) [AC114] Given a project that records its architecture decisions with Shipwright, when a new decision is recorded as replacing earlier ones, then the new entry names what it replaces and each replaced entry is marked superseded and names its successor, and recording is refused, with nothing changed, when a named earlier decision does not exist or has already been replaced.
-  (iterate-2026-12-07-a2-adr-superseded-index)
-- (E) [AC115] Given a project's decision log, when Shipwright renders the decision index that agents read before they work, then the index lists only the decisions still in force, one short line each with number, date and title, and superseded or retired decisions are listed in a separate file beside it.
-  (iterate-2026-12-07-a2-adr-superseded-index)
-- (E) [AC116] Given a project that records its decisions with Shipwright, when someone reads the help of a tool that records a decision, then it says that a record of finished work, such as a file split, a lowered number in a size-check baseline, a campaign wrap-up or a wording fix, is not a decision, that changing a limit users feel or choosing a dependency is one, and how to record a run that decided nothing.
-  (iterate-2026-12-07-a4-adr-retention)
-- (E) [AC117] Given a change is being finished, when it adds a new dated line to the update or learnings lists of the project's conventions or architecture document, then the finishing check refuses it and names how to record the note instead.
-  (iterate-2026-12-07-b1-inbox-routing)
-- (E) [AC118] Given a decision with an effect on structure or conventions is recorded, when it is written directly or published at a release, then its note joins the waiting notes and the project's documents are not changed.
-  (iterate-2026-12-07-b1-inbox-routing)
-- (E) [AC119] Given notes about lessons, conventions or structure changes are waiting, when a release is made, then none of them is copied into the dated update lists of the project's documents, each gets a suggested way to handle it (rule, check, delete or constitution change) that the operator can answer, and a release finishes with every note still waiting that neither the reviewers nor the operator decided.
-  (iterate-2026-12-07-b1-inbox-routing)
-- (E) [AC120] Given the operator has answered a waiting note, when the next release is made, then exactly that answer is applied inside the release commit (the rule is written into the document, or written and marked as waiting for its check or constitution change with a backlog card, or the note is removed), and making the release again applies nothing a second time.
-  (iterate-2026-12-07-b1-inbox-routing)
-- (E) [AC122] Given notes are waiting, when a release is made, then independent reviewers judge each note (a Claude reviewer with the GPT model and the GLM model, a second Claude reviewer in place of one of these that is not set up, or two Claude reviewers when neither is), and only a unanimous answer acts: when all say keep, the note's own words become a rule in the project's documents, and when all say delete, the note is removed.
-  (iterate-2026-12-07-b1b-note-panel)
-- (E) [AC123] Given the reviewers disagree about a note or one of them says it changes the constitution, when a release is made, then the note stays waiting for the operator, an attended release names only the notes that need the operator, and an unattended release finishes without asking.
-  (iterate-2026-12-07-b1b-note-panel)
-- (E) [AC124] Given a reviewer that is set up does not answer or gives an unusable answer, when a release is made, then the note is neither written nor deleted and is judged again at the next release, and the release finishes.
-  (iterate-2026-12-07-b1b-note-panel)
-- (E) [AC125] Given an outside model is set up and a note looks like it holds a secret or personal data, when a release is made, then the note is not sent to any reviewer and waits for the operator.
-  (iterate-2026-12-07-b1b-note-panel)
-- (E) [AC126] Given a release acts on a waiting note, when the release commit is made, then it records for that note which note it was, what happened to it, who decided and how each reviewer voted, the release names the note, and a deleted note can be brought back from the project's history.
-  (iterate-2026-12-07-b1b-note-panel)
-- (E) [AC128] Given a project whose conventions or architecture document still holds the old dated update or learnings lists, when a change is finished, then no finishing check fails because of an entry that was already there, however long or oddly written it is, nothing in those lists is removed or rewritten, and only the notes still waiting to be filed are held to the one-line length and form rules.
-  (iterate-2026-12-07-b4-distil-learnings)
 - (E) [AC130] Given a project that still keeps the handover note or the triage inbox view in version control, when an iterate starts and the project's committed ignore rules already cover them, then Shipwright stages their removal from version control, tells the operator, keeps both files on disk with their content, puts a spare copy aside for the moment another copy of the project pulls the removal, and makes no commit of its own for it. A view no longer kept in version control is rebuilt at its usual place when a session turn ends, if the file is absent or is still that rebuild's own unedited output; a note anyone else wrote stays; one still kept in version control is never rewritten that way.
   (iterate-2026-12-07-c1-stale-snapshots)
 - (E) [AC131] Given a change that removes an ignored, locally rebuilt view from version control, when it is finished, then the finishing check accepts the removal, and bringing the branch up to date with the main line neither re-adds the view nor deletes the operator's staged removal.
@@ -1095,16 +1068,6 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-07-c1-stale-snapshots)
 - (E) [AC133] Given a change is completed and its test run was recorded by the test runner, when the change is written into the project's history, then it says whether every test group ran or only the groups the change could reach, taken from the record of the runner itself, and says nothing where there is no such record.
   (iterate-2026-12-07-compliance-release-hygiene)
-- (E) [AC134] Given any project that works with Shipwright, when an assistant reads the shared rules it must always follow, then they require it to see a test written for a defect fail without the fix and pass with it before trusting it, to check a claim taken from a triage item, decision record or document at its source before relying on it, and to say that something was filed or fixed only after seeing it.
-  (iterate-2026-12-07-b4b-constitution-rules)
-- (E) [AC135] Given an agent is about to change a plugin, the shared code, a repository script or a CI workflow in the Shipwright repository, when it reads the repository's instructions for Claude Code or for Codex, then both tell it to look the hooks and pipeline reference up instead of reading it whole first, by searching it for the name of every file it changes and reading each section with a hit, using the headings to find sections that name no file, reading large sections in parts and a very long matching line on its own under the nearest heading above it, and to update the reference in the same change when it changes what a hook, a phase or a plugin reads or writes.
-  (iterate-2026-12-08-c3-hooks-doc-sections)
-- (E) [AC136] Given any project that works with Shipwright, when someone reads the list that says how each shared rule is enforced, then the rules against a hard reset and against skipping the commit checks are shown as stopped by a command check, and a check that holds only inside the Shipwright repository itself is marked as such, so that no project reads it as protecting its own code.
-  (iterate-2026-12-08-k3-register-backlog)
-- (E) [AC138] Given a project that records its decisions with Shipwright, when a change records its decision without saying both whether it replaces an earlier decision and whether it is a decision or only finished work, then nothing is recorded and the message says where the decisions in force are listed, that replacing none is a valid answer and what counts as finished work.
-  (iterate-2026-12-08-a5-supersede-answer)
-- (E) [AC139] Given a change recorded as finished work only, when a release publishes it, then the decision log holds its full text and the list of decisions in force does not name it, while a record written before this question existed is still published as a decision.
-  (iterate-2026-12-08-a5-supersede-answer)
 - (E) [AC140] Given a session in which several Shipwright plugins each announce their own install folder, when the session reads those lines, then every line says which plugin it is meant for.
   (iterate-2026-12-08-audit-hook-texts-mechanics)
 - (E) [AC141] Given an edit makes a file longer than the size limit for the first time, when the note about it appears, then it says that the edit itself is not blocked but that, where the project keeps a size baseline, finishing the turn is blocked unless the file is split or the exception is recorded.
@@ -1113,8 +1076,6 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-08-audit-hook-texts-mechanics)
 - (E) [AC144] Given the Shipwright repository's hooks and pipeline reference, when a change makes it larger than its agreed size ceiling, then the repository's tests fail and say how large it is, what the ceiling is, and that history and reasons belong in the decision records instead.
   (iterate-2026-12-08-c4-hooks-doc-shorten)
-- (E) [AC147] Given a project managed with Shipwright, when two branches each edit the same sentence of the project's conventions or architecture document and are merged locally, then the merge reports a conflict instead of silently keeping both versions, in a new project from the start and in an older project after its next iterate has repaired the attribute rules, while the event log and the triage log still merge by keeping both sides' lines.
-  (iterate-2026-12-09-gitattributes-merge-text)
 - (E) [AC148] Given a change takes away a test's link to a requirement or criterion, when
   the change is finished, then finishing lists every lost link and fails unless the link
   moved to another test that keeps the same requirement and criteria covered, or the author
@@ -2199,6 +2160,50 @@ _Where the work detail lives_ at the end of this document.
 - (E) [AC146] Given a local test run of this repository is certified in its Linux mirror and files a follow-up card in the tracked triage log there, when the run's results are copied back to the Windows working tree, then that card is appended to the triage log in the working tree, so it ships with the change, and entries already in the log are neither replaced nor duplicated.
   (iterate-2026-12-09-f0-wsl-triage-copyback)
 
+<a id="fr-0132"></a>
+### FR-01.32 — Curate decision records and agent guidance
+
+- (E) [AC111] Given the documents every agent reads before it works (the project's conventions, architecture, decision index, constitution and top-level project instructions), when the iterate context loader runs, then it reports the size of each against one fixed ceiling of 80,000 bytes and says how much of an oversized document one read covers; by default, for every project, this only reports and never stops the work, and a project can set it so that a document over the ceiling fails the check.
+  (iterate-2026-12-06-c2-size-ceiling)
+- (E) [AC114] Given a project that records its architecture decisions with Shipwright, when a new decision is recorded as replacing earlier ones, then the new entry names what it replaces and each replaced entry is marked superseded and names its successor, and recording is refused, with nothing changed, when a named earlier decision does not exist or has already been replaced.
+  (iterate-2026-12-07-a2-adr-superseded-index)
+- (E) [AC115] Given a project's decision log, when Shipwright renders the decision index that agents read before they work, then the index lists only the decisions still in force, one short line each with number, date and title, and superseded or retired decisions are listed in a separate file beside it.
+  (iterate-2026-12-07-a2-adr-superseded-index)
+- (E) [AC116] Given a project that records its decisions with Shipwright, when someone reads the help of a tool that records a decision, then it says that a record of finished work, such as a file split, a lowered number in a size-check baseline, a campaign wrap-up or a wording fix, is not a decision, that changing a limit users feel or choosing a dependency is one, and how to record a run that decided nothing.
+  (iterate-2026-12-07-a4-adr-retention)
+- (E) [AC117] Given a change is being finished, when it adds a new dated line to the update or learnings lists of the project's conventions or architecture document, then the finishing check refuses it and names how to record the note instead.
+  (iterate-2026-12-07-b1-inbox-routing)
+- (E) [AC118] Given a decision with an effect on structure or conventions is recorded, when it is written directly or published at a release, then its note joins the waiting notes and the project's documents are not changed.
+  (iterate-2026-12-07-b1-inbox-routing)
+- (E) [AC119] Given notes about lessons, conventions or structure changes are waiting, when a release is made, then none of them is copied into the dated update lists of the project's documents, each gets a suggested way to handle it (rule, check, delete or constitution change) that the operator can answer, and a release finishes with every note still waiting that neither the reviewers nor the operator decided.
+  (iterate-2026-12-07-b1-inbox-routing)
+- (E) [AC120] Given the operator has answered a waiting note, when the next release is made, then exactly that answer is applied inside the release commit (the rule is written into the document, or written and marked as waiting for its check or constitution change with a backlog card, or the note is removed), and making the release again applies nothing a second time.
+  (iterate-2026-12-07-b1-inbox-routing)
+- (E) [AC122] Given notes are waiting, when a release is made, then independent reviewers judge each note (a Claude reviewer with the GPT model and the GLM model, a second Claude reviewer in place of one of these that is not set up, or two Claude reviewers when neither is), and only a unanimous answer acts: when all say keep, the note's own words become a rule in the project's documents, and when all say delete, the note is removed.
+  (iterate-2026-12-07-b1b-note-panel)
+- (E) [AC123] Given the reviewers disagree about a note or one of them says it changes the constitution, when a release is made, then the note stays waiting for the operator, an attended release names only the notes that need the operator, and an unattended release finishes without asking.
+  (iterate-2026-12-07-b1b-note-panel)
+- (E) [AC124] Given a reviewer that is set up does not answer or gives an unusable answer, when a release is made, then the note is neither written nor deleted and is judged again at the next release, and the release finishes.
+  (iterate-2026-12-07-b1b-note-panel)
+- (E) [AC125] Given an outside model is set up and a note looks like it holds a secret or personal data, when a release is made, then the note is not sent to any reviewer and waits for the operator.
+  (iterate-2026-12-07-b1b-note-panel)
+- (E) [AC126] Given a release acts on a waiting note, when the release commit is made, then it records for that note which note it was, what happened to it, who decided and how each reviewer voted, the release names the note, and a deleted note can be brought back from the project's history.
+  (iterate-2026-12-07-b1b-note-panel)
+- (E) [AC128] Given a project whose conventions or architecture document still holds the old dated update or learnings lists, when a change is finished, then no finishing check fails because of an entry that was already there, however long or oddly written it is, nothing in those lists is removed or rewritten, and only the notes still waiting to be filed are held to the one-line length and form rules.
+  (iterate-2026-12-07-b4-distil-learnings)
+- (E) [AC134] Given any project that works with Shipwright, when an assistant reads the shared rules it must always follow, then they require it to see a test written for a defect fail without the fix and pass with it before trusting it, to check a claim taken from a triage item, decision record or document at its source before relying on it, and to say that something was filed or fixed only after seeing it.
+  (iterate-2026-12-07-b4b-constitution-rules)
+- (E) [AC135] Given an agent is about to change a plugin, the shared code, a repository script or a CI workflow in the Shipwright repository, when it reads the repository's instructions for Claude Code or for Codex, then both tell it to look the hooks and pipeline reference up instead of reading it whole first, by searching it for the name of every file it changes and reading each section with a hit, using the headings to find sections that name no file, reading large sections in parts and a very long matching line on its own under the nearest heading above it, and to update the reference in the same change when it changes what a hook, a phase or a plugin reads or writes.
+  (iterate-2026-12-08-c3-hooks-doc-sections)
+- (E) [AC136] Given any project that works with Shipwright, when someone reads the list that says how each shared rule is enforced, then the rules against a hard reset and against skipping the commit checks are shown as stopped by a command check, and a check that holds only inside the Shipwright repository itself is marked as such, so that no project reads it as protecting its own code.
+  (iterate-2026-12-08-k3-register-backlog)
+- (E) [AC138] Given a project that records its decisions with Shipwright, when a change records its decision without saying both whether it replaces an earlier decision and whether it is a decision or only finished work, then nothing is recorded and the message says where the decisions in force are listed, that replacing none is a valid answer and what counts as finished work.
+  (iterate-2026-12-08-a5-supersede-answer)
+- (E) [AC139] Given a change recorded as finished work only, when a release publishes it, then the decision log holds its full text and the list of decisions in force does not name it, while a record written before this question existed is still published as a decision.
+  (iterate-2026-12-08-a5-supersede-answer)
+- (E) [AC147] Given a project managed with Shipwright, when two branches each edit the same sentence of the project's conventions or architecture document and are merged locally, then the merge reports a conflict instead of silently keeping both versions, in a new project from the start and in an older project after its next iterate has repaired the attribute rules, while the event log and the triage log still merge by keeping both sides' lines.
+  (iterate-2026-12-09-gitattributes-merge-text)
+
 ## Review note
 
 FR-01.29/AC44 requires every finalization route to run the same full set of checks.
@@ -2324,6 +2329,26 @@ A nested run uses its parent's grant.
 | `FR-01.11/AC106` | `FR-01.31/AC106` |
 | `FR-01.11/AC107` | `FR-01.31/AC107` |
 | `FR-01.11/AC146` | `FR-01.31/AC146` |
+| `FR-01.11/AC111` | `FR-01.32/AC111` |
+| `FR-01.11/AC114` | `FR-01.32/AC114` |
+| `FR-01.11/AC115` | `FR-01.32/AC115` |
+| `FR-01.11/AC116` | `FR-01.32/AC116` |
+| `FR-01.11/AC117` | `FR-01.32/AC117` |
+| `FR-01.11/AC118` | `FR-01.32/AC118` |
+| `FR-01.11/AC119` | `FR-01.32/AC119` |
+| `FR-01.11/AC120` | `FR-01.32/AC120` |
+| `FR-01.11/AC122` | `FR-01.32/AC122` |
+| `FR-01.11/AC123` | `FR-01.32/AC123` |
+| `FR-01.11/AC124` | `FR-01.32/AC124` |
+| `FR-01.11/AC125` | `FR-01.32/AC125` |
+| `FR-01.11/AC126` | `FR-01.32/AC126` |
+| `FR-01.11/AC128` | `FR-01.32/AC128` |
+| `FR-01.11/AC134` | `FR-01.32/AC134` |
+| `FR-01.11/AC135` | `FR-01.32/AC135` |
+| `FR-01.11/AC136` | `FR-01.32/AC136` |
+| `FR-01.11/AC138` | `FR-01.32/AC138` |
+| `FR-01.11/AC139` | `FR-01.32/AC139` |
+| `FR-01.11/AC147` | `FR-01.32/AC147` |
 
 ## Provenance
 
