@@ -36,7 +36,7 @@ def _repo(path: Path, passing: int) -> Path:
     return path
 
 
-@pytest.mark.covers("FR-01.10/AC28")
+@pytest.mark.covers("FR-01.33/AC28")
 @pytest.mark.parametrize("template", [
     "git -C {repo} commit -m x",
     "git -C '{repo}' commit -m x",
@@ -51,7 +51,7 @@ def test_commit_gate_measures_the_repo_a_powershell_command_names(tmp_path, temp
     assert "BLOCKED (check_rtm_coverage)" in result.stderr
 
 
-@pytest.mark.covers("FR-01.10/AC28")
+@pytest.mark.covers("FR-01.33/AC28")
 @pytest.mark.parametrize("command", ["vercel `\n  deploy", r"& .\deploy.ps1", "& {vercel}"])
 def test_deploy_gate_holds_a_powershell_deploy(tmp_path, command):
     write_ci_security(tmp_path, critical=1)
@@ -60,7 +60,7 @@ def test_deploy_gate_holds_a_powershell_deploy(tmp_path, command):
     assert "BLOCKED (check_security_scan)" in result.stderr
 
 
-@pytest.mark.covers("FR-01.10/AC28")
+@pytest.mark.covers("FR-01.33/AC28")
 @pytest.mark.parametrize("command", [
     "git commit -m @'\nit's the deploy note\n'@",
     'git commit -m @"\nRelease "deploy" notes\n"@',
@@ -71,7 +71,7 @@ def test_deploy_word_inside_a_powershell_string_is_prose(tmp_path, command):
     assert _run("check_security_scan.py", command, tmp_path, tmp_path).returncode == 0
 
 
-@pytest.mark.covers("FR-01.10/AC28")
+@pytest.mark.covers("FR-01.33/AC28")
 def test_rewrite_unavailable_keeps_the_command_and_says_so(monkeypatch, capsys, tmp_path):
     sys.path.insert(0, str(HOOKS_DIR.parent / "lib"))
     import shell_payload

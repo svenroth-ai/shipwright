@@ -34,7 +34,7 @@ CATALOG = REPO_ROOT / ".shipwright" / "planning" / "01-adopted" / "spec.md"
 #: 2026-09-20, iterate-2026-09-20-codex-plugin-bundle-root-contract). The bound
 #: moves only by APPENDING — a shorter tuple, or a changed id, is the loss this
 #: constant exists to catch.
-EXPECTED_IDS = tuple(f"FR-01.{n:02d}" for n in range(1, 33))  # FR-01.32: K7 decision-records split.
+EXPECTED_IDS = tuple(f"FR-01.{n:02d}" for n in range(1, 34))  # FR-01.33: K8 quality-control split.
 
 #: ONE sys.path root for the whole module, so every shared module here is
 #: reachable under exactly one identity (`lib.<name>`). Inserting both

@@ -100,7 +100,7 @@ def _make_repo(tmp_path: Path, *, run_config_committed: bool) -> tuple[Path, str
     return root, head
 
 
-@pytest.mark.covers("FR-01.10/AC16")
+@pytest.mark.covers("FR-01.33/AC16")
 def test_gate_sees_the_profile_declared_folder_from_a_committed_run_config(tmp_path):
     root, head = _make_repo(tmp_path, run_config_committed=True)
     result = check_cross_layer_coverage(root, _RUN_ID, head)
@@ -108,7 +108,7 @@ def test_gate_sees_the_profile_declared_folder_from_a_committed_run_config(tmp_p
     assert "covered+passing" in result.detail
 
 
-@pytest.mark.covers("FR-01.10/AC16")
+@pytest.mark.covers("FR-01.33/AC16")
 def test_gate_falls_back_to_the_defaults_when_the_run_config_is_not_committed(tmp_path):
     root, head = _make_repo(tmp_path, run_config_committed=False)
     result = check_cross_layer_coverage(root, _RUN_ID, head)

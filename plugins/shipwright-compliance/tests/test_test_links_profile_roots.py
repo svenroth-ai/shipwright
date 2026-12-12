@@ -51,7 +51,7 @@ def _rels(root: Path, paths) -> list[str]:
     return [p.relative_to(root).as_posix() for p in paths]
 
 
-@pytest.mark.covers("FR-01.10/AC16")
+@pytest.mark.covers("FR-01.33/AC16")
 def test_vite_hono_profile_roots_are_used_without_any_config(tmp_path, capsys):
     _layout(tmp_path)
     _run_config(tmp_path, "vite-hono")
@@ -60,7 +60,7 @@ def test_vite_hono_profile_roots_are_used_without_any_config(tmp_path, capsys):
     assert capsys.readouterr().err == ""  # declared folders that do not exist are skipped silently
 
 
-@pytest.mark.covers("FR-01.10/AC16")
+@pytest.mark.covers("FR-01.33/AC16")
 def test_a_tagged_test_in_a_nested_folder_reaches_the_manifest(tmp_path):
     _layout(tmp_path)
     _run_config(tmp_path, "vite-hono")
@@ -84,7 +84,7 @@ def test_a_tagged_test_in_a_nested_folder_reaches_the_manifest(tmp_path):
     assert {"server/tests/widget.test.ts", "client/e2e/widget.spec.ts"} <= paths
 
 
-@pytest.mark.covers("FR-01.10/AC16")
+@pytest.mark.covers("FR-01.33/AC16")
 def test_the_compliance_config_replaces_the_profile(tmp_path):
     _layout(tmp_path)
     _run_config(tmp_path, "vite-hono")
@@ -93,7 +93,7 @@ def test_the_compliance_config_replaces_the_profile(tmp_path):
     assert _rels(tmp_path, io.configured_test_roots(tmp_path)) == ["client/e2e"]
 
 
-@pytest.mark.covers("FR-01.10/AC16")
+@pytest.mark.covers("FR-01.33/AC16")
 @pytest.mark.parametrize("profile", [None, "", "generic", "detecting"])
 def test_no_usable_profile_keeps_the_defaults_silently(tmp_path, capsys, profile):
     (tmp_path / "tests").mkdir()
@@ -103,7 +103,7 @@ def test_no_usable_profile_keeps_the_defaults_silently(tmp_path, capsys, profile
     assert capsys.readouterr().err == ""
 
 
-@pytest.mark.covers("FR-01.10/AC16")
+@pytest.mark.covers("FR-01.33/AC16")
 def test_a_profile_without_test_roots_keeps_the_defaults(tmp_path, capsys):
     (tmp_path / "tests").mkdir()
     _run_config(tmp_path, "supabase-nextjs")
@@ -111,7 +111,7 @@ def test_a_profile_without_test_roots_keeps_the_defaults(tmp_path, capsys):
     assert capsys.readouterr().err == ""
 
 
-@pytest.mark.covers("FR-01.10/AC16")
+@pytest.mark.covers("FR-01.33/AC16")
 def test_an_unknown_profile_warns_once_and_uses_the_defaults(tmp_path, capsys):
     (tmp_path / "tests").mkdir()
     _run_config(tmp_path, "no-such-stack")
@@ -123,7 +123,7 @@ def test_an_unknown_profile_warns_once_and_uses_the_defaults(tmp_path, capsys):
     assert capsys.readouterr().err == ""  # once per project root
 
 
-@pytest.mark.covers("FR-01.10/AC16")
+@pytest.mark.covers("FR-01.33/AC16")
 def test_a_user_level_profile_is_never_consulted(tmp_path, capsys, monkeypatch):
     user = tmp_path / "user-profiles"
     user.mkdir()
@@ -137,7 +137,7 @@ def test_a_user_level_profile_is_never_consulted(tmp_path, capsys, monkeypatch):
     assert "was not found" in capsys.readouterr().err
 
 
-@pytest.mark.covers("FR-01.10/AC16")
+@pytest.mark.covers("FR-01.33/AC16")
 def test_a_corrupt_run_config_degrades_with_one_line(tmp_path, capsys):
     (tmp_path / "tests").mkdir()
     (tmp_path / "shipwright_run_config.json").write_text("{ not json", encoding="utf-8")
@@ -145,7 +145,7 @@ def test_a_corrupt_run_config_degrades_with_one_line(tmp_path, capsys):
     assert capsys.readouterr().err.count("shipwright_run_config.json could not be read") == 1
 
 
-@pytest.mark.covers("FR-01.10/AC16")
+@pytest.mark.covers("FR-01.33/AC16")
 def test_a_wrong_typed_profile_degrades_with_one_line(tmp_path, capsys):
     (tmp_path / "tests").mkdir()
     _project_profile(tmp_path, "custom", {"traceability": {"test_roots": "server/tests"}})
@@ -154,7 +154,7 @@ def test_a_wrong_typed_profile_degrades_with_one_line(tmp_path, capsys):
     assert capsys.readouterr().err.count("stack profile 'custom' could not be read") == 1
 
 
-@pytest.mark.covers("FR-01.10/AC16")
+@pytest.mark.covers("FR-01.33/AC16")
 def test_profile_entries_that_escape_the_project_are_dropped(tmp_path):
     outside = tmp_path / "outside"
     outside.mkdir()
@@ -166,7 +166,7 @@ def test_profile_entries_that_escape_the_project_are_dropped(tmp_path):
     assert _rels(project, io.configured_test_roots(project)) == ["ok"]
 
 
-@pytest.mark.covers("FR-01.10/AC16")
+@pytest.mark.covers("FR-01.33/AC16")
 def test_declared_folders_that_do_not_exist_warn_and_fall_back(tmp_path, capsys):
     (tmp_path / "app").mkdir()  # a default folder the vite-hono list does not name
     _run_config(tmp_path, "vite-hono")  # server/ and client/ are absent here
@@ -175,7 +175,7 @@ def test_declared_folders_that_do_not_exist_warn_and_fall_back(tmp_path, capsys)
     assert "'vite-hono'" in err and "none of those folders exists" in err
 
 
-@pytest.mark.covers("FR-01.10/AC16")
+@pytest.mark.covers("FR-01.33/AC16")
 def test_an_empty_declared_list_counts_as_absent(tmp_path, capsys):
     (tmp_path / "tests").mkdir()
     _project_profile(tmp_path, "custom", {"traceability": {"test_roots": []}})
@@ -184,7 +184,7 @@ def test_an_empty_declared_list_counts_as_absent(tmp_path, capsys):
     assert capsys.readouterr().err == ""
 
 
-@pytest.mark.covers("FR-01.10/AC16")
+@pytest.mark.covers("FR-01.33/AC16")
 def test_an_unknown_profile_with_no_default_folder_writes_exactly_one_line(tmp_path, capsys):
     _run_config(tmp_path, "no-such-stack")  # no tests/, src/ ... either: the empty-scan warning would also fire
     assert io.configured_test_roots(tmp_path) == []
@@ -192,7 +192,7 @@ def test_an_unknown_profile_with_no_default_folder_writes_exactly_one_line(tmp_p
     assert err.count("[test_links]") == 1 and "was not found" in err
 
 
-@pytest.mark.covers("FR-01.10/AC16")
+@pytest.mark.covers("FR-01.33/AC16")
 def test_warn_false_is_silent_for_throwaway_trees(tmp_path, capsys):
     _run_config(tmp_path, "no-such-stack")
     assert io.configured_test_roots(tmp_path, warn=False) == []
@@ -205,7 +205,7 @@ def test_warn_false_is_silent_for_throwaway_trees(tmp_path, capsys):
     assert capsys.readouterr().err == ""
 
 
-@pytest.mark.covers("FR-01.10/AC16")
+@pytest.mark.covers("FR-01.33/AC16")
 def test_without_profile_support_the_lookup_returns_nothing(tmp_path, monkeypatch):
     # Only the `_pc is None` guard; the ImportError branch itself is covered by the subprocess test below.
     monkeypatch.setattr(pr_mod, "_pc", None)
@@ -213,7 +213,7 @@ def test_without_profile_support_the_lookup_returns_nothing(tmp_path, monkeypatc
     assert pr_mod.profile_test_roots(tmp_path) == ("", [])
 
 
-@pytest.mark.covers("FR-01.10/AC16")
+@pytest.mark.covers("FR-01.33/AC16")
 def test_a_module_placed_where_shared_scripts_does_not_exist_imports_with_no_profile_support(tmp_path):
     src = _PLUGIN / "scripts" / "lib" / "collectors" / "_test_links_profile_roots.py"
     lonely = tmp_path / "a" / "b" / "c" / "d" / "e" / "_probe.py"  # parents[5] has no shared/scripts
@@ -234,7 +234,7 @@ assert mod.profile_test_roots(sys.argv[2]) == ('', [])
     assert proc.returncode == 0, proc.stderr
 
 
-@pytest.mark.covers("FR-01.10/AC16")
+@pytest.mark.covers("FR-01.33/AC16")
 def test_importing_the_module_leaves_sys_path_as_it_found_it(tmp_path):
     shared = str(_PLUGIN.parents[1] / "shared" / "scripts")
     module = str(_PLUGIN / "scripts" / "lib" / "collectors" / "_test_links_profile_roots.py")
@@ -258,7 +258,7 @@ assert shared not in sys.path, 'the module left its own entry behind'
     assert proc.returncode == 0, proc.stderr
 
 
-@pytest.mark.covers("FR-01.10/AC16")
+@pytest.mark.covers("FR-01.33/AC16")
 def test_a_vite_hono_project_keeps_the_links_of_its_top_level_tests_folder(tmp_path):
     # The profile tier REPLACES the defaults, so the list must still reach the conventional top-level
     # folders a vite-hono project may use (the test runner's own tests/integration layout).
