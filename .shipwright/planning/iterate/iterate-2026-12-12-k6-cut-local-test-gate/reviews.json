@@ -204,27 +204,29 @@
     },
     "plan_internal": {
       "review_type": "plan_internal",
-      "status": "pending",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
-      "disposition": null,
-      "recorded_by": null,
+      "completed_at": "2026-12-12T13:14:09.397376+00:00",
+      "disposition": "Approved with a non-blocking clarification, now addressed in plan.md: remap only moved criterion bindings, compare test identities, numbers, layers and marker sources exactly, and compare bare requirement links separately without remapping.",
+      "recorded_by": "opus-plan-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus"
     },
     "architecture_internal": {
       "review_type": "architecture_internal",
-      "status": "pending",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
-      "disposition": null,
-      "recorded_by": null,
+      "completed_at": "2026-12-12T13:14:09.271142+00:00",
+      "disposition": "The reviewer recommends grouping local verification in the existing catalog and raises one low evidence concern on AC63. The full AC63 clause and plan resolve it: both added test groups and the omitted-group diagnostics govern the same local test selection.",
+      "recorded_by": "architecture-internal-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus"
     }
   }
 }
