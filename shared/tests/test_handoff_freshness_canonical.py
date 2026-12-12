@@ -65,7 +65,7 @@ def _progress_block(run_id: str) -> str:
 # but a SEPARATE, non-truncating one, because `clip` also cuts at 120 chars and
 # comparing clipped values would trade a false WARN for a false PASS.
 
-@pytest.mark.covers("FR-01.11/AC26")
+@pytest.mark.covers("FR-01.29/AC26")
 def test_a_run_id_padded_with_whitespace_still_names_this_run(tmp_path):
     """AC26: two names differ only in characters that cannot be seen — they
     count as the same name. The actual mechanism: `clip` strips surrounding
@@ -117,7 +117,7 @@ def test_an_invisible_character_inside_a_different_id_still_warns(tmp_path):
     assert result.severity == "warning"
 
 
-@pytest.mark.covers("FR-01.11/AC26")
+@pytest.mark.covers("FR-01.29/AC26")
 def test_the_warning_never_names_the_same_run_on_both_sides(tmp_path):
     """AC26: the check can never report a mismatch while showing the same
     name on both sides of it. The invariant, stated directly. This is the
@@ -136,7 +136,7 @@ def test_the_warning_never_names_the_same_run_on_both_sides(tmp_path):
         assert canonical_run_id(OTHER) != canonical_run_id(other)
 
 
-@pytest.mark.covers("FR-01.11/AC26")
+@pytest.mark.covers("FR-01.29/AC26")
 def test_canonicalization_accepts_only_the_stated_equivalences():
     """AC26: two names differ only in punctuation or invisible characters —
     they count as the same name; case and interior punctuation are left

@@ -75,7 +75,7 @@ def test_salvages_reply_when_not_yet_recorded(tmp_path, monkeypatch):
     assert "salvaged" in err
 
 
-@pytest.mark.covers("FR-01.11/AC28")
+@pytest.mark.covers("FR-01.29/AC28")
 @pytest.mark.parametrize("supports_links", [True, False])
 def test_salvages_raw_json_reply_without_fence(tmp_path, monkeypatch, supports_links):
     if not supports_links:
@@ -240,7 +240,7 @@ def test_never_blocks_on_missing_transcript_path(monkeypatch):
     assert hook.main(["--review-type", "code"]) == 0
 
 
-@pytest.mark.covers("FR-01.11/AC28")
+@pytest.mark.covers("FR-01.29/AC28")
 def test_never_publishes_a_partial_reply_when_salvage_write_raises(tmp_path, monkeypatch):
     _write_reviews_json(tmp_path, RUN_ID, {"code": {"status": "pending"}})
     transcript = _transcript(tmp_path, [

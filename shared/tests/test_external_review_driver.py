@@ -110,7 +110,7 @@ def test_driver_rejects_an_unknown_value(monkeypatch, clean_env, fake_plan_plugi
 
 # --- --driver codex selects {glm, opus}, never {glm, openai} ---------------
 
-@pytest.mark.covers("FR-01.11/AC30")
+@pytest.mark.covers("FR-01.29/AC30")
 def test_driver_codex_dispatches_opus_not_openai(monkeypatch, clean_env, capsys, fake_plan_plugin):
     plugin_root, spec, plan = fake_plan_plugin
     import external_review
@@ -148,7 +148,7 @@ def test_driver_codex_dispatches_opus_not_openai(monkeypatch, clean_env, capsys,
     assert payload["reviews"]["glm"]["via"] == "openrouter"
 
 
-@pytest.mark.covers("FR-01.11/AC30")
+@pytest.mark.covers("FR-01.29/AC30")
 def test_driver_claude_keeps_todays_openai_roster(monkeypatch, clean_env, capsys, fake_plan_plugin):
     plugin_root, spec, plan = fake_plan_plugin
     import external_review

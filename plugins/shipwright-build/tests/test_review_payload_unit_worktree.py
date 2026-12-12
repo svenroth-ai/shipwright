@@ -89,7 +89,7 @@ def test_salvage_lands_in_the_unit_worktree(tmp_path, monkeypatch):
         "nothing may be planted in the session root"
 
 
-@pytest.mark.covers("FR-01.11/AC28")
+@pytest.mark.covers("FR-01.29/AC28")
 @pytest.mark.parametrize("matching", [True, False])
 def test_salvage_uses_only_the_matching_standalone_session_pointer(tmp_path, monkeypatch, matching):
     root, wt = _campaign(tmp_path)

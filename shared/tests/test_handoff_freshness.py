@@ -63,7 +63,7 @@ def _progress_block(run_id: str) -> str:
 
 # --- the defect this replaces -------------------------------------------------
 
-@pytest.mark.covers("FR-01.11/AC19")
+@pytest.mark.covers("FR-01.29/AC19")
 def test_an_old_file_naming_this_run_passes(tmp_path):
     """AC19: the check is decided by whether the record names the run, never
     by how recently the file was written. The regression. A handoff written
@@ -79,7 +79,7 @@ def test_an_old_file_naming_this_run_passes(tmp_path):
     assert "mtime" not in result.detail.lower()
 
 
-@pytest.mark.covers("FR-01.11/AC19")
+@pytest.mark.covers("FR-01.29/AC19")
 def test_a_brand_new_file_naming_another_run_fails(tmp_path):
     """The mirror. Freshly written is not the same as about this run — a
     worktree checkout resets mtime on a handoff belonging to someone else."""

@@ -39,7 +39,7 @@ def test_b1_heading_present() -> None:
     )
 
 
-@pytest.mark.covers("FR-01.11/AC29")
+@pytest.mark.covers("FR-01.29/AC29")
 def test_b1_names_the_direct_reviews_json_read() -> None:
     """AC29: a change interrupted partway through review passes is picked
     back up by reporting every review pass still open, read from the same

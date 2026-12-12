@@ -46,7 +46,7 @@ def test_review_claude_cli_rejects_a_model_identity_mismatch(monkeypatch):
     assert "must use" in result["reason"]
 
 
-@pytest.mark.covers("FR-01.11/AC30")
+@pytest.mark.covers("FR-01.29/AC30")
 def test_review_claude_cli_sends_content_via_stdin_not_argv(monkeypatch):
     """The diff/spec must never land in argv — only in the stdin payload —
     since a hostile shim that slipped past _resolve_claude_binary would

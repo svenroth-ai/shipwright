@@ -26,7 +26,7 @@ def test_new_glm_pair_uses_the_existing_contradiction_semantics():
     assert out["contradiction"]["requires_resolution"] is True
 
 
-@pytest.mark.covers("FR-01.11/AC15")
+@pytest.mark.covers("FR-01.29/AC15")
 def test_historical_deepseek_pair_remains_readable():
     """AC15: the current GLM/OpenAI pair or a historical DeepSeek/OpenAI pair
     apply the same disagreement rules."""
@@ -36,7 +36,7 @@ def test_historical_deepseek_pair_remains_readable():
     assert out["contradiction"]["requires_resolution"] is False
 
 
-@pytest.mark.covers("FR-01.11/AC15")
+@pytest.mark.covers("FR-01.29/AC15")
 def test_historical_gemini_pair_remains_readable():
     """AC15: a historical Gemini/OpenAI pair applies the same rules too."""
     out = summarize_reviews(_pair("gemini", "approve", "revise"))
@@ -134,7 +134,7 @@ def test_mixed_three_arm_mapping_fails_closed_as_ambiguous():
     assert "unexpected reviewer set" in block["reason"]
 
 
-@pytest.mark.covers("FR-01.11/AC15")
+@pytest.mark.covers("FR-01.29/AC15")
 def test_mixed_generation_pair_is_not_reinterpreted():
     """AC15: a mixed pair is never silently treated as agreement."""
     block = contradiction_block({"glm": "approve", "gemini": "approve"})
@@ -142,7 +142,7 @@ def test_mixed_generation_pair_is_not_reinterpreted():
     assert "unexpected reviewer set" in block["reason"]
 
 
-@pytest.mark.covers("FR-01.11/AC15")
+@pytest.mark.covers("FR-01.29/AC15")
 def test_one_current_arm_unavailable_requires_resolution():
     """AC15: an incomplete pair is never silently treated as agreement."""
     reviews = _pair("glm", "approve", "reject")
