@@ -1,0 +1,53 @@
+{
+  "run_id": "iterate-2026-12-12-k6-cut-local-test-gate",
+  "date": "2026-12-12T10:19:57.030383Z",
+  "event_at": "2026-12-12T10:18:54.645981+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "branch": "iterate/campaign-fr-split-cuts--K6-delivery",
+  "spec": ".shipwright/planning/01-adopted/spec.md",
+  "adr": "iterate-2026-12-12-k6-cut-local-test-gate",
+  "risk_flags": [],
+  "prior_source": "history",
+  "tests_passed": true,
+  "surface_verification": {
+    "surface": "none",
+    "runner": "",
+    "exit_code": 0,
+    "tests_run": 0,
+    "evidence_path": "",
+    "timestamp": "2026-12-12T10:14:28.359Z",
+    "attempts": 0,
+    "justification": "The change reorganizes existing catalog ownership, test markers, and exact catalog expectations without changing a product surface.",
+    "reason_code": "no-behavior-change"
+  },
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "All catalog readers find the added requirement in order and keep all exact fixture expectations.",
+        "category": "integration",
+        "disposition": "tested",
+        "evidence": "WSL F0 at b3332e15b721 passed integration-tests/test_requirements_catalog_parsers.py and the matching exact catalog fixtures."
+      },
+      {
+        "behavior": "Each criterion retains its text and test bindings when its owner changes.",
+        "category": "integration",
+        "disposition": "tested",
+        "evidence": "Production F11 comparison at b3332e15b721 against the K5 merge base preserves 497 criteria, including 20 moves and 234 remaps with no loss or unexpected addition."
+      },
+      {
+        "behavior": "Only SCN-01 gains the new owner under CAP-02; the Review note and confirmed intent are unchanged.",
+        "disposition": "tested",
+        "evidence": "Exact git blob comparison at b3332e15b721 and the K5 merge base."
+      }
+    ],
+    "counts": {
+      "testable": 3,
+      "tested": 3,
+      "untestable": 0,
+      "untested_testable": 0
+    }
+  },
+  "declared_removals": []
+}

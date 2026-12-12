@@ -1,0 +1,228 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-12-k6-cut-local-test-gate",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T09:50:53.285868+00:00",
+      "disposition": "closed by reason_code independent-review-follows",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "independent-review-follows"
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 12,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The AC disposition table is complete and each candidate (AC8–AC9, AC41–AC42, AC51, AC56–AC68, AC103–AC107, AC146) is explicitly adjudicated, including the required explicit AC63 call. The keep/move split is coherent: keeps are finish-time tag enforcement, collection, and compliance reporting; moves are selection, execution, groups, capacity, reuse, and the isolated scenario test — matching the stated scope.",
+          "suggestion": "None; the boundary rationale (bounded in-change verification vs. finish-time enforcement) is defensible and stated.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "\"Use the next free requirement ID\" is asserted as FR-01.31 but the plan doesn't state how next-free is verified (e.g., a tool-checked scan of the live catalog vs. an assumption carried from the spec). If another change lands first, a hardcoded FR-01.31 silently collides or forks the numbering.",
+          "suggestion": "Have the split tool derive/validate the next-free ID at run time and fail on collision, rather than trusting the constant.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "\"Remap only the base criterion links listed in the K6 move-map suffix\" plus \"compare bare FR bindings without remapping\" is the right safeguard for bare inherited FR links, but the plan doesn't say what happens to non-bare links in moved criteria that point at criteria that stay in FR-01.11 (e.g., AC57 referencing AC41/AC42 text). If the tool remaps per-suffix only, cross-references from moved ACs into kept ACs must resolve to the original FR-01.11 numbers — this needs an explicit expected-value in the fixture.",
+          "suggestion": "Add fixture expectations for moved-to-kept cross-references, and fail on any link resolved to a requirement the criterion no longer belongs to.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "The plan commits to running the production F11 binding collector \"on exact git base and candidate trees across all configured roots\" and retaining the F0/F11 receipt at the tested commit, but doesn't mention re-running the collector if fixture updates are made after the comparison (fixture edit → collector output could drift).",
+          "suggestion": "Sequence the work so fixture updates precede the final F11 comparison and the receipt is generated last.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "The detached Review note, intent bytes, prior scenario owners, and prior move-map prefix are all listed for preservation, and \"no runtime or permission change\" is honored (the change is catalog-only). Failure modes here are mechanical (ordering, anchors) and the plan's exact-equality checks on numbers, test IDs, layers, and marker sources cover them.",
+          "suggestion": "None beyond the sequencing note above.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "No security surface: no code, runtime, or permission changes; the only caution is that the AC decisions payload (`kind: \"exempt\"`, `decided_by: \"code\"`, `confirmed: false`) must remain attached to the correct criteria after the move so audit provenance isn't orphaned.",
+          "suggestion": "Include the AC-decision attachments in the preservation/equality check list explicitly.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case ·",
+          "file": null,
+          "line": null,
+          "finding": "The plan says \"AC08, AC09\", but the spec says \"AC8, AC9\". The plan promises to retain each number exactly, and the F11 equality check compares criterion numbers. If the catalog uses one form and the move-map or fixtures use the other, the comparison will fail, or the wrong number will be written.",
+          "suggestion": "Copy criterion identifiers exactly as they appear in the base catalog. Do not normalise them in the move-map suffix or the fixtures.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk ·",
+          "file": null,
+          "line": null,
+          "finding": "\"FR-01.31 (next free)\" is stated as a fact. If another change has taken an ID on the base since the plan was written, the fixtures and move-map will hard-code a colliding ID.",
+          "suggestion": "Let the split tool allocate the ID against the exact base commit. Then confirm the fixtures match what the tool emitted, rather than hand-writing 31.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case ·",
+          "file": null,
+          "line": null,
+          "finding": "The AC63 decision moves the \"finishing message\" part of the criterion. That message sits next to the finish-time tag enforcement kept in AC41/42/51. A reader could see this as the finish policy being split across two requirements.",
+          "suggestion": "The rationale already says the message explains the local selection and its full-run remedy, not a finalization policy. Make sure no part of the AC63 text is edited to support this reading, since full text must be retained. A note in the change description is enough.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case ·",
+          "file": null,
+          "line": null,
+          "finding": "The plan compares the bytes of the detached Review note. It does not say it checks the note's position. The spec requires the note to stay below the acceptance-criteria subsections, and inserting a new requirement section could leave the note above the moved block or attach it to the wrong section.",
+          "suggestion": "Add an explicit structural check that the Review note is still the last element after FR-01.11's AC subsections in the candidate tree. Include it in the ordered-headings comparison.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency ·",
+          "file": null,
+          "line": null,
+          "finding": "The plan says \"fixture expectations in sync\" but does not list which fixtures. The spec asks for exact live-catalog fixtures. These typically include requirement count, ID list, CAP-02 and SCN-01 membership, and move-map length.",
+          "suggestion": "List the fixture files and fields to update so a reviewer can confirm none were missed. This also guards against loosening a fixture to make it pass.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk ·",
+          "file": null,
+          "line": null,
+          "finding": "The test receipt is retained \"at its actual tested commit\". Any later amend, rebase or fixture touch-up would leave the receipt pointing at a commit that is not the one being finished.",
+          "suggestion": "Run F0 and F11 last, on the final candidate commit. Have the finish step check that the receipt's commit equals HEAD.  No security, runtime or permission concerns: the change is catalog and fixture only, and that matches the exempt / no-observable-change AC decision. The plan has no over-production. It reuses the existing split tool and the production F11 collector instead of adding new verification code.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-12T09:50:53.145492+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Review Findings\n\n- **Category: approach — Severity: low**\n  Finding: The AC disposition table is complete and each candidate (AC8–AC9, AC41–AC42, AC51, AC56–AC68, AC103–AC107, AC146) is explicitly adjudicated, including the required explicit AC63 call. The keep/move split is coherent: keeps are finish-time tag enforcement, collection, and compliance reporting; moves are selection, execution, groups, capacity, reuse, and the isolated scenario test — matching the stated scope.\n  Suggestion: None; the boundary rationale (bounded in-change verification vs. finish-time enforcement) is defensible and stated.\n\n- **Category: edge-case — Severity: medium**\n  Finding: \"Use the next free requirement ID\" is asserted as FR-01.31 but the plan doesn't state *how* next-free is verified (e.g., a tool-checked scan of the live catalog vs. an assumption carried from the spec). If another change lands first, a hardcoded FR-01.31 silently collides or forks the numbering.\n  Suggestion: Have the split tool derive/validate the next-free ID at run time and fail on collision, rather than trusting the constant.\n\n- **Category: edge-case — Severity: medium**\n  Finding: \"Remap only the base criterion links listed in the K6 move-map suffix\" plus \"compare bare FR bindings without remapping\" is the right safeguard for bare inherited FR links, but the plan doesn't say what happens to *non-bare* links in moved criteria that point at criteria that stay in FR-01.11 (e.g., AC57 referencing AC41/AC42 text). If the tool remaps per-suffix only, cross-references from moved ACs into kept ACs must resolve to the original FR-01.11 numbers — this needs an explicit expected-value in the fixture.\n  Suggestion: Add fixture expectations for moved-to-kept cross-references, and fail on any link resolved to a requirement the criterion no longer belongs to.\n\n- **Category: dependency — Severity: low**\n  Finding: The plan commits to running the production F11 binding collector \"on exact git base and candid […truncated]\n\n[opus] # Review: K6 – split local pre-finish test verification out of FR-01.11\n\n## Candidate coverage check\n\nEvery candidate in the spec has a decision: AC8, AC9, AC41, AC42, AC51, AC56–AC68, AC103–AC107 and AC146. None is missing and none is assigned twice. AC63 is explicitly adjudicated, as the spec requires. The keep/move boundary is coherent: finish-time tag enforcement (AC41/42/51) and compliance error reporting (AC56) stay in FR-01.11, and local selection, execution and capacity move.\n\n## Findings\n\n1. **Category:** edge-case · **Severity:** low\n   **Finding:** The plan says \"AC08, AC09\", but the spec says \"AC8, AC9\". The plan promises to retain each number exactly, and the F11 equality check compares criterion numbers. If the catalog uses one form and the move-map or fixtures use the other, the comparison will fail, or the wrong number will be written.\n   **Suggestion:** Copy criterion identifiers exactly as they appear in the base catalog. Do not normalise them in the move-map suffix or the fixtures.\n\n2. **Category:** risk · **Severity:** low\n   **Finding:** \"FR-01.31 (next free)\" is stated as a fact. If another change has taken an ID on the base since the plan was written, the fixtures and move-map will hard-code a colliding ID.\n   **Suggestion:** Let the split tool allocate the ID against the exact base commit. Then confirm the fixtures match what the tool emitted, rather than hand-writing 31.\n\n3. **Category:** edge-case · **Severity:** low\n   **Finding:** The AC63 decision moves the \"finishing message\" part of the criterion. That message sits next to the finish-time tag enforcement kept in AC41/42/51. A reader could see this as the finish policy being split across two requirements.\n   **Suggestion:** The rationale already says the message explains the local selection and its full-run remedy, not a finalization policy. Make sure no part of the AC63 text is edited to support this reading, since full text must be retained. A note in the change descripti […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "opus": "approve"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T10:10:17.529796+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "b3332e15b72147d2b8813fe8a6450c463b766c9a",
+      "reviewer_notes": "The expected priority list appends exactly one \"Must\" and leaves all earlier entries in order. The original stale-docstring finding and its siblings are fixed: 13 module docstrings now cite FR-01.31 instead of FR-01.11, with their acceptance criterion IDs unchanged. No synthetic fixture data or executable test logic changed outside the priority assertion. The binding proof identifies the Stage 1 candidate and reports zero lost or unexpected bindings; it is not evidence of F0 execution. No new issues were found in the round 2 delta."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T10:02:34.544676+00:00",
+      "disposition": "Catalog ownership and test markers only; no runtime migration, concurrency, cross-plugin import, or irreversible operation.",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": "openrouter",
+      "completed_at": "2026-12-12T10:13:22.648291+00:00",
+      "disposition": "The full corrected merge-base diff and exact collector proof were reviewed. Both reviewers approved. Both earlier narrow-review revise responses and their context are retained locally.",
+      "recorded_by": "external-review-json",
+      "parse_status": "unstructured",
+      "raw_excerpt": "[glm] The diff is a mechanical requirement split, and it implements the spec faithfully:\n\n- **Spec compliance**: AC08, AC09, AC57–AC68, AC103–AC107 and AC146 are moved from FR-01.11 into the new FR-01.31 subsection (spec.md ~2142–2200) with byte-identical criterion text and iterate provenance lines; AC41, AC42, AC51 and AC56 are correctly left in place (not touched anywhere in the diff). The new FR-01.31 table row, SCN-01 row addition, registry entry `FR-01.31: 146`, and move-map rows (appended under the existing `FR-01.11` prefix, prior rows untouched) all match the stated decisions. SCN-01 is the only scenario changed, and CAP-02 is the only capability touched, as required.\n- **Test/binding coverage**: every `@pytest.mark.covers` / `pytestmark` for the moved ACs is remapped to `FR-01.31/…` across all shown test files — I spot-checked AC08 (run_test_suite, shards), AC09 (ci_parity), AC57 (gating ×4 files), AC58–AC68, AC103–AC105 (scenario tests), AC106/AC107 (golden trace), AC146 (triage). No stale `FR-01.11/AC57`–`AC68`/`AC103+` tag remains in the visible diff, consistent with the reported binding-collector verification.\n- **Regression checks**: the count-guard tests (shape convergence 30→31, catalog contract `range(1, 32)`, parsers priorities list) are updated coherently with the new row, including the live-catalog layers census adding `\"FR-01.31\": [\"unit\"]` matching the \"(inferred)\" marker invariant. The detached Review note remains below all requirement subsections (FR-01.31 block ends before \"## Review note\").\n- No runtime, permission, or behavior change — only spec text, registry data, and marker strings.\n\nI found no correctness, security, test-quality, or regression defects. The text of each moved criterion in the new section matches the removed text exactly, and the guard tests that pin requirement counts/ids were all updated in the same change, so they would still catch a loss.\n\nSHIPWRIGHT_VERDICT: approve\n\n[opus] ## Review: K6 local pre-finish test verification split (FR-01.31)\n\nI checked the diff against each spec constraint.\n\n**Criteria moved.** AC08, AC09, AC57–AC68, AC103–AC107 and AC146 are removed from FR-01.11 and re-added under the new `FR-01.31` subsection. I compared each block line by line, and every one is byte-identical, including:\n- the multi-line wrapping of AC08, AC62, AC63 and AC64;\n- the provenance lines;\n- the absence of provenance lines on AC65–AC68, as before.\n\n**Criteria kept.** AC41, AC42, AC51 and AC56 stay in FR-01.11. AC56 is visible in the unchanged context.\n\n**Move map.** 20 rows are appended after the existing rows, so the prior prefix is untouched. That count matches the 20 moved criteria exactly: 2 + 12 + 5 + 1.\n\n**Registry.** `\"FR-01.31\": 146` follows the existing convention that the value is the highest AC number held. For example, FR-01.30 holds AC24, AC25 and AC43, and its value is 43.\n\n**FR table and scenarios.**\n- The new row carries CAP-02, `code`, and `unit (inferred)`, so the shape-convergence invariant that no row is `explicit` still holds.\n- SCN-01 gains only FR-01.31, and no other scenario row changes.\n\n**Review note.** The new subsection is inserted before `## Review note`, so the note stays detached below all requirement subsections.\n\n**Pinned tests.** The row-count assertions move from 30 to 31. Both `EXPECTED_IDS` tuples grow by appending (`range(1, 32)`), and the priority list gains one trailing `\"Must\"`. None of these makes a tuple shorter or changes an existing id, which is the loss these constants are meant to catch.\n\n**Test bindings.** Every changed `covers(...)` mark points at one of the 20 moved criteria. No mark points at a kept one (AC41, AC42, AC51 or AC56). The remaining `FR-01.11/AC08`, `FR-01.11/AC09` and `(\"FR-01.11\", \"AC62\")` strings in `test_suite_selection_ac.py` are synthetic fixture data, not bindings, so leaving them unchanged is correct.\n\n**Runtime and permissions.** The diff touches only the sp […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "opus": "approve"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T10:08:45.809432+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "b3332e15b72147d2b8813fe8a6450c463b766c9a"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    }
+  }
+}

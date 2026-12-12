@@ -1,0 +1,84 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-12-k6-cut-local-test-gate",
+    "date": "2026-12-12",
+    "unit": {
+      "status": "passed",
+      "passed": 33134,
+      "skipped": 106,
+      "total": 33240
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 717,
+      "skipped": 1,
+      "total": 718
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "declared_removals": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "All catalog readers find the added requirement in order and keep all exact fixture expectations.",
+          "category": "integration",
+          "disposition": "tested",
+          "evidence": "WSL F0 at b3332e15b721 passed integration-tests/test_requirements_catalog_parsers.py and the matching exact catalog fixtures."
+        },
+        {
+          "behavior": "Each criterion retains its text and test bindings when its owner changes.",
+          "category": "integration",
+          "disposition": "tested",
+          "evidence": "Production F11 comparison at b3332e15b721 against the K5 merge base preserves 497 criteria, including 20 moves and 234 remaps with no loss or unexpected addition."
+        },
+        {
+          "behavior": "Only SCN-01 gains the new owner under CAP-02; the Review note and confirmed intent are unchanged.",
+          "disposition": "tested",
+          "evidence": "Exact git blob comparison at b3332e15b721 and the K5 merge base."
+        }
+      ],
+      "counts": {
+        "testable": 3,
+        "tested": 3,
+        "untestable": 0,
+        "untested_testable": 0
+      }
+    },
+    "surface_verification": {
+      "surface": "none",
+      "runner": "",
+      "exit_code": 0,
+      "tests_run": 0,
+      "evidence_path": "",
+      "timestamp": "2026-12-12T10:14:28.359Z",
+      "attempts": 0,
+      "justification": "The change reorganizes existing catalog ownership, test markers, and exact catalog expectations without changing a product surface.",
+      "reason_code": "no-behavior-change"
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-12-k6-cut-local-test-gate",
+    "commit": "b3332e15b72147d2b8813fe8a6450c463b766c9a",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}
