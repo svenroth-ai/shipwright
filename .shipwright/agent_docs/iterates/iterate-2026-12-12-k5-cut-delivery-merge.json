@@ -1,0 +1,58 @@
+{
+  "run_id": "iterate-2026-12-12-k5-cut-delivery-merge",
+  "date": "2026-12-12T07:58:38.136496Z",
+  "event_at": "2026-12-12T07:56:16.061741+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "history",
+  "branch": "iterate/campaign-fr-split-cuts--K5-delivery",
+  "spec": ".shipwright/planning/01-adopted/spec.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-12-k5-cut-delivery-merge",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "The exact new requirement is visible and ordered to both catalog readers.",
+        "category": "integration",
+        "disposition": "tested",
+        "evidence": "WSL F0 on ea844cfeddb7 passed integration-tests/test_requirements_catalog_parsers.py and integration-tests/test_requirements_catalog_contract.py (row, priority, heading and anchor contracts)."
+      },
+      {
+        "behavior": "The nine criteria keep their text, numbers and exact test bindings.",
+        "category": "integration",
+        "disposition": "tested",
+        "evidence": "Pinned all-roots collector comparison on ea844cfeddb7 versus aba5633190ce: 6267 criterion bindings preserved, 141 changed owner, 3999 bare links and 16217 untagged identities unchanged; 9 rows append after 81 existing rows."
+      },
+      {
+        "behavior": "The new requirement belongs to verification and adds only the two requested scenario memberships.",
+        "category": "integration",
+        "disposition": "tested",
+        "evidence": "Exact comparison of the FR-01.30 and SCN-01/07 rows in .shipwright/planning/01-adopted/spec.md and byte equality of .shipwright/planning/intent.md against the K4 merge base."
+      }
+    ],
+    "counts": {
+      "testable": 3,
+      "tested": 3,
+      "untestable": 0,
+      "untested_testable": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "none",
+    "runner": "",
+    "exit_code": 0,
+    "tests_run": 0,
+    "evidence_path": "",
+    "timestamp": "2026-12-12T07:31:47.825Z",
+    "attempts": 0,
+    "justification": "Only catalog ownership, test tags and exact catalog expectations changed; there is no changed product surface to exercise.",
+    "reason_code": "no-behavior-change"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}
