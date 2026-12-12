@@ -1,4 +1,4 @@
-"""Lifecycle tests for the campaign Stop guard (FR-01.11 AC100): gate hold, lost lock, blocker lifetime, wait kinds."""
+"""Lifecycle tests for the campaign Stop guard (FR-01.28/AC100): gate hold, lost lock, blocker lifetime, wait kinds."""
 
 from __future__ import annotations
 

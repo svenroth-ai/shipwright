@@ -1,0 +1,21 @@
+{
+  "run_id": "iterate-2026-12-12-k2-cut-campaign-flow",
+  "kind": "criterion-binding-replay",
+  "recorded_in": [
+    ".shipwright/agent_docs/iterates/iterate-2026-12-12-k2-cut-campaign-flow.json",
+    ".shipwright/agent_docs/iterates/iterate-2026-12-12-k2-cut-campaign-flow.test-results.json"
+  ],
+  "measurement": {
+    "base": "24de32d9090722d84ae6fe64df10352faf80f203",
+    "head": "e0aff2338c6c037e8cb9a9643425a1c68414827c",
+    "previous_map_rows_preserved": 49,
+    "appended_map_rows": 10,
+    "catalog_conserved": true,
+    "full_manifest_bindings_conserved": true,
+    "total_criterion_test_links": 6267,
+    "moved_criterion_bindings": 228,
+    "lost_links": []
+  },
+  "public_delivery_pin": "0fdbd3fa57910e6374c0f1ff4b6fa8d1c763fae5",
+  "delivery_equivalence": "The catalog, criterion registry, plugin and shared sources, and integration tests have identical Git blobs at the measured checkpoint and the public pin. The original measurement was made before completion was recorded. This receipt reports the binding comparison, not a finalization verdict."
+}

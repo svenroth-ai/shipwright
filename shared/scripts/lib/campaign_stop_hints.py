@@ -1,4 +1,4 @@
-"""Pure helpers of the campaign Stop guard (FR-01.11 AC100): unit classification, the next-step text, the block
+"""Pure helpers of the campaign Stop guard (FR-01.28/AC100): unit classification, the next-step text, the block
 message and the progress fingerprint. No I/O; the decision itself lives in ``campaign_stop_guard``."""
 
 from __future__ import annotations

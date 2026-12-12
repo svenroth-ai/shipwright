@@ -1,4 +1,4 @@
-"""Decision tests for the campaign Stop guard (FR-01.11 AC100): continue, wait, stop honestly."""
+"""Decision tests for the campaign Stop guard (FR-01.28/AC100): continue, wait, stop honestly."""
 
 from __future__ import annotations
 

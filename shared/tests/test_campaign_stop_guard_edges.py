@@ -1,4 +1,4 @@
-"""Edge and boundary tests for the campaign Stop guard (FR-01.11 AC100): legacy rows, pointer rewrites, scope, tool."""
+"""Edge and boundary tests for the campaign Stop guard (FR-01.28/AC100): legacy rows, pointer rewrites, scope, tool."""
 
 from __future__ import annotations
 

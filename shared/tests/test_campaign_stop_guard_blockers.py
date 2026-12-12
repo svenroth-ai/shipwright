@@ -1,4 +1,4 @@
-"""Blocker lifetime and quiet-lock tests for the campaign Stop guard (FR-01.11 AC100)."""
+"""Blocker lifetime and quiet-lock tests for the campaign Stop guard (FR-01.28/AC100)."""
 
 from __future__ import annotations
 
