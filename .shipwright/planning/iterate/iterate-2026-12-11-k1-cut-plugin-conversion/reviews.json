@@ -128,15 +128,15 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-11T23:57:22.495137+00:00",
+      "completed_at": "2026-12-12T00:32:12.551854+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "20adc9317386ce611b18cd46308088399ab3cdf4",
-      "reviewer_notes": "The catalog changes preserve the parser rule and append one exact requirement to the already strict test expectations. The four changed docstrings have no executable test-mark change. F0 and finalization are not part of this review.",
+      "reviewed_commit": "3970c8e017dee5774e30e0043146959c20e236bb",
+      "reviewer_notes": "The reviewer checked the integrated branch and test directly. The base-relative product diff remains byte-identical. WSL and F11 are outside this review. The old Stage 2 record is preserved in the integrated commit and in the earlier local review capture.",
       "misfit_verdicts": [
         {
           "kind": "verdict",
