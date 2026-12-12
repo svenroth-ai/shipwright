@@ -88,6 +88,7 @@ _EXPECTED_BASIS["FR-01.26"] = "code"
 _EXPECTED_BASIS["FR-01.27"] = "code"
 _EXPECTED_BASIS["FR-01.28"] = "code"
 _EXPECTED_BASIS["FR-01.29"] = "code"
+_EXPECTED_BASIS["FR-01.30"] = "code"
 
 
 @pytest.mark.covers("FR-01.10")
@@ -138,5 +139,5 @@ def test_the_migration_did_not_change_any_required_layers() -> None:
                 "FR-01.19": ["unit"], "FR-01.20": ["unit"],
                 "FR-01.21": ["unit", "e2e"], "FR-01.22": ["unit"], "FR-01.23": ["unit"], "FR-01.24": ["unit"],
                 "FR-01.25": ["unit"], "FR-01.26": ["unit"], "FR-01.27": ["unit"], "FR-01.28": ["unit"],
-                "FR-01.29": ["unit"]}
+                "FR-01.29": ["unit"], "FR-01.30": ["unit"]}
     assert {r["id"]: r["layers"] for r in _census(LIVE_SPEC)} == expected

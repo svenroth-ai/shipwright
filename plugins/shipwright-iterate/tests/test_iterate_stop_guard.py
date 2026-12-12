@@ -17,7 +17,7 @@ from _stop_guard_helpers import (  # noqa: E402
 )
 from lib import iterate_stop_guard as guard  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC43")
+pytestmark = pytest.mark.covers("FR-01.30/AC43")
 
 
 def test_autonomous_detection_reads_the_command_not_the_prose(tmp_path: Path) -> None:

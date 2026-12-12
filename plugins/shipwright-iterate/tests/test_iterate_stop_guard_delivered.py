@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "shared" / "scripts
 from _stop_guard_helpers import RUN  # noqa: E402
 from lib import iterate_stop_guard as guard  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC43")
+pytestmark = pytest.mark.covers("FR-01.30/AC43")
 
 STARTED = "2026-10-09T10:00:00Z"
 AFTER = "2026-10-09T11:00:00Z"

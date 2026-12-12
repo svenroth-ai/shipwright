@@ -239,7 +239,7 @@ def test_exit_code_for_pending_is_unchanged():
     assert wpd._exit_code("closed") == 3
 
 
-@pytest.mark.covers("FR-01.11/AC16")
+@pytest.mark.covers("FR-01.30/AC16")
 def test_pending_report_names_the_cause_in_plain_words():
     """AC16: the report names what is holding the merge up — conversations
     still unresolved, required checks that never reported, the host's own
@@ -263,7 +263,7 @@ def test_pending_report_names_the_cause_in_plain_words():
     assert "required_check_never_reported: PR Review" in line
 
 
-@pytest.mark.covers("FR-01.11/AC16")
+@pytest.mark.covers("FR-01.30/AC16")
 def test_pending_report_says_which_sources_it_could_not_check():
     """AC16: anything that could not be checked is said to be unchecked,
     never counted as clear."""

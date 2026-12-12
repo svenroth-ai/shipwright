@@ -16,7 +16,7 @@ from _stop_guard_helpers import RUN, _run_hook, _seed, _transcript  # noqa: E402
 from lib import iterate_stop_guard as guard  # noqa: E402
 from lib import iterate_stop_guard_background as bg  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC43")
+pytestmark = pytest.mark.covers("FR-01.30/AC43")
 
 NOW = datetime(2026, 10, 10, 8, 0, tzinfo=timezone.utc)
 
