@@ -15,7 +15,7 @@ _SPEC = ("### FR-01.03 - Saving drafts\n\n- (E) [AC05] Given a draft, when it is
          "### FR-01.04 - Sharing drafts\n\n- (E) [AC01] Given a link, when it is opened, then the draft shows.\n\n"
          "### FR-01.05 - Billing\n\n- (E) [AC01] Given an invoice, when it is due, then it is sent.\n")
 _CAT = cat_of(_SPEC)
-_ADD = {"kind": "add", "new_text": "A saved draft survives a restart"}
+_ADD = {"kind": "add", "new_text": "Given a saved draft, when the app restarts, then the draft survives a restart"}
 _NONE = {"source": "model", "fr_id": None, "none": True, "line": "", "title": "How long a draft is kept", "sentence": "Say how long an unused draft stays."}
 
 
@@ -48,7 +48,7 @@ def test_the_mode_comes_from_the_flag_then_the_variable_then_the_project_then_th
 
 @pytest.mark.covers("FR-01.11/AC49")
 def test_auto_takes_the_model_pick_or_drafts_a_new_requirement_and_asks_nobody():
-    r = _decided([_ADD, {"kind": "add", "new_text": "Orbits remain stable"}], _CAT, mode="auto", bind_id="b",
+    r = _decided([_ADD, {"kind": "add", "new_text": "Given a satellite, when it settles, then its orbit remains stable"}], _CAT, mode="auto", bind_id="b",
                  suggest=lambda n, it: _model("FR-01.04") if n == 0 else _NONE)
     assert r["status"] == "ok" and "questions" not in r
     first, second = r["resolved_items"]
@@ -63,15 +63,15 @@ def test_auto_takes_the_model_pick_or_drafts_a_new_requirement_and_asks_nobody()
 def test_auto_without_a_model_uses_the_best_match_by_shared_words_and_two_new_requirements_never_share_an_id():
     r = _decided([_ADD], _CAT, mode="auto", suggest=None)
     assert r["resolved_items"][0]["owner_fr"] == "FR-01.03"                                        # the deterministic best match
-    two = _decided([{"kind": "add", "new_text": "Orbits remain stable"}, {"kind": "add", "new_text": "Tides rise slowly"}], _CAT, mode="auto")
+    two = _decided([{"kind": "add", "new_text": "Given a satellite, when it settles, then its orbit remains stable"}, {"kind": "add", "new_text": "Given a rising tide, when the moon approaches, then the water rises slowly"}], _CAT, mode="auto")
     assert [i["new_fr"]["id"] for i in two["resolved_items"]] == ["FR-01.06", "FR-01.07"]
-    assert two["resolved_items"][0]["new_fr"]["title"] == "Orbits remain stable"                  # no model draft: the criterion's own wording, no sentence
+    assert two["resolved_items"][0]["new_fr"]["title"] == "Given a satellite, when it settles, then its orbit remains stable"                  # no model draft: the criterion's own wording, no sentence
 
 
 @pytest.mark.covers("FR-01.11/AC49")
 def test_auto_passes_a_changed_or_removed_ac_through_and_lists_those_first():
     old = _CAT["acs"]["FR-01.03.AC05"]
-    items = [_ADD, {"kind": "remove", "ac": "FR-01.03.AC05", "old_text": old}, {"kind": "change", "ac": "FR-01.04.AC01", "old_text": _CAT["acs"]["FR-01.04.AC01"], "new_text": "A shared link opens the draft"}]
+    items = [_ADD, {"kind": "remove", "ac": "FR-01.03.AC05", "old_text": old}, {"kind": "change", "ac": "FR-01.04.AC01", "old_text": _CAT["acs"]["FR-01.04.AC01"], "new_text": "Given a shared link, when it is opened, then the draft is shown"}]
     r = _decided(items, _CAT, mode="auto", suggest=lambda n, it: _model("FR-01.03"))
     assert r["status"] == "ok" and [d["kind"] for d in r["ac_decisions"]] == ["add", "remove", "change"]
     lines = r["unconfirmed_assignments"]
@@ -85,7 +85,7 @@ def test_an_operator_answer_wins_over_auto_and_an_invalid_item_is_still_refused(
     q = _decided([_ADD], _CAT, bind_id="b")["questions"][0]
     r = _decided([_ADD], _CAT, mode="auto", bind_id="b", answers=[ans(q, "yes", "FR-01.03")])
     assert r["resolved_items"][0]["owner_fr"] == "FR-01.03" and r["ac_decisions"][0]["mode"] == "asked"      # asked and answered: not auto-assigned
-    bad = _decided([{"kind": "add", "new_text": "Writes to shared/scripts/x.py"}], _CAT, mode="auto")
+    bad = _decided([{"kind": "add", "new_text": "Given a draft, when saved, then it is written to shared/scripts/x.py"}], _CAT, mode="auto")
     assert bad["status"] == "invalid"                                                                            # the wording check is not a question: auto does not skip it
 
 

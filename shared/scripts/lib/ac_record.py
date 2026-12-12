@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from uuid import uuid4
 
 from lib.ac_base_tests import ac_pattern, named_in_base_tests
 from lib.ac_catalog import ac_body, catalog_texts, load_catalog
@@ -21,6 +22,7 @@ from lib.ac_decision import count_decisions, frozen_fields
 from lib.ac_move_map import parse_move_map, real_moves
 from lib.ac_surface import git_changes, is_observable_path, is_test_path, observable_files, read_blobs, run_git
 from lib.ac_wording import diff_identifiers, wording_violations
+from lib.atomic_write import durable_atomic_write
 
 __all__ = ["append_record", "changed_catalog", "freeze_differences", "read_records", "record_path", "has_record", "undeclared_edits", "verify"]
 
@@ -35,7 +37,7 @@ def _rel(run_id: str) -> str:
 
 def _parse_records(text: str) -> list[dict]:
     out = []
-    for line in text.splitlines():
+    for line in text.split("\n"):  # JSONL records are LF-delimited, even when a string contains U+2028.
         try:
             rec = json.loads(line)
         except ValueError:
@@ -55,16 +57,36 @@ def read_records(project_root: str | Path, run_id: str, text: str | None = None)
     return _parse_records(text)
 
 
-def append_record(project_root: str | Path, run_id: str, result: dict) -> dict:
-    """Append the decided declaration; the first line is ``frozen``, every later one ``superseded`` (never a replace)."""
-    prior = read_records(project_root, run_id)
-    rec = {"seq": len(prior) + 1, "kind": "superseded" if prior else "frozen", "supersedes": prior[-1].get("seq") if prior else None,
-           "items": [frozen_fields(i) for i in result["resolved_items"]], "decisions": result["ac_decisions"], "counts": count_decisions(result["ac_decisions"]),
-           "unattended": bool(result.get("unattended"))}
+def history_for_write(path: Path) -> tuple[bytes, list[dict]]:
+    """Read the complete LF-delimited history; never extend a partial or unreadable record."""
+    try:
+        raw = path.read_bytes()
+    except FileNotFoundError:
+        return b"", []
+    if not raw.endswith(b"\n"):
+        raise ValueError("existing AC freeze is incomplete; nothing was replaced")
+    records = [json.loads(line.decode("utf-8")) for line in raw[:-1].split(b"\n")]
+    for seq, row in enumerate(records, 1):
+        if (not isinstance(row, dict) or row.get("seq") != seq or row.get("supersedes") != (seq - 1 or None)
+                or row.get("kind") != ("superseded" if seq > 1 else "frozen")):
+            raise ValueError("existing AC freeze has an invalid history; nothing was replaced")
+    return raw, records
+
+
+def append_record(project_root: str | Path, run_id: str, result: dict, *, shape_repair: dict | None = None,
+                  approved_replacement: str | None = None) -> dict:
+    """Append a revision without changing the bytes of the earlier lines. Caller holds the run's write lock."""
     path = record_path(project_root, run_id)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8", newline="\n") as fh:
-        fh.write(json.dumps(rec, ensure_ascii=False, sort_keys=True) + "\n")
+    raw, prior = history_for_write(path)
+    rec = {"seq": len(prior) + 1, "kind": "superseded" if prior else "frozen", "supersedes": prior[-1]["seq"] if prior else None,
+           "items": [frozen_fields(i) for i in result["resolved_items"]], "decisions": result["ac_decisions"], "counts": count_decisions(result["ac_decisions"]),
+           "unattended": bool(result.get("unattended")), "instance": (prior[-1].get("instance") if prior else None) or uuid4().hex}
+    if shape_repair is not None:
+        rec["shape_repair"] = shape_repair
+    if approved_replacement is not None:
+        rec["approved_replacement"] = approved_replacement
+    # ASCII serialization escapes Unicode line separators for downstream readers.
+    durable_atomic_write(path, raw + (json.dumps(rec, sort_keys=True) + "\n").encode("ascii"))
     return rec
 
 

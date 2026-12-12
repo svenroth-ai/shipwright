@@ -1,0 +1,185 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-12-ac-sentence-form",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T22:37:00.355807+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T22:37:00.528395+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "correctness",
+          "file": "shared/scripts/tools/write_plan_stub.py",
+          "line": 166,
+          "finding": "The freeze writer trusts status and run_id but does not recheck sentence form. An old, same-run decided.json produced before the upgrade with a prose add/change still freezes successfully on the new writer. The same gap lets a signed replacement introduce malformed text again. Both paths reach append_record without the check added to decide().",
+          "suggestion": "Use the shared form check at the freeze boundary for first writes and introduced or changed add/change text. Allow unchanged legacy items to remain so unrelated revisions do not force their migration. Test a pre-upgrade decision artifact and a malformed replacement.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "high",
+          "category": "security",
+          "file": "shared/scripts/tools/write_plan_stub.py",
+          "line": 183,
+          "finding": "Same-item rewrites can replace the authoritative decision provenance without a signed answer. The guard compares only frozen_fields, but append_record copies the incoming ac_decisions and unattended fields, and verify reads those fields from the last revision. For example, a signed unattended decision and an attended inline decision can have identical frozen items (both mark decided_by=operator and confirmed=true); using the latter with --force replaces the former and drops the unattended check. The signed replacement question also does not bind these fields.",
+          "suggestion": "Make same-item rewrites preserve the authoritative decision rows and unattended flag, and do not append a supersession for a plan-only rewrite. For actual replacements, preserve existing provenance where it still applies and record the verified replacement approval as separate evidence. Add a regression with identical items and different answered_via/unattended values.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "security",
+          "file": "shared/scripts/lib/ac_freeze_revision.py",
+          "line": 37,
+          "finding": "Replacement approval is scoped to the run ID string and item contents, not to the project or run instance. The signing key is per user. Two projects with the same run ID, sequence and old/new item lists therefore accept the same signed answer, even though the operator saw and approved only one project's replacement. A recreated run can likewise reuse an old answer.",
+          "suggestion": "Bind the question to a persistent project/run-instance identity created at first freeze, in addition to the current revision and replacement. Test that an answer from one project or run instance is refused by another with the same visible run ID and wording.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/tools/write_plan_stub.py",
+          "line": 94,
+          "finding": "Repair publishes the new plan before appending the authoritative record. If the append fails after review, the command exits 2 but the plan already advertises the repaired promise, while F11 still reads the old promise. The normal writer has the same ordering at lines 196-198. Its lenient history read also accepts a valid last JSON object without a trailing LF; append_record then joins the two objects on one line and reports success, although subsequent reads skip that line.",
+          "suggestion": "Use strict history validation for both writer paths. Publish the authoritative record first and make the plan copy recoverable from that revision on retry, using atomic replacement for the copy. Add tests for append failure and an unterminated final record.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/lib/fr_criterion_shape.py",
+          "line": 36,
+          "finding": "The new validator accepts `Given a saved draft, when the app restarts and then shuts down.` The `then` inside the compound trigger is treated as the outcome delimiter, and `shuts down` satisfies the alphanumeric check. This both lets an incomplete promise freeze and makes an already frozen instance ineligible for shape repair.",
+          "suggestion": "Require an explicit clause boundary for new declarations, or otherwise reject a conjunction-bound `and then` as the only outcome delimiter. Add this case to the decision and repair eligibility tests, and keep legacy catalog-reader compatibility explicit.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-12T22:42:00.175146+00:00",
+      "disposition": "All five findings addressed: validation at the freeze boundary, immutable same-item provenance, project and run binding, strict and atomic history writes, and explicit clause boundaries. Machine paths removed from the cited locations.",
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewer_notes": "Static review of the current worktree source and Step 2a against the run plan. Stage 1 is recorded as pass. No files written, tests run or external calls made."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "boundary & contract",
+          "file": "shared/scripts/tools/write_plan_stub.py:90-99",
+          "line": null,
+          "finding": "Claim under doubt: Eine Formkorrektur schreibt exakt die Zusage fest, deren Gleichwertigkeit geprüft wurde (AC163). — Der Reviewer erhält in Zeile 90 den unveränderten Vorschlag. Danach normalisiert append_record via frozen_fields alle Leerzeichen und damit auch Leerzeichen innerhalb wörtlicher Werte. Beispiel: Alt `After the app restarts, a draft initially titled A followed by two spaces and then B still has that exact title.` Neu `Given a draft titled \"A  B\", when the app restarts, then the title is still exactly \"A  B\".` Ein korrektes Gleichwertigkeitsurteil erlaubt die Reparatur, aber der Record und die Plankopie schreiben anschliessend jeweils `A B` mit einem Leerzeichen fest. Damit kann sich die Zusage ohne Zustimmung ändern, obwohl das Review selbst richtig war. Normalisierung: shared/scripts/lib/ac_decision.py:43-44,262-276; Record: shared/scripts/lib/ac_record.py:81-89.",
+          "suggestion": "Den exakten später gespeicherten Wortlaut prüfen und denselben Wert speichern. Bedeutungsrelevante Leerzeichen erhalten oder den verlustbehafteten Vorschlag vor dem Review ablehnen. Regression mit zwei Leerzeichen in einem wörtlichen Wert ergänzen.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "concurrency & ordering",
+          "file": "shared/scripts/tools/write_plan_stub.py:72-99",
+          "line": null,
+          "finding": "Claim under doubt: Nach erfolgreichem Anhängen und fehlgeschlagenem Schreiben der Plankopie stellt derselbe Aufruf die Kopie wieder her. — Den gültigen Reparaturvorschlag aus test_ac_sentence_form.py mit einem nachgestellten Leerzeichen an `new_text` einreichen. Das Anhängen speichert den Text ohne dieses Leerzeichen. Nur den anschliessenden Schreibvorgang für `plan.md` fehlschlagen lassen. Der identische Wiederholungsaufruf verfehlt in Zeile 76 den Wiederherstellungszweig, weil er den gespeicherten Text mit dem unnormalisierten Vorschlag vergleicht. Danach weist Zeile 82 den alten Wortlaut als veraltet ab. Der Record bleibt repariert, die Plankopie bleibt alt. Der vorhandene Test in shared/tests/test_ac_sentence_form.py:199-212 prüft den umgekehrten Fehlerfall, bei dem schon das Anhängen fehlschlägt.",
+          "suggestion": "Für Review, Record und Wiederholung dieselbe Textdarstellung verwenden. Im Test nur das Schreiben der Plankopie fehlschlagen lassen. Dann denselben Vorschlag wiederholen und nachweisen, dass die Kopie aktualisiert wird, ohne eine dritte Zeile anzuhängen oder ein weiteres Review auszulösen.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "high",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/fr_criterion_shape.py:35-54",
+          "line": null,
+          "finding": "Claim under doubt: Ein neues oder geändertes Kriterium ohne eigenständige Auslöserklausel wird vor dem Festschreiben abgewiesen (AC162). — `Given the timer shows when the app restarts, then the draft is available.` enthält keine eigenständige Auslöserklausel. Der RegEx behandelt `when` im Inhalt der Ausgangslage als Trenner. Er liefert `the timer shows `, `the app restarts, ` und `the draft is available.`; alle drei Gruppen erfüllen die Zeichenprüfung. Damit lässt die Formprüfung den Satz in der Entscheidung und am Schreibpunkt durch. Derselbe Alttext gilt folglich auch als nicht reparaturbedürftig.",
+          "suggestion": "Die in shared/fr-authoring.md:150-158 gezeigten Klauselgrenzen tatsächlich prüfen, statt jedes unzitierte `when` als möglichen Trenner zu behandeln. Regression für diesen Satz und einen gültigen Satz mit eingebettetem `when` vor der echten Auslöserklausel ergänzen.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-12T22:42:00.324703+00:00",
+      "disposition": "All three doubts addressed: preserve literal whitespace, recover a plan copy without rerunning review, and require explicit clause boundaries. Machine paths removed from the cited locations.",
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T22:27:55.101131+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "37b950d6438042bb34f38281441ab3828113f6e8"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T22:37:00.704983+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T22:37:00.885817+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

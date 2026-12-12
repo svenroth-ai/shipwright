@@ -11,7 +11,7 @@ from shared.tests.ac_test_helpers import ans
 from lib import ac_decision as ad
 from lib import ac_wording as aw
 
-_OUTCOME = "A person who loses a connection sees a clear message instead of a blank page"
+_OUTCOME = "Given an open page, when a person loses a connection, then they see a clear message instead of a blank page"
 _OLD = "Given a draft, when saved, then it is kept."
 _CAT = {"acs": {"FR-01.03.AC05": "- (E) [AC05] " + _OLD}, "frs": {"FR-01.03", "FR-01.04"}, "titles": {"FR-01.03": "Saving drafts", "FR-01.04": "Sharing drafts"}, "unparsed": False}
 
@@ -21,7 +21,7 @@ def _add(**kw) -> dict:
 
 
 def _change(**kw) -> dict:
-    return {"kind": "change", "ac": "FR-01.03.AC05", "old_text": _OLD, "new_text": "A saved draft is kept for 30 days", **kw}
+    return {"kind": "change", "ac": "FR-01.03.AC05", "old_text": _OLD, "new_text": "Given a draft, when it is saved, then it is kept for 30 days", **kw}
 
 
 def _ask(item: dict, run_id: str = "", n: int = 0) -> dict:
@@ -68,14 +68,14 @@ def test_wording_covers_every_text_field_and_types_are_checked():
     for field, value in (("new_text", 5), ("old_text", ["x"]), ("owner_fr", ["FR-01.03", "FR-01.04"]), ("ac", 7)):
         r = ad.decide([_add(**{field: value})], _CAT)
         assert r["status"] == "invalid" and "must be text" in r["errors"][0]
-    assert ad.decide([_add(new_text="Writes to shared/scripts/x.py")], _CAT)["status"] == "invalid"
+    assert ad.decide([_add(new_text="Given a draft, when saved, then it is written to shared/scripts/x.py")], _CAT)["status"] == "invalid"
 
 
 # --- the one ask rule ------------------------------------------------------------------------------
 
 @pytest.mark.covers("FR-01.11/AC49")
 def test_a_new_ac_with_one_owner_is_decided_alone_and_records_how():
-    r = ad.decide([_add(new_text="A saved draft is kept for 30 days", request_open=True)], _CAT)
+    r = ad.decide([_add(new_text="Given a draft, when it is saved, then it is kept for 30 days", request_open=True)], _CAT)
     assert r["status"] == "ok"
     assert r["ac_decisions"] == [{"ac": "FR-01.03.new", "mode": "auto", "answer": "auto", "kind": "add", "answered_via": "none", "decided_by": "code", "confirmed": False}]
 

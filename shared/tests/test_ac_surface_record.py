@@ -176,13 +176,13 @@ def test_git_changes_sees_committed_working_tree_and_untracked(tmp_path):
 # --- the append-only record, the compare ---------------------------------------------------------
 
 def _result(**kw) -> dict:
-    return ad.decide([{"kind": "add", "owner_fr": "FR-01.03", "new_text": "A saved draft survives a restart", **kw}], {"acs": {}, "frs": {"FR-01.03"}})
+    return ad.decide([{"kind": "add", "owner_fr": "FR-01.03", "new_text": "Given a saved draft, when the app restarts, then the draft survives a restart", **kw}], {"acs": {}, "frs": {"FR-01.03"}})
 
 
 @pytest.mark.covers("FR-01.11/AC49")
 def test_force_appends_a_superseded_record_and_never_replaces(tmp_path):
     first = ar.append_record(tmp_path, _RUN, {**_result(), "unattended": True})
-    second = ar.append_record(tmp_path, _RUN, _result(new_text="A saved draft survives two restarts"))
+    second = ar.append_record(tmp_path, _RUN, _result(new_text="Given a saved draft, when the app restarts twice, then the draft survives both restarts"))
     assert (first["kind"], first["seq"], first["supersedes"], first["unattended"]) == ("frozen", 1, None, True)
     assert (second["kind"], second["seq"], second["supersedes"]) == ("superseded", 2, 1)
     recs = ar.read_records(tmp_path, _RUN)
@@ -208,9 +208,13 @@ def test_write_plan_stub_force_keeps_the_original_freeze(tmp_path, monkeypatch, 
     assert wps.main() == 0
     monkeypatch.setattr("sys.argv", ["write_plan_stub.py", *base])
     assert wps.main() == 1  # refuses to overwrite
+    original = ar.read_records(tmp_path, _RUN)
+    result = _result()
+    result["ac_decisions"][0]["answered_via"] = "inline"
+    decided.write_text(json.dumps({**result, "run_id": _RUN, "unattended": True}), encoding="utf-8")
     monkeypatch.setattr("sys.argv", ["write_plan_stub.py", *base, "--force"])
     assert wps.main() == 0
-    assert [r["kind"] for r in ar.read_records(tmp_path, _RUN)] == ["frozen", "superseded"]
+    assert ar.read_records(tmp_path, _RUN) == original
     stub = (tmp_path / ".shipwright/planning/iterate" / _RUN / "plan.md").read_text(encoding="utf-8")
     assert "AC item:" in stub and "AC decisions:" in stub
     capsys.readouterr()

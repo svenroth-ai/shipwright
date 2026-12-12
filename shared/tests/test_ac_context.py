@@ -12,7 +12,7 @@ from lib import ac_context as ctx
 from lib import ac_decision as ad
 from tools import ac_decision as cli
 
-_ADD = {"kind": "add", "new_text": "A saved draft survives a restart"}
+_ADD = {"kind": "add", "new_text": "Given a saved draft, when the app restarts, then the draft survives a restart"}
 _TABLE = ("| ID | Area | Name | Priority | Description |\n|---|---|---|---|---|\n"
           "| FR-01.03 | Drafts | Saving drafts | Must | Keep every draft the author has saved, also after a restart. |\n"
           "| FR-01.04 | Adopted | Sharing drafts | Should | Let the author share a draft by link. |\n\n")
@@ -71,7 +71,7 @@ def test_dont_understand_asks_the_agent_to_explain_and_the_new_wording_is_asked_
     assert not reply.get("resolved_items")
     moved = cat_of(BASE_SPEC + "\n### FR-01.09 - Extra\n\n- (E) [AC01] Given x, when y, then z.\n")
     assert ad.decide([_ADD], moved, bind_id="b", answers=[ans(q, "explain")])["status"] == "explain"                  # the stored options still match on a moved catalog
-    reworded = {**_ADD, "new_text": "A draft you saved is still there after you restart the app"}
+    reworded = {**_ADD, "new_text": "Given a draft you saved, when you restart the app, then the draft is still there"}
     again = ad.decide([reworded], catalog, bind_id="b", answers=[ans(q, "explain")])
     assert again["status"] == "ask" and again["questions"][0]["question_sha256"] != q["question_sha256"]               # a new wording is a new question
     forged = ans(q, "explain")
@@ -84,8 +84,8 @@ def test_dont_understand_asks_the_agent_to_explain_and_the_new_wording_is_asked_
 def test_every_question_ends_with_the_help_option_and_the_numbers_run_in_order():
     catalog = cat_of(BASE_SPEC)
     old = catalog["acs"]["FR-01.03.AC05"]
-    items = [{"kind": "change", "ac": "FR-01.03.AC05", "old_text": old, "new_text": "A draft is kept for a year"}, {"kind": "remove", "ac": "FR-01.03.AC05", "old_text": old},
-             {"kind": "add", "new_fr": {"id": "FR-01.30", "title": "Offline use"}, "new_text": "The app works offline"}, _ADD, {"kind": "add", "new_text": "Orbits remain stable"}]
+    items = [{"kind": "change", "ac": "FR-01.03.AC05", "old_text": old, "new_text": "Given a draft, when it is saved, then it is kept for a year"}, {"kind": "remove", "ac": "FR-01.03.AC05", "old_text": old},
+             {"kind": "add", "new_fr": {"id": "FR-01.30", "title": "Offline use"}, "new_text": "Given an offline device, when the app opens, then offline use works"}, _ADD, {"kind": "add", "new_text": "Given a satellite, when it settles, then its orbit remains stable"}]
     for item, count in zip(items, (3, 3, 3, 4, 3)):
         q = ad.decide([item], catalog)["questions"][0]
         numbered = [ln for ln in q["question"].splitlines() if ln[:2] in {f"{n} " for n in range(1, 6)}]

@@ -1,0 +1,6 @@
+Goal: Reject malformed acceptance criteria before freezing and retain a safe repair path for old records
+Reason: Finalization should not discover a sentence form error after the full build and test run
+Reference: AC sentence form
+AC item: {"ac": "FR-01.11.AC162", "confirmed": false, "decided_by": "code", "kind": "add", "new_text": "Given a new or changed acceptance criterion, when it is submitted for the pre-build decision without a Given, when and then clause, then the decision refuses it before it can be frozen and shows the required form.", "owner_fr": "FR-01.11"}
+AC item: {"ac": "FR-01.11.AC163", "confirmed": false, "decided_by": "code", "kind": "add", "new_text": "Given an already frozen acceptance criterion has the wrong sentence form, when only its form is corrected, then the corrected text is recorded without operator approval and the original remains in history; a change to the promised behaviour still needs the operator's approval.", "owner_fr": "FR-01.11"}
+AC decisions: [{"ac": "FR-01.11.AC162", "mode": "auto", "answer": "auto", "kind": "add", "answered_via": "none", "decided_by": "code", "confirmed": false}, {"ac": "FR-01.11.AC163", "mode": "auto", "answer": "auto", "kind": "add", "answered_via": "none", "decided_by": "code", "confirmed": false}]

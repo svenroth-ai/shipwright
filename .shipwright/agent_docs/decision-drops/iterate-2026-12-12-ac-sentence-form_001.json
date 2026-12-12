@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-12-ac-sentence-form",
+  "date": "2026-12-12",
+  "section": "Iterate - bug: acceptance criterion sentence form",
+  "title": "Validate criterion form before freezing and preserve approved promises",
+  "context": "A malformed criterion survived planning and failed the sentence-form check only during finalization.",
+  "decision": "Use the same form checker before freezing. Append verified form-only corrections; bind approval for other replacements to the current record and exact proposal.",
+  "consequences": "The review of meaning is separate from validation of form. An unavailable or inconclusive review cannot change a freeze.",
+  "rationale": "Code validates everything it can check without interpreting the prose. The existing pre-build assignment rules still apply to the initial freeze.",
+  "rejected": "Waiting for finalization wastes build and test time. A caller-declared form-only label is not evidence that the promise stayed the same.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

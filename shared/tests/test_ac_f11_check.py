@@ -25,7 +25,7 @@ def _repo(tmp_path: Path) -> Path:
 
 
 def _result(**kw) -> dict:
-    return ad.decide([{"kind": "add", "owner_fr": "FR-01.03", "new_text": "A saved draft survives a restart", **kw}], {"acs": {}, "frs": {"FR-01.03"}})
+    return ad.decide([{"kind": "add", "owner_fr": "FR-01.03", "new_text": "Given a saved draft, when the app restarts, then the draft survives a restart", **kw}], {"acs": {}, "frs": {"FR-01.03"}})
 
 
 # --- the F11 check ----------------------------------------------------------------------------------
@@ -94,10 +94,10 @@ def test_check_restore_needs_a_base_catalog_ac_and_a_test_that_names_it(branch):
 @pytest.mark.covers("FR-01.11/AC49")
 def test_check_compares_the_frozen_text_with_the_catalog_in_the_diff(branch):
     root, commit = branch
-    commit({"shared/scripts/a.py": "x = 1\n", _SPEC: _spec_with("A saved draft survives a restart")})
+    commit({"shared/scripts/a.py": "x = 1\n", _SPEC: _spec_with("Given a saved draft, when the app restarts, then the draft survives a restart")})
     head = _record(root, commit, _result())
     assert chk.check_pre_build_ac_recorded(root, _RUN, head).ok
-    head = _record(root, commit, _result(new_text="Drafts never vanish"))
+    head = _record(root, commit, _result(new_text="Given a saved draft, when it ages, then Drafts never vanish"))
     res = chk.check_pre_build_ac_recorded(root, _RUN, head)
     assert not res.ok and "Drafts never vanish" in res.detail and "survives a restart" in res.detail and "superseded 1 time" in res.detail
 
@@ -119,19 +119,19 @@ def test_check_warns_on_a_catalog_edit_no_item_names_even_without_an_observable_
 @pytest.mark.covers("FR-01.11/AC49")
 def test_check_reruns_the_wording_check_against_identifiers_of_the_committed_diff(branch):
     root, commit = branch
-    commit({"shared/scripts/plan2go.py": "x = 1\n", "shared/scripts/review-gate.py": "y = 1\n", _SPEC: _spec_with("The plan2go keeps a draft")})
-    head = _record(root, commit, _result(new_text="The plan2go keeps a draft"))
+    commit({"shared/scripts/plan2go.py": "x = 1\n", "shared/scripts/review-gate.py": "y = 1\n", _SPEC: _spec_with("Given a draft, when the plan2go runs, then it keeps the draft")})
+    head = _record(root, commit, _result(new_text="Given a draft, when the plan2go runs, then it keeps the draft"))
     assert "does not read as an outcome" in chk.check_pre_build_ac_recorded(root, _RUN, head).detail
     # a plain hyphenated file name is ordinary prose, not a banned code name
-    head = _record(root, commit, _result(new_text="The review-gate keeps a draft"))
+    head = _record(root, commit, _result(new_text="Given a draft, when the review-gate runs, then it keeps the draft"))
     assert "does not read as an outcome" not in chk.check_pre_build_ac_recorded(root, _RUN, head).detail
 
 
 @pytest.mark.covers("FR-01.11/AC49")
 def test_check_warns_about_an_unsigned_asked_decision_only_in_an_unattended_run(branch, monkeypatch):
     root, commit = branch
-    head = commit({"shared/scripts/a.py": "x = 1\n", _SPEC: _spec_with("A saved draft survives a restart")})
-    base = {"kind": "add", "new_text": "A saved draft survives a restart"}
+    head = commit({"shared/scripts/a.py": "x = 1\n", _SPEC: _spec_with("Given a saved draft, when the app restarts, then the draft survives a restart")})
+    base = {"kind": "add", "new_text": "Given a saved draft, when the app restarts, then the draft survives a restart"}
     cat = {"acs": {}, "frs": {"FR-01.03"}, "titles": {"FR-01.03": "Saving drafts"}}
     q = ad.decide([base], cat, bind_id="r")["questions"][0]
     key = ac_hold.load_key(create=True)
@@ -248,7 +248,7 @@ def test_integration_an_unattended_question_flows_from_the_tool_to_a_held_unit_a
     from tools import ac_decision as cli
     root = _repo(tmp_path)
     ask = tmp_path / "ask.json"
-    ask.write_text(json.dumps({"items": [{"kind": "add", "new_text": "A saved draft survives a restart"}]}), encoding="utf-8")
+    ask.write_text(json.dumps({"items": [{"kind": "add", "new_text": "Given a saved draft, when the app restarts, then the draft survives a restart"}]}), encoding="utf-8")
     assert cli.main(["--project-root", str(root), "--from-json", str(ask), "--base-ref", "HEAD", "--autonomous", "--sub-iterate-id", "Q1", "--run-id", "r1", "--bind-id", "camp--Q1"]) == 10
     escalation = json.loads(capsys.readouterr().out)["escalation"]
     state = _hold_state(tmp_path, ("Q1", "Q2"))

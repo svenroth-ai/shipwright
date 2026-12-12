@@ -19,9 +19,9 @@ _OLD = cat_of(BASE_SPEC)["acs"]["FR-01.03.AC05"]
 @pytest.mark.covers("FR-01.11/AC49")
 def test_every_auto_assigned_item_is_decided_by_auto_and_unconfirmed_and_shows_a_created_requirement():
     cat = cat_of(BASE_SPEC)
-    items = [{"kind": "add", "new_text": "A saved draft survives a restart"}, {"kind": "add", "new_text": "Orbits remain stable"},
-             {"kind": "change", "ac": "FR-01.03.AC05", "old_text": _OLD, "new_text": "A draft is kept for a year"}, {"kind": "remove", "ac": "FR-01.04.AC01", "old_text": cat["acs"]["FR-01.04.AC01"]},
-             {"kind": "add", "new_text": "Offline use works", "new_fr": {"id": "FR-01.30", "title": "Offline use"}}]
+    items = [{"kind": "add", "new_text": "Given a saved draft, when the app restarts, then the draft survives a restart"}, {"kind": "add", "new_text": "Given a satellite, when it settles, then its orbit remains stable"},
+             {"kind": "change", "ac": "FR-01.03.AC05", "old_text": _OLD, "new_text": "Given a draft, when it is saved, then it is kept for a year"}, {"kind": "remove", "ac": "FR-01.04.AC01", "old_text": cat["acs"]["FR-01.04.AC01"]},
+             {"kind": "add", "new_text": "Given an offline device, when the app opens, then offline use works", "new_fr": {"id": "FR-01.30", "title": "Offline use"}}]
     r = _decided(items, cat, mode="auto")
     assert r["status"] == "ok"
     assert [(d["decided_by"], d["confirmed"]) for d in r["ac_decisions"]] == [("auto", False)] * 5
@@ -35,8 +35,8 @@ def test_every_auto_assigned_item_is_decided_by_auto_and_unconfirmed_and_shows_a
 @pytest.mark.covers("FR-01.11/AC49")
 def test_an_answered_item_is_operator_confirmed_and_an_item_code_decided_alone_is_code_unconfirmed():
     cat = cat_of(BASE_SPEC)
-    q = _decided([{"kind": "add", "new_text": "A saved draft survives a restart"}], cat, bind_id="b")["questions"][0]
-    items = [{"kind": "add", "new_text": "A saved draft survives a restart"}, {"kind": "add", "owner_fr": "FR-01.03", "new_text": "A draft is kept"}, {"kind": "exempt"}]
+    q = _decided([{"kind": "add", "new_text": "Given a saved draft, when the app restarts, then the draft survives a restart"}], cat, bind_id="b")["questions"][0]
+    items = [{"kind": "add", "new_text": "Given a saved draft, when the app restarts, then the draft survives a restart"}, {"kind": "add", "owner_fr": "FR-01.03", "new_text": "Given a draft, when saved, then it is kept"}, {"kind": "exempt"}]
     r = _decided(items, cat, bind_id="b", answers=[ans(q, "yes", "FR-01.03")])
     assert [d["mode"] for d in r["ac_decisions"]] == ["asked", "auto", "auto"]
     assert [(d["decided_by"], d["confirmed"]) for d in r["ac_decisions"]] == [("operator", True), ("code", False), ("code", False)]      # no question was shown for the last two
@@ -48,7 +48,7 @@ def test_an_answered_item_is_operator_confirmed_and_an_item_code_decided_alone_i
 @pytest.mark.covers("FR-01.11/AC49")
 def test_the_fields_are_in_the_frozen_record_and_a_model_cannot_set_them(tmp_path):
     cat = cat_of(BASE_SPEC)
-    spoof = {"kind": "add", "new_text": "A saved draft survives a restart", "decided_by": "operator", "confirmed": True}
+    spoof = {"kind": "add", "new_text": "Given a saved draft, when the app restarts, then the draft survives a restart", "decided_by": "operator", "confirmed": True}
     r = _decided([spoof], cat, mode="auto")
     assert r["resolved_items"][0]["decided_by"] == "auto" and r["resolved_items"][0]["confirmed"] is False       # code writes them, whatever the declaration said
     rec = ar.append_record(_repo(tmp_path), _RUN, r)
@@ -117,7 +117,7 @@ def _off_repo(tmp_path, monkeypatch, marker: bool):
     monkeypatch.delenv("SHIPWRIGHT_AC_MODE", raising=False)                                           # the FLAG is the only source: no variable, no config
     root = _repo(tmp_path)
     base = _git(root, "rev-parse", "HEAD")
-    (tmp_path / "ask.json").write_text(json.dumps({"items": [{"kind": "add", "new_text": "A saved draft survives a restart"}]}), encoding="utf-8")
+    (tmp_path / "ask.json").write_text(json.dumps({"items": [{"kind": "add", "new_text": "Given a saved draft, when the app restarts, then the draft survives a restart"}]}), encoding="utf-8")
     if marker:
         assert cli.main(["--project-root", str(root), "--from-json", str(tmp_path / "ask.json"), "--base-ref", "HEAD", "--run-id", _RUN, "--ac-mode", "off"]) == 0
     head = _commit(root, {"shared/scripts/a.py": "x = 1"})                                              # git add -A also commits the marker the tool wrote
@@ -153,7 +153,7 @@ def _marker_run(tmp_path, monkeypatch, mode: str, record: bool):
     monkeypatch.delenv("SHIPWRIGHT_AC_MODE", raising=False)
     root = _repo(tmp_path)
     base = _git(root, "rev-parse", "HEAD")
-    (tmp_path / "ask.json").write_text(json.dumps({"items": [{"kind": "add", "new_text": "A saved draft survives a restart"}]}), encoding="utf-8")
+    (tmp_path / "ask.json").write_text(json.dumps({"items": [{"kind": "add", "new_text": "Given a saved draft, when the app restarts, then the draft survives a restart"}]}), encoding="utf-8")
     assert cli.main(["--project-root", str(root), "--from-json", str(tmp_path / "ask.json"), "--base-ref", "HEAD", "--run-id", _RUN, "--ac-mode", mode,
                      "--no-suggest"]) in (0, 10)
     if record:

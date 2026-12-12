@@ -12,7 +12,7 @@ from lib import ac_hold
 from lib import ac_suggest as su
 from tools import ac_decision as cli
 
-_PROMISE = "A draft that is older than 30 days is deleted unless the owner keeps it"
+_PROMISE = "Given a draft the owner has not kept, when it is older than 30 days, then it is deleted"
 _CAT = {"acs": {"FR-01.03.AC01": "Given a draft, when saved, then it is kept."}, "frs": {"FR-01.03", "FR-01.04"},
         "titles": {"FR-01.03": "Saving drafts", "FR-01.04": "Sharing drafts"}, "unparsed": False}
 
@@ -24,8 +24,8 @@ def test_decide_asks_the_suggester_only_for_a_question_it_renders_and_never_for_
     def suggester(n, item):
         asked.append(n)
         return None
-    items = [{"kind": "add", "owner_fr": "FR-01.03", "new_text": "A draft is kept"},                  # one owner: decided alone, no question
-             {"kind": "add", "new_text": "Writes to shared/scripts/x.py"},                            # fails the wording check
+    items = [{"kind": "add", "owner_fr": "FR-01.03", "new_text": "Given a draft, when saved, then it is kept"},                  # one owner: decided alone, no question
+             {"kind": "add", "new_text": "Given a draft, when saved, then it is written to shared/scripts/x.py"},                            # fails the wording check
              {"kind": "add", "new_text": _PROMISE}]                                                   # the only question
     r = ad.decide(items, _CAT, suggest=suggester)
     assert r["status"] == "invalid" and asked == [2]                                                    # never for the auto item (0) or the one that fails the wording check (1)
