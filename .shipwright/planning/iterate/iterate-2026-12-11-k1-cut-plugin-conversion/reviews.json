@@ -128,15 +128,15 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-12T00:32:12.551854+00:00",
+      "completed_at": "2026-12-12T01:06:44.395501+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "3970c8e017dee5774e30e0043146959c20e236bb",
-      "reviewer_notes": "The reviewer checked the integrated branch and test directly. The base-relative product diff remains byte-identical. WSL and F11 are outside this review. The old Stage 2 record is preserved in the integrated commit and in the earlier local review capture.",
+      "reviewed_commit": "8c9d23410814c78b362c0d92cef542e698b4cda2",
+      "reviewer_notes": "The product verdict for 3970c8e0 stands. The reviewer read the pinned commit and the new review record, which truthfully binds the prior verdict to 3970c8e0. The reviewer used the coordinator's verified path list for the review-only delta. No tests rerun.",
       "misfit_verdicts": [
         {
           "kind": "verdict",
@@ -148,17 +148,27 @@
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 0,
-      "findings": [],
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "boundary and contract",
+          "file": "plugins/shipwright-iterate/skills/iterate/references/F11.md:177-185,291-297",
+          "line": null,
+          "finding": "Claim under doubt: F11 passed on the review pin. — The archived binding replay and F0 certificate name earlier commits. Neither substitutes for the pinned F11 output, which the reviewer could not locate.",
+          "suggestion": "Supply the existing F11 output for the exact pin with exit 0 or rerun that verifier at the pin.",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-12T00:01:15.250269+00:00",
-      "disposition": null,
+      "completed_at": "2026-12-12T01:06:44.512606+00:00",
+      "disposition": "Reviewer confirmed PASS after seeing the existing F11 execution on the exact pin: 30 ok, 3 warnings, 0 errors, 8 skipped; exit 0. No product finding.",
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "20adc9317386ce611b18cd46308088399ab3cdf4"
+      "reviewed_commit": "8c9d23410814c78b362c0d92cef542e698b4cda2"
     },
     "external_code": {
       "review_type": "external_code",
@@ -182,14 +192,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-11T22:58:14.765357+00:00",
+      "completed_at": "2026-12-12T01:05:54.142173+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "b22ec8f22c1477453799445cc2acc7a204569116"
+      "reviewed_commit": "8c9d23410814c78b362c0d92cef542e698b4cda2"
     },
     "plan_internal": {
       "review_type": "plan_internal",
