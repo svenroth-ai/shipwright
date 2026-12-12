@@ -50,7 +50,7 @@ def started(tmp_path):
     return root
 
 
-@pytest.mark.covers("FR-01.11/AC81")
+@pytest.mark.covers("FR-01.27/AC81")
 def test_init_writes_t0_and_the_panel_unit_and_the_units_list_matches_the_golden(started):
     cdir, state_path = _paths(started)
     units = json.loads((cdir / "UNITS.json").read_text(encoding="utf-8"))
@@ -65,7 +65,7 @@ def test_init_writes_t0_and_the_panel_unit_and_the_units_list_matches_the_golden
     assert state["gate_hold"]["campaign"] == SLUG
 
 
-@pytest.mark.covers("FR-01.11/AC109")
+@pytest.mark.covers("FR-01.27/AC109")
 def test_init_stamps_the_campaign_with_the_binding_version_and_t0_asks_for_binding_json(started):
     cdir, _ = _paths(started)
     assert json.loads((cdir / cc.cunits.BINDING_MARKER).read_text(encoding="utf-8")) == {"binding_version": cc.cunits.BINDING_VERSION}
@@ -73,7 +73,7 @@ def test_init_stamps_the_campaign_with_the_binding_version_and_t0_asks_for_bindi
     assert "conversion_tools.py binding" in scope["scope"] and "binding.json" in scope["scope"] and "five tool outputs" in scope["acceptance_criteria"]
 
 
-@pytest.mark.covers("FR-01.11/AC81")
+@pytest.mark.covers("FR-01.27/AC81")
 def test_the_loop_accepts_the_campaign_and_claims_t0(started):
     r = _loop_claim(started, "next-batch", "--campaign-worktree", str(started), "--max-parallel", "2")
     assert r.returncode == 0, r.stderr
@@ -81,7 +81,7 @@ def test_the_loop_accepts_the_campaign_and_claims_t0(started):
     assert [c["id"] for c in claimed] == ["T0"] and claimed[0]["base_branch"] == "origin/main"
 
 
-@pytest.mark.covers("FR-01.11/AC81")
+@pytest.mark.covers("FR-01.27/AC81")
 def test_a_second_init_and_a_blocked_init_write_nothing(started, tmp_path, capsys):
     _, state_path = _paths(started)
     before = state_path.read_text(encoding="utf-8")
@@ -96,7 +96,7 @@ def test_a_second_init_and_a_blocked_init_write_nothing(started, tmp_path, capsy
     assert json.loads(capsys.readouterr().out)["skipped_checks"] == ["q1"]
 
 
-@pytest.mark.covers("FR-01.11/AC82")
+@pytest.mark.covers("FR-01.27/AC82")
 def test_with_t0_merged_next_batch_holds_instead_of_finishing(started):
     _, state_path = _paths(started)
     state = json.loads(state_path.read_text(encoding="utf-8"))
@@ -113,7 +113,7 @@ def test_with_t0_merged_next_batch_holds_instead_of_finishing(started):
     assert _loop_claim(started, "next-batch", "--campaign-worktree", str(started), "--max-parallel", "1").returncode == 7
 
 
-@pytest.mark.covers("FR-01.11/AC81")
+@pytest.mark.covers("FR-01.27/AC81")
 def test_init_refuses_a_root_that_is_not_the_campaign_worktree_unless_told(tmp_path, capsys):
     root = tmp_path / "somewhere"
     make_repo(root)
@@ -125,7 +125,7 @@ def test_init_refuses_a_root_that_is_not_the_campaign_worktree_unless_told(tmp_p
     assert out["loop_id"] == json.loads(_paths(root)[1].read_text(encoding="utf-8"))["loop_id"]
 
 
-@pytest.mark.covers("FR-01.11/AC81")
+@pytest.mark.covers("FR-01.27/AC81")
 def test_t0_outputs_live_on_a_tracked_path_and_a_second_init_names_the_recovery(started, capsys):
     scope = json.loads(GOLDEN.read_text(encoding="utf-8"))[0]["scope"]
     assert ".shipwright/planning/campaigns/dfp-grade-t0/inventory.json" in scope and "iterate/campaigns/dfp-grade/t0" not in scope
@@ -137,7 +137,7 @@ def test_t0_outputs_live_on_a_tracked_path_and_a_second_init_names_the_recovery(
     assert "gate_hold.py set --state" in capsys.readouterr().err
 
 
-@pytest.mark.covers("FR-01.11/AC81")
+@pytest.mark.covers("FR-01.27/AC81")
 def test_a_part_way_failure_exits_1_and_names_the_recovery(tmp_path, monkeypatch, capsys):
     root = tmp_path / "campaign-dfp-grade"
     make_repo(root)
@@ -157,7 +157,7 @@ def test_a_part_way_failure_exits_1_and_names_the_recovery(tmp_path, monkeypatch
     assert _paths(third)[1].exists()   # the loop exists: the recovery command in the message applies
 
 
-@pytest.mark.covers("FR-01.11/AC81")
+@pytest.mark.covers("FR-01.27/AC81")
 def test_init_refuses_a_definition_outside_the_repository(tmp_path, capsys):
     root = tmp_path / "campaign-dfp-grade"
     make_repo(root)
@@ -167,7 +167,7 @@ def test_init_refuses_a_definition_outside_the_repository(tmp_path, capsys):
     assert "outside the repository" in capsys.readouterr().err and not _paths(root)[0].exists()
 
 
-@pytest.mark.covers("FR-01.11/AC81")
+@pytest.mark.covers("FR-01.27/AC81")
 def test_init_says_which_start_conditions_were_not_verified(tmp_path, capsys):
     root = tmp_path / "campaign-dfp-grade"
     make_repo(root)   # no cache-sync script in the fixture repo: an advisory, not a block
@@ -175,7 +175,7 @@ def test_init_says_which_start_conditions_were_not_verified(tmp_path, capsys):
     assert any("cache-sync" in u for u in json.loads(capsys.readouterr().out)["unverified"])
 
 
-@pytest.mark.covers("FR-01.11/AC81")
+@pytest.mark.covers("FR-01.27/AC81")
 def test_a_failing_cluster_report_blocks_init_unless_skipped_on_purpose(tmp_path, monkeypatch, capsys):
     import tools.fr_cluster_report as fcr
     monkeypatch.setattr(fcr, "build_report", lambda r: 1 / 0)

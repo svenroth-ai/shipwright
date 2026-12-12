@@ -37,7 +37,7 @@ def _read(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-@pytest.mark.covers("FR-01.11/AC82")
+@pytest.mark.covers("FR-01.27/AC82")
 def test_set_is_idempotent_and_keeps_the_original_age(tmp_path):
     path = _state(tmp_path)
     first = gate_hold.set_hold(path, campaign="dfp-x")
@@ -45,7 +45,7 @@ def test_set_is_idempotent_and_keeps_the_original_age(tmp_path):
     assert gate_hold.set_hold(path, campaign="dfp-x") == first   # a repeated init does not reset the clock
 
 
-@pytest.mark.covers("FR-01.11/AC82")
+@pytest.mark.covers("FR-01.27/AC82")
 def test_set_refuses_a_finalized_loop_and_a_section_loop(tmp_path):
     with pytest.raises(ValueError, match="finalized"):
         gate_hold.set_hold(_state(tmp_path, finalized=True), campaign="c")
@@ -53,7 +53,7 @@ def test_set_refuses_a_finalized_loop_and_a_section_loop(tmp_path):
         gate_hold.set_hold(_state(tmp_path, kind="section"), campaign="c")
 
 
-@pytest.mark.covers("FR-01.11/AC82")
+@pytest.mark.covers("FR-01.27/AC82")
 def test_next_batch_answers_exit_7_with_the_age_instead_of_done(tmp_path, capsys):
     path = _state(tmp_path)
     assert _next(path) == 2 and json.loads(capsys.readouterr().out)["done"] is True   # no hold: the ordinary all-done answer
@@ -65,7 +65,7 @@ def test_next_batch_answers_exit_7_with_the_age_instead_of_done(tmp_path, capsys
     assert "finalized" not in _read(path)   # nothing drained or finalized
 
 
-@pytest.mark.covers("FR-01.11/AC82")
+@pytest.mark.covers("FR-01.27/AC82")
 def test_a_hold_with_an_unmerged_unit_is_the_ordinary_terminal_case(tmp_path, capsys):
     for statuses in (("merged", "failed"), ("held",)):
         path = _state(tmp_path, statuses=statuses)
@@ -74,7 +74,7 @@ def test_a_hold_with_an_unmerged_unit_is_the_ordinary_terminal_case(tmp_path, ca
         capsys.readouterr()
 
 
-@pytest.mark.covers("FR-01.11/AC82")
+@pytest.mark.covers("FR-01.27/AC82")
 def test_a_t0_held_only_for_an_unconfirmed_merge_still_holds_the_gate(tmp_path, capsys):
     path = _state(tmp_path)
     state = _read(path)
@@ -88,14 +88,14 @@ def test_a_t0_held_only_for_an_unconfirmed_merge_still_holds_the_gate(tmp_path, 
     assert _next(path) == 2   # a real hold is still the ordinary terminal case
 
 
-@pytest.mark.covers("FR-01.11/AC82")
+@pytest.mark.covers("FR-01.27/AC82")
 def test_a_pending_unit_is_still_claimed_under_a_hold(tmp_path, capsys):
     path = _state(tmp_path, statuses=("merged", "pending"))
     gate_hold.set_hold(path, campaign="c")
     assert _next(path) == 0 and json.loads(capsys.readouterr().out)["claimed"][0]["id"] == "U1"
 
 
-@pytest.mark.covers("FR-01.11/AC82")
+@pytest.mark.covers("FR-01.27/AC82")
 def test_an_old_hold_is_reported_stale_and_never_released(tmp_path, capsys):
     path = _state(tmp_path)
     state = _read(path)
@@ -107,7 +107,7 @@ def test_an_old_hold_is_reported_stale_and_never_released(tmp_path, capsys):
     assert _next(path) == 7 and "gate_hold" in _read(path)   # asking again changes nothing
 
 
-@pytest.mark.covers("FR-01.11/AC82")
+@pytest.mark.covers("FR-01.27/AC82")
 def test_clear_needs_a_reason_and_restores_the_all_done_answer(tmp_path, capsys):
     path = _state(tmp_path)
     gate_hold.set_hold(path, campaign="c")
@@ -121,7 +121,7 @@ def test_clear_needs_a_reason_and_restores_the_all_done_answer(tmp_path, capsys)
         gate_hold.clear_hold(path, reason="again")
 
 
-@pytest.mark.covers("FR-01.11/AC82")
+@pytest.mark.covers("FR-01.27/AC82")
 def test_the_flag_survives_a_new_process_and_a_repeated_loop_init(tmp_path):
     path = _state(tmp_path, statuses=("pending",))
     gate_hold.set_hold(path, campaign="c")
@@ -137,7 +137,7 @@ def test_the_flag_survives_a_new_process_and_a_repeated_loop_init(tmp_path):
     assert cli.returncode == 0 and json.loads(cli.stdout)["hold"] == before
 
 
-@pytest.mark.covers("FR-01.11/AC82")
+@pytest.mark.covers("FR-01.27/AC82")
 def test_the_exit_code_table_and_the_reference_branch_exist():
     table = (REFS / "campaign-dependency-graphs.md").read_text(encoding="utf-8")
     assert any(ln.startswith("| `7`") and "gate_hold" in ln and "campaign-step-gate-hold.md" in ln for ln in table.splitlines())
@@ -148,7 +148,7 @@ def test_the_exit_code_table_and_the_reference_branch_exist():
         assert needle in ref
 
 
-@pytest.mark.covers("FR-01.11/AC82")
+@pytest.mark.covers("FR-01.27/AC82")
 def test_the_cli_sets_and_clears_the_hold_for_the_recovery_path(tmp_path):
     path = _state(tmp_path)
     tool = str(REPO / "shared" / "scripts" / "lib" / "gate_hold.py")
@@ -166,7 +166,7 @@ def _finalize(path: Path) -> int:
     return cmd_finalize(argparse.Namespace(state=str(path)))
 
 
-@pytest.mark.covers("FR-01.11/AC82")
+@pytest.mark.covers("FR-01.27/AC82")
 def test_finalize_refuses_under_a_hold_with_the_distinct_code_and_leaves_the_state_alone(tmp_path, capsys):
     path = _state(tmp_path)
     claimed = _read(path)
@@ -180,7 +180,7 @@ def test_finalize_refuses_under_a_hold_with_the_distinct_code_and_leaves_the_sta
     assert _finalize(path) == 0 and _read(path)["finalized"] is True   # without the hold, finalize works as before
 
 
-@pytest.mark.covers("FR-01.11/AC82")
+@pytest.mark.covers("FR-01.27/AC82")
 def test_a_t0_with_an_unconfirmed_merge_is_reported_as_such_and_the_code_sets_agree(tmp_path):
     from held_merge_reconciliation import RECONCILABLE_REASON_CODES
     path = _state(tmp_path)

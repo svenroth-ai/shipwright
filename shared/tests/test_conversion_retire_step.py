@@ -32,7 +32,7 @@ Disposition: F-02: later
 """
 
 
-@pytest.mark.covers("FR-01.11/AC150")
+@pytest.mark.covers("FR-01.27/AC150")
 def test_a_retire_finding_needs_one_reason_and_an_evidence_line_and_a_plain_finding_is_not_one():
     found, problems = retire_findings(GOOD)
     assert found == {"F-01": "b"} and problems == []
@@ -48,14 +48,14 @@ def test_a_retire_finding_needs_one_reason_and_an_evidence_line_and_a_plain_find
     assert twice == {} and "more than one" in problems[0]
 
 
-@pytest.mark.covers("FR-01.11/AC150")
+@pytest.mark.covers("FR-01.27/AC150")
 def test_a_retire_line_inside_a_code_fence_or_an_answer_line_is_not_read():
     fenced = GOOD.replace("Disposition: F-02: later", "Disposition: F-02: later\n\n```\n- **F-09: example**\n  - Severity: retire (z)\n```\n")
     assert retire_findings(fenced) == ({"F-01": "b"}, [])
     assert analyse(fenced).findings == ["F-01", "F-02"]
 
 
-@pytest.mark.covers("FR-01.11/AC150")
+@pytest.mark.covers("FR-01.27/AC150")
 def test_the_decisions_file_lists_the_retire_ids_and_a_take_along_answer_resolves_to_retire():
     tpl = cd.template("shipwright-x", ["F-01", "F-02"], [], "fp", ["F-01"])
     assert tpl["retire"] == ["F-01"]
@@ -70,7 +70,7 @@ def test_the_decisions_file_lists_the_retire_ids_and_a_take_along_answer_resolve
     assert any("retire is" in p for p in cd.validate(cd.template("shipwright-x", ["F-01"], [], "fp", ["F-01"]) | {"retire": ["F-01"]}, "shipwright-x", ["F-01"], [], "fp", []))
 
 
-@pytest.mark.covers("FR-01.11/AC150")
+@pytest.mark.covers("FR-01.27/AC150")
 def test_the_gate_document_shows_retire_findings_as_their_own_block_with_the_reasons_and_the_never_list():
     titles = {"F-01": "An old rule that repeats a gate", "F-02": "Something else"}
     text = "\n".join(g1._findings(titles, {"F-01": "b"}))
@@ -81,7 +81,7 @@ def test_the_gate_document_shows_retire_findings_as_their_own_block_with_the_rea
     assert "### 6a" not in "\n".join(g1._findings(titles, {}))                                   # no block when there is none
 
 
-@pytest.mark.covers("FR-01.11/AC150")
+@pytest.mark.covers("FR-01.27/AC150")
 def test_a_retire_unit_may_record_change_and_remove_but_no_other_conversion_unit_may_and_it_gets_no_lock_exemption():
     def run(unit: str, kind: str, trips: list | None = None) -> list[str]:
         obs = {"unit": unit, "ac_records": [{"unit": unit, "kind": kind, "ac": "FR-01.01/AC01"}], "scope_frs": ["FR-01.01"], "lock_trips": trips or [],
@@ -94,7 +94,7 @@ def test_a_retire_unit_may_record_change_and_remove_but_no_other_conversion_unit
     assert run("Rt-F-01", "unchanged", trip) == ["promise_lock_trip"]                            # citing an approved id does not help: there is no lock before Tp
 
 
-@pytest.mark.covers("FR-01.11/AC150")
+@pytest.mark.covers("FR-01.27/AC150")
 def test_the_retire_unit_is_neither_a_wave_unit_nor_lock_exempt_and_its_id_is_checked():
     assert ids.is_retire_unit("Rt-F-03") and ids.retire_unit_for("F-03") == "Rt-F-03"
     for other in ("Rt-W-01", "Rt-F-1", "Wf-F-03", "T1", "Rt-F-03-x"):
@@ -104,7 +104,7 @@ def test_the_retire_unit_is_neither_a_wave_unit_nor_lock_exempt_and_its_id_is_ch
         ids.retire_unit_for("W-01")
 
 
-@pytest.mark.covers("FR-01.11/AC150")
+@pytest.mark.covers("FR-01.27/AC150")
 def test_the_final_report_names_the_retire_unit_and_refuses_a_retire_answer_without_one():
     assert cf.unit_label("Rt-F-03") == "retirement of finding F-03"
     closure = {"open_findings": [], "findings_problems": [], "weight_without_decision": [], "weight_default_later": [], "findings_default_later": []}
@@ -116,7 +116,7 @@ def test_the_final_report_names_the_retire_unit_and_refuses_a_retire_answer_with
     assert not any("retire unit" in p for p in problems)
 
 
-@pytest.mark.covers("FR-01.11/AC150")
+@pytest.mark.covers("FR-01.27/AC150")
 def test_the_optional_golden_edits_approval_defaults_to_denied_and_a_no_stops_nothing():
     tpl = cd.template("shipwright-x", [], [], "fp")
     assert "golden_edits" in tpl["approvals"] and cd.OPTIONAL_APPROVALS == ("golden_edits",)
@@ -130,7 +130,7 @@ def test_the_optional_golden_edits_approval_defaults_to_denied_and_a_no_stops_no
     assert any("golden_edits" in p for p in cd.validate(answered, "shipwright-x", [], [], "fp"))
 
 
-@pytest.mark.covers("FR-01.11/AC150")
+@pytest.mark.covers("FR-01.27/AC150")
 def test_a_retire_unit_records_only_under_its_own_id_and_a_bad_retire_list_is_named():
     rec = {"unit": "Rt-F-02", "kind": "remove", "ac": "FR-01.11/AC1"}
     ok = stops._ac_problems({"unit": "Rt-F-02", "scope_frs": ["FR-01.11"], "ac_records": [rec]})

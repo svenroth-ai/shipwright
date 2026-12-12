@@ -18,7 +18,7 @@ import conversion_wave as cli  # noqa: E402
 from lib import conversion_wave_collect as collect  # noqa: E402
 from shared.tests.test_conversion_wave_cli import CAMPAIGN, T0, commit, git, make_repo, run  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC94", "FR-01.11/AC95", "FR-01.11/AC96")
+pytestmark = pytest.mark.covers("FR-01.27/AC94", "FR-01.27/AC95", "FR-01.27/AC96")
 
 CHANGE = {"unit": "Wf-F-01", "ac_items": [{"kind": "change", "ac": "x"}]}
 

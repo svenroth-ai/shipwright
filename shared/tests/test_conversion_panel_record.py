@@ -17,7 +17,7 @@ from lib import conversion_panel_dossier as doss  # noqa: E402
 from lib import conversion_panel_record as prec  # noqa: E402
 from lib import conversion_panel_resolve as pres  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC110")
+pytestmark = pytest.mark.covers("FR-01.27/AC110")
 
 
 def test_the_record_refuses_a_second_answer_a_wrong_dossier_an_unknown_voice_and_a_late_answer(tmp_path):

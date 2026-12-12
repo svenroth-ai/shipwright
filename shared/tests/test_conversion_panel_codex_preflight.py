@@ -1,4 +1,4 @@
-"""Before GPT is asked: the panel shows that the Codex program gets no tool and adds nothing, else it refuses (FR-01.11 AC127). Fake program only."""
+"""Before GPT is asked: the panel shows that the Codex program gets no tool and adds nothing, else it refuses (FR-01.27 AC127). Fake program only."""
 
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ def prepare(home, program):
     return pre.prepare(MODEL, run=program, environ={pre.HOME_VAR: str(home), "CODEX_HOME": "another"})
 
 
-@pytest.mark.covers("FR-01.11/AC127")
+@pytest.mark.covers("FR-01.27/AC127")
 def test_a_locked_down_program_is_ready_and_the_catalog_is_cut_to_text(home):
     program = Program()
     ready, why = prepare(home, program)
@@ -68,7 +68,7 @@ def test_a_locked_down_program_is_ready_and_the_catalog_is_cut_to_text(home):
     assert entry["base_instructions"] == pre.BASE_INSTRUCTIONS and entry["context_window"] == 1
 
 
-@pytest.mark.covers("FR-01.11/AC127")
+@pytest.mark.covers("FR-01.27/AC127")
 def test_the_check_runs_with_the_same_settings_as_the_call_and_in_an_empty_home(home):
     program = Program()
     prepare(home, program)
@@ -82,7 +82,7 @@ def test_the_check_runs_with_the_same_settings_as_the_call_and_in_an_empty_home(
     assert Path(kw["env"]["CODEX_HOME"]) != home and "OPENROUTER_API_KEY" not in kw["env"]
 
 
-@pytest.mark.covers("FR-01.11/AC127")
+@pytest.mark.covers("FR-01.27/AC127")
 @pytest.mark.parametrize("rendered, word", [
     ([{"type": "additional_tools", "tools": [{"name": "functions", "tools": [{"name": "exec"}]}]}, *GOOD[1:]], "functions.exec"),
     ([{"type": "additional_tools", "tools": [{"name": "collaboration", "tools": [{"name": "spawn_agent"}]}]}, *GOOD[1:]], "spawn_agent"),
@@ -96,7 +96,7 @@ def test_a_tool_or_added_context_refuses(home, rendered, word):
     assert ready is None and word in why and "9.9.9" in why
 
 
-@pytest.mark.covers("FR-01.11/AC127")
+@pytest.mark.covers("FR-01.27/AC127")
 @pytest.mark.parametrize("program", [
     Program(models={"models": [{**ENTRY, "slug": "other"}]}), Program(models={"models": [{"slug": MODEL}]}), Program(models=[]),
     Program(fail="models"), Program(fail="prompt-input"), Program(fail="--version"),
@@ -106,7 +106,7 @@ def test_an_unknown_or_failing_program_refuses(home, program):
     assert ready is None and why
 
 
-@pytest.mark.covers("FR-01.11/AC127")
+@pytest.mark.covers("FR-01.27/AC127")
 @pytest.mark.parametrize("name", ["AGENTS.md", "AGENTS.override.md"])
 def test_global_instructions_refuse_and_nothing_is_run(home, name):
     (home / name).write_text("my private notes", encoding="utf-8")
@@ -115,7 +115,7 @@ def test_global_instructions_refuse_and_nothing_is_run(home, name):
     assert ready is None and name in why and pre.HOME_VAR in why and "private notes" not in why and program.calls == []
 
 
-@pytest.mark.covers("FR-01.11/AC127")
+@pytest.mark.covers("FR-01.27/AC127")
 def test_missing_program_missing_home_and_no_login_refuse(home, tmp_path, monkeypatch):
     assert "does not exist" in pre.prepare(MODEL, run=Program(), environ={pre.HOME_VAR: str(tmp_path / "nowhere")})[1]
     monkeypatch.setattr(legs, "is_codex_available", lambda *, env=None: (False, "codex CLI is not authenticated"))
@@ -124,7 +124,7 @@ def test_missing_program_missing_home_and_no_login_refuse(home, tmp_path, monkey
     assert "not installed" in prepare(home, Program())[1]
 
 
-@pytest.mark.covers("FR-01.11/AC127")
+@pytest.mark.covers("FR-01.27/AC127")
 def test_a_home_whose_own_content_adds_a_tool_refuses_although_the_empty_one_is_clean(home):
     class Leaky(Program):
         def __call__(self, argv, **kw):
@@ -137,20 +137,20 @@ def test_a_home_whose_own_content_adds_a_tool_refuses_although_the_empty_one_is_
     assert ready is None and "context of its own" in why
 
 
-@pytest.mark.covers("FR-01.11/AC127")
+@pytest.mark.covers("FR-01.27/AC127")
 def test_a_relative_codex_home_is_made_absolute(home, monkeypatch):
     monkeypatch.chdir(home.parent)
     ready, why = pre.prepare(MODEL, run=Program(), environ={pre.HOME_VAR: home.name})
     assert why == "" and ready["home"].is_absolute() and ready["home"] == home.resolve()
 
 
-@pytest.mark.covers("FR-01.11/AC127")
+@pytest.mark.covers("FR-01.27/AC127")
 def test_every_codex_call_goes_through_the_launcher_that_kills_the_whole_tree():
     for fn in (pre.prepare, pre.version_of, codex.ask):
         assert (fn.__kwdefaults__ or {}).get("run", (fn.__defaults__ or [None])[-1]) is pre.run_tree
 
 
-@pytest.mark.covers("FR-01.11/AC127")
+@pytest.mark.covers("FR-01.27/AC127")
 def test_the_launcher_ends_a_hung_program_and_its_child(tmp_path):
     child = "import subprocess, sys, time; subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)']); time.sleep(60)"
     started = time.monotonic()
@@ -167,7 +167,7 @@ def test_the_installed_codex_program_is_locked_down_by_these_settings(tmp_path, 
     assert ready, why
 
 
-@pytest.mark.covers("FR-01.11/AC127")
+@pytest.mark.covers("FR-01.27/AC127")
 def test_a_program_that_changed_since_the_check_is_not_asked(home, monkeypatch):
     monkeypatch.setattr(pre, "version_of", lambda *a, **k: "codex-cli 10.0.0")
     reply = codex.ask({"binary": "codex-bin", "home": home, "catalog": {}, "version": "codex-cli 9.9.9"}, "s", "u", model=MODEL,

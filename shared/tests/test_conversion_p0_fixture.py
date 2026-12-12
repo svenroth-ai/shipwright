@@ -19,7 +19,7 @@ from lib.conversion_repo_view import open_view  # noqa: E402
 from lib.conversion_weight import weight_inventory  # noqa: E402
 from shared.tests.conversion_definition_helpers import CHANGELOG_P0, FIXTURES  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC78")
+pytestmark = pytest.mark.covers("FR-01.27/AC78")
 FIXTURE = FIXTURES / "changelog_p0.json"
 PINS = json.loads((FIXTURES / "changelog_p0_pins.json").read_text(encoding="utf-8"))
 SKILL_DIR = "plugins/shipwright-changelog/skills/changelog"
@@ -68,7 +68,7 @@ def test_the_inventory_lists_every_prose_section_of_the_pinned_commit_without_li
 
 
 @needs_commit
-@pytest.mark.covers("FR-01.11/AC79")
+@pytest.mark.covers("FR-01.27/AC79")
 def test_the_weight_inventory_of_the_changelog_names_each_gate_with_an_anchor_or_flags_it():
     d, view = _pinned()
     rep = weight_inventory(d, view)

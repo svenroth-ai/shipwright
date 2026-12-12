@@ -41,13 +41,13 @@ def problems(mutate):
     return cd.validate(data, "acme", FINDING_IDS, ROWS, "fp")
 
 
-@pytest.mark.covers("FR-01.11/AC84")
+@pytest.mark.covers("FR-01.27/AC84")
 def test_the_rows_are_numbered_by_entry_and_a_mislabelled_hook_or_shared_gate_is_never_removable():
     assert [(r["id"], r["entry"]) for r in ROWS] == [("W-01", "a-hook"), ("W-02", "b-gate"), ("W-03", "c-shared"), ("W-04", "d-gate")]
     assert [r["removable"] for r in ROWS] == [False, True, False, True]   # the hook says removable in weight.json; the row does not
 
 
-@pytest.mark.covers("FR-01.11/AC84")
+@pytest.mark.covers("FR-01.27/AC84")
 def test_a_complete_file_is_valid_and_each_wrong_answer_is_named():
     assert problems(lambda d: None) == []
     assert any("not a finding of the findings file" in p for p in problems(lambda d: d["findings"].update({"F-77": "no"})))
@@ -71,20 +71,20 @@ def test_a_complete_file_is_valid_and_each_wrong_answer_is_named():
     assert cd.validate([], "acme", [], []) == ["the decisions file must be a JSON object"]
 
 
-@pytest.mark.covers("FR-01.11/AC84")
+@pytest.mark.covers("FR-01.27/AC84")
 def test_a_changed_weight_list_is_caught_by_the_entry_each_answer_repeats():
     rows = cd.weight_rows({"entries": [_entry("aaa-first"), *REPORT["entries"]]})   # a new entry sorts first and renumbers the others
     assert any("the list changed" in p for p in cd.validate(answers(), "acme", FINDING_IDS, rows, "fp"))
 
 
-@pytest.mark.covers("FR-01.11/AC84")
+@pytest.mark.covers("FR-01.27/AC84")
 def test_only_gates_hooks_and_checks_can_become_weight_rows():
     assert [r["entry"] for r in cd.weight_rows({"entries": [_entry("t", "test"), _entry("g")]})] == ["g"]   # an ordinary test never gets a row (P18)
     with pytest.raises(ValueError, match="knows only"):
         cd.weight_rows({"entries": [_entry("m", "mystery")]})
 
 
-@pytest.mark.covers("FR-01.11/AC84")
+@pytest.mark.covers("FR-01.27/AC84")
 def test_ids_found_after_the_gate_never_renumber_the_answered_ones_and_sort_as_numbers():
     known = {r["id"]: r["entry"] for r in ROWS}
     again = cd.weight_rows({"entries": [_entry("aaa-late"), *REPORT["entries"]]}, known)
@@ -94,7 +94,7 @@ def test_ids_found_after_the_gate_never_renumber_the_answered_ones_and_sort_as_n
     assert [r["id"] for r in many][:3] == ["W-01", "W-02", "W-03"] and many[-1]["id"] == "W-111" and [r["id"] for r in many][98:101] == ["W-99", "W-100", "W-101"]
 
 
-@pytest.mark.covers("FR-01.11/AC84")
+@pytest.mark.covers("FR-01.27/AC84")
 def test_every_answer_pair_resolves_to_its_one_outcome():
     expect = {"later": "later", "no": "nothing"}
     take = {"keep": "write_promise", "remove": "remove", "remove_conditional": "remove_if_tp_test"}
@@ -111,7 +111,7 @@ def test_every_answer_pair_resolves_to_its_one_outcome():
 
 
 
-@pytest.mark.covers("FR-01.11/AC84")
+@pytest.mark.covers("FR-01.27/AC84")
 def test_every_kind_the_weight_sources_can_emit_is_accepted_and_a_repeated_entry_id_is_refused():
     kinds = ("hook", "verifier", "ci_job", "guard", "other")
     assert len(cd.weight_rows({"entries": [_entry(f"e-{k}", k) for k in kinds]})) == len(kinds)

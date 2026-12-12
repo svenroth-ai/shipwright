@@ -90,7 +90,7 @@ BY_DESIGN = {**{i: _STEP for i in ("S3", "S3b", "S3c", "S4", "S6", "S7a", "S7b",
              "S13": "a dispatched run that waits for a person's merge and resumes in a second pass: dry replays one pass"}
 
 
-@pytest.mark.covers("FR-01.11/AC102")
+@pytest.mark.covers("FR-01.27/AC102")
 @pytest.mark.parametrize("scenario, layout", EQUAL, ids=[f"{i}-{lay or 'default'}" for i, lay in EQUAL])
 def test_dry_reproduces_the_committed_replay_trace_step_by_step(tmp_path, home, monkeypatch, capsys, isolated_imports, scenario, layout):
     out = _build(tmp_path, home, monkeypatch, scenario, layout)
@@ -110,7 +110,7 @@ def test_dry_reproduces_the_committed_replay_trace_step_by_step(tmp_path, home, 
         assert Path(sys.modules[name].__file__).resolve().is_relative_to(home.resolve()), name
 
 
-@pytest.mark.covers("FR-01.11/AC102")
+@pytest.mark.covers("FR-01.27/AC102")
 def test_every_changelog_scenario_is_held_equal_or_named_with_its_reason(isolated_imports):
     import fullrun_definition as fd
     table = fd.all_scenarios(fd.import_golden(_REPO, fd.resolve(_REPO))[1])
@@ -126,7 +126,7 @@ _SETS_UP = {"S6", "S7a", "S13"}  # the build runs earlier steps (prior_steps, or
 _REFUSAL_TEXT = {_STEP: "dry replays a whole release flow", _HOOK: "injects a fault before"}
 
 
-@pytest.mark.covers("FR-01.11/AC102")
+@pytest.mark.covers("FR-01.27/AC102")
 @pytest.mark.parametrize("scenario", sorted(BY_DESIGN))
 def test_dry_refuses_every_by_design_scenario_with_the_reason_of_its_class(tmp_path, home, monkeypatch, isolated_imports, scenario):
     out = _build(tmp_path, home, monkeypatch, scenario, warm=scenario in _SETS_UP)
@@ -141,7 +141,7 @@ def test_dry_refuses_every_by_design_scenario_with_the_reason_of_its_class(tmp_p
     assert not (out / "dry.started").exists()
 
 
-@pytest.mark.covers("FR-01.11/AC102")
+@pytest.mark.covers("FR-01.27/AC102")
 def test_uv_stays_reachable_when_the_scratch_path_drops_its_folder(tmp_path):
     import fullrun_env
     import shutil
@@ -155,7 +155,7 @@ def test_uv_stays_reachable_when_the_scratch_path_drops_its_folder(tmp_path):
     assert fullrun_env.keep_uv(tmp_path, os.path.dirname(real) + os.pathsep + "/x") == os.path.dirname(real) + os.pathsep + "/x"
 
 
-@pytest.mark.covers("FR-01.11/AC102")
+@pytest.mark.covers("FR-01.27/AC102")
 def test_dry_is_refused_over_used_evidence_and_collect_refuses_a_mixed_run(tmp_path, home, monkeypatch, isolated_imports):
     out = _build(tmp_path, home, monkeypatch, "S1", "legacy", warm=False)
     for name in ("final.txt", "transcript.jsonl", "dry_steps.json", "dry.started"):  # dry.started: a replay that died half-way
@@ -171,7 +171,7 @@ def test_dry_is_refused_over_used_evidence_and_collect_refuses_a_mixed_run(tmp_p
     assert "dry replay and model evidence" in str(mixed.value)
 
 
-@pytest.mark.covers("FR-01.11/AC102")
+@pytest.mark.covers("FR-01.27/AC102")
 def test_dry_refuses_a_flow_setting_it_does_not_know(tmp_path, home, monkeypatch, isolated_imports):
     out = _build(tmp_path, home, monkeypatch, "S1", "legacy", warm=False)
     run = json.loads((out / "run.json").read_text(encoding="utf-8"))
@@ -182,7 +182,7 @@ def test_dry_refuses_a_flow_setting_it_does_not_know(tmp_path, home, monkeypatch
     assert "does not know the flow setting(s) surprise" in str(stopped.value)
 
 
-@pytest.mark.covers("FR-01.11/AC102")
+@pytest.mark.covers("FR-01.27/AC102")
 def test_a_differing_dry_trace_makes_collect_exit_non_zero_after_writing_the_evidence(tmp_path, home, monkeypatch, capsys, isolated_imports):
     import subprocess
     out = _build(tmp_path, home, monkeypatch, "S1", "legacy")
@@ -197,7 +197,7 @@ def test_a_differing_dry_trace_makes_collect_exit_non_zero_after_writing_the_evi
     assert (out / "collected" / "trace.json").is_file()
 
 
-@pytest.mark.covers("FR-01.11/AC102")
+@pytest.mark.covers("FR-01.27/AC102")
 def test_dry_refuses_a_run_without_a_flow_or_autonomy_setting(tmp_path, home, monkeypatch, isolated_imports):
     out = _build(tmp_path, home, monkeypatch, "S1", "legacy", warm=False)
     run = json.loads((out / "run.json").read_text(encoding="utf-8"))
@@ -208,7 +208,7 @@ def test_dry_refuses_a_run_without_a_flow_or_autonomy_setting(tmp_path, home, mo
     assert "no flow or autonomy setting" in str(stopped.value) and not (out / "dry.started").exists()
 
 
-@pytest.mark.covers("FR-01.11/AC102")
+@pytest.mark.covers("FR-01.27/AC102")
 def test_build_refuses_a_definition_whose_skill_path_is_not_a_file_in_the_tree(tmp_path, home, monkeypatch, isolated_imports):
     plugin = "plugins/shipwright-changelog"
     definition = {"version": 2, "plugin": "shipwright-changelog", "plugin_root": plugin, "skill_path": f"{plugin}/skills/changelog/NO-SUCH.md",

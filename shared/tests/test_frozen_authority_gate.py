@@ -17,7 +17,7 @@ for _p in (str(_HERE), str(_HERE.parent / "scripts"), str(_HERE.parent / "script
 from frozen_authority_support import BRIEF, BRIEF_TEXT, DELTAS, GUARD, HELPER, LOCK, PROSE, RUN, TRACE, commit_deltas, d, git, make_repo, write  # noqa: E402
 from verifiers.frozen_authority import check_frozen_authority  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC108")
+pytestmark = pytest.mark.covers("FR-01.27/AC108")
 
 
 @pytest.fixture()

@@ -21,7 +21,7 @@ import conversion_panel as cli  # noqa: E402
 from conversion_panel_helpers import DEFINITION, ID, Fake, repo  # noqa: E402
 from lib import conversion_panel_auth as auth  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC110")
+pytestmark = pytest.mark.covers("FR-01.27/AC110")
 T0 = ".shipwright/planning/campaigns/dfp-acme-t0"
 AUTH = f"{T0}/panel_authorization.json"
 IDENT = "abc123def4567890"

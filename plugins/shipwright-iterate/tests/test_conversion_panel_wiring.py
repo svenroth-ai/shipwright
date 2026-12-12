@@ -22,7 +22,7 @@ from _conversion_extend_helpers import campaign_dir, merge_t0, state_path, write
 from lib import gate_hold  # noqa: E402
 from test_conversion_extend import CONFIRM, _claim, _read, _refused  # noqa: E402,F401
 
-pytestmark = pytest.mark.covers("FR-01.11/AC110")
+pytestmark = pytest.mark.covers("FR-01.27/AC110")
 
 
 @pytest.fixture(autouse=True)
@@ -189,7 +189,7 @@ def test_a_removal_unit_for_a_legacy_loop_is_refused_before_anything_is_written(
     assert sorted(p.name for p in campaign_dir(root).iterdir()) == before   # no copy, no record, no lock
 
 
-@pytest.mark.covers("FR-01.11/AC110")
+@pytest.mark.covers("FR-01.27/AC110")
 def test_the_panel_voice_agent_has_no_tools_and_the_unit_text_hands_it_the_prompt_inline():
     text = (Path(__file__).resolve().parents[1] / "agents" / "panel-voice.md").read_text(encoding="utf-8")
     head = text.split("---")[1]

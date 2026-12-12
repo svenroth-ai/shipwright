@@ -1,4 +1,4 @@
-"""The GPT voice of the conversion panel through a locked-down ``codex exec``: the event check, the command line, one call (FR-01.11 AC127).
+"""The GPT voice of the conversion panel through a locked-down ``codex exec``: the event check, the command line, one call (FR-01.27 AC127).
 
 The Codex program is always a fake (a stand-in for ``subprocess.run`` and recorded event lines); no provider is ever called.
 """
@@ -32,13 +32,13 @@ def item(kind: str, event: str = "item.completed") -> dict:
     return {"type": event, "item": {"id": "x", "type": kind}}
 
 
-@pytest.mark.covers("FR-01.11/AC127")
+@pytest.mark.covers("FR-01.27/AC127")
 def test_a_stream_of_text_only_gives_the_last_message():
     answer = events.parse_events(stream([*OK[:2], item("agent_message") | {"item": {"type": "agent_message", "text": "thinking aloud"}}, *OK[2:]]))
     assert answer == (VERDICT, "", "")
 
 
-@pytest.mark.covers("FR-01.11/AC127")
+@pytest.mark.covers("FR-01.27/AC127")
 @pytest.mark.parametrize("kind", ["command_execution", "mcp_tool_call", "web_search", "file_change", "collab_tool_call", "todo_list", "spawned_agent", "something_new"])
 @pytest.mark.parametrize("event", ["item.started", "item.updated", "item.completed"])
 def test_any_other_item_throws_the_answer_away(kind, event):
@@ -46,7 +46,7 @@ def test_any_other_item_throws_the_answer_away(kind, event):
     assert (text, cause) == ("", "tool_use") and kind in why
 
 
-@pytest.mark.covers("FR-01.11/AC127")
+@pytest.mark.covers("FR-01.27/AC127")
 @pytest.mark.parametrize("raw, cause", [
     (stream() + "not json\n", "error"),
     (stream([*OK, {"type": "tool.called"}]), "tool_use"),
@@ -63,7 +63,7 @@ def test_an_unreadable_or_unfinished_stream_gives_no_answer(raw, cause):
     assert text == "" and got == cause and why
 
 
-@pytest.mark.covers("FR-01.11/AC127")
+@pytest.mark.covers("FR-01.27/AC127")
 def test_a_reconnect_notice_does_not_spoil_a_finished_turn():
     assert events.parse_events(stream([*OK[:2], {"type": "error", "message": "Reconnecting... 1/5"}, *OK[2:]]))[0] == VERDICT
 
@@ -91,7 +91,7 @@ def call(fake, **kw):
     return codex.ask(READY, "SYSTEM", "USER", model="gpt-6.2-sol", run=fake, **kw)
 
 
-@pytest.mark.covers("FR-01.11/AC127")
+@pytest.mark.covers("FR-01.27/AC127")
 def test_the_command_line_locks_the_program_down_and_the_prompt_goes_in_on_stdin(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "must-not-travel")
     monkeypatch.setenv("CODEX_HOME", "ambient-home")
@@ -116,7 +116,7 @@ def test_the_command_line_locks_the_program_down_and_the_prompt_goes_in_on_stdin
     assert "OPENROUTER_API_KEY" not in env and env["CODEX_HOME"] == "panel-home"
 
 
-@pytest.mark.covers("FR-01.11/AC127")
+@pytest.mark.covers("FR-01.27/AC127")
 @pytest.mark.parametrize("fake, cause", [
     (FakeCodex(stdout=stream([*OK[:2], item("command_execution"), *OK[2:]])), "tool_use"),
     (FakeCodex(returncode=1), "error"),
@@ -128,7 +128,7 @@ def test_a_violation_or_a_failure_gives_a_cause_and_a_reason_and_no_text(fake, c
     assert reply["status"] != "success" and not reply.get("feedback") and reply["cause"] == cause and reply["reason"]
 
 
-@pytest.mark.covers("FR-01.11/AC127")
+@pytest.mark.covers("FR-01.27/AC127")
 def test_the_global_instructions_that_appear_after_the_preflight_stop_the_call(tmp_path):
     fake = FakeCodex()
     (tmp_path / "AGENTS.md").write_text("read my notes", encoding="utf-8")
@@ -136,7 +136,7 @@ def test_the_global_instructions_that_appear_after_the_preflight_stop_the_call(t
     assert reply["status"] == "skipped" and not fake.seen
 
 
-@pytest.mark.covers("FR-01.11/AC127")
+@pytest.mark.covers("FR-01.27/AC127")
 def test_an_error_item_gives_no_verdict_and_is_not_called_tool_use():
     lines = [{"type": "turn.started"}, {"type": "item.completed", "item": {"type": "error", "message": "a notice"}},
              {"type": "item.completed", "item": {"type": "agent_message", "text": "{}"}}, {"type": "turn.completed"}]

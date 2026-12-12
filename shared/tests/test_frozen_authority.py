@@ -15,7 +15,7 @@ for _p in (str(_HERE), str(_HERE.parent / "scripts")):
 from lib import frozen_authority as fa  # noqa: E402
 from frozen_authority_support import BRIEF, BRIEF_TEXT, GUARD, HELPER, PROSE, RUN, TRACE, d  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC108")
+pytestmark = pytest.mark.covers("FR-01.27/AC108")
 
 
 def problems(delta, changed=(), base=BRIEF_TEXT, records=(), unit="", unattended=False):

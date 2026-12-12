@@ -18,7 +18,7 @@ from lib import conversion_final as cf  # noqa: E402
 from lib.conversion_gate1_text import plain_language_problems  # noqa: E402
 from lib.findings_disposition import titles  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC96")
+pytestmark = pytest.mark.covers("FR-01.27/AC96")
 
 CLOSED = "| F-01 | One |\n| F-02 | Two |\n\nDisposition: F-01: unit Wf-F-01\nDisposition: F-02: later\n"
 OPEN = "| F-01 | One |\n| F-02 | Two |\n\nDisposition: F-01: unit Wf-F-01\n"

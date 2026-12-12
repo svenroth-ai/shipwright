@@ -11,7 +11,7 @@ from lib.conversion_gate1_text import plain_language_problems
 from lib.conversion_repo_view import open_view
 from shared.tests.test_conversion_report import DEFINITION, T0, make_repo, report, run
 
-pytestmark = pytest.mark.covers("FR-01.11/AC109")
+pytestmark = pytest.mark.covers("FR-01.27/AC109")
 MARKER = ".shipwright/planning/iterate/campaigns/dfp-acme/binding_version.json"
 COVER = '@pytest.mark.covers("FR-09.01/AC0{n}")\n'
 

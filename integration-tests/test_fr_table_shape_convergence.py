@@ -111,7 +111,7 @@ def test_every_live_requirement_stays_on_legacy_provenance() -> None:
     # 2026-09-20. 21 -> 22: FR-01.22 appended 2026-11-21; 22 -> 23: FR-01.23 2026-11-28; 23 -> 24: FR-01.24 2026-11-29; 24 -> 26: FR-01.25 and FR-01.26 2026-12-05 (U7 split). The count moves; the invariant below does NOT — each new row
     # carries the (inferred) marker precisely so `explicit` stays empty and the
     # layer-coverage gate stays advisory.
-    assert len(rows) == 26
+    assert len(rows) == 27
     explicit = [r["id"] for r in rows if r["source"] == "explicit"]
     assert explicit == [], (
         f"{len(explicit)} requirement(s) flipped to `explicit` provenance: "
@@ -129,7 +129,7 @@ def test_every_live_layers_cell_carries_the_marker() -> None:
         line for line in LIVE_SPEC.read_text(encoding="utf-8").splitlines()
         if line.startswith("| FR-")
     ]
-    assert len(rows) == 26  # FR-01.20 2026-08-07; FR-01.21 2026-09-20; FR-01.22 2026-11-21; FR-01.23 2026-11-28; FR-01.24 2026-11-29; FR-01.25 and FR-01.26 2026-12-05
+    assert len(rows) == 27  # FR-01.27 appended by the K1 conversion split.
     for line in rows:
         layers_cell = line.rstrip("|").rsplit("|", 1)[-1].strip()
         assert "(inferred)" in layers_cell, f"unmarked Layers cell: {line[:60]}…"

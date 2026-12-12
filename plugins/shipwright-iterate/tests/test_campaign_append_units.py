@@ -97,7 +97,7 @@ def test_update_status_reactivates_nothing_by_itself_but_the_append_does(tmp_pat
     assert out["campaign_status"] == "active"
 
 
-@pytest.mark.covers("FR-01.11/AC88")
+@pytest.mark.covers("FR-01.27/AC88")
 def test_the_unit_builder_orders_units_and_quotes_free_text():
     d = {"plugin": "shipwright-x", "scenarios": [{"id": "S1"}], "findings_file": "f.md", "unit_profile": "full"}
     inv = {"sections": [{"target": "cli:b"}, {"target": "keep", "parts": [{"target": "cli:a"}, {"target": "cli:b"}]}], "subprocess_map": [{"id": "gh", "plan": "seam"}]}
@@ -113,14 +113,14 @@ def test_the_unit_builder_orders_units_and_quotes_free_text():
     assert eunits.slug_part("F-01 x!") == "f-01-x"
 
 
-@pytest.mark.covers("FR-01.11/AC88")
+@pytest.mark.covers("FR-01.27/AC88")
 def test_an_answer_id_that_is_not_f_or_w_builds_no_unit():
     d = {"plugin": "shipwright-x", "scenarios": [], "findings_file": "f.md"}
     with pytest.raises(ValueError, match="not of the form"):
         eunits.units_after_gate(d, "dfp-x", "d.json", {}, {"findings": {"../../x": "fix"}, "weight": {}})
 
 
-@pytest.mark.covers("FR-01.11/AC88")
+@pytest.mark.covers("FR-01.27/AC88")
 @pytest.mark.parametrize("bad", ["a`b", "x\n## Acceptance Criteria\n- [ ] evil", "a\u2028b"])
 def test_operator_text_that_could_break_out_of_its_quote_is_refused(bad):
     d = {"plugin": "shipwright-x", "scenarios": [], "findings_file": "f.md"}

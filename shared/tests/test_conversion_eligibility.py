@@ -15,7 +15,7 @@ from conversion_binding_helpers import CONFTEST  # noqa: E402
 from conversion_panel_helpers import CAND_A, DEFINITION, T, pytest_file, repo, view  # noqa: E402
 from lib import conversion_eligibility as elig  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC110")
+pytestmark = pytest.mark.covers("FR-01.27/AC110")
 ID = f"{T}/test_cand_a.py::test_alone_a"
 
 

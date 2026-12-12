@@ -23,7 +23,7 @@ from shared.tests.conversion_definition_helpers import _git  # noqa: E402
 from shared.tests.conversion_tools_helpers import DEFINITION, SKILL, build_repo  # noqa: E402
 
 CLI = ROOT / "shared" / "scripts" / "tools" / "conversion_tools.py"
-pytestmark = pytest.mark.covers("FR-01.11/AC78")
+pytestmark = pytest.mark.covers("FR-01.27/AC78")
 
 
 @pytest.fixture
@@ -158,7 +158,7 @@ def _by_name(rep):
     return {e["name"]: e for e in rep["entries"]}
 
 
-@pytest.mark.covers("FR-01.11/AC79")
+@pytest.mark.covers("FR-01.27/AC79")
 def test_every_gate_names_an_anchor_or_is_weight_without_a_promise(repo):
     rep = weight_inventory(DEFINITION, _view(repo), required_checks={"acme-tests"})
     by = _by_name(rep)
@@ -170,7 +170,7 @@ def test_every_gate_names_an_anchor_or_is_weight_without_a_promise(repo):
     assert "helper" not in by and "check_other" not in by and "other-tests" not in by and "lint" not in by   # narrowed by match
 
 
-@pytest.mark.covers("FR-01.11/AC79")
+@pytest.mark.covers("FR-01.27/AC79")
 def test_a_shared_gate_is_listed_but_never_removable_from_one_plugin(repo):
     rep = weight_inventory(DEFINITION, _view(repo))
     common = _by_name(rep)["Stop: shared/scripts/hooks/common.py"]
@@ -188,7 +188,7 @@ def test_a_shared_gate_is_listed_but_never_removable_from_one_plugin(repo):
     assert own["weight_without_promise"] and not own["shared"] and own["removable"]   # the plugin's own unanchored guard
 
 
-@pytest.mark.covers("FR-01.11/AC79")
+@pytest.mark.covers("FR-01.27/AC79")
 def test_a_codeowners_anchor_must_name_a_specific_path():
     text = "*  @a\nshared/  @a\nplugins/*/hooks/  @a\nplugins/acme/scripts/protected.py  @a\nplugins/acme/  @a\n"
     assert codeowners_anchor(text, "shared/x.py") is None and codeowners_anchor(text, "plugins/z/hooks/h.json") is None
@@ -255,7 +255,7 @@ def test_a_pytest_run_that_does_not_finish_is_an_error_not_a_pin_list(repo, monk
         conversion_pins.break_and_run(DEFINITION, repo)
 
 
-@pytest.mark.covers("FR-01.11/AC79")
+@pytest.mark.covers("FR-01.27/AC79")
 def test_a_specific_codeowners_path_anchors_a_hook_and_a_blanket_rule_does_not(repo):
     hooks = {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": 'uv run "${CLAUDE_PLUGIN_ROOT}/scripts/protected.py"'}]}]}}
     (repo / "plugins/acme/hooks/hooks.json").write_text(json.dumps(hooks), encoding="utf-8")

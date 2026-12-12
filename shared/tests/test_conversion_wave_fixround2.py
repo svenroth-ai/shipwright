@@ -22,7 +22,7 @@ from lib import conversion_wave_collect as collect  # noqa: E402
 from shared.tests.test_conversion_wave import change, ctx, refused, removal  # noqa: E402
 from shared.tests.test_conversion_wave_fixround import render  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC94", "FR-01.11/AC95", "FR-01.11/AC96")
+pytestmark = pytest.mark.covers("FR-01.27/AC94", "FR-01.27/AC95", "FR-01.27/AC96")
 
 T0 = ".shipwright/planning/campaigns/dfp-acme-t0"
 ROW = {"row": "W-01", "name": "idle check", "kind": "verifier", "lines": 4, "runtime_seconds": None, "runtime_source": None, "gates": 1}

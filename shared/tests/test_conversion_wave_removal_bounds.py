@@ -18,7 +18,7 @@ from lib.conversion_closure import MEASURES  # noqa: E402
 
 FILE = f"{T}/test_cand_a.py"
 BLOAT = ".shipwright/config/shipwright_bloat_baseline.json"
-pytestmark = pytest.mark.covers("FR-01.11/AC121")
+pytestmark = pytest.mark.covers("FR-01.27/AC121")
 
 
 def _refused(camp: Camp, uid: str, why: str) -> None:

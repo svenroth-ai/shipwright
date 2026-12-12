@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-11-k1-cut-plugin-conversion",
+  "date": "2026-12-12",
+  "section": "Iterate - Change: Separate plugin conversion criteria",
+  "title": "Give plugin conversion its own requirement",
+  "context": "The ongoing-change requirement combines generic iteration with deterministic-first plugin conversion. Conversion needs a single owner in the catalog before the next plugin conversion.",
+  "decision": "Move 26 existing criteria verbatim from FR-01.11 to FR-01.27 and preserve their test identities and append-only move records. FR-01.27 belongs to CAP-09; no confirmed scenario describes maintainer-led plugin conversion.",
+  "consequences": "Keep generic controls in FR-01.11 and the unchanged local test-pool note outside the acceptance blocks so both strict readers can see the criteria. The scoped obsolete panel link requires the separate independent code verdict.",
+  "rationale": "CAP-09 directly covers the conversion checks, locks and approval gates that make existing promises enforceable. Inventory and replay fit only indirectly; this is not a new product promise or scenario.",
+  "rejected": "Leaving the conversion criteria as a subsection of FR-01.11 would keep ownership mixed and would not give traceability checks a distinct requirement.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

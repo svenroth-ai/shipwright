@@ -23,7 +23,7 @@ M = {"tests": 100, "test_seconds": 277.0, "pins_replaced": 4, "orphans_removed":
 SAV = {"version": 1, "tz": {**M, "host": "windows-native"}, "after_wave": {**M, "tests": 112, "test_seconds": 120.0, "prompt_lines": 290, "host": "wsl"}, "removed": []}
 
 
-@pytest.mark.covers("FR-01.11/AC151")
+@pytest.mark.covers("FR-01.27/AC151")
 def test_growth_is_said_as_growth_and_seconds_from_two_hosts_are_not_a_saving():
     text = "\n".join(cf._savings(SAV))
     assert "grew by 12" in text and "**Growth, not a saving:**" in text and "tests grew by 12" in text
@@ -32,7 +32,7 @@ def test_growth_is_said_as_growth_and_seconds_from_two_hosts_are_not_a_saving():
     assert "Seconds measured on different hosts" in text
 
 
-@pytest.mark.covers("FR-01.11/AC151")
+@pytest.mark.covers("FR-01.27/AC151")
 def test_the_same_host_compares_run_time_an_unknown_host_is_said_and_a_before_column_is_optional():
     same = copy.deepcopy(SAV)
     same["tz"]["host"] = same["after_wave"]["host"] = "wsl"
@@ -48,13 +48,13 @@ def test_the_same_host_compares_run_time_an_unknown_host_is_said_and_a_before_co
     assert cc.savings_problems({**SAV, "tz": {**SAV["tz"], "host": ""}}) == ["tz.host must be a non-empty text (where the test run time was measured)"]
 
 
-@pytest.mark.covers("FR-01.11/AC151")
+@pytest.mark.covers("FR-01.27/AC151")
 def test_the_host_command_prints_one_known_word():
     r = subprocess.run([sys.executable, str(ROOT / "shared" / "scripts" / "tools" / "conversion_wave.py"), "host"], capture_output=True, text=True, timeout=60)
     assert r.returncode == 0 and r.stdout.strip() == cc.current_host() and cc.current_host() in {"windows-native", "wsl", "macos", "linux-native"}
 
 
-@pytest.mark.covers("FR-01.11/AC154")
+@pytest.mark.covers("FR-01.27/AC154")
 def test_the_closing_checklist_lists_every_step_says_whether_the_golden_lock_exists_and_is_not_an_open_point():
     for state, word in ((True, "was found"), (False, "was NOT found"), (None, "could not be checked")):
         lines = closing.section("shipwright-x", state)
@@ -82,7 +82,7 @@ def test_a_semicolon_inside_a_note_cuts_the_value_and_the_message_names_the_frag
     assert malformed_hint(["unknown value"]) == ""
 
 
-@pytest.mark.covers("FR-01.11/AC152")
+@pytest.mark.covers("FR-01.27/AC152")
 def test_the_pin_search_adds_the_shared_tests_root_when_it_exists_and_does_not_duplicate_it(tmp_path):
     class View:
         def __init__(self, dirs):
@@ -99,7 +99,7 @@ def test_the_pin_search_adds_the_shared_tests_root_when_it_exists_and_does_not_d
     assert "shared/tests" in pins.PIN_EXTRA_ROOTS
 
 
-@pytest.mark.covers("FR-01.11/AC152")
+@pytest.mark.covers("FR-01.27/AC152")
 def test_seed_finds_a_shared_test_that_names_the_prose(tmp_path):
     (tmp_path / "plugins" / "x" / "tests").mkdir(parents=True)
     (tmp_path / "plugins" / "x" / "skills").mkdir(parents=True)
@@ -111,7 +111,7 @@ def test_seed_finds_a_shared_test_that_names_the_prose(tmp_path):
     assert pins.seed(d, open_view(tmp_path)) == ["shared/tests/test_names_it.py"]
 
 
-@pytest.mark.covers("FR-01.11/AC154")
+@pytest.mark.covers("FR-01.27/AC154")
 def test_the_conversion_rules_document_names_the_same_closing_steps_and_the_retire_amendment():
     doc = (ROOT / "docs" / "plugin-conversion-rules.md").read_text(encoding="utf-8")
     for key in ("golden_lock.py --plugin", "pinned_prose", "promise-lock coverage", "after_wave", "plugin cache sync", "canary", "Rt-F-nn", "RUNNER_RULES"):

@@ -59,7 +59,7 @@ def _stores(root: Path) -> dict:
     return {str(p): p.read_bytes() for p in [state_path(root), cdir / "status.json", cdir / "campaign.md", *(cdir / "sub-iterates").glob("*.md")]}
 
 
-@pytest.mark.covers("FR-01.11/AC88")
+@pytest.mark.covers("FR-01.27/AC88")
 def test_the_full_lifecycle_t0_merged_hold_gate_document_decisions_extend_next_unit_claimable(tmp_path, capsys):
     root, definition = _setup(tmp_path, merged=False)
     first = _claim(root)
@@ -94,7 +94,7 @@ def test_the_full_lifecycle_t0_merged_hold_gate_document_decisions_extend_next_u
     assert _extend(root) == 0 and "already_extended" in capsys.readouterr().out   # nothing left to extend: the hold is gone, the units exist
 
 
-@pytest.mark.covers("FR-01.11/AC88")
+@pytest.mark.covers("FR-01.27/AC88")
 def test_ts_exists_only_if_t0_planned_a_seam_and_no_blocks_means_no_extraction_units(tmp_path):
     root, _ = _setup(tmp_path / "a", seam=True, blocks=())
     write_answers(root, rep, root / "plugins" / "shipwright-grade" / "conversion_definition.json")
@@ -103,7 +103,7 @@ def test_ts_exists_only_if_t0_planned_a_seam_and_no_blocks_means_no_extraction_u
     assert deps["Ts"] == ["T0"] and deps["T1"] == ["Ts"] and deps["Tw"] == ["Tp"] and not {"T2", "T3"} & set(deps)
 
 
-@pytest.mark.covers("FR-01.11/AC109")
+@pytest.mark.covers("FR-01.27/AC109")
 def test_a_loop_from_before_the_binding_check_still_extends_and_a_new_one_needs_its_binding_data(tmp_path):
     root, definition = _setup(tmp_path / "old", legacy=True)
     write_answers(root, rep, definition)
@@ -121,7 +121,7 @@ def _refused(root: Path, capsys, *extra: str) -> str:
     return capsys.readouterr().err
 
 
-@pytest.mark.covers("FR-01.11/AC88")
+@pytest.mark.covers("FR-01.27/AC88")
 def test_extend_refuses_until_t0_is_merged_here_and_the_operator_confirms(tmp_path, capsys):
     root, definition = _setup(tmp_path, merged=False)
     write_answers(root, rep, definition)
@@ -136,7 +136,7 @@ def test_extend_refuses_until_t0_is_merged_here_and_the_operator_confirms(tmp_pa
     assert "names the operator" in _refused(root, capsys, "--confirmed-by", " ", "--session-id", "s")
 
 
-@pytest.mark.covers("FR-01.11/AC88")
+@pytest.mark.covers("FR-01.27/AC88")
 def test_extend_refuses_a_no_answer_an_unfilled_file_a_stale_file_and_a_finalized_loop(tmp_path, capsys):
     root, definition = _setup(tmp_path)
     target = write_answers(root, rep, definition, approvals="no")
@@ -153,7 +153,7 @@ def test_extend_refuses_a_no_answer_an_unfilled_file_a_stale_file_and_a_finalize
     assert "finalized" in _refused(root, capsys)
 
 
-@pytest.mark.covers("FR-01.11/AC88")
+@pytest.mark.covers("FR-01.27/AC88")
 def test_extend_refuses_while_another_live_session_holds_the_campaign_lock(tmp_path, capsys):
     root, definition = _setup(tmp_path)
     write_answers(root, rep, definition)
@@ -162,7 +162,7 @@ def test_extend_refuses_while_another_live_session_holds_the_campaign_lock(tmp_p
     assert "locked by session" in _refused(root, capsys)
 
 
-@pytest.mark.covers("FR-01.11/AC88")
+@pytest.mark.covers("FR-01.27/AC88")
 def test_an_interrupted_extend_resumes_from_its_record_not_from_the_live_file(tmp_path, monkeypatch, capsys):
     root, definition = _setup(tmp_path)
     answers = write_answers(root, rep, definition)
@@ -177,7 +177,7 @@ def test_an_interrupted_extend_resumes_from_its_record_not_from_the_live_file(tm
     assert [u["id"] for u in _read(state_path(root))["units"]] == ["T0", "Tq", *[u["id"] for u in record["units"]]]
 
 
-@pytest.mark.covers("FR-01.11/AC88")
+@pytest.mark.covers("FR-01.27/AC88")
 def test_a_finished_extend_whose_output_was_lost_reports_done_and_a_tampered_record_is_refused(tmp_path, monkeypatch, capsys):
     root, definition = _setup(tmp_path)
     write_answers(root, rep, definition)
@@ -198,7 +198,7 @@ def test_a_finished_extend_whose_output_was_lost_reports_done_and_a_tampered_rec
     assert _extend(root2) == 1 and "unreadable" in capsys.readouterr().err
 
 
-@pytest.mark.covers("FR-01.11/AC88")
+@pytest.mark.covers("FR-01.27/AC88")
 def test_a_refused_answers_file_leaves_no_session_lock_and_a_changed_loop_is_refused_under_the_lock(tmp_path, monkeypatch, capsys):
     root, definition = _setup(tmp_path)
     write_answers(root, rep, definition, approvals="no")
@@ -220,7 +220,7 @@ def test_a_refused_answers_file_leaves_no_session_lock_and_a_changed_loop_is_ref
     assert "gate_hold" in _read(state_path(root2)) and [u["id"] for u in _read(state_path(root2))["units"]][-1] == "X9"
 
 
-@pytest.mark.covers("FR-01.11/AC88")
+@pytest.mark.covers("FR-01.27/AC88")
 def test_operator_text_that_cannot_be_quoted_refuses_before_anything_is_published_or_locked(tmp_path, monkeypatch, capsys):
     root, definition = _setup(tmp_path)
     write_answers(root, rep, definition)
@@ -230,7 +230,7 @@ def test_operator_text_that_cannot_be_quoted_refuses_before_anything_is_publishe
     acquire(root, session_id="someone-else")   # and no session lock was taken
 
 
-@pytest.mark.covers("FR-01.11/AC88")
+@pytest.mark.covers("FR-01.27/AC88")
 def test_a_failing_record_write_leaves_no_answers_copy_and_a_wrong_shaped_record_is_refused_cleanly(tmp_path, monkeypatch, capsys):
     root, definition = _setup(tmp_path)
     write_answers(root, rep, definition)
@@ -244,7 +244,7 @@ def test_a_failing_record_write_leaves_no_answers_copy_and_a_wrong_shaped_record
         assert _extend(root) == 1 and "delete" in capsys.readouterr().err   # a clean refusal with the reset steps, never a traceback
 
 
-@pytest.mark.covers("FR-01.11/AC88")
+@pytest.mark.covers("FR-01.27/AC88")
 def test_a_record_whose_answers_were_edited_together_with_its_units_is_refused_on_resume(tmp_path, monkeypatch, capsys):
     root, definition = _setup(tmp_path)
     write_answers(root, rep, definition)

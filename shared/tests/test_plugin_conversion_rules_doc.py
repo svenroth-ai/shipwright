@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.covers("FR-01.11/AC71")
+pytestmark = pytest.mark.covers("FR-01.27/AC71")
 
 ROOT = Path(__file__).resolve().parents[2]
 GENERAL = ROOT / "shared" / "prompts" / "plugin-conversion-rules.md"

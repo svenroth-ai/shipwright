@@ -16,7 +16,7 @@ from _pr_delivery_fakes import BASE, REPO, _Host, _open_pr, _watcher  # noqa: E4
 from lib import held_merge_reconciliation as hmr  # noqa: E402
 from tools.deliver_pr import EXIT_REFUSED, deliver  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC121")
+pytestmark = pytest.mark.covers("FR-01.27/AC121")
 REFS = REPO_ROOT / "plugins" / "shipwright-iterate" / "skills" / "iterate" / "references"
 
 
