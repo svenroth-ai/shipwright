@@ -78,6 +78,17 @@ def test_a_passing_viewport_cannot_hide_another_viewports_failure(tmp_path, fail
 
 
 @pytest.mark.covers("FR-01.11/AC07")
+def test_missing_staged_playwright_bytes_cannot_support_the_claim(tmp_path):
+    root, sha = make_repo(tmp_path, {INBOX: "// inbox\n"})
+    stage(root, pw=_report(root, [_case("390", "passed")]))
+    write_entry(root, {**cli_block(tests_run=1, runner=RUNNER), "surface": "web"})
+    path = evidence_drop.evidence_dir(root) / evidence_drop.REPORT_NAMES["playwright"]
+    path.unlink()  # provenance remains, but must not stand in for the report
+    result = check(root, sha)
+    assert result.is_failure and "could not be read consistently" in result.detail
+
+
+@pytest.mark.covers("FR-01.11/AC07")
 def test_restaging_cannot_mix_old_verdicts_with_new_execution_counts(tmp_path, monkeypatch):
     root, sha = make_repo(tmp_path, {INBOX: "// inbox\n"})
     report = _report(root, [_case("390", "passed")])

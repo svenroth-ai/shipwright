@@ -157,7 +157,8 @@ def evidence_problem(project_root: Path, run_id: str, commit: str, block: dict,
         web_evidence = staged_playwright_evidence(project_root, loaded[2], prov)
         if web_evidence is None:
             return "the staged Playwright evidence could not be read consistently; re-stage this run's report", ""
-        results, per_case = web_evidence
+        web_results, per_case = web_evidence
+        results = of_surface(web_results)
     else:
         # No commit: revision_problem above also accepts a consolidated head with the same tested tree.
         results = of_surface(fresh_evidence(project_root, run_id, "", loaded[2]))
@@ -170,7 +171,8 @@ def evidence_problem(project_root: Path, run_id: str, commit: str, block: dict,
                 return "the staged reports could not be re-read per attempt; F11 does not pass unread evidence", ""
             results = of_surface(latest)
         results = {tid: e for tid, e in results.items() if under(tid, named)}
-        scope = f"under the runner's {len(named)} test path(s), latest staged attempt per test"
+        source = "staged Playwright report" if surface == "web" else "latest staged attempt per test"
+        scope = f"under the runner's {len(named)} test path(s), {source}"
         for path in named:
             if not any(under(tid, [path]) for tid in _passing(results)):
                 return (f"the surface runner names {path!r}, but the staged evidence has no passing "

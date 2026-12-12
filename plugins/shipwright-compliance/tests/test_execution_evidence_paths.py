@@ -18,7 +18,7 @@ import pytest
 _HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(_HERE.parent))
 
-from scripts.lib.collectors._execution_evidence_io import _confined, refresh_index  # noqa: E402
+from scripts.lib.collectors._execution_evidence_io import _confined, read_playwright_cases, refresh_index  # noqa: E402
 from scripts.lib.collectors.execution_evidence import build_index, read_playwright  # noqa: E402
 from scripts.lib.collectors.test_links import build_manifest  # noqa: E402
 
@@ -36,6 +36,17 @@ def test_multiproject_pass_does_not_mask_a_project_fail():
     out = read_playwright(_load(_EV / "playwright_multiproject.json"))
     # chromium passed + firefox failed -> the spec is FAIL (fail-closed), never pass.
     assert out[_MULTIPROJECT_KEY]["executed"] == "fail"
+
+
+@pytest.mark.covers("FR-01.11/AC07")
+def test_playwright_case_totals_keep_the_traceability_key_and_ignore_retry_multiplicity():
+    data = _load(_EV / "playwright_multiproject.json")
+    assert read_playwright_cases(data) == {_MULTIPROJECT_KEY: 1}
+    for suite in data["suites"]:
+        for spec in suite["specs"]:
+            spec["tests"][1]["results"].append({"status": "passed"})
+    assert read_playwright_cases(data) == {_MULTIPROJECT_KEY: 2}
+    assert read_playwright(data)[_MULTIPROJECT_KEY]["executed"] == "pass"
 
 
 def test_multiproject_fail_yields_coverage_missing(tmp_path):
