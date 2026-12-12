@@ -17,15 +17,110 @@
     },
     "plan": {
       "review_type": "plan",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
-      "provider": null,
-      "completed_at": null,
-      "disposition": null,
-      "recorded_by": null,
-      "parse_status": null,
-      "raw_excerpt": null
+      "status": "completed",
+      "findings_count": 10,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The AC selection moves 19 items into a single new requirement, but the adjudication splits AC130/AC131 (\"Keep\") out of the listed candidate set. The Scope section lists AC130 as a candidate while the plan keeps it — verify the candidate list and the move set agree exactly before running the split, otherwise the tool's validation and the recorded reason will diverge.",
+          "suggestion": "Reconcile the candidate table against the scope list (and against the K7 campaign spec) so \"candidates\" vs. \"moved\" is unambiguous; record the AC130/AC131 exclusion explicitly as part of the judgement-call reason.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "\"Map only the 20 listed qualified links\" — count the moved ACs (AC111, AC114–120, AC122–126, AC128, AC134–136, AC138, AC139, AC147 = 20). That's consistent, good, but the plan doesn't state what happens to any other references to those ACs elsewhere in the catalogue (cross-criteria mentions, prior move rows, headings/anchors). The plan does say \"prior move rows\" are compared, which implies awareness — make sure updating them is in scope, not just comparing.",
+          "suggestion": "Explicitly state that prior move rows referencing the moved ACs are updated (not just equality-checked), or confirm they're immutable by convention.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Placing the merged requirement under CAP-04 while the split tool runs \"with no shared-test exception\" means test-to-criterion mapping must be rewired for up to 20 ACs in one pass. A partial application (tool failure mid-run) is the main functional risk.",
+          "suggestion": "Run against exact Git trees as stated (already planned) and keep the working tree clean so a failed run is revertible; confirm the split tool's transactional behavior before starting.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Acceptance criteria are \"TBD\" while the implementation plan is already detailed. For a doc-refactor change this is tolerable, but the AC should at minimum encode the invariants the plan asserts (all 20 moved, no scenario created, test identities/bare links exactly equal, AC130/131 untouched).",
+          "suggestion": "Fill ACs from the plan's own validation steps before executing.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "No security concerns (pure documentation/criteria restructuring, no code or data exposure changes). Only dependency risk: F0/F11 independent reviews and the production collector must be available and current with the catalogue state being split.",
+          "suggestion": "Verify review harness and collector are on the same revision as the trees being compared.  Overall assessment: The plan is sound, well-scoped, and internally consistent on link counts; the main gaps are the scope-vs-adjudication discrepancy around AC130/131 and TBD acceptance criteria, both cheap to fix before execution.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The plan says the requirement goes \"under CAP-04\" but gives no ID, title or anchor. The tree comparison covers headings and anchors, and the plan updates active citations. Neither can be checked until the target identifier is fixed. Two reviewers could also disagree later about whether the right anchor was created.",
+          "suggestion": "State the new FR ID, its heading text and the reason for choosing CAP-04 over CAP-05 in the plan itself. The reason already exists; put it in the review note so the adjudication is recorded.  2. Risk: the \"no shared-test exception\" claim is not checked against the kept criteria",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "AC147 moves, and the plan describes it partly by its contrast with append-only logs. AC130 and AC131 stay in FR-01.11 and cover the merge treatment of generated views. A merge-policy test that asserts both the curated-document conflict and the generated-view handling would be a shared test. The plan rules that out without saying it was checked.",
+          "suggestion": "Before running the split, grep the configured test roots for any test that links both a moved AC and AC130, AC131 or any other criterion staying in FR-01.11. If one exists, either split the test first or reconsider where AC147 belongs. Do not quietly add an exception.  3. Edge case: \"20 qualified links\" equals the number of moved criteria",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "22 candidates minus the 2 kept leaves exactly 20 moved criteria. That matches the 20 links. This holds only if every moved criterion has exactly one qualified test link. A criterion with zero links, or with two, would make the expected mapping wrong, and the equality check would then fail or, worse, be adjusted to pass.",
+          "suggestion": "Build the expected link set from the production collector's output for the 20 criteria before the move. Then assert that the post-move set is the same set with the requirement qualifier rewritten. Do not rely on a hand-counted 20.  4. Risk: what is left of FR-01.11 after the move",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "After 20 criteria leave, FR-01.11 holds AC130, AC131 and the criteria that were never candidates. \"Keep the existing intent\" is ambiguous: it could mean FR-01.11's intent is unchanged, or that each moved criterion keeps its wording. If FR-01.11's heading or intent text mentions decision records or waiting notes, it now overclaims.",
+          "suggestion": "Say explicitly that the criterion text moves verbatim. Check whether FR-01.11's title or intent text still describes what remains in it. Rewording it is a separate change, and the review note should say so if it is deferred.  5. Edge case: moved IDs are not contiguous",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "AC121, AC127, AC129, AC132, AC133 and AC137 sit between the moved IDs but are not candidates. Ordered catalogue rows and \"prior move rows\" need a consistent rule for ordering a non-contiguous block in the new requirement.",
+          "suggestion": "Order the moved criteria by AC number in the new requirement and add move rows in the same order. The ordered-row comparison then has an unambiguous expected result.  6. Reducibility - No finding. The plan reuses the existing split tool and adds no new mechanism.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "claude_cli",
+      "completed_at": "2026-12-12T20:02:12.356717+00:00",
+      "disposition": "Both external reviewers approved the decision-records cut. The exact cut, CAP-04 rationale and exclusion of generated local views are reflected in the plan; the original payload is retained unchanged.",
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] **Findings**\n\n- **Category: approach — Severity: medium**\n  **Finding:** The AC selection moves 19 items into a single new requirement, but the adjudication splits AC130/AC131 (\"Keep\") out of the listed candidate set. The Scope section lists AC130 as a candidate while the plan keeps it — verify the candidate list and the move set agree exactly before running the split, otherwise the tool's validation and the recorded reason will diverge.\n  **Suggestion:** Reconcile the candidate table against the scope list (and against the K7 campaign spec) so \"candidates\" vs. \"moved\" is unambiguous; record the AC130/AC131 exclusion explicitly as part of the judgement-call reason.\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** \"Map only the 20 listed qualified links\" — count the moved ACs (AC111, AC114–120, AC122–126, AC128, AC134–136, AC138, AC139, AC147 = 20). That's consistent, good, but the plan doesn't state what happens to any other references to those ACs elsewhere in the catalogue (cross-criteria mentions, prior move rows, headings/anchors). The plan does say \"prior move rows\" are compared, which implies awareness — make sure *updating* them is in scope, not just comparing.\n  **Suggestion:** Explicitly state that prior move rows referencing the moved ACs are updated (not just equality-checked), or confirm they're immutable by convention.\n\n- **Category: risk — Severity: low**\n  **Finding:** Placing the merged requirement under CAP-04 while the split tool runs \"with no shared-test exception\" means test-to-criterion mapping must be rewired for up to 20 ACs in one pass. A partial application (tool failure mid-run) is the main functional risk.\n  **Suggestion:** Run against exact Git trees as stated (already planned) and keep the working tree clean so a failed run is revertible; confirm the split tool's transactional behavior before starting.\n\n- **Category: approach — Severity: low**\n  **Finding:** Acceptance criteria are \"TBD\" while the implementation  […truncated]\n\n[opus] # Review: K7, moving decision index and waiting-note criteria out of FR-01.11\n\n## Findings\n\n**1. Approach: the new requirement is never named**\n- **Severity:** medium\n- **Finding:** The plan says the requirement goes \"under CAP-04\" but gives no ID, title or anchor. The tree comparison covers headings and anchors, and the plan updates active citations. Neither can be checked until the target identifier is fixed. Two reviewers could also disagree later about whether the right anchor was created.\n- **Suggestion:** State the new FR ID, its heading text and the reason for choosing CAP-04 over CAP-05 in the plan itself. The reason already exists; put it in the review note so the adjudication is recorded.\n\n**2. Risk: the \"no shared-test exception\" claim is not checked against the kept criteria**\n- **Severity:** medium\n- **Finding:** AC147 moves, and the plan describes it partly by its contrast with append-only logs. AC130 and AC131 stay in FR-01.11 and cover the merge treatment of generated views. A merge-policy test that asserts both the curated-document conflict and the generated-view handling would be a shared test. The plan rules that out without saying it was checked.\n- **Suggestion:** Before running the split, grep the configured test roots for any test that links both a moved AC and AC130, AC131 or any other criterion staying in FR-01.11. If one exists, either split the test first or reconsider where AC147 belongs. Do not quietly add an exception.\n\n**3. Edge case: \"20 qualified links\" equals the number of moved criteria**\n- **Severity:** medium\n- **Finding:** 22 candidates minus the 2 kept leaves exactly 20 moved criteria. That matches the 20 links. This holds only if every moved criterion has exactly one qualified test link. A criterion with zero links, or with two, would make the expected mapping wrong, and the equality check would then fail or, worse, be adjusted to pass.\n- **Suggestion:** Build the expected link set from the production collector's o […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "opus": "approve"
+      }
     },
     "code": {
       "review_type": "code",
