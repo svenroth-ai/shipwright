@@ -1384,36 +1384,6 @@ _Where the work detail lives_ at the end of this document.
 - (E) [AC161] Given a change has no visible effect, when the shipwright-iterate skill finishes it, then no layout or usability approval is required, while changed frontend files still require the browser and console check.
   (iterate-2026-12-10-visual-ui-gate)
 
-<a id="fr-0128"></a>
-### FR-01.28 — Run unattended campaigns
-
-- (E) [AC39] Given a change built as one step of an unattended multi-change
-  campaign, when the outside second opinion on whether the work should be
-  built at all comes back "reject" from either reviewer, then that change is
-  stopped — nothing is finished, committed or pushed — and both verdicts plus
-  the reviewers' recommended alternative are shown to the operator when the
-  campaign ends, instead of the run either asking a question nobody is there
-  to answer or building on regardless.
-  (iterate-2026-09-29-campaign-runner-architecture-review)
-- (E) [AC52] Given the operator declares a size for a unit of a hands-off multi-change run, when that unit is sized
-  at the start and again after its code exists, then the declared size is a floor: the code may raise it but never
-  lower it, so a declared medium unit with a small change still gets the full plan, architecture and doubt reviews;
-  the size recorded for the unit never sits below the declared one, and a unit that declares none is sized as before.
-  (iterate-2026-11-16-campaign-declared-complexity-floor)
-- (E) [AC54] Given a campaign runner is briefed, when it reads its contract, then the contract states that git hooks are
-  never bypassed: no skipping flag, no hooks-path override and no environment variable that disables them; and no
-  instruction or script of the shipwright-iterate plugin or of the campaign loop tells anyone to use one of them, only
-  sentences that forbid them may name them.
-  (iterate-2026-11-17-ac39-ac40-owner-fr)
-- (E) [AC74] Given a campaign pull request whose checks have finished, when the orchestrator asks the campaign tool whether it can be merged, then the tool answers with one of three results: merge, only the review check is red (with the review's own reasons printed so a person reads them first), or stop, together with the reason and the exact merge command; it answers stop whenever any other required check (the ones GitHub itself requires) is red or pending, the head has moved, the branch is behind or in conflict with its base, or the review failed for a reason other than a blocking or unfinished review, it prints the review's reasons only when they match this head's own review run (best effort, not proof), it warns when the branch has other merge rules that an administrator merge would skip, it never merges by itself, and recording a unit as merged refuses a pull request that is not merged.
-- (E) [AC75] Given a unit's recorded reviews and a head commit that is no longer the commit they were taken at (a squash, a merge of the main branch, or a later change), when the orchestrator asks for a review refresh, then the report states for each of the spec, code and doubt reviews whether it is current, stale (with the files that made it stale) or missing, with the same verdict the merge-time attestation gives for that input; it adds an evidence line when the head's files equal the reviewed files, prints the exact command that records a review again only where its reviewed files are unchanged and nothing newer is waiting to be recorded (otherwise it names the reviewer to run again), and decides nothing; and the record commit writes only the review record and shows the attestation result against a temporary commit before anything is committed or pushed.
-- (E) [AC76] Given a campaign's findings report in which every finding is meant to carry one answer line, when the report is checked, then each finding without a well-formed answer is named as open, a finding counts as answered only when its answer is one of the allowed kinds, and the check never invents or edits an answer.
-- (E) [AC85] Given a campaign loop that is already running, when new units are appended, then they join the loop as pending and unclaimed (the running and finished units stay as they are), the operator's gate hold is cleared in the same write with its reason on record, a wave unit that depends on the conversion-check unit is not offered until that unit is merged, and the append is refused, with nothing written, for an id that is already in the loop (also in another letter case, or already claimed or finished), a unit that carries a status or a claim, a dependency list that is not a list of ids, an unknown or self dependency, a cycle, a loop that is finalized and a loop that is not a sub-iterate loop.
-- (E) [AC86] Given units appended to a running campaign, when the campaign files are read, then the unit specs, the campaign table, the status file and the loop state list the same units, an appended unit is written exactly as the campaign writer writes it at the start, the campaign status goes from complete back to active, a differing row or spec file that is already there is refused instead of overwritten, and a status update and an append that run at the same time lose neither the update nor the new rows.
-- (E) [AC87] Given an append that is interrupted at any step, when the loop is read, then it holds no half-written unit (a unit becomes claimable only with the last write, after its spec, table row and status row exist), no file is torn, the gate hold is still set, and running the same append again completes it without duplicate rows.
-- (E) [AC100] Given a hands-off campaign is running in a session and units remain that are not merged, failed or held, when the assistant tries to end its turn with nothing running for those units, then it is sent back to work with the next step named, whichever model or client drives the session; it may stop while a task it started is really still running, after a blocker it cannot resolve itself was recorded with a reason from a fixed list, or once every unit is finished or the campaign can only wait on others. Every permitted stop is recorded with one fixed reason (the operator's own off switch is the one exception), repeated nudges are bounded and the bound is reported, a failure of the guard itself is recorded and never traps the session, and a session that owns no campaign is never held back.
-  (iterate-2026-12-05-campaign-stop-guard)
-
 <a id="fr-0112"></a>
 ### FR-01.12 — Local project preview
 
@@ -2183,6 +2153,36 @@ _Where the work detail lives_ at the end of this document.
   findings file, guide sentences, the after-wave measurement, the plugin cache sync and the canary)
   and states whether the golden lock file exists, without counting them as open points.
   (iterate-2026-12-09-conversion-generator-retire-and-learnings)
+
+<a id="fr-0128"></a>
+### FR-01.28 — Run unattended campaigns
+
+- (E) [AC39] Given a change built as one step of an unattended multi-change
+  campaign, when the outside second opinion on whether the work should be
+  built at all comes back "reject" from either reviewer, then that change is
+  stopped — nothing is finished, committed or pushed — and both verdicts plus
+  the reviewers' recommended alternative are shown to the operator when the
+  campaign ends, instead of the run either asking a question nobody is there
+  to answer or building on regardless.
+  (iterate-2026-09-29-campaign-runner-architecture-review)
+- (E) [AC52] Given the operator declares a size for a unit of a hands-off multi-change run, when that unit is sized
+  at the start and again after its code exists, then the declared size is a floor: the code may raise it but never
+  lower it, so a declared medium unit with a small change still gets the full plan, architecture and doubt reviews;
+  the size recorded for the unit never sits below the declared one, and a unit that declares none is sized as before.
+  (iterate-2026-11-16-campaign-declared-complexity-floor)
+- (E) [AC54] Given a campaign runner is briefed, when it reads its contract, then the contract states that git hooks are
+  never bypassed: no skipping flag, no hooks-path override and no environment variable that disables them; and no
+  instruction or script of the shipwright-iterate plugin or of the campaign loop tells anyone to use one of them, only
+  sentences that forbid them may name them.
+  (iterate-2026-11-17-ac39-ac40-owner-fr)
+- (E) [AC74] Given a campaign pull request whose checks have finished, when the orchestrator asks the campaign tool whether it can be merged, then the tool answers with one of three results: merge, only the review check is red (with the review's own reasons printed so a person reads them first), or stop, together with the reason and the exact merge command; it answers stop whenever any other required check (the ones GitHub itself requires) is red or pending, the head has moved, the branch is behind or in conflict with its base, or the review failed for a reason other than a blocking or unfinished review, it prints the review's reasons only when they match this head's own review run (best effort, not proof), it warns when the branch has other merge rules that an administrator merge would skip, it never merges by itself, and recording a unit as merged refuses a pull request that is not merged.
+- (E) [AC75] Given a unit's recorded reviews and a head commit that is no longer the commit they were taken at (a squash, a merge of the main branch, or a later change), when the orchestrator asks for a review refresh, then the report states for each of the spec, code and doubt reviews whether it is current, stale (with the files that made it stale) or missing, with the same verdict the merge-time attestation gives for that input; it adds an evidence line when the head's files equal the reviewed files, prints the exact command that records a review again only where its reviewed files are unchanged and nothing newer is waiting to be recorded (otherwise it names the reviewer to run again), and decides nothing; and the record commit writes only the review record and shows the attestation result against a temporary commit before anything is committed or pushed.
+- (E) [AC76] Given a campaign's findings report in which every finding is meant to carry one answer line, when the report is checked, then each finding without a well-formed answer is named as open, a finding counts as answered only when its answer is one of the allowed kinds, and the check never invents or edits an answer.
+- (E) [AC85] Given a campaign loop that is already running, when new units are appended, then they join the loop as pending and unclaimed (the running and finished units stay as they are), the operator's gate hold is cleared in the same write with its reason on record, a wave unit that depends on the conversion-check unit is not offered until that unit is merged, and the append is refused, with nothing written, for an id that is already in the loop (also in another letter case, or already claimed or finished), a unit that carries a status or a claim, a dependency list that is not a list of ids, an unknown or self dependency, a cycle, a loop that is finalized and a loop that is not a sub-iterate loop.
+- (E) [AC86] Given units appended to a running campaign, when the campaign files are read, then the unit specs, the campaign table, the status file and the loop state list the same units, an appended unit is written exactly as the campaign writer writes it at the start, the campaign status goes from complete back to active, a differing row or spec file that is already there is refused instead of overwritten, and a status update and an append that run at the same time lose neither the update nor the new rows.
+- (E) [AC87] Given an append that is interrupted at any step, when the loop is read, then it holds no half-written unit (a unit becomes claimable only with the last write, after its spec, table row and status row exist), no file is torn, the gate hold is still set, and running the same append again completes it without duplicate rows.
+- (E) [AC100] Given a hands-off campaign is running in a session and units remain that are not merged, failed or held, when the assistant tries to end its turn with nothing running for those units, then it is sent back to work with the next step named, whichever model or client drives the session; it may stop while a task it started is really still running, after a blocker it cannot resolve itself was recorded with a reason from a fixed list, or once every unit is finished or the campaign can only wait on others. Every permitted stop is recorded with one fixed reason (the operator's own off switch is the one exception), repeated nudges are bounded and the bound is reported, a failure of the guard itself is recorded and never traps the session, and a session that owns no campaign is never held back.
+  (iterate-2026-12-05-campaign-stop-guard)
 
 ## Local test execution pool notes
 
