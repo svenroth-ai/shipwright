@@ -151,7 +151,7 @@ def test_diagnostic_write_failure_is_returned_not_raised(tmp_path, monkeypatch):
     assert path is None and "PermissionError" in error and "locked" in error
 
 
-@pytest.mark.covers("FR-01.11/AC67")
+@pytest.mark.covers("FR-01.31/AC67")
 def test_cancelled_authoritative_retry_retains_evidence_then_interrupts(
         tmp_path, monkeypatch):
     root = _project(tmp_path)
@@ -226,7 +226,7 @@ def test_main_maps_keyboard_interrupt_to_cancelled_exit(tmp_path, monkeypatch, c
     assert capsys.readouterr().err.splitlines() == expected
 
 
-@pytest.mark.covers("FR-01.11/AC62")
+@pytest.mark.covers("FR-01.31/AC62")
 def test_main_cancellation_releases_real_locks_and_next_run_resets_state(
         tmp_path, monkeypatch):
     root = _project(tmp_path)

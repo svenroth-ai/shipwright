@@ -1,5 +1,5 @@
 """The two CLIs driven in-process, so their lines count for diff coverage (a subprocess run is invisible to it).
-Same throw-away repo as test_scenario_select_cli.py (intent-pyramid U8a: FR-01.11/AC103 to AC105)."""
+Same throw-away repo as test_scenario_select_cli.py (intent-pyramid U8a: FR-01.31/AC103 to AC105)."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from scripts.tools import select_scenarios as cli  # noqa: E402
 
 from .test_scenario_select_cli import CONFIG, _write, make_repo  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC103")
+pytestmark = pytest.mark.covers("FR-01.31/AC103")
 
 
 @pytest.fixture
@@ -65,7 +65,7 @@ def test_text_output_names_a_dropped_scenario(repo, monkeypatch, capsys):
     assert "dropped SCN-03" in capsys.readouterr().out
 
 
-@pytest.mark.covers("FR-01.11/AC105")
+@pytest.mark.covers("FR-01.31/AC105")
 def test_history_main_prints_the_table_and_the_json(repo, monkeypatch, capsys):
     # The production helper passes no identity; a CI runner has no global git identity either.
     for key in ("GIT_AUTHOR_NAME", "GIT_COMMITTER_NAME"):
@@ -81,7 +81,7 @@ def test_history_main_prints_the_table_and_the_json(repo, monkeypatch, capsys):
     assert json.loads(capsys.readouterr().out)["summary"]["iterates"] == 1
 
 
-@pytest.mark.covers("FR-01.11/AC105")
+@pytest.mark.covers("FR-01.31/AC105")
 def test_history_main_exit_codes_for_a_bad_config_and_a_bad_ref(repo, monkeypatch, capsys):
     assert _main(meas, monkeypatch, repo, "history", "--base-ref", "nope") == 3
     _write(repo, "cfg.json", json.dumps({**CONFIG, "minutes": {}}))
@@ -89,7 +89,7 @@ def test_history_main_exit_codes_for_a_bad_config_and_a_bad_ref(repo, monkeypatc
     assert "run 'time' first" in capsys.readouterr().err
 
 
-@pytest.mark.covers("FR-01.11/AC105")
+@pytest.mark.covers("FR-01.31/AC105")
 def test_time_main_prints_the_minutes_of_each_scenario(repo, monkeypatch, capsys):
     assert _main(meas, monkeypatch, repo, "time") == 0
     assert "SCN-03" in json.loads(capsys.readouterr().out)

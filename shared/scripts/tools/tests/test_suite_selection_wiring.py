@@ -79,7 +79,7 @@ def _run(root: Path, monkeypatch, run_id="it-sel"):
     return result, ran
 
 
-@pytest.mark.covers("FR-01.11/AC58")
+@pytest.mark.covers("FR-01.31/AC58")
 def test_a_plugin_only_change_runs_two_units_and_records_the_rest_as_skipped(tmp_path,
                                                                             monkeypatch):
     monkeypatch.delenv(ENV_FULL, raising=False)
@@ -103,7 +103,7 @@ def test_a_plugin_only_change_runs_two_units_and_records_the_rest_as_skipped(tmp
     assert set(stage.published_skipped(run_dir)) == set(result.selection.skipped)
 
 
-@pytest.mark.covers("FR-01.11/AC58")
+@pytest.mark.covers("FR-01.31/AC58")
 def test_the_force_switch_runs_every_unit(tmp_path, monkeypatch):
     root = _repo(tmp_path)
     (root / "plugins" / "shipwright-alpha" / "scripts" / "alpha_mod.py").write_text("X = 2\n")
@@ -112,7 +112,7 @@ def test_the_force_switch_runs_every_unit(tmp_path, monkeypatch):
     assert len(ran) == 6 and result.selection.full and not result.selection.skipped
 
 
-@pytest.mark.covers("FR-01.11/AC58")
+@pytest.mark.covers("FR-01.31/AC58")
 def test_a_skipped_outcome_the_selection_does_not_name_is_refused(tmp_path):
     root = tmp_path / "p"
     (root / "plugins" / "shipwright-x" / "tests").mkdir(parents=True)
@@ -125,7 +125,7 @@ def test_a_skipped_outcome_the_selection_does_not_name_is_refused(tmp_path):
 
 
 # --------------------------------------------------------------------------- host slots + timeouts
-@pytest.mark.covers("FR-01.11/AC59")
+@pytest.mark.covers("FR-01.31/AC59")
 def test_heavy_runs_draw_on_the_f0_pool_and_ci_is_a_no_op(monkeypatch, tmp_path):
     seen = []
 
@@ -155,7 +155,7 @@ def test_heavy_runs_draw_on_the_f0_pool_and_ci_is_a_no_op(monkeypatch, tmp_path)
     assert len(seen) == 2 and host_mod.F0_LEASE_HELD not in os.environ
 
 
-@pytest.mark.covers("FR-01.11/AC59")
+@pytest.mark.covers("FR-01.31/AC59")
 def test_f0_started_under_a_held_slot_never_queues_on_it(monkeypatch, tmp_path):
     """behavior_snapshot / an F0 unit runs F0: on a small host F0 asks for the WHOLE pool
     while its parent holds part of it - it must ride on the held slot, not wait forever."""
@@ -167,7 +167,7 @@ def test_f0_started_under_a_held_slot_never_queues_on_it(monkeypatch, tmp_path):
         assert grant.ticket == "inside-held-slot" and grant.weight == 1  # capped to the parent
 
 
-@pytest.mark.covers("FR-01.11/AC59")
+@pytest.mark.covers("FR-01.31/AC59")
 def test_a_slot_that_cannot_be_coordinated_warns_and_runs(monkeypatch, tmp_path, capsys):
     @contextmanager
     def lease(root, **kw):
@@ -181,7 +181,7 @@ def test_a_slot_that_cannot_be_coordinated_warns_and_runs(monkeypatch, tmp_path,
     assert "WITHOUT a host slot" in capsys.readouterr().err
 
 
-@pytest.mark.covers("FR-01.11/AC59")
+@pytest.mark.covers("FR-01.31/AC59")
 @pytest.mark.parametrize("path,first_test_call", [
     ("shared/scripts/tools/events_replay_gate.py", "results = map_attempts("),
     ("scripts/run_full_suite_evidence.py", "results = [run_root("),
@@ -194,7 +194,7 @@ def test_every_heavy_local_runner_takes_the_slot_before_its_tests(path, first_te
     assert source.index("with heavy_test_batch(") < source.index(first_test_call), path
 
 
-@pytest.mark.covers("FR-01.11/AC59")
+@pytest.mark.covers("FR-01.31/AC59")
 def test_a_unit_timeout_starts_after_its_budget_slot_is_granted(tmp_path, monkeypatch):
     """The per-unit timeout is handed to the process runner in full, and only once the
     unit holds its slot: time spent queueing never counts against it."""

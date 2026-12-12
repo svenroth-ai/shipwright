@@ -1,6 +1,6 @@
 """Binding a test to a scenario is classifying it, not editing it: the test-tag gate must not count
 every test of a file as edited because the file gained ``pytestmark = pytest.mark.scenario(...)``
-(intent-pyramid U8a, FR-01.11/AC104). A look-alike mark still counts as a behavioural change."""
+(intent-pyramid U8a, FR-01.31/AC104). A look-alike mark still counts as a behavioural change."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import pytest
 
 from tools.verifiers._tag_binding_py import py_shapes
 
-pytestmark = pytest.mark.covers("FR-01.11/AC104")
+pytestmark = pytest.mark.covers("FR-01.31/AC104")
 
 BODY = "\n\ndef test_x():\n    assert 1\n"
 

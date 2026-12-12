@@ -1,5 +1,5 @@
 """Scenario marks and reach: which test is bound to which scenario, which changed file can reach it
-(intent-pyramid U8a, FR-01.11/AC103). The selection decision itself: ``test_scenario_select.py``."""
+(intent-pyramid U8a, FR-01.31/AC103). The selection decision itself: ``test_scenario_select.py``."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent.parent))
 from scripts.tools import scenario_index as idx  # noqa: E402
 from scripts.tools import scenario_reach as reach  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC103")
+pytestmark = pytest.mark.covers("FR-01.31/AC103")
 
 
 # ---------------------------------------------------------------------------- the marks

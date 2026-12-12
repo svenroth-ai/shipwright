@@ -72,7 +72,7 @@ def test_output_drain_tolerates_a_pipe_that_closes_with_oserror():
     assert capture.snapshot() == (b"", False)
 
 
-@pytest.mark.covers("FR-01.11/AC67")
+@pytest.mark.covers("FR-01.31/AC67")
 @pytest.mark.skipif(os.name == "nt", reason="POSIX pipe polling")
 def test_reader_can_stop_without_waiting_for_a_live_writer():
     read_fd, write_fd = os.pipe()
@@ -101,7 +101,7 @@ def test_interrupted_log_reader_seeks_to_the_bounded_tail(tmp_path):
     assert process_mod.read_output_tail(path, cap=4) == ("6789", True)
 
 
-@pytest.mark.covers("FR-01.11/AC67")
+@pytest.mark.covers("FR-01.31/AC67")
 @pytest.mark.parametrize("outcome, expected", [((), False), ((object(),), True), (ProcessLookupError(), True)])
 def test_finished_on_posix_without_waitid_closes_kqueue(monkeypatch, outcome, expected):
     from types import SimpleNamespace
@@ -127,7 +127,7 @@ def test_finished_on_posix_without_waitid_closes_kqueue(monkeypatch, outcome, ex
     assert calls == [([42], 1, 0), "closed"]
 
 
-@pytest.mark.covers("FR-01.11/AC67")
+@pytest.mark.covers("FR-01.31/AC67")
 @pytest.mark.parametrize("interrupted", [False, True])
 def test_attempt_log_failure_preserves_primary_error(tmp_path, monkeypatch, interrupted):
     path = tmp_path / "attempt.log"

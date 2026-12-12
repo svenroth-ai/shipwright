@@ -1,5 +1,5 @@
 """F0 diff-driven unit selection - rules and fallbacks
-(iterate-2026-11-30-f0-diff-selection, FR-01.11/AC58).
+(iterate-2026-11-30-f0-diff-selection, FR-01.31/AC58).
 
 References and guards on the real map: ``test_suite_selection_real_map.py``.
 Wiring into the runner, evidence and resume: ``test_suite_selection_wiring.py``.
@@ -21,7 +21,7 @@ import scripts.tools.suite_selection_refs as refs  # noqa: E402
 
 from scripts.tools.tests._suite_selection_fixtures import _REPO, EMPTY, RULES, SHARED, UNITS, _index  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC58")
+pytestmark = pytest.mark.covers("FR-01.31/AC58")
 
 
 def _sel(changed, index=EMPTY, rules=RULES):

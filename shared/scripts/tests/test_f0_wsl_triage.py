@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[3]
-pytestmark = pytest.mark.covers("FR-01.11/AC146")
+pytestmark = pytest.mark.covers("FR-01.31/AC146")
 CARD_A = '{"id": "trg-aaaaaaaa"}'
 CARD_B = '{"id": "trg-bbbbbbbb"}'
 

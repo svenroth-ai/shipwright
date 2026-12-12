@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from scripts.lib.host_resource_policy import choose_waiter
 
-pytestmark = pytest.mark.covers("FR-01.11/AC66")
+pytestmark = pytest.mark.covers("FR-01.31/AC66")
 
 
 def _entry(seq, weight, group, *, queued_ns=0):

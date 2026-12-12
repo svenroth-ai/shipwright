@@ -1,4 +1,4 @@
-"""F0 diff-gated markers: applying a decision to a unit (FR-01.11/AC57).
+"""F0 diff-gated markers: applying a decision to a unit (FR-01.31/AC57).
 
 Split out of ``test_suite_gating.py`` (bloat hygiene); the tests are unchanged.
 A skipped marker is composed into the unit's ``-m`` expression without replacing an
@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent.parent))
 import scripts.tools.suite_gating as mod  # noqa: E402
 from scripts.tools.suite_units import SuiteConfigError, Unit  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC57")
+pytestmark = pytest.mark.covers("FR-01.31/AC57")
 
 GATE = mod.Gate("slow_git", ("shipwright-alpha",), ("plugins/shipwright-alpha/**",))
 

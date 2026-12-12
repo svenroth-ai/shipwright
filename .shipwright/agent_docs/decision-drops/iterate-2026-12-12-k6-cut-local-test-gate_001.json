@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-12-k6-cut-local-test-gate",
+  "date": "2026-12-12",
+  "section": "Iterate: local verification ownership",
+  "title": "Separate local test verification criteria",
+  "context": "Local verification promises were grouped with unrelated ongoing-change rules.",
+  "decision": "Move the 20 local verification criteria to FR-01.31 under CAP-02 and SCN-01 only; keep the four finish-time tag and compliance criteria at FR-01.11.",
+  "consequences": "All text and earlier catalog ownership survive unchanged. Production collection remapped 234 criterion links without losing or creating any links; bare requirement links stayed in place.",
+  "rationale": "",
+  "rejected": "",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "finished-work",
+  "supersedes_none": true
+}

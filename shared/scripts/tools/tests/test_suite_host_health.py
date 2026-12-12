@@ -1,4 +1,4 @@
-"""F0 host-health probe (iterate-2026-11-30-f0-diff-selection, FR-01.11/AC60).
+"""F0 host-health probe (iterate-2026-11-30-f0-diff-selection, FR-01.31/AC60).
 
 A degraded host (2026-11-29: 0.7 s per ``git --version``) made F0 time out for no test
 reason. The probe warns loudly with the measured number and the advice to reboot, and
@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent.parent))
 
 import scripts.tools.suite_host_health as mod  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC60")
+pytestmark = pytest.mark.covers("FR-01.31/AC60")
 
 
 def _clock(step: float):

@@ -33,7 +33,7 @@ def _wait_for_queue(stream, contender):
         time.sleep(.01)
 
 
-@pytest.mark.covers("FR-01.11/AC65", "FR-01.11/AC66", "FR-01.11/AC67")
+@pytest.mark.covers("FR-01.31/AC65", "FR-01.31/AC66", "FR-01.31/AC67")
 def test_independent_roots_backfill_then_release_capacity(tmp_path):
     large_queued = io.StringIO()
     stop = threading.Event()
@@ -56,7 +56,7 @@ def test_independent_roots_backfill_then_release_capacity(tmp_path):
             stop.set()
 
 
-@pytest.mark.covers("FR-01.11/AC67")
+@pytest.mark.covers("FR-01.31/AC67")
 def test_waiting_cancellation_removes_request(tmp_path):
     queued = io.StringIO()
     stop = threading.Event()
@@ -79,7 +79,7 @@ def test_waiting_cancellation_removes_request(tmp_path):
         assert grant.weight == 4
 
 
-@pytest.mark.covers("FR-01.11/AC65")
+@pytest.mark.covers("FR-01.31/AC65")
 @pytest.mark.skipif(sys.platform != "linux", reason="systemd user-manager runtime is Linux-specific")
 def test_private_temp_roots_do_not_split_the_linux_pool(tmp_path, monkeypatch):
     runtime = tmp_path / "manager-runtime"
@@ -94,7 +94,7 @@ def test_private_temp_roots_do_not_split_the_linux_pool(tmp_path, monkeypatch):
     assert locations == [(runtime / "shipwright/host-leases-v2", runtime, False)] * 2
 
 
-@pytest.mark.covers("FR-01.11/AC65")
+@pytest.mark.covers("FR-01.31/AC65")
 def test_new_pool_refuses_a_live_legacy_cpu_request(tmp_path, monkeypatch):
     monkeypatch.setattr(leases, "repository_identity", lambda root: "a" * 24 if root == tmp_path else "b" * 24)
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
@@ -111,7 +111,7 @@ def test_new_pool_refuses_a_live_legacy_cpu_request(tmp_path, monkeypatch):
         assert grant.weight == 1
 
 
-@pytest.mark.covers("FR-01.11/AC67")
+@pytest.mark.covers("FR-01.31/AC67")
 @pytest.mark.skipif(sys.platform != "linux", reason="Linux scopes")
 @pytest.mark.parametrize("interrupted", [False, True])
 def test_unproven_scope_preserves_only_its_share(tmp_path, monkeypatch, interrupted):

@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent.parent))
 
 from scripts.lib.host_resource_lease import _mutex, host_resource_lease, repository_identity
 
-pytestmark = pytest.mark.covers("FR-01.11/AC59")  # the host lease every heavy runner queues on
+pytestmark = pytest.mark.covers("FR-01.31/AC59")  # the host lease every heavy runner queues on
 
 _SHARED = str(Path(__file__).resolve().parent.parent.parent.parent)
 _PROBE = r"""

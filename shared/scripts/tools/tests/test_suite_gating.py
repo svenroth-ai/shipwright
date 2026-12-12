@@ -1,4 +1,4 @@
-"""F0 diff-gated markers (iterate-2026-11-29-f0-changelog-slow-git, FR-01.11/AC57).
+"""F0 diff-gated markers (iterate-2026-11-29-f0-changelog-slow-git, FR-01.31/AC57).
 
 A marker named in ``suite.diff_gated_markers`` is deselected in local F0 only when the
 merge-base diff touches none of its trigger paths; an unknown diff runs everything; the
@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent.parent))
 import scripts.tools.suite_gating as mod  # noqa: E402
 from scripts.tools.suite_units import SuiteConfigError, Unit, load_suite_config  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC57")
+pytestmark = pytest.mark.covers("FR-01.31/AC57")
 
 UNITS = ("shipwright-alpha", "shared/tests")
 

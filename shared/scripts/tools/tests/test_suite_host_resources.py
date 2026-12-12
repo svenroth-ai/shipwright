@@ -67,7 +67,7 @@ def test_f0_adapters_request_only_the_two_declared_host_resources(monkeypatch, t
     assert all(item[1]["run_id"] == "run-1" for item in requests)
 
 
-@pytest.mark.covers("FR-01.11/AC59")
+@pytest.mark.covers("FR-01.31/AC59")
 def test_f0_host_resource_probe_uses_nonnested_uv_then_cpu(monkeypatch, tmp_path):
     events = []
 
@@ -90,7 +90,7 @@ def test_f0_host_resource_probe_uses_nonnested_uv_then_cpu(monkeypatch, tmp_path
                       ("enter", "cpu", "probe-run"), ("exit", "cpu")]
 
 
-@pytest.mark.covers("FR-01.11/AC65")
+@pytest.mark.covers("FR-01.31/AC65")
 def test_missing_linux_user_manager_does_not_open_legacy_pool(monkeypatch, tmp_path):
     monkeypatch.setattr(host_mod, "uses_block_pool", lambda: True)
     monkeypatch.setattr(host_mod, "manager_ready", lambda: False)
@@ -106,7 +106,7 @@ def test_missing_linux_user_manager_does_not_open_legacy_pool(monkeypatch, tmp_p
 #: (every unit, units to run, gate decisions, selection): tmp_path holds no unit
 SELECTED = ([], [], (), None)
 
-@pytest.mark.covers("FR-01.11/AC62")
+@pytest.mark.covers("FR-01.31/AC62")
 def test_fingerprint_precedes_uv_and_cpu_covers_suite(monkeypatch, tmp_path):
     events = []
 
@@ -140,7 +140,7 @@ def test_fingerprint_precedes_uv_and_cpu_covers_suite(monkeypatch, tmp_path):
     assert events[7][1]["selected"] is SELECTED  # the one selection feeds the suite
 
 
-@pytest.mark.covers("FR-01.11/AC62")
+@pytest.mark.covers("FR-01.31/AC62")
 def test_run_suite_exception_still_records_an_incomplete_canonical_f0_active_span(
         monkeypatch, tmp_path):
     """External code review: a `run_suite()` that raises must not silently
@@ -174,7 +174,7 @@ def test_run_suite_exception_still_records_an_incomplete_canonical_f0_active_spa
     assert active_spans[0]["outcome"] == "incomplete"
 
 
-@pytest.mark.covers("FR-01.11/AC62")
+@pytest.mark.covers("FR-01.31/AC62")
 def test_source_change_during_uv_warmup_stops_final_verdict(monkeypatch, tmp_path):
     state = {"fingerprint": "before"}
 

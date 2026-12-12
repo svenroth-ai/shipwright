@@ -1,5 +1,5 @@
 """The real repository: every key scenario is bound to a test or says why not, and the marker is registered
-everywhere the other markers are (intent-pyramid U8a, FR-01.11/AC104)."""
+everywhere the other markers are (intent-pyramid U8a, FR-01.31/AC104)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[4]
 TOOL = ROOT / "shared" / "scripts" / "tools" / "select_scenarios.py"
 
-pytestmark = pytest.mark.covers("FR-01.11/AC104")
+pytestmark = pytest.mark.covers("FR-01.31/AC104")
 
 #: The scenarios the brief names for this unit (SCN-03 to SCN-08) plus the audit cross-check (SCN-10).
 MUST_BE_BOUND = {"SCN-03", "SCN-04", "SCN-05", "SCN-06", "SCN-07", "SCN-08", "SCN-10"}

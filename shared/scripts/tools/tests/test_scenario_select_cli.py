@@ -1,5 +1,5 @@
 """The scenario selection CLI, its binding check and the history measurement, on a throw-away git repo
-(intent-pyramid U8a: FR-01.11/AC103 the selection, AC104 the binding check, AC105 the measurement)."""
+(intent-pyramid U8a: FR-01.31/AC103 the selection, AC104 the binding check, AC105 the measurement)."""
 
 from __future__ import annotations
 
@@ -59,7 +59,7 @@ def _run(repo: Path, *extra: str) -> subprocess.CompletedProcess:
                           capture_output=True, text=True, encoding="utf-8")
 
 
-pytestmark = pytest.mark.covers("FR-01.11/AC103")
+pytestmark = pytest.mark.covers("FR-01.31/AC103")
 
 
 def test_a_change_reaches_the_bound_scenario_and_the_run_is_ready_to_start(repo):
@@ -92,14 +92,14 @@ def test_an_unreadable_config_is_a_usage_error(repo):
     assert proc.returncode == 2 and "cannot read" in proc.stderr
 
 
-@pytest.mark.covers("FR-01.11/AC104")
+@pytest.mark.covers("FR-01.31/AC104")
 def test_the_check_is_clean_when_marks_intent_and_config_agree(repo):
     proc = _run(repo, "--check")
     assert proc.returncode == 0 and json.loads(proc.stdout) == {
         "ok": True, "problems": [], "bound": ["SCN-03"], "unbound": ["SCN-04", "SCN-14"]}
 
 
-@pytest.mark.covers("FR-01.11/AC104")
+@pytest.mark.covers("FR-01.31/AC104")
 @pytest.mark.parametrize("edit,expected", [
     (lambda r: _write(r, "cfg.json", json.dumps({**CONFIG, "unbound": {"SCN-04": "x"}})),
      "SCN-14 has no bound test and no reason"),
@@ -122,7 +122,7 @@ def test_the_check_names_every_disagreement(repo, edit, expected):
     assert proc.returncode == 5 and expected in "\n".join(json.loads(proc.stdout)["problems"])
 
 
-@pytest.mark.covers("FR-01.11/AC104")
+@pytest.mark.covers("FR-01.31/AC104")
 def test_a_repo_without_intent_cannot_be_checked(repo):
     (repo / ".shipwright/planning/intent.md").unlink()
     proc = _run(repo, "--check")
@@ -130,7 +130,7 @@ def test_a_repo_without_intent_cannot_be_checked(repo):
 
 
 # ---------------------------------------------------------------------------- the measurement
-@pytest.mark.covers("FR-01.11/AC105")
+@pytest.mark.covers("FR-01.31/AC105")
 def test_history_replays_the_selection_on_each_squash_merge(repo):
     _write(repo, "plugins/shipwright-x/scripts/rel.py", "VALUE = 2\n")
     _git(repo, "add", "-A")
@@ -151,7 +151,7 @@ def test_history_replays_the_selection_on_each_squash_merge(repo):
                               "reached_more_than_cap": 0, "max_minutes": 1.0, "max_selected": 1}
 
 
-@pytest.mark.covers("FR-01.11/AC105")
+@pytest.mark.covers("FR-01.31/AC105")
 def test_a_change_that_misses_the_target_is_marked_not_smoothed_over(repo):
     _write(repo, "cfg.json", json.dumps({**CONFIG, "budget_minutes": 0.5}))
     _write(repo, "plugins/shipwright-x/scripts/rel.py", "VALUE = 2\n")
@@ -164,7 +164,7 @@ def test_a_change_that_misses_the_target_is_marked_not_smoothed_over(repo):
     assert "| SCN-03 | - | SCN-03 |" in meas._table(rep)
 
 
-@pytest.mark.covers("FR-01.11/AC105")
+@pytest.mark.covers("FR-01.31/AC105")
 def test_timing_runs_the_bound_tests_and_refuses_the_time_of_a_red_run(repo):
     root = repo / "plugins/shipwright-x/tests"
     bound = {"SCN-03": [Binding("plugins/shipwright-x/tests/test_rel.py")]}
@@ -175,20 +175,20 @@ def test_timing_runs_the_bound_tests_and_refuses_the_time_of_a_red_run(repo):
         meas.time_scenarios(repo, bound)
 
 
-@pytest.mark.covers("FR-01.11/AC104")
+@pytest.mark.covers("FR-01.31/AC104")
 def test_a_scenario_dearer_than_the_budget_is_reported_as_never_selectable(repo):
     _write(repo, "cfg.json", json.dumps({**CONFIG, "minutes": {"SCN-03": 6.0}}))
     proc = _run(repo, "--check")
     assert proc.returncode == 5 and "can never be selected" in proc.stdout
 
 
-@pytest.mark.covers("FR-01.11/AC104")
+@pytest.mark.covers("FR-01.31/AC104")
 def test_a_measured_time_of_zero_is_a_config_error(repo):
     _write(repo, "cfg.json", json.dumps({**CONFIG, "minutes": {"SCN-03": 0}}))
     assert _run(repo).returncode == 2
 
 
-@pytest.mark.covers("FR-01.11/AC105")
+@pytest.mark.covers("FR-01.31/AC105")
 def test_history_refuses_to_run_on_unmeasured_minutes(repo):
     _write(repo, "cfg.json", json.dumps({**CONFIG, "minutes": {}}))
     with pytest.raises(cli.ConfigError, match="run 'time' first"):
