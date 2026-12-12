@@ -56,10 +56,12 @@ from lib.iterate_stop_guard_transcript import (  # noqa: F401 - re-exported API
 MAX_FUTILE_BLOCKS = 3
 MAX_TOTAL_BLOCKS = 40
 MERGED_RECHECK_SECONDS = 120
+DEPENDENCY_BLOCKER = "blocked-by-dependency"
 HARD_BLOCKER_CODES = (
     "non-converging-delivery",
     "admin-merge-required",
     "operator-only-decision",
+    DEPENDENCY_BLOCKER,
     "external-outage",
     "credential-missing",
     "abandoned-by-operator",
@@ -101,13 +103,18 @@ def write_state(main_root: Path, run_id: str, state: dict) -> None:
         tmp.unlink(missing_ok=True)
 
 
-def record_hard_blocker(main_root: Path, run_id: str, reason_code: str, detail: str) -> dict:
+def record_hard_blocker(main_root: Path, run_id: str, reason_code: str, detail: str,
+                        *, card: str | None = None) -> dict:
     """Persist the one legitimate reason an autonomous run may stop early."""
     if reason_code not in HARD_BLOCKER_CODES:
         raise ValueError(f"reason_code must be one of {HARD_BLOCKER_CODES}")
+    if reason_code == DEPENDENCY_BLOCKER and not re.fullmatch(r"trg-[0-9a-f]{8}", card or ""):
+        raise ValueError(f"{DEPENDENCY_BLOCKER} requires --card trg-<8 hex digits>")
     state = read_state(main_root, run_id)
     state["blocker"] = {"reason_code": reason_code, "detail": detail.strip()[:500],
                         "recorded_at": datetime.now(timezone.utc).isoformat()}
+    if reason_code == DEPENDENCY_BLOCKER:
+        state["blocker"]["card"] = card
     write_state(main_root, run_id, state)
     return state
 
@@ -281,6 +288,7 @@ def decide(*, main_root: Path, run_id: str, worktree: Path, branch: str,
         "pause, or you are truly blocked (delivery exit 8, admin merge needed, operator-only decision, "
         "run abandoned), first run "
         f'`uv run "{_blocker_tool()}" --run-id {_safe(run_id)} '
-        f'--reason-code <{"|".join(HARD_BLOCKER_CODES)}> --detail "<why>"`, then stop; the F12 '
-        "summary names the blocker. Operator kill switch: SHIPWRIGHT_ITERATE_STOP_GUARD=0."
+        f'--reason-code <{"|".join(HARD_BLOCKER_CODES)}> --detail "<why>"`; '
+        f"add `--card <triage id>` for `{DEPENDENCY_BLOCKER}`, then stop. The F12 summary names the blocker "
+        "and any dependency card. Operator kill switch: SHIPWRIGHT_ITERATE_STOP_GUARD=0."
     )

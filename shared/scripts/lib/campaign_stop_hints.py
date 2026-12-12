@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from lib import campaign_stop_state as st
-from lib.iterate_stop_guard import HARD_BLOCKER_CODES, _blocker_tool, _safe
+from lib.iterate_stop_guard import DEPENDENCY_BLOCKER, HARD_BLOCKER_CODES, _blocker_tool, _safe
 from lib.loop_state import is_unit_ready
 
 AUTONOMOUS_LOOP = "shared/scripts/lib/autonomous_loop.py"
@@ -88,7 +88,7 @@ def _ids(units: list[dict]) -> str:
 
 
 OPERATOR_STOPS = ("abandoned-by-operator", "action-denied", "admin-merge-required", "credential-missing",
-                  "non-converging-delivery", "operator-only-decision")
+                  "non-converging-delivery", "operator-only-decision", DEPENDENCY_BLOCKER)
 
 
 def _touch_command(campaign: st.Campaign) -> str:
@@ -147,10 +147,10 @@ def block_message(campaign: st.Campaign, hint: str) -> str:
         "If a unit's own iterate guard also blocks, finish that unit first, then continue the campaign. "
         "If a background task you started is still running, waiting is allowed: end the turn WITHOUT further "
         "tool calls and resume on its notification. If the operator's latest message told you to stop or gave you other work, or you "
-        "are truly blocked (a denied required action, a resource limit or outage, an operator-only decision), "
+        "are truly blocked (a denied required action, a limit or outage, an operator-only decision, or a filed dependency), "
         f'first run `uv run "{_blocker_tool()}" --campaign {_safe(campaign.slug, 120)} '
         f'--reason-code <{"|".join(HARD_BLOCKER_CODES)}> --detail "<exact action and missing prerequisite>"`, '
-        "then stop (a stop the campaign protocol itself orders, such as the 3i no-progress rule, is a blocker too). "
-        f"That campaign-wide blocker ends when work resumes (a tool call or a unit-status change); one the operator ordered or that needs the operator ({'/'.join(OPERATOR_STOPS)}) ends only on a unit-status change plus work since the last Stop, or when you run the same command with `--clear` after the operator tells you to continue. A problem of one unit is not one: record it for that unit. "
+        f"add `--card <triage id>` for `{DEPENDENCY_BLOCKER}`, then stop (the 3i no-progress rule is a blocker too). "
+        f"A campaign-wide blocker ends when work resumes (a tool call or a unit-status change); persistent reasons ({'/'.join(OPERATOR_STOPS)}) need both, or `--clear` after explicit operator authorization. Report a dependency card and wait for its fix, not an operator decision. Record a problem of one unit for that unit only. "
         "Never work around a denied action."
     )

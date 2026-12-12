@@ -20,17 +20,30 @@ Drop the rows the Phase Matrix marks `skip` for the run's complexity, and say so
 
 ## The only legitimate early stop: a recorded hard blocker
 
-When you truly cannot proceed (delivery exit 8 non-converging, the merge needs an admin override, a decision only the operator can take, an external outage, a missing credential, a run the operator abandoned), record it **before** you stop:
+Complete every step the blocker does not prevent, then record it **before** you stop:
 
 ```bash
 uv run "{shared_root}/scripts/tools/record_hard_blocker.py" --project-root "{project_root}" \
-  --run-id "{run_id}" --reason-code <non-converging-delivery|admin-merge-required|operator-only-decision|external-outage|credential-missing|abandoned-by-operator> \
-  --detail "<one sentence: what blocks, what the operator must do>"
+  --run-id "{run_id}" --reason-code "{code}" --detail "{what blocks and what happens next}"
 ```
+
+| Reason | Use only when |
+|---|---|
+| `operator-only-decision` | Only the operator can choose scope or design (including acceptance criteria), approve a frozen file change, decide a visual review round, authorize parallel units, or confirm a handoff after testing on their device. |
+| `action-denied` | A required tool call or guard denied an action, including an action only the operator may run; name the exact action and missing authorization, never recast it as a decision or retry it another way. |
+| `blocked-by-dependency` | A separate defect outside this run blocks delivery after in-scope repairs are exhausted; file or reuse its triage card, pass `--card <id>`, report the id, and wait for the fix instead of asking for a decision. |
+| `non-converging-delivery` | Delivery exhausted its own safe remediation attempts (exit 8) and there is no separately tracked defect blocking it. |
+| `admin-merge-required` | Delivery genuinely requires an admin merge and no standing authorization or explicit operator instruction already governs it. |
+| `external-outage` | A required external service remains unavailable after its documented recovery and fallback paths. |
+| `credential-missing` | An indispensable credential is missing and the run has no authorized alternative. |
+| `resource-limit` | A usage, rate, or host-capacity limit prevents further work and the run can resume when capacity returns. |
+| `abandoned-by-operator` | The operator explicitly told you to pause, stop, abandon the run, or switch to other work. |
+
+A failed check is not itself an operator decision. Diagnose `PR Review` under the existing [iterate delivery](F11.md) or [campaign merge-readiness](campaign-step-3g-merge-readiness.md) rules and the operator's instructions. These reason codes grant no merge authority and do not change either stop procedure. In the normal repair path, fix in-scope CodeQL findings without new approval and rerun verification.
 
 For an open acceptance-criterion question (`operator-only-decision`) use exactly this fixed `--detail` sentence, never interpolated text: `an acceptance-criterion question is open; the operator answers it through ac_decision.py answer and the run continues`.
 
-The F12 summary must name the recorded blocker (`code: detail`) so a self-release is visible in review; the hook also prints it to stderr when it lets the Stop through.
+When reporting a blocked stop, name the recorded reason and detail, and report the `card` field when present. The hook prints the blocker when it allows the Stop; include the same information in F12 if summarizing a previously blocked run.
 
 ## Enforcement
 
@@ -40,4 +53,4 @@ A run whose PR is already MERGED (merged by auto-merge or by hand, so `deliver_p
 
 ## Campaign enforcement
 
-A campaign orchestrator is held by `campaign_stop_guard.py` (FR-01.11/AC100), which reads campaign state (the session lock, `loop_state.json`), not the transcript. A unit that is not merged, failed or held blocks the Stop and names the next step, including a unit the orchestrator builds itself and a legacy `complete` row that still owes its merge. The campaign is over only after step 4 (`finalize` wrote `finalized`, the lock is released). Waiting on a live background task is allowed and uncounted; a task still running after 8 h is asked about once ("check its state"), not called failed. A required action that is denied, a usage limit or an outage, and a stop the protocol itself orders (the 3i no-progress rule) are blockers: record one first with `record_hard_blocker.py --project-root "{project_root}" --campaign campaign-{slug} --reason-code <code> --detail "<exact action and missing prerequisite>"` (`action-denied`, `resource-limit`, `operator-only-decision`, ...), and never retry a denied action another way. A campaign blocker is campaign-wide and ends as soon as work resumes (a tool call or a unit-status change); one the operator ordered or that needs the operator (`abandoned-by-operator`, `admin-merge-required`, `operator-only-decision`, `action-denied`, `credential-missing`, `non-converging-delivery`) ends only on a unit-status change plus work, or when you run the same command with `--clear` after the operator says to continue; a blocker for one unit is recorded with `--run-id` and means mark that unit held or failed and continue. If the operator moves you to other work while a campaign lock is held, record `abandoned-by-operator` first; a campaign lock quiet for 2 h is asked about once. A gate hold (all units merged, loop deliberately not finalized) is never a reason to finalize. Every allowed stop is logged under `.shipwright/runtime/campaign-stop-guard/`; the operator's kill switch is `SHIPWRIGHT_CAMPAIGN_STOP_GUARD=0`.
+A campaign orchestrator is held by `campaign_stop_guard.py` (FR-01.11/AC100), which reads campaign state (the session lock, `loop_state.json`), not the transcript. A unit that is not merged, failed or held blocks the Stop and names the next step, including a unit the orchestrator builds itself and a legacy `complete` row that still owes its merge. The campaign is over only after step 4 (`finalize` wrote `finalized`, the lock is released). Waiting on a live background task is allowed and uncounted; a task still running after 8 h is asked about once ("check its state"), not called failed. Use the reason table above, including for the 3i no-progress rule; pass `--campaign campaign-{slug}` instead of `--run-id` only for a campaign-wide blocker. A campaign blocker ends as soon as work resumes (a tool call or a unit-status change); persistent reasons (`abandoned-by-operator`, `admin-merge-required`, `operator-only-decision`, `action-denied`, `credential-missing`, `non-converging-delivery`, `blocked-by-dependency`) end only on a unit-status change plus work, or through the existing authorized `--clear` action. For one blocked unit, use `--run-id` only while its own live run pointer exists; otherwise use the durable unit hold with the actual blocker reason, including the existing card id in the reason text for `blocked-by-dependency`. Do not use another unit's pointer. A unit hold is not an exception to the loop-wide `STRICT-STOP`. Continue independent work only where the campaign procedure allows it, and use the existing resume path once the blocker is resolved. If the operator moves you to other work while a campaign lock is held, record `abandoned-by-operator` first; a campaign lock quiet for 2 h is asked about once. A gate hold (all units merged, loop deliberately not finalized) is never a reason to finalize. Every allowed stop is logged under `.shipwright/runtime/campaign-stop-guard/`; the operator's kill switch is `SHIPWRIGHT_CAMPAIGN_STOP_GUARD=0`.

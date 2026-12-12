@@ -1,0 +1,87 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-11-blocker-reason-taxonomy",
+    "date": "2026-12-11",
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run python .shipwright/runs/iterate-2026-12-11-blocker-reason-taxonomy/probe_dependency_blocker.py",
+      "exit_code": 0,
+      "tests_run": 2,
+      "evidence_path": ".shipwright/runs/iterate-2026-12-11-blocker-reason-taxonomy/surface_verification.log",
+      "timestamp": "2026-12-11T20:30:48.336Z",
+      "attempts": 1
+    },
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "Require an existing card and persist its id in an autonomous iterate blocker.",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "test_iterate_stop_guard.py::test_dependency_blocker_requires_a_real_triage_card"
+        },
+        {
+          "behavior": "A recorded dependency pause survives progressing a tool without progressing a campaign unit.",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "test_campaign_stop_guard_blockers.py::test_dependency_blocker_survives_a_card_lookup_without_campaign_progress"
+        },
+        {
+          "behavior": "Review filename guidance stays in sync with recorder validation.",
+          "disposition": "tested",
+          "evidence": "test_record_review_pass_cli.py::test_skill_payload_table_matches_the_recorder_contract"
+        },
+        {
+          "behavior": "Choose reason and CI recovery in context without an extra question.",
+          "disposition": "untestable",
+          "reason_code": "requires-external-nondeterministic-service",
+          "reason": "Agent judgment and frequency require real post-rollout sessions; tracked by the friction measurement."
+        }
+      ],
+      "counts": {
+        "testable": 3,
+        "tested": 3,
+        "untestable": 1,
+        "untested_testable": 0
+      }
+    },
+    "degraded": [],
+    "unit": {
+      "status": "passed",
+      "passed": 32987,
+      "skipped": 106,
+      "total": 33093
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 717,
+      "skipped": 1,
+      "total": 718
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-11-blocker-reason-taxonomy",
+    "commit": "314f66f0c239e6aacda76701ce28308122e1bd75",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-11-blocker-reason-taxonomy",
+  "date": "2026-12-11",
+  "section": "Iterate — Delivery",
+  "title": "Separate delivery dependencies from operator decisions",
+  "context": "Autonomous runs classified defects in other work and denied actions as operator decisions.",
+  "decision": "Add a dependency reason requiring an existing triage reference at the CLI; keep the existing persistent blocker and clear behavior. Explain why denied actions and fixable checks are not decisions.",
+  "consequences": "A separate fix can be reported and awaited while independent work continues. The review recorder keeps its existing validation and the fixed filenames are visible before use.",
+  "rationale": "",
+  "rejected": "Do not add a watcher, an automatic clear path, or classify operator intent from detail text.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

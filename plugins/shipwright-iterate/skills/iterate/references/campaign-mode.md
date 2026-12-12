@@ -130,6 +130,7 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
 
 **Pre-requisite:** `.shipwright/planning/iterate/campaigns/{slug}/status.json` must exist. **Campaign Worktree + session lock (unconditional, first):** set up/resume the worktree and acquire the session-liveness lock per `references/campaign-worktree.md`; `{project_root}` below is that worktree, never main. A lock rejection aborts startup — see that reference for what to tell the operator.
 
+**Hard blockers:** Classify with the [shared reason table](autonomous-contract.md#the-only-legitimate-early-stop-a-recorded-hard-blocker); classification does not change `STRICT-STOP` or the existing hold and resume paths.
 1. **Export env vars:**
    ```bash
    export SHIPWRIGHT_ROOT_SESSION_ID="${SHIPWRIGHT_SESSION_ID}"
