@@ -158,16 +158,18 @@
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_applicable",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-12T10:02:34.544676+00:00",
-      "disposition": "Catalog ownership and test markers only; no runtime migration, concurrency, cross-plugin import, or irreversible operation.",
-      "recorded_by": "none",
+      "completed_at": "2026-12-12T10:33:15.837325+00:00",
+      "disposition": "The integrated diff requires Stage 3 for campaign attestation. The independent review passed on the pinned candidate; the existing plan and architecture records remain pending.",
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "diff-below-threshold"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "5b95abf90b90b927b7a9cb006ae414c15d6f422e"
     },
     "external_code": {
       "review_type": "external_code",
