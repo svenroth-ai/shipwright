@@ -43,7 +43,7 @@ from test_integrate_main import _git, _set_repo_identity, _write  # noqa: E402
 from lib import gitattributes_union as gu  # noqa: E402
 from tools import integrate_main, integrate_merge  # noqa: E402
 
-pytestmark = [pytest.mark.scenario("SCN-07"), pytest.mark.covers("FR-01.11/AC147")]
+pytestmark = [pytest.mark.scenario("SCN-07"), pytest.mark.covers("FR-01.32/AC147")]
 
 _ARCH = ".shipwright/agent_docs/architecture.md"
 _DASH = ".shipwright/compliance/dashboard.md"

@@ -24,7 +24,7 @@ from lib.decision_log_index import (
     render_decision_log_index,
 )
 
-pytestmark = pytest.mark.covers("FR-01.11/AC115")
+pytestmark = pytest.mark.covers("FR-01.32/AC115")
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 

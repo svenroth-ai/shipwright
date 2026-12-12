@@ -28,7 +28,7 @@ sys.path.insert(0, str(REPO_ROOT / "shared" / "scripts"))
 from lib import gitattributes_union as gu  # noqa: E402
 from lib.churn_merge import EVENTS_LOG, TRIAGE_LOG  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC147")
+pytestmark = pytest.mark.covers("FR-01.32/AC147")
 
 HEADER = '{"v":1,"schema":"triage","created":"2026-06-01T00:00:00Z"}'
 

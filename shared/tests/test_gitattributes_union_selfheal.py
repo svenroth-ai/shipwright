@@ -26,7 +26,7 @@ from lib import gitattributes_selfheal as gsh  # noqa: E402  (the commit-path un
 from lib import gitattributes_union as gu  # noqa: E402  (ALL_MANAGED_PATHS / missing_*_paths)
 from lib.churn_merge import EVENTS_LOG  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC147")
+pytestmark = pytest.mark.covers("FR-01.32/AC147")
 
 _SETUP_SCRIPT = REPO_ROOT / "shared" / "scripts" / "tools" / "setup_iterate_worktree.py"
 _CHORE_SUBJECT = "chore: scaffold append-log union merge driver into .gitattributes"

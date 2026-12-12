@@ -22,7 +22,7 @@ from tools.verifiers.agent_doc_budget_check import check_agent_doc_budget as f11
 from tools.verifiers.agent_doc_shape_check import check_agent_doc_shape as f11_shape  # noqa: E402
 from tools.write_doc_bullet import write_doc_bullet  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC128")
+pytestmark = pytest.mark.covers("FR-01.32/AC128")
 
 _LONG = "y" * (ENTRY_MAX_CHARS + 200)
 ARCH = (

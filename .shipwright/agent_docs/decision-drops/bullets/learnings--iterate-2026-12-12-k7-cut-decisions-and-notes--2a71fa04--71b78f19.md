@@ -1,0 +1,1 @@
+- (2026-12-12) K7 catalogue split: verify bare marker sources in changed test blobs as well as the production manifest, which keeps only the test identity and requirement for a bare binding.

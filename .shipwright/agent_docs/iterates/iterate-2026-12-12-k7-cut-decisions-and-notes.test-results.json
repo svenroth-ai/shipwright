@@ -1,0 +1,78 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-12-k7-cut-decisions-and-notes",
+    "date": "2026-12-12",
+    "degraded": [],
+    "unit": {
+      "status": "passed",
+      "passed": 33134,
+      "skipped": 106,
+      "total": 33240
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 717,
+      "skipped": 1,
+      "total": 718
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "The existing catalogue readers find the ordered FR-01.32 row with inherited Must priority and stable headings and anchors.",
+          "category": "integration",
+          "disposition": "tested",
+          "evidence": "WSL F0 at 0d3fef4c0f857e1251a61ef23a3904ce86426982 and the exact Git catalogue comparison against the K6 base."
+        },
+        {
+          "behavior": "Criterion ownership changes without losing or adding test bindings or changing their identities, layers or marker sources.",
+          "category": "integration",
+          "disposition": "tested",
+          "evidence": "Production F11 collector regenerated both exact Git trees; 238 criterion links remapped and all 3,999 bare links conserved."
+        },
+        {
+          "behavior": "Intent, scenario memberships, previous move rows and the standalone Review note stay unchanged.",
+          "disposition": "tested",
+          "evidence": "Exact Git tree comparison and complete text comparison of all 497 criterion blocks."
+        }
+      ],
+      "counts": {
+        "testable": 3,
+        "tested": 3,
+        "untestable": 0,
+        "untested_testable": 0
+      }
+    },
+    "surface_verification": {
+      "surface": "none",
+      "runner": "",
+      "exit_code": 0,
+      "tests_run": 0,
+      "evidence_path": "",
+      "timestamp": "2026-12-12T15:01:21.329578+00:00",
+      "attempts": 0,
+      "justification": "This moves catalogue ownership and test metadata without adding a runnable or visual product surface.",
+      "reason_code": "no-behavior-change"
+    },
+    "declared_removals": []
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-12-k7-cut-decisions-and-notes",
+    "commit": "0d3fef4c0f857e1251a61ef23a3904ce86426982",
+    "dirty": false,
+    "base": "b3d452099342f8915e84c4b17c6c9b7d1e18e61d",
+    "release": null
+  }
+}

@@ -123,7 +123,7 @@ def _by_id() -> dict[str, dict]:
     return {e["id"]: e for e in cr.load_register(CONVENTIONS)}
 
 
-@pytest.mark.covers("FR-01.11/AC136")
+@pytest.mark.covers("FR-01.32/AC136")
 def test_a_check_that_only_this_repository_runs_is_marked_monorepo_only() -> None:
     unmarked = []
     for e in cr.load_register(CONVENTIONS):
@@ -140,7 +140,7 @@ def test_a_check_that_only_this_repository_runs_is_marked_monorepo_only() -> Non
     assert unmarked == []
 
 
-@pytest.mark.covers("FR-01.11/AC136")
+@pytest.mark.covers("FR-01.32/AC136")
 def test_the_command_rules_are_declared_as_hooks_and_the_rollback_rule_is_not_enforced() -> None:
     rows = _by_id()
     for rule_id in ("never-reset-hard", "never-no-verify"):

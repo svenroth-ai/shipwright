@@ -32,7 +32,7 @@ def _names(config: dict, env: dict) -> tuple[list[str], bool]:
     return [name for name, _send in voices], external
 
 
-@pytest.mark.covers("FR-01.11/AC122")
+@pytest.mark.covers("FR-01.32/AC122")
 @pytest.mark.parametrize("config, env, expected", [
     (_config(), KEY, ["claude", "gpt", "glm"]),
     (_config(gpt_leg={"provider": "codex"}), KEY, ["claude", "gpt", "glm"]),
@@ -102,7 +102,7 @@ def codex_homes(monkeypatch, tmp_path):
     return panel
 
 
-@pytest.mark.covers("FR-01.11/AC122")
+@pytest.mark.covers("FR-01.32/AC122")
 def test_codex_runs_without_tools_web_or_ambient_secrets(monkeypatch, codex_homes):
     seen = {}
 
@@ -129,7 +129,7 @@ def test_codex_runs_without_tools_web_or_ambient_secrets(monkeypatch, codex_home
     assert seen["env"]["CODEX_HOME"] == str(codex_homes.resolve())
 
 
-@pytest.mark.covers("FR-01.11/AC124")
+@pytest.mark.covers("FR-01.32/AC124")
 @pytest.mark.parametrize("instruction", ["AGENTS.md", "AGENTS.override.md"])
 def test_codex_refuses_unusable_home_before_spawning(monkeypatch, codex_homes, instruction):
     (codex_homes / instruction).write_text("Private instructions", encoding="utf-8")
@@ -147,7 +147,7 @@ def test_codex_refuses_unusable_home_before_spawning(monkeypatch, codex_homes, i
     assert gpt("s", "u", 5) == {"status": "error", "reason": reason}
 
 
-@pytest.mark.covers("FR-01.11/AC124")
+@pytest.mark.covers("FR-01.32/AC124")
 def test_codex_rechecks_the_same_home_after_the_login_probe(monkeypatch, codex_homes):
     def available(env):
         assert env["CODEX_HOME"] == str(codex_homes.resolve())

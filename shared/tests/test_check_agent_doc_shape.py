@@ -143,7 +143,7 @@ def test_cli_no_git_base_skips(tmp_path: Path, monkeypatch, capsys):
     assert "no git base resolvable" in capsys.readouterr().out
 
 
-@pytest.mark.covers("FR-01.11/AC117")
+@pytest.mark.covers("FR-01.32/AC117")
 def test_forward_only_refuses_a_removed_list_that_a_stale_branch_brings_back(tmp_path: Path):
     skip_or_fail_on_missing_binary("git", _GIT_HINT)
     repo = _base_repo(tmp_path, arch_updates="")
@@ -155,7 +155,7 @@ def test_forward_only_refuses_a_removed_list_that_a_stale_branch_brings_back(tmp
     assert len(violations) == 1 and "write_doc_bullet.py" in violations[0][2]
 
 
-@pytest.mark.covers("FR-01.11/AC117")
+@pytest.mark.covers("FR-01.32/AC117")
 def test_forward_only_refuses_a_second_entry_under_an_existing_anchor(tmp_path: Path):
     skip_or_fail_on_missing_binary("git", _GIT_HINT)
     repo = _base_repo(tmp_path, arch_updates=f"{_CANON}\n")

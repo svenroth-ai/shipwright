@@ -18,7 +18,7 @@ from lib import gitattributes_union as gu  # noqa: E402
 from lib.churn_merge import EVENTS_LOG, TRIAGE_LOG  # noqa: E402
 from test_gitattributes_union import HEADER, _git  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC147")
+pytestmark = pytest.mark.covers("FR-01.32/AC147")
 
 _DOC_ARCH = ".shipwright/agent_docs/architecture.md"
 

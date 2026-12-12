@@ -24,7 +24,7 @@ def _run(tmp_path: Path, stdout: str, *, dry_run: bool) -> tuple[int, dict]:
     return release_aggregate.aggregate(Recorder(runner, tmp_path), _PLUGIN, version="1.3.0", dry_run=dry_run)
 
 
-@pytest.mark.covers("FR-01.11/AC119")
+@pytest.mark.covers("FR-01.32/AC119")
 @pytest.mark.parametrize("dry_run, slot", [(False, "decisions"), (True, "decisions_preview")])
 def test_waiting_notes_are_announced_and_do_not_fail_the_release(tmp_path, dry_run, slot):
     line = "ROUTING: " + json.dumps({"applied": [], "pending": ["a.md", "b.md"], "commit_paths": [], "dry_run": dry_run})
@@ -63,7 +63,7 @@ def _git(root: Path, *args: str) -> str:
     return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, check=True).stdout
 
 
-@pytest.mark.covers("FR-01.11/AC120")
+@pytest.mark.covers("FR-01.32/AC120")
 def test_a_real_routing_leaves_nothing_outside_the_release_pathspec(tmp_path, monkeypatch):
     """The real aggregate_decisions run on a real inbox: what it wrote is what the release commits."""
     monkeypatch.delenv("SHIPWRIGHT_LOOP_UNIT_ID", raising=False)
@@ -121,7 +121,7 @@ def _release_with_reviewers(root: Path, reply: str, *, exit_code: int = 0, dry_r
     return code, out, calls
 
 
-@pytest.mark.covers("FR-01.11/AC123")
+@pytest.mark.covers("FR-01.32/AC123")
 def test_an_unattended_release_asks_reviewers_first_and_names_only_what_needs_the_operator(tmp_path, monkeypatch):
     monkeypatch.setenv("SHIPWRIGHT_LOOP_UNIT_ID", "unit")
     _waiting_note(tmp_path)
@@ -134,7 +134,7 @@ def test_an_unattended_release_asks_reviewers_first_and_names_only_what_needs_th
     assert not any("wait in the doc inbox" in n for n in out["notices"])
 
 
-@pytest.mark.covers("FR-01.11/AC124")
+@pytest.mark.covers("FR-01.32/AC124")
 @pytest.mark.parametrize("reply, exit_code, said", [
     ("", 124, "did not run (exit 124)"),
     ("not json", 0, "did not run (exit 0)"),

@@ -1,0 +1,223 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-12-k7-cut-decisions-and-notes",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T14:39:21.866130+00:00",
+      "disposition": "closed by reason_code independent-review-follows",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "independent-review-follows"
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 10,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The AC selection moves 19 items into a single new requirement, but the adjudication splits AC130/AC131 (\"Keep\") out of the listed candidate set. The Scope section lists AC130 as a candidate while the plan keeps it — verify the candidate list and the move set agree exactly before running the split, otherwise the tool's validation and the recorded reason will diverge.",
+          "suggestion": "Reconcile the candidate table against the scope list (and against the K7 campaign spec) so \"candidates\" vs. \"moved\" is unambiguous; record the AC130/AC131 exclusion explicitly as part of the judgement-call reason.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "\"Map only the 20 listed qualified links\" — count the moved ACs (AC111, AC114–120, AC122–126, AC128, AC134–136, AC138, AC139, AC147 = 20). That's consistent, good, but the plan doesn't state what happens to any other references to those ACs elsewhere in the catalogue (cross-criteria mentions, prior move rows, headings/anchors). The plan does say \"prior move rows\" are compared, which implies awareness — make sure updating them is in scope, not just comparing.",
+          "suggestion": "Explicitly state that prior move rows referencing the moved ACs are updated (not just equality-checked), or confirm they're immutable by convention.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Placing the merged requirement under CAP-04 while the split tool runs \"with no shared-test exception\" means test-to-criterion mapping must be rewired for up to 20 ACs in one pass. A partial application (tool failure mid-run) is the main functional risk.",
+          "suggestion": "Run against exact Git trees as stated (already planned) and keep the working tree clean so a failed run is revertible; confirm the split tool's transactional behavior before starting.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Acceptance criteria are \"TBD\" while the implementation plan is already detailed. For a doc-refactor change this is tolerable, but the AC should at minimum encode the invariants the plan asserts (all 20 moved, no scenario created, test identities/bare links exactly equal, AC130/131 untouched).",
+          "suggestion": "Fill ACs from the plan's own validation steps before executing.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "No security concerns (pure documentation/criteria restructuring, no code or data exposure changes). Only dependency risk: F0/F11 independent reviews and the production collector must be available and current with the catalogue state being split.",
+          "suggestion": "Verify review harness and collector are on the same revision as the trees being compared.  Overall assessment: The plan is sound, well-scoped, and internally consistent on link counts; the main gaps are the scope-vs-adjudication discrepancy around AC130/131 and TBD acceptance criteria, both cheap to fix before execution.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The plan says the requirement goes \"under CAP-04\" but gives no ID, title or anchor. The tree comparison covers headings and anchors, and the plan updates active citations. Neither can be checked until the target identifier is fixed. Two reviewers could also disagree later about whether the right anchor was created.",
+          "suggestion": "State the new FR ID, its heading text and the reason for choosing CAP-04 over CAP-05 in the plan itself. The reason already exists; put it in the review note so the adjudication is recorded.  2. Risk: the \"no shared-test exception\" claim is not checked against the kept criteria",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "AC147 moves, and the plan describes it partly by its contrast with append-only logs. AC130 and AC131 stay in FR-01.11 and cover the merge treatment of generated views. A merge-policy test that asserts both the curated-document conflict and the generated-view handling would be a shared test. The plan rules that out without saying it was checked.",
+          "suggestion": "Before running the split, grep the configured test roots for any test that links both a moved AC and AC130, AC131 or any other criterion staying in FR-01.11. If one exists, either split the test first or reconsider where AC147 belongs. Do not quietly add an exception.  3. Edge case: \"20 qualified links\" equals the number of moved criteria",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "22 candidates minus the 2 kept leaves exactly 20 moved criteria. That matches the 20 links. This holds only if every moved criterion has exactly one qualified test link. A criterion with zero links, or with two, would make the expected mapping wrong, and the equality check would then fail or, worse, be adjusted to pass.",
+          "suggestion": "Build the expected link set from the production collector's output for the 20 criteria before the move. Then assert that the post-move set is the same set with the requirement qualifier rewritten. Do not rely on a hand-counted 20.  4. Risk: what is left of FR-01.11 after the move",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "After 20 criteria leave, FR-01.11 holds AC130, AC131 and the criteria that were never candidates. \"Keep the existing intent\" is ambiguous: it could mean FR-01.11's intent is unchanged, or that each moved criterion keeps its wording. If FR-01.11's heading or intent text mentions decision records or waiting notes, it now overclaims.",
+          "suggestion": "Say explicitly that the criterion text moves verbatim. Check whether FR-01.11's title or intent text still describes what remains in it. Rewording it is a separate change, and the review note should say so if it is deferred.  5. Edge case: moved IDs are not contiguous",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "AC121, AC127, AC129, AC132, AC133 and AC137 sit between the moved IDs but are not candidates. Ordered catalogue rows and \"prior move rows\" need a consistent rule for ordering a non-contiguous block in the new requirement.",
+          "suggestion": "Order the moved criteria by AC number in the new requirement and add move rows in the same order. The ordered-row comparison then has an unambiguous expected result.  6. Reducibility - No finding. The plan reuses the existing split tool and adds no new mechanism.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "claude_cli",
+      "completed_at": "2026-12-12T20:02:12.356717+00:00",
+      "disposition": "Both external reviewers approved the decision-records cut. The exact cut, CAP-04 rationale and exclusion of generated local views are reflected in the plan; the original payload is retained unchanged.",
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] **Findings**\n\n- **Category: approach — Severity: medium**\n  **Finding:** The AC selection moves 19 items into a single new requirement, but the adjudication splits AC130/AC131 (\"Keep\") out of the listed candidate set. The Scope section lists AC130 as a candidate while the plan keeps it — verify the candidate list and the move set agree exactly before running the split, otherwise the tool's validation and the recorded reason will diverge.\n  **Suggestion:** Reconcile the candidate table against the scope list (and against the K7 campaign spec) so \"candidates\" vs. \"moved\" is unambiguous; record the AC130/AC131 exclusion explicitly as part of the judgement-call reason.\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** \"Map only the 20 listed qualified links\" — count the moved ACs (AC111, AC114–120, AC122–126, AC128, AC134–136, AC138, AC139, AC147 = 20). That's consistent, good, but the plan doesn't state what happens to any other references to those ACs elsewhere in the catalogue (cross-criteria mentions, prior move rows, headings/anchors). The plan does say \"prior move rows\" are compared, which implies awareness — make sure *updating* them is in scope, not just comparing.\n  **Suggestion:** Explicitly state that prior move rows referencing the moved ACs are updated (not just equality-checked), or confirm they're immutable by convention.\n\n- **Category: risk — Severity: low**\n  **Finding:** Placing the merged requirement under CAP-04 while the split tool runs \"with no shared-test exception\" means test-to-criterion mapping must be rewired for up to 20 ACs in one pass. A partial application (tool failure mid-run) is the main functional risk.\n  **Suggestion:** Run against exact Git trees as stated (already planned) and keep the working tree clean so a failed run is revertible; confirm the split tool's transactional behavior before starting.\n\n- **Category: approach — Severity: low**\n  **Finding:** Acceptance criteria are \"TBD\" while the implementation  […truncated]\n\n[opus] # Review: K7, moving decision index and waiting-note criteria out of FR-01.11\n\n## Findings\n\n**1. Approach: the new requirement is never named**\n- **Severity:** medium\n- **Finding:** The plan says the requirement goes \"under CAP-04\" but gives no ID, title or anchor. The tree comparison covers headings and anchors, and the plan updates active citations. Neither can be checked until the target identifier is fixed. Two reviewers could also disagree later about whether the right anchor was created.\n- **Suggestion:** State the new FR ID, its heading text and the reason for choosing CAP-04 over CAP-05 in the plan itself. The reason already exists; put it in the review note so the adjudication is recorded.\n\n**2. Risk: the \"no shared-test exception\" claim is not checked against the kept criteria**\n- **Severity:** medium\n- **Finding:** AC147 moves, and the plan describes it partly by its contrast with append-only logs. AC130 and AC131 stay in FR-01.11 and cover the merge treatment of generated views. A merge-policy test that asserts both the curated-document conflict and the generated-view handling would be a shared test. The plan rules that out without saying it was checked.\n- **Suggestion:** Before running the split, grep the configured test roots for any test that links both a moved AC and AC130, AC131 or any other criterion staying in FR-01.11. If one exists, either split the test first or reconsider where AC147 belongs. Do not quietly add an exception.\n\n**3. Edge case: \"20 qualified links\" equals the number of moved criteria**\n- **Severity:** medium\n- **Finding:** 22 candidates minus the 2 kept leaves exactly 20 moved criteria. That matches the 20 links. This holds only if every moved criterion has exactly one qualified test link. A criterion with zero links, or with two, would make the expected mapping wrong, and the equality check would then fail or, worse, be adjusted to pass.\n- **Suggestion:** Build the expected link set from the production collector's o […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "opus": "approve"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T14:51:22.220433+00:00",
+      "disposition": "Stage 2 passed with no findings; verified the exact-tree evidence and product diff.",
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "0d3fef4c0f857e1251a61ef23a3904ce86426982",
+      "reviewer_notes": "Geprüft: Produktdiff von b3d452099342f8915e84c4b17c6c9b7d1e18e61d zu 0d3fef4c0f857e1251a61ef23a3904ce86426982. FR-01.32 ergänzt genau eine Katalogzeile, einen passenden Anker und eine Überschrift. Die 20 Kriterien wechseln mit unverändertem Wortlaut und Herkunftsnachweis; AC130 und AC131 bleiben bei FR-01.11. AC147 behält den vollständigen Gegensatz zwischen Dokumentkonflikt und Zusammenführung der Protokolle. CAP-04 ist der passende fachliche Ort, weil der Entscheidungsverlauf nachvollziehbar bleibt (.shipwright/planning/intent.md:24-25; .shipwright/planning/01-adopted/spec.md:44,1063-1066,2163-2209,2332-2351; .shipwright/config/shipwright_ac_registry.json:31). Die sechs angepassten Quellenverweise stehen in Testdocstrings; die Suche nach den alten qualifizierten IDs fand nur die beabsichtigten Umzugszeilen. Die übrigen Teständerungen betreffen ausschliesslich Zuordnungsmarker und exakte Erwartungen an den Live-Katalog (.shipwright/runs/sub_iterate-20261210-102906/K7/a0/p […truncated]"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T14:54:41.028264+00:00",
+      "disposition": "Stage 3 passed; explicit conservation challenge for the catalogue migration; no findings. The separately supplied machine-local citation was excluded.",
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "0d3fef4c0f857e1251a61ef23a3904ce86426982"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": "openrouter",
+      "completed_at": "2026-12-12T14:58:26.158576+00:00",
+      "disposition": "GLM and Opus both approved the same pinned product diff with the recorded CAP-04 and AC130/AC131 rationale and citation sweep. Keep the pre-existing short history comment unchanged; unrelated to K7.",
+      "recorded_by": "external-review-json",
+      "parse_status": "unstructured",
+      "raw_excerpt": "[glm] I checked the diff against the K7 scope and the recorded decision drop.\n\n**Completeness check (spec):**\n- Candidate ACs: AC111, AC114–AC120, AC122–AC126, AC128, AC130, AC131, AC134–AC136, AC138, AC139, AC147. The decision drop keeps AC130/AC131 under FR-01.11 (with generated local views), so the moved set is 20 ACs. The move table in the diff has exactly 20 rows and they match the expected set exactly (AC111, 114–120, 122–126, 128, 134–136, 138, 139, 147). No candidate missing, no extra AC moved.\n- Wording preservation: I compared each removed AC block against its re-added counterpart under FR-01.32 — the given/when/then text, IDs and the `(iterate-…)` evidence bindings are byte-identical. No rewording, no dropped bindings.\n- Scenario assignments unchanged: AC147 tests retain their `pytest.mark.scenario(\"SCN-07\")` marks; only the `covers` marker was remapped.\n- Registry: `FR-01.32: 147` added to `shipwright_ac_registry.json` consistent with the existing numbering scheme.\n- Catalogue invariants: row count 31→32, `EXPECTED_IDS` range extended by append-only (1..33), new FR row carries `(inferred)` layer marker and `code` basis, priorities list appended `\"Must\"`, census dict extended — all consistent with the contract tests and with the recorded evidence (497 blocks, 110 prior move rows as ordered prefix).\n\n**Marker remaps:** all 20 ACs have their test markers changed from `FR-01.11/ACx` to `FR-01.32/ACx` across the touched test files. AC130/AC131 tests correctly retain `FR-01.11` markers (visible in the spec.md diff where they remain un-moved). The reviewer context confirms a repo-wide search found no stale qualified references in source/docs/tests; historical records and move rows intentionally keep old references.\n\n**No issues found** in correctness, security, regressions, or test quality — the test edits are marker-only and the contract tests (shape convergence, catalog contract) would catch a wrong count or a lost/renamed row.\n\nThe change is a clean,  […truncated]\n\n[opus] # Review: K7 decision-records split (FR-01.32)\n\nThis is a pure catalogue move with no behaviour change, and I found no defects.\n\n**Spec compliance**\n- **All 20 criteria moved.** The new section holds AC111, AC114–AC120, AC122–AC126, AC128, AC134–AC136, AC138, AC139 and AC147. That is the candidate list minus AC130 and AC131.\n- **AC130 and AC131 correctly stay.** The recorded decision drop and plan keep them at FR-01.11, because they concern generated local handover and triage views, not curated versioned docs.\n- **Wording is unchanged.** Each moved block is removed from FR-01.11 and reappears under `FR-01.32` with identical text and provenance lines.\n- **Scenarios and FR-01.11 are untouched.** No scenario lines changed, and AC148 stays in FR-01.11.\n- **The FR-01.32 row is consistent with its siblings.** It has Adopted, CAP-04, Must, the code basis and `unit (inferred)`. Its summary covers every moved criterion: decision versus finished work (AC116, AC138, AC139), in-force index (AC115, AC114), reviewing waiting notes (AC117–AC126, AC128), readable shared guidance (AC111, AC134–AC136), and visible conflicting edits (AC147).\n- **The move table extends the existing table.** The 20 new rows are appended in AC order after the prior rows.\n- **The registry entry looks right.** `\"FR-01.32\": 147` follows the apparent max-AC convention of its siblings, for example `FR-01.31: 146`. FR-01.11's entry correctly stays as is, since AC148 remains there.\n\n**Tests and regressions**\n- **Count assertions are updated in step.** `range(1, 33)` in both catalogue tests, `len(rows) == 32` in both shape tests, the extra `\"Must\"` priority, and the `_EXPECTED_BASIS` and layers entries for FR-01.32 all agree with the new row.\n- **The append-only guard still holds.** The tuples only grow, which is the stated invariant.\n- **Marker retags are complete for the moved criteria.** Every `covers(\"FR-01.11/ACnnn\")` for a moved AC now points to `FR-01.32/ACnnn`, including the docstring `@cove […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "opus": "approve"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T14:48:11.335678+00:00",
+      "disposition": "Stage 1 passed. The warning-only AC claim diverges because the intended catalogue change is visible; product behavior and criterion wording remain unchanged.",
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "0d3fef4c0f857e1251a61ef23a3904ce86426982",
+      "ac_verdicts": [
+        {
+          "ac": "item-1",
+          "verdict": "diverges",
+          "diff_location": ".shipwright/planning/01-adopted/spec.md:44",
+          "reason": "Although the underlying features and criterion wording are unchanged, operators see the new FR-01.32 row in the requirements catalogue and in the generated traceability matrix, where it changes the CAP-04 requirement count.",
+          "weakens": null
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T14:41:11.069047+00:00",
+      "disposition": "Approved. Record test and delivery pins; verify the K6 base and unchanged scenario assignments and intent. Recheck on each product-tree change.",
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T14:38:28.148550+00:00",
+      "disposition": "Approved; the mini-plan adjudicates all candidates and requires exact conservation.",
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

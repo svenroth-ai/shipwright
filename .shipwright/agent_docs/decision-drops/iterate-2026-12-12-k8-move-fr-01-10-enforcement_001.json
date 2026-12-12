@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-12-k8-move-fr-01-10-enforcement",
+  "date": "2026-12-12",
+  "section": "Iterate - change: separate project quality controls",
+  "title": "Project quality controls own the commit, deploy and startup promises",
+  "context": "FR-01.10 conflated audit evidence with live quality controls; the internal architecture review and both external architecture legs approved separating their owners without adding a mechanism.",
+  "decision": "Move AC15, AC16, AC17, AC28 and AC30 unchanged to FR-01.33 under CAP-02. FR-01.10 retains SCN-10, and no scenario or runtime changes.",
+  "consequences": "The catalog and existing test markers name the new owner. Architecture guidance stays unchanged; the run plan records the review dispositions and exact-tree checks.",
+  "rationale": "Commit and deploy guards, their coverage inputs, profile check integrity and informational startup notices are live quality controls. Audit evidence keeps its production, presentation, provenance and checks.",
+  "rejected": "Independent host testing, local pre-finish testing and scans each own a different outcome; folding the criteria into these existing requirements would blur the distinction.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}
