@@ -51,6 +51,7 @@ from ._surface_runner import (  # noqa: E402
     passing_case_count,
     passing_case_counts,
     runner_test_paths,
+    staged_playwright_cases,
     under,
 )
 
@@ -179,10 +180,15 @@ def evidence_problem(project_root: Path, run_id: str, commit: str, block: dict,
         return (f"no passing JS/TS test result under the native package {gap!r}: every package whose UI this diff "
                 "touches needs its own passing tests in the staged reports"), ""
     tests_run = block.get("tests_run")
-    # tests_run is the runner's own count, per CASE (pytest "N passed"); the index folds a
-    # parametrized function into one id, so compare in the runner's unit, not the index's.
-    cases = _case_count(passed, results, passing_case_counts(project_root, loaded[2], vitest=native_scope is not None),
-                        native_scope)
+    # Count in the runner's unit; the index folds cases for traceability, not execution totals.
+    if surface == "web":
+        per_case = staged_playwright_cases(project_root, loaded[2])
+        if per_case is None:
+            return "the staged Playwright case counts could not be read; F11 does not pass unread evidence", ""
+        cases = sum(per_case.get(tid, 0) for tid in passed)
+    else:
+        cases = _case_count(passed, results, passing_case_counts(project_root, loaded[2], vitest=native_scope is not None),
+                            native_scope)
     if cases < tests_run:
         return (f"the block records tests_run={tests_run}, but the staged evidence shows only "
                 f"{cases} passing {surface} case(s) in {len(passed)} test(s) ({scope})"), ""
