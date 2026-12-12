@@ -1,0 +1,85 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-12-k8-move-fr-01-10-enforcement",
+    "date": "2026-12-12",
+    "degraded": [],
+    "unit": {
+      "status": "passed",
+      "passed": 32944,
+      "skipped": 106,
+      "total": 33050
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 717,
+      "skipped": 1,
+      "total": 718
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "The catalog readers find the ordered FR-01.33 requirement and its inherited priority.",
+          "category": "integration",
+          "disposition": "tested",
+          "evidence": "Catalog parser and live contract fixtures passed in WSL F0 at 27c136acbfedf9cf2337559d9a4bebc5cd3fd161."
+        },
+        {
+          "behavior": "All five complete criterion blocks retain their text, numbers and exact existing test bindings.",
+          "category": "integration",
+          "disposition": "tested",
+          "evidence": "Exact base and candidate catalogue comparison and the production binding collector: 497 criterion blocks, 36 criterion links requalified, 3,999 bare links unchanged and no link added or lost."
+        },
+        {
+          "behavior": "FR-01.10 keeps SCN-10; prior move records and confirmed intent are unchanged.",
+          "category": "integration",
+          "disposition": "tested",
+          "evidence": "Exact Git tree comparison of the scenario table, move-map prefix and intent file against the K7 base."
+        }
+      ],
+      "counts": {
+        "testable": 3,
+        "tested": 3,
+        "untestable": 0,
+        "untested_testable": 0
+      }
+    },
+    "surface_verification": {
+      "surface": "none",
+      "runner": "",
+      "exit_code": 0,
+      "tests_run": 0,
+      "evidence_path": "",
+      "timestamp": "2026-12-12T21:34:29.494605+00:00",
+      "attempts": 0,
+      "justification": "Only catalogue ownership and test metadata changed; no new runnable or visual product surface to exercise.",
+      "reason_code": "no-behavior-change"
+    },
+    "declared_removals": []
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-12-k8-move-fr-01-10-enforcement",
+    "commit": "27c136acbfedf9cf2337559d9a4bebc5cd3fd161",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}
