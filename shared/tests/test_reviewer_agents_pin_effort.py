@@ -21,7 +21,7 @@ REVIEWERS = (
 )
 
 
-@pytest.mark.covers("FR-01.11/AC143")
+@pytest.mark.covers("FR-01.29/AC143")
 @pytest.mark.parametrize("agent", REVIEWERS)
 def test_reviewer_frontmatter_pins_medium_effort(agent):
     text = (REPO / agent).read_text(encoding="utf-8")

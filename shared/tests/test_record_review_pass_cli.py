@@ -39,7 +39,7 @@ from lib.review_record_schema import REVIEW_TYPES  # noqa: E402
 from tools.verifiers.review_record_check import check_review_record  # noqa: E402,F401
 
 
-@pytest.mark.covers("FR-01.11/AC11")
+@pytest.mark.covers("FR-01.29/AC11")
 def test_skill_payload_table_matches_the_recorder_contract():
     refs = _SHARED.parent / "plugins/shipwright-iterate/skills/iterate/references"
     doc = (refs / "iteration-reviews.md").read_text(encoding="utf-8")

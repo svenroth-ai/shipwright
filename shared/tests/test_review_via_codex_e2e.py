@@ -68,7 +68,7 @@ def _install_fake_codex(bin_dir: Path) -> None:
         shim.chmod(0o755)
 
 
-@pytest.mark.covers("FR-01.11/AC31")
+@pytest.mark.covers("FR-01.29/AC31")
 def test_real_subprocess_launch_under_scrubbed_env(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -105,7 +105,7 @@ def test_real_subprocess_launch_under_scrubbed_env(
     assert json.loads(canonical.read_text(encoding="utf-8")) == {"section": "e2e-fixture", "review": [], "notes": None}
 
 
-@pytest.mark.covers("FR-01.11/AC33")
+@pytest.mark.covers("FR-01.29/AC33")
 def test_real_subprocess_launch_plan_review_role_with_configured_model(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

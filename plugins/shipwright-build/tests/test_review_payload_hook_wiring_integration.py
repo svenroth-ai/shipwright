@@ -115,7 +115,7 @@ def _run_wired_command(command: str, tmp_path: Path, run_id: str, *, mode="handb
     )
 
 
-@pytest.mark.covers("FR-01.11/AC28")
+@pytest.mark.covers("FR-01.29/AC28")
 @pytest.mark.parametrize("mode", ["handback", "truncated", "text-after-malformed-handback", "missing-agent-path"])
 def test_each_wired_command_salvages_into_the_correct_review_type(tmp_path, mode):
     commands = _subagent_stop_commands()
@@ -148,7 +148,7 @@ def test_each_wired_command_salvages_into_the_correct_review_type(tmp_path, mode
                 assert json.loads(salvage.read_text(encoding="utf-8"))["verdict"] == "existing"
 
 
-@pytest.mark.covers("FR-01.11/AC28")
+@pytest.mark.covers("FR-01.29/AC28")
 def test_wired_scratch_hook_leaves_successful_handback_for_step_6c(tmp_path):
     config = json.loads(HOOKS_JSON.read_text(encoding="utf-8"))
     reviewer = next(entry for entry in config["hooks"]["SubagentStop"]
@@ -159,7 +159,7 @@ def test_wired_scratch_hook_leaves_successful_handback_for_step_6c(tmp_path):
     assert "6c still owns cleanup" in result.stderr
 
 
-@pytest.mark.covers("FR-01.11/AC28")
+@pytest.mark.covers("FR-01.29/AC28")
 def test_transcript_reader_waits_for_a_usable_reply(tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(str(PLUGIN_ROOT / "scripts" / "hooks"))
     import review_transcript

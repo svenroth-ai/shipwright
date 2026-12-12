@@ -20,7 +20,7 @@ Shipwright is an AI-powered SDLC framework built on Claude Code. It is structure
 | FR-01.08 | Adopted | CAP-03 | Deployment and rollback | Should | Release the project to a configured hosting target and prove it is actually alive before calling it done — asking repeatedly until a deadline the target itself sets, so a slow start is not mistaken for a failed release, and treating no answer by then as a failed one. The way back to a previous version puts back the version that was asked for, refuses when stored data has already moved past it, and — if it fails part-way — says plainly that nothing is confirmed running and stops. Every supported target carries a written record of its way back and of what that does about stored data that has already moved on. Jelastic (Infomaniak) is shipped; Vercel and a container-on-a-server target are documented as stubs. | code | unit (inferred) |
 | FR-01.09 | Adopted | CAP-03 | Release notes and changelog | Must | Turn the commit history into a release note a human can read, tag the release, open the release pull request, and publish a readable summary to the code host's release page (best-effort, forward-only). | code | unit (inferred) |
 | FR-01.10 | Adopted | CAP-04 | Audit-ready compliance evidence | Must | Produce audit-ready evidence — which requirement is covered by which test, what changed when, and what the project depends on — and run an on-demand cross-check that reports where that evidence disagrees with reality. | code | unit (inferred) |
-| FR-01.11 | Adopted | CAP-05 | Ongoing change at the depth it deserves | Must | Handle an ongoing change at the depth it deserves: detect what kind of change it is and how big, then scale from a quick fix to a fully specified feature with plans, reviews and tests. Every feature, change or fix records whether it adds, modifies, removes or leaves the requirements untouched, and that record is enforced before the change can be finished. When an outside second opinion is asked for, the pair of reviewers stays independent of whichever tool drove the change, never the same vendor family reviewing its own output. | code | unit (inferred) |
+| FR-01.11 | Adopted | CAP-05 | Ongoing change at the depth it deserves | Must | Handle an ongoing change at the depth it deserves: detect what kind of change it is and how big, then scale from a quick fix to a fully specified feature with plans, reviews and tests. Every feature, change or fix records whether it adds, modifies, removes or leaves the requirements untouched, and that record is enforced before the change can be finished. | code | unit (inferred) |
 | FR-01.12 | Adopted | CAP-01 | Local project preview | May | Start the project locally and hand back the address to open in a browser. | code | e2e (inferred) |
 | FR-01.13 | Adopted | CAP-08 | Onboarding an existing codebase | Must | Bring an existing codebase under Shipwright: read what is already there, write the starting guidance, derive an initial requirements catalog and compliance evidence, and lay down a baseline end-to-end test. | code | unit (inferred) |
 | FR-01.14 | Adopted | CAP-05 | Triage Inbox | Must | Collect findings from local checks and from the code host's automated scans into one per-project Triage Inbox the operator works through — each finding recorded once, and each one taken into work, deferred or dismissed — so the actual task list stays curated instead of flooded. | code | unit (inferred) |
@@ -38,12 +38,13 @@ Shipwright is an AI-powered SDLC framework built on Claude Code. It is structure
 | FR-01.26 | Adopted | CAP-06 | Architecture rules per technology profile | Must | A technology profile can declare its architecture rules as structured entries, so a team plugs in its own rules without changing the framework. The rules are checked when the profile is checked, written into the project's conventions file in one marked block, enforced where a checking mechanism really runs, and used by the code reviewer to report each violated rule by name. Bundled profiles, among them those for Supabase web apps and for plugin projects, carry their own rules, and a missing rule can be repaired without touching anything else in the project. | code | unit (inferred) |
 | FR-01.27 | Adopted | CAP-09 | Deterministic-first plugin conversion | Must | Shipwright guides maintainers through converting a plugin to deterministic-first operation while preserving its promises. It inventories the plugin, checks and records approval, compares replay with real runs, and permits approved follow-up work only when its checks preserve the agreed guarantees. | code | unit (inferred) |
 | FR-01.28 | Adopted | CAP-05 | Run unattended campaigns | Must | Coordinate changes in an unattended campaign, from accepting and sizing units to recording their review and merge state and resuming their progress. | code | unit (inferred) |
+| FR-01.29 | Adopted | CAP-02 | Independent review of ongoing changes | Must | Keep the independent review of an ongoing change accountable: run the review passes required for the change, keep each separate answer with the record of the run, and show which passes are still open after an interruption. When an outside second opinion is asked for, the pair of reviewers stays independent of whichever tool drove the change, never the same vendor family reviewing its own output. | code | unit (inferred) |
 
 ## Scenario paths
 
 | SCN | FRs it passes |
 |---|---|
-| SCN-01 | FR-01.11 |
+| SCN-01 | FR-01.11, FR-01.29 |
 | SCN-02 | FR-01.01, FR-01.02, FR-01.03, FR-01.04, FR-01.05, FR-01.06, FR-01.12, FR-01.16, FR-01.25 |
 | SCN-03 | FR-01.09, FR-01.08 |
 | SCN-04 | FR-01.13 |
@@ -976,29 +977,6 @@ _Where the work detail lives_ at the end of this document.
   against a green that only parallel execution would produce.
 - (E) [AC10] Given the plugin is enabled, when the user types a prompt that asks for a change to a finished project, then the change workflow is offered and no other Shipwright phase command is suggested from words in the prompt; in a directory that is not a Shipwright project the offer stays silent and changes nothing.
   (iterate-2026-12-08-audit-hook-texts-mechanics)
-- (E) [AC11] Given a change is reviewed, when each review pass the change goes
-  through finishes, then what that pass found is written down and can be read
-  back later, instead of surviving only as prose in a decision note.
-  (iterate-2026-07-21-review-record)
-- (E) [AC12] Given a feature or change of the depth that gets a written plan, when
-  that plan's review step runs, then an independent reviewer checks it first,
-  the same way `/shipwright-plan`'s own plan review does — on a Claude model
-  configurable per project, defaulting to the session's own model when unset
-  — before any outside second opinion is asked. (iterate-2026-08-08-plan-reviewer-configurable)
-- (E) [AC13] Given a review pass did not run, when the change is finished, then the
-  record says so explicitly and gives the reason, and finishing is refused while
-  any pass is left unanswered — so "nothing shown" always means "genuinely did
-  not run" and never "nobody wrote it down". A finished review cannot afterwards
-  be quietly restated. (iterate-2026-07-21-review-record)
-- (E) [AC14] Given a review record contains a reviewer type a current reader did not
-  previously know, when that entry is complete and internally consistent, then
-  the record remains readable and the extra reviewer stays visible; a malformed
-  entry still fails the integrity check. (iterate-2026-08-03-p2-33-deepseek-zdr-review)
-- (E) [AC15] Given outside-review conclusions are compared, when the current
-  DeepSeek/OpenAI pair or a historical Gemini/OpenAI pair is read, then the same
-  disagreement, unreadable-answer, and one-answer rules are applied. A mixed or
-  incomplete pair is never silently treated as agreement.
-  (iterate-2026-08-03-p2-33-deepseek-zdr-review)
 - (E) [AC16] Given a finished change is waiting on the code host to merge it, when it
   has not merged, then the report names what is holding it up — conversations
   still unresolved, required checks that never reported, the host's own verdict
@@ -1029,11 +1007,6 @@ _Where the work detail lives_ at the end of this document.
   passed over.
   (iterate-2026-07-27-no-silent-revert,
   iterate-2026-07-28-silent-revert-false-positives)
-- (E) [AC19] Given the record of a change is checked for describing the run that is
-  finishing, when that check runs, then it is decided by whether the record
-  names that run, and never by how recently the file was written — so a run that
-  spends a long time waiting is not reported as out of date.
-  (iterate-2026-07-27-name-the-blocker)
 - (E) [AC20] Given a change is recorded by adding a criterion to a requirement that
   already exists — the way this project asks such changes to be recorded — when
   it is checked for being tested at the levels that requirement demands, then it
@@ -1067,66 +1040,10 @@ _Where the work detail lives_ at the end of this document.
   the tool merges it, then it is first brought up to date and checked again, and what
   gets merged is exactly what was checked — never a stale copy, and never a newer one
   that arrived in between. (iterate-2026-07-31-f11-delivery-truth)
-- (E) [AC26] Given the check that a change's record names the run now finishing, when the
-  two names differ only in punctuation or in characters that cannot be seen, then
-  they count as the same name — so the check can never report a mismatch while
-  showing the same name on both sides of it.
-  (iterate-2026-07-31-f11-delivery-truth)
 - (E) [AC27] Given a small-sized change reaches the point of writing its short
   implementation plan, when that plan is agreed, then it is saved to a file
   like every larger change's plan is, instead of existing only for the
   length of the conversation. (iterate-2026-08-09-compaction-state-audit)
-- (E) [AC28] Given a reviewer has just finished checking a change, when its reply
-  comes back, then that reply is written down before anything else happens —
-  before the next reviewer is asked, before any other step — so a session
-  interruption right after a reviewer answers can never lose what it found.
-  (iterate-2026-08-09-compaction-state-audit)
-- (E) [AC29] Given a change was interrupted partway through its review passes, when
-  it is picked back up, then what is reported names every review pass still
-  open, read from the same record each pass writes to — not only whether an
-  outside second opinion ran. (iterate-2026-08-09-compaction-state-audit)
-- (E) [AC30] Given an outside second opinion is asked for, when the change was driven by any one tool,
-  then the reviewers it consults stay independent of that tool —
-  never the same vendor family reviewing its own output — instead of being
-  fixed to one pair regardless of which tool produced the change. (iterate-2026-09-16-opus-review-leg-codex-driver)
-- (E) [AC31] Given a reviewer would normally be asked for by spawning a second, genuinely
-  independent AI subagent, when the session driving the work cannot actually do that —
-  because it is Codex itself, or its own model has been swapped for a non-Anthropic one —
-  then that review still happens, run through Codex directly instead of silently being
-  skipped or recorded as never having happened. Where even that fails, it is recorded as
-  not done and exactly why, never guessed at or hidden.
-  (iterate-2026-09-13-codex-internal-review-transport)
-- (E) [AC32] Given a model tier is in the recognised set, when a step names it
-  to review or finalize the work, then it is accepted at every place a tier
-  can be named (project config, per-call, session) rather than rejected as unknown.
-  (iterate-2026-09-18-codex-review-tier-config)
-- (E) [AC33] Given the outside second opinion runs through Codex directly, when a
-  project or a single run names which Codex model should do that review, then
-  that choice is used — checked first against a safe pattern so a value that
-  could break out of its context is refused before anything is launched —
-  falling back to a sensible default when nothing is named.
-  (iterate-2026-09-18-codex-review-tier-config)
-- (E) [AC34] Given a model choice is added to the recognised set, when it is
-  checked against every place that set is written out for a person to read,
-  then each of those places is confirmed to already include it, so a
-  forgotten spot cannot silently keep describing a stale list.
-  (iterate-2026-09-18-codex-review-tier-config)
-- (E) [AC35] Given the outside second opinion's model can be chosen in more than one
-  place, when a choice is made once for the whole working session, then it
-  outranks the project's saved choice but not a choice made for one specific
-  call — so a session can steer every review at once without editing project
-  settings or repeating the choice on each call.
-  (iterate-2026-09-19-codex-reviewer-session-override)
-- (E) [AC37] Given the outside second opinion runs through Codex directly, when
-  all three review stages have answered, then what is recorded shows three
-  separate answers, not the same one written down three times.
-  (iterate-2026-09-20-m4-codex-subagent-dispatch)
-- (E) [AC38] Given a feature or change of the depth that gets a written
-  iterate spec, when the question of whether the work should be built at all
-  is asked, then an independent internal reviewer asks and answers it first —
-  the same way `/shipwright-plan`'s internal architecture review does — before
-  any outside second opinion, and never at trivial or small complexity.
-  (iterate-2026-09-28-architecture-review-internal-arm)
 - (E) [AC40] Given a Claude-driven session has started a change through
   `/shipwright-iterate` but has not yet created that change's own separate
   working copy, when it tries to edit a file in the main checkout or run a
@@ -1160,24 +1077,11 @@ _Where the work detail lives_ at the end of this document.
   change that already reached its merged end, is never held back, and a failure of the
   guard itself never traps the session.
   (iterate-2026-10-09-iterate-stop-guard)
-- (E) [AC44] Given a change is being finished, when the checks that confirm it really did what it
-  claims run, then every way of finishing a change runs the same full set of checks, so a
-  check added once applies to all of them and none can be run on one and skipped on
-  another; and a review recorded as not run gives its reason from one fixed list shared
-  by every check, so two checks cannot read the same reason differently.
-  (iterate-2026-10-08-u0-foundation-gate-registry)
 - (E) [AC45] Given a small change carries a risk marker or is larger than a stated size, when it is
   finished, then it must show that its code review was done, or give a fitting reason
   from the fixed list for why it was not; a reason that contradicts the facts, or a claim
   that review did not apply, is refused, and a small change with no risk marker and within that size is left free of this.
   (iterate-2026-10-08-u4-cascade-trigger-100)
-- (E) [AC46] Given a hands-off run of several changes, when its reviewers are started, then they use
-  the review strength the operator chose once for the whole run rather than a fixed one;
-  and when the coordinator would otherwise repeat a review, it skips the repeat only if
-  the earlier review is shown to cover the exact code being merged (the reviewed version
-  is part of the history, only bookkeeping records, not the code itself, have changed since, and no serious finding is
-  open), and otherwise runs the full review again.
-  (iterate-2026-10-09-pr860-followups)
 - (E) [AC47] Given a finished change alters how the product behaves, when its completion record is
   written, then the record names each acceptance criterion the change altered, delivered
   or checked and left true, with one line on why it still holds, or states that no
@@ -1206,10 +1110,6 @@ _Where the work detail lives_ at the end of this document.
   naming it and never stops the change; and when finishing stops on an untagged test whose body changed, the message names
   both ways out: name the requirement the test proves, or add or extend a requirement in the same change.
   (iterate-2026-11-11-u1-tag-binding)
-- (E) [AC53] Given the code reviewer returns notes next to its findings (for example that the architecture check could not
-  run), when its pass is recorded, then the notes are kept on the review record beside the findings, are never counted or
-  treated as findings, and a reply without usable notes records exactly as before.
-  (iterate-2026-11-17-ac39-ac40-owner-fr)
 - (E) [AC55] Given a test of the test harness itself proves no product requirement, when its author declares it as infrastructure ("tooling" or "infra") in its own source and its file is named exactly in the pre-approved list as that list stood before the change, then the finishing gate counts it as infrastructure instead of demanding a requirement tag; it never counts toward requirement coverage, the gate reports how many tests were classed this way, a declaration the gate cannot honour (unlisted file, a requirement tag as well, siblings that disagree, or a correction that would leave a requirement without a test) is refused, and a list edited in the same change licenses nothing. A module-level declaration classes only the tests already in its file: a test added later needs its own declaration, and a real requirement test cannot live in such a file.
   (iterate-2026-11-18-test-infra-tag-class)
 - (E) [AC56] Given the compliance refresh of a finishing run fails before it reports anything (for example a first run that still has to build the compliance plugin environment), when the failure is logged, then the log shows the real error lines from the failed process instead of only the advisory warnings printed before it, and still shows the generator errors the refresh reported as data.
@@ -1300,8 +1200,6 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-07-b1b-note-panel)
 - (E) [AC128] Given a project whose conventions or architecture document still holds the old dated update or learnings lists, when a change is finished, then no finishing check fails because of an entry that was already there, however long or oddly written it is, nothing in those lists is removed or rewritten, and only the notes still waiting to be filed are held to the one-line length and form rules.
   (iterate-2026-12-07-b4-distil-learnings)
-- (E) [AC129] Given a change records its review passes, when the change is committed, then the temporary lock beside the review record is ignored by the project's ignore rules and is not committed.
-  (iterate-2026-12-07-compliance-release-hygiene)
 - (E) [AC130] Given a project that still keeps the handover note or the triage inbox view in version control, when an iterate starts and the project's committed ignore rules already cover them, then Shipwright stages their removal from version control, tells the operator, keeps both files on disk with their content, puts a spare copy aside for the moment another copy of the project pulls the removal, and makes no commit of its own for it. A view no longer kept in version control is rebuilt at its usual place when a session turn ends, if the file is absent or is still that rebuild's own unedited output; a note anyone else wrote stays; one still kept in version control is never rewritten that way.
   (iterate-2026-12-07-c1-stale-snapshots)
 - (E) [AC131] Given a change that removes an ignored, locally rebuilt view from version control, when it is finished, then the finishing check accepts the removal, and bringing the branch up to date with the main line neither re-adds the view nor deletes the operator's staged removal.
@@ -1325,8 +1223,6 @@ _Where the work detail lives_ at the end of this document.
 - (E) [AC141] Given an edit makes a file longer than the size limit for the first time, when the note about it appears, then it says that the edit itself is not blocked but that, where the project keeps a size baseline, finishing the turn is blocked unless the file is split or the exception is recorded.
   (iterate-2026-12-08-audit-hook-texts-mechanics)
 - (E) [AC142] Given a change of trivial or small size, when the shipwright-iterate skill finishes it, then finishing is refused unless the author's own review of the change is on record; given a change of medium size or larger, then no such review by the author is required, because independent reviewers check the change.
-  (iterate-2026-12-08-audit-hook-texts-mechanics)
-- (E) [AC143] Given a change is handed to one of the five Claude reviewer agents that Shipwright ships, when that reviewer runs without an effort level being asked for, then it works at medium effort whatever level the session itself uses.
   (iterate-2026-12-08-audit-hook-texts-mechanics)
 - (E) [AC144] Given the Shipwright repository's hooks and pipeline reference, when a change makes it larger than its agreed size ceiling, then the repository's tests fail and say how large it is, what the ceiling is, and that history and reasons belong in the decision records instead.
   (iterate-2026-12-08-c4-hooks-doc-shorten)
@@ -1383,6 +1279,8 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-10-visual-ui-gate)
 - (E) [AC161] Given a change has no visible effect, when the shipwright-iterate skill finishes it, then no layout or usability approval is required, while changed frontend files still require the browser and console check.
   (iterate-2026-12-10-visual-ui-gate)
+
+FR-01.29/AC44 requires every finalization route to run the same full set of checks.
 
 <a id="fr-0112"></a>
 ### FR-01.12 — Local project preview
@@ -2184,6 +2082,115 @@ _Where the work detail lives_ at the end of this document.
 - (E) [AC100] Given a hands-off campaign is running in a session and units remain that are not merged, failed or held, when the assistant tries to end its turn with nothing running for those units, then it is sent back to work with the next step named, whichever model or client drives the session; it may stop while a task it started is really still running, after a blocker it cannot resolve itself was recorded with a reason from a fixed list, or once every unit is finished or the campaign can only wait on others. Every permitted stop is recorded with one fixed reason (the operator's own off switch is the one exception), repeated nudges are bounded and the bound is reported, a failure of the guard itself is recorded and never traps the session, and a session that owns no campaign is never held back.
   (iterate-2026-12-05-campaign-stop-guard)
 
+<a id="fr-0129"></a>
+### FR-01.29 — Independent review of ongoing changes
+
+- (E) [AC11] Given a change is reviewed, when each review pass the change goes
+  through finishes, then what that pass found is written down and can be read
+  back later, instead of surviving only as prose in a decision note.
+  (iterate-2026-07-21-review-record)
+- (E) [AC12] Given a feature or change of the depth that gets a written plan, when
+  that plan's review step runs, then an independent reviewer checks it first,
+  the same way `/shipwright-plan`'s own plan review does — on a Claude model
+  configurable per project, defaulting to the session's own model when unset
+  — before any outside second opinion is asked. (iterate-2026-08-08-plan-reviewer-configurable)
+- (E) [AC13] Given a review pass did not run, when the change is finished, then the
+  record says so explicitly and gives the reason, and finishing is refused while
+  any pass is left unanswered — so "nothing shown" always means "genuinely did
+  not run" and never "nobody wrote it down". A finished review cannot afterwards
+  be quietly restated. (iterate-2026-07-21-review-record)
+- (E) [AC14] Given a review record contains a reviewer type a current reader did not
+  previously know, when that entry is complete and internally consistent, then
+  the record remains readable and the extra reviewer stays visible; a malformed
+  entry still fails the integrity check. (iterate-2026-08-03-p2-33-deepseek-zdr-review)
+- (E) [AC15] Given outside-review conclusions are compared, when the current
+  DeepSeek/OpenAI pair or a historical Gemini/OpenAI pair is read, then the same
+  disagreement, unreadable-answer, and one-answer rules are applied. A mixed or
+  incomplete pair is never silently treated as agreement.
+  (iterate-2026-08-03-p2-33-deepseek-zdr-review)
+- (E) [AC19] Given the record of a change is checked for describing the run that is
+  finishing, when that check runs, then it is decided by whether the record
+  names that run, and never by how recently the file was written — so a run that
+  spends a long time waiting is not reported as out of date.
+  (iterate-2026-07-27-name-the-blocker)
+- (E) [AC26] Given the check that a change's record names the run now finishing, when the
+  two names differ only in punctuation or in characters that cannot be seen, then
+  they count as the same name — so the check can never report a mismatch while
+  showing the same name on both sides of it.
+  (iterate-2026-07-31-f11-delivery-truth)
+- (E) [AC28] Given a reviewer has just finished checking a change, when its reply
+  comes back, then that reply is written down before anything else happens —
+  before the next reviewer is asked, before any other step — so a session
+  interruption right after a reviewer answers can never lose what it found.
+  (iterate-2026-08-09-compaction-state-audit)
+- (E) [AC29] Given a change was interrupted partway through its review passes, when
+  it is picked back up, then what is reported names every review pass still
+  open, read from the same record each pass writes to — not only whether an
+  outside second opinion ran. (iterate-2026-08-09-compaction-state-audit)
+- (E) [AC30] Given an outside second opinion is asked for, when the change was driven by any one tool,
+  then the reviewers it consults stay independent of that tool —
+  never the same vendor family reviewing its own output — instead of being
+  fixed to one pair regardless of which tool produced the change. (iterate-2026-09-16-opus-review-leg-codex-driver)
+- (E) [AC31] Given a reviewer would normally be asked for by spawning a second, genuinely
+  independent AI subagent, when the session driving the work cannot actually do that —
+  because it is Codex itself, or its own model has been swapped for a non-Anthropic one —
+  then that review still happens, run through Codex directly instead of silently being
+  skipped or recorded as never having happened. Where even that fails, it is recorded as
+  not done and exactly why, never guessed at or hidden.
+  (iterate-2026-09-13-codex-internal-review-transport)
+- (E) [AC32] Given a model tier is in the recognised set, when a step names it
+  to review or finalize the work, then it is accepted at every place a tier
+  can be named (project config, per-call, session) rather than rejected as unknown.
+  (iterate-2026-09-18-codex-review-tier-config)
+- (E) [AC33] Given the outside second opinion runs through Codex directly, when a
+  project or a single run names which Codex model should do that review, then
+  that choice is used — checked first against a safe pattern so a value that
+  could break out of its context is refused before anything is launched —
+  falling back to a sensible default when nothing is named.
+  (iterate-2026-09-18-codex-review-tier-config)
+- (E) [AC34] Given a model choice is added to the recognised set, when it is
+  checked against every place that set is written out for a person to read,
+  then each of those places is confirmed to already include it, so a
+  forgotten spot cannot silently keep describing a stale list.
+  (iterate-2026-09-18-codex-review-tier-config)
+- (E) [AC35] Given the outside second opinion's model can be chosen in more than one
+  place, when a choice is made once for the whole working session, then it
+  outranks the project's saved choice but not a choice made for one specific
+  call — so a session can steer every review at once without editing project
+  settings or repeating the choice on each call.
+  (iterate-2026-09-19-codex-reviewer-session-override)
+- (E) [AC37] Given the outside second opinion runs through Codex directly, when
+  all three review stages have answered, then what is recorded shows three
+  separate answers, not the same one written down three times.
+  (iterate-2026-09-20-m4-codex-subagent-dispatch)
+- (E) [AC38] Given a feature or change of the depth that gets a written
+  iterate spec, when the question of whether the work should be built at all
+  is asked, then an independent internal reviewer asks and answers it first —
+  the same way `/shipwright-plan`'s internal architecture review does — before
+  any outside second opinion, and never at trivial or small complexity.
+  (iterate-2026-09-28-architecture-review-internal-arm)
+- (E) [AC44] Given a change is being finished, when the checks that confirm it really did what it
+  claims run, then every way of finishing a change runs the same full set of checks, so a
+  check added once applies to all of them and none can be run on one and skipped on
+  another; and a review recorded as not run gives its reason from one fixed list shared
+  by every check, so two checks cannot read the same reason differently.
+  (iterate-2026-10-08-u0-foundation-gate-registry)
+- (E) [AC46] Given a hands-off run of several changes, when its reviewers are started, then they use
+  the review strength the operator chose once for the whole run rather than a fixed one;
+  and when the coordinator would otherwise repeat a review, it skips the repeat only if
+  the earlier review is shown to cover the exact code being merged (the reviewed version
+  is part of the history, only bookkeeping records, not the code itself, have changed since, and no serious finding is
+  open), and otherwise runs the full review again.
+  (iterate-2026-10-09-pr860-followups)
+- (E) [AC53] Given the code reviewer returns notes next to its findings (for example that the architecture check could not
+  run), when its pass is recorded, then the notes are kept on the review record beside the findings, are never counted or
+  treated as findings, and a reply without usable notes records exactly as before.
+  (iterate-2026-11-17-ac39-ac40-owner-fr)
+- (E) [AC129] Given a change records its review passes, when the change is committed, then the temporary lock beside the review record is ignored by the project's ignore rules and is not committed.
+  (iterate-2026-12-07-compliance-release-hygiene)
+- (E) [AC143] Given a change is handed to one of the five Claude reviewer agents that Shipwright ships, when that reviewer runs without an effort level being asked for, then it works at medium effort whatever level the session itself uses.
+  (iterate-2026-12-08-audit-hook-texts-mechanics)
+
 ## Local test execution pool notes
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
@@ -2254,6 +2261,28 @@ A nested run uses its parent's grant.
 | `FR-01.11/AC86` | `FR-01.28/AC86` |
 | `FR-01.11/AC87` | `FR-01.28/AC87` |
 | `FR-01.11/AC100` | `FR-01.28/AC100` |
+| `FR-01.11/AC11` | `FR-01.29/AC11` |
+| `FR-01.11/AC12` | `FR-01.29/AC12` |
+| `FR-01.11/AC13` | `FR-01.29/AC13` |
+| `FR-01.11/AC14` | `FR-01.29/AC14` |
+| `FR-01.11/AC15` | `FR-01.29/AC15` |
+| `FR-01.11/AC19` | `FR-01.29/AC19` |
+| `FR-01.11/AC26` | `FR-01.29/AC26` |
+| `FR-01.11/AC28` | `FR-01.29/AC28` |
+| `FR-01.11/AC29` | `FR-01.29/AC29` |
+| `FR-01.11/AC30` | `FR-01.29/AC30` |
+| `FR-01.11/AC31` | `FR-01.29/AC31` |
+| `FR-01.11/AC32` | `FR-01.29/AC32` |
+| `FR-01.11/AC33` | `FR-01.29/AC33` |
+| `FR-01.11/AC34` | `FR-01.29/AC34` |
+| `FR-01.11/AC35` | `FR-01.29/AC35` |
+| `FR-01.11/AC37` | `FR-01.29/AC37` |
+| `FR-01.11/AC38` | `FR-01.29/AC38` |
+| `FR-01.11/AC44` | `FR-01.29/AC44` |
+| `FR-01.11/AC46` | `FR-01.29/AC46` |
+| `FR-01.11/AC53` | `FR-01.29/AC53` |
+| `FR-01.11/AC129` | `FR-01.29/AC129` |
+| `FR-01.11/AC143` | `FR-01.29/AC143` |
 
 ## Provenance
 

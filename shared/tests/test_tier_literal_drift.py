@@ -63,7 +63,7 @@ _SITES: list[tuple[str, str]] = [
 _GUIDE_MD_SEPARATOR = r"\|"  # markdown-table-escaped pipe, as it appears in docs/guide.md
 
 
-@pytest.mark.covers("FR-01.11/AC34")
+@pytest.mark.covers("FR-01.29/AC34")
 def test_every_tier_enumeration_site_names_fable() -> None:
     missing = []
     for rel_path, sep in _SITES:
