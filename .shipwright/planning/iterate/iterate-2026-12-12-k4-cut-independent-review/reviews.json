@@ -1,0 +1,259 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-12-k4-cut-independent-review",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T04:17:10.967511+00:00",
+      "disposition": "closed by reason_code independent-review-follows",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "independent-review-follows"
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 15,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "approach |",
+          "file": null,
+          "line": null,
+          "finding": "The spec's acceptance criteria are \"TBD\" — the plan supplies its own acceptance list, but the change spec itself has no verified acceptance criteria. For a 22-criterion move, \"byte-identical content after the move\" in the plan is the de facto criterion but hasn't been ratified against the spec.",
+          "suggestion": "Before executing, replace the TBD acceptance criteria in the change spec with the plan's acceptance conditions (or a ratified subset). Don't let the mini-plan be the only source of truth for what \"done\" means.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "AC158 (Codex review isolation) is acknowledged as overlapping the new owner but deliberately left on FR-01.11 \"pending a separate scope decision.\" Splitting related review criteria across two requirements now guarantees a second churn pass later and risks inconsistent ownership semantics in the interim — AC158's review-isolation semantics belong naturally with the new review-ownership requirement.",
+          "suggestion": "Either get the scope decision before running the split (extend the candidate list by one, cheap), or record it explicitly as a blocked follow-up ticket with the overlap documented in both requirements' summaries. Silently deferring it is the worst option.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk |",
+          "file": null,
+          "line": null,
+          "finding": "The plan asserts \"FR-01.17 is not a destination\" for shared checks like AC19/AC26/AC44, but the spec explicitly instructs: \"Check that the new requirement does not duplicate FR-01.17 and FR-01.19; if a criterion belongs there instead, say so and move it there.\" The plan pre-decides this without showing the comparison evidence. If the reviewer disagrees after the move, a strict split re-run is needed.",
+          "suggestion": "Do the FR-01.17/FR-01.19 duplication analysis before the move and record it (a short per-criterion or per-cluster justification in the change notes), so the split decision is auditable, not just asserted.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency |",
+          "file": null,
+          "line": null,
+          "finding": "\"Update live catalog contract fixtures first, then run strict split checks\" — the ordering is stated, but the plan doesn't identify whether any other trees consume the fixture examples that will be deliberately left stale (\"not history or fixture examples\"). If contract fixtures are copied or referenced elsewhere, stale citations could leak into later comparisons.",
+          "suggestion": "Confirm the stale-citation fix list is generated from active-tree greps (it appears to be), and that the fixture-update step covers exactly the files the strict split reads.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "AC44 is \"linked from the original requirement for discoverability\" — a cross-reference anchor. Cross-links of this kind are the most common source of drift in later edits; nothing in the plan says the verifier checks the link remains valid in future passes.",
+          "suggestion": "Add the cross-link to the delivery verifier's citation checks, or at minimum note it in the move row so future split tooling treats it as a live citation.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk |",
+          "file": null,
+          "line": null,
+          "finding": "Collector-output comparison normalizes only the 22 moved identifiers, which is correct, but the plan doesn't state what happens if a collector emits ordering-sensitive output (e.g., criteria grouped by FR). Moving 22 criteria between FRs will change per-FR aggregates even when test-to-criterion bindings survive.",
+          "suggestion": "Clarify the comparison handles per-FR grouping differences; compare test-ID sets and bindings, not raw grouped output, or normalize grouping too.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security |",
+          "file": null,
+          "line": null,
+          "finding": "No security concerns — this is a documentation/spec restructure with no runtime change, as the plan states. Nothing to flag.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach |",
+          "file": null,
+          "line": null,
+          "finding": "The rejected alternative (folding into the code-host requirement) is correctly rejected: review pass records and reviewer types are iterate-lifecycle concerns, not GitHub merge mechanics. The primary approach — one new FR under CAP-02/SCN-01 — is the right shape.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The spec asks you to check each criterion against FR-01.17 and FR-01.19 and move it there if it fits better. The plan only states the boundary: FR-01.17 owns the code host's PR recheck, and FR-01.19 owns post-merge recovery. The likeliest overlaps get no per-criterion reasoning: - the outside second opinion criteria among AC12–15, against FR-01.17's PR review; - AC53 and AC143, interrupted review and reviewer replies, against FR-01.19's recovery.",
+          "suggestion": "Add a short table to the split record or PR notes. Give each of the 22 criteria one line saying why it is not FR-01.17 or FR-01.19 ownership. This is also what makes the CAP-02 and SCN-01 acceptance item checkable.  2. AC44 keeps a combined promise and a back-link",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "AC44 moves whole with its \"full combined promise,\" and FR-01.11 links to it. If part of that promise is lifecycle or finalization, which FR-01.11 still owns, two problems follow: - FR-01.11 loses direct ownership of part of its own lifecycle. - Strict `fr_split.py` may treat the back-link as a duplicate or dangling citation.",
+          "suggestion": "Check that strict mode accepts a cross-FR reference from the source before relying on it. State in the plan that the back-link is a citation, not a second ownership. If the check rejects it, cite AC44 only from FR-01.11's summary prose.  3. AC158 deferral needs a recorded follow-up",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Leaving AC158 (Codex review isolation) on FR-01.11 is defensible because it is outside the candidate list. However, it leaves a known split ownership: review isolation lives on FR-01.11 while all other review criteria live on FR-01.29.",
+          "suggestion": "Record the deferral as an explicit open item, such as a backlog entry or a note in the split record, so it is not lost after K4 closes.  4. \"Confirmed intent does not change\" versus the edited source summary",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Moving the outside-review sentence out of FR-01.11's summary changes FR-01.11's text. If the collector or intent check treats the summary as part of confirmed intent, the \"untouched text and intent\" comparison will flag it. Someone may then be tempted to widen the normalization to make the check pass.",
+          "suggestion": "Name the summary edit as the one expected difference in the base-versus-candidate comparison, and keep normalization limited to the 22 identifiers.  5. Fixture-first ordering can turn the strict check into a rubber stamp",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "If the catalog contract fixtures are regenerated from the candidate output before the strict split runs, the check confirms whatever was produced.",
+          "suggestion": "Hand-write the fixture changes (the new FR anchor, the 22 move rows after the existing rows, the CAP-02 and SCN-01 mappings) from the plan, not from tool output. Then run strict checks against them.  6. Stale-citation sweep scope",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "\"Active trees, not history or fixture examples\" is the right exclusion, but the roots are not listed. Prose that refers to \"FR-01.11 review\" without an AC identifier will slip past an ID-based grep.",
+          "suggestion": "List the roots you sweep. Grep both the qualified IDs and phrases like \"FR-01.11\" near \"review\", \"reviewer\" or \"second opinion\".  7. Anchor numbering versus placement",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "FR-01.29 has to stay in numeric order among the FR sections and also sit before the local test pool notes.",
+          "suggestion": "Confirm FR-01.29 is the next free number and that FR-01.28 is the last FR section before those notes. Otherwise ordering checks may fail.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "claude_cli",
+      "completed_at": "2026-12-12T06:33:24.358401+00:00",
+      "disposition": "Both configured reviewers approved the plan and architecture. The existing scope supplies the exact acceptance tests; the catalog and full binding replay confirm them. FR-01.17 owns host checks, FR-01.19 post-merge recovery, and neither duplicates the local review stages and records. AC44 remains one criterion with a plain discoverability citation. AC158 is explicitly outside this cut and remains in FR-01.11.",
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Review Findings\n\n- **Category: approach** | **Severity: medium**\n  **Finding:** The spec's acceptance criteria are \"TBD\" — the plan supplies its own acceptance list, but the change spec itself has no verified acceptance criteria. For a 22-criterion move, \"byte-identical content after the move\" in the plan is the de facto criterion but hasn't been ratified against the spec.\n  **Suggestion:** Before executing, replace the TBD acceptance criteria in the change spec with the plan's acceptance conditions (or a ratified subset). Don't let the mini-plan be the only source of truth for what \"done\" means.\n\n- **Category: edge-case** | **Severity: medium**\n  **Finding:** AC158 (Codex review isolation) is acknowledged as overlapping the new owner but deliberately left on FR-01.11 \"pending a separate scope decision.\" Splitting related review criteria across two requirements now guarantees a second churn pass later and risks inconsistent ownership semantics in the interim — AC158's review-isolation semantics belong naturally with the new review-ownership requirement.\n  **Suggestion:** Either get the scope decision before running the split (extend the candidate list by one, cheap), or record it explicitly as a blocked follow-up ticket with the overlap documented in both requirements' summaries. Silently deferring it is the worst option.\n\n- **Category: risk** | **Severity: medium**\n  **Finding:** The plan asserts \"FR-01.17 is not a destination\" for shared checks like AC19/AC26/AC44, but the spec explicitly instructs: \"Check that the new requirement does not duplicate FR-01.17 and FR-01.19; if a criterion belongs there instead, say so and move it there.\" The plan pre-decides this without showing the comparison evidence. If the reviewer disagrees after the move, a strict split re-run is needed.\n  **Suggestion:** Do the FR-01.17/FR-01.19 duplication analysis *before* the move and record it (a short per-criterion or per-cluster justification in the change notes), so the […truncated]\n\n[opus] ## Review: K4, separate independent review ownership\n\nThe candidate count checks out: AC11–15, 19, 26, 28–35, 37, 38, 44, 46, 53, 129 and 143 make 22 criteria, matching the plan's \"all 22 named criteria.\"\n\n### Findings\n\n**1. The ownership decisions against FR-01.17 and FR-01.19 are asserted, not shown**\n- **Category:** approach\n- **Severity:** medium\n- **Finding:** The spec asks you to check each criterion against FR-01.17 and FR-01.19 and move it there if it fits better. The plan only states the boundary: FR-01.17 owns the code host's PR recheck, and FR-01.19 owns post-merge recovery. The likeliest overlaps get no per-criterion reasoning:\n  - the outside second opinion criteria among AC12–15, against FR-01.17's PR review;\n  - AC53 and AC143, interrupted review and reviewer replies, against FR-01.19's recovery.\n- **Suggestion:** Add a short table to the split record or PR notes. Give each of the 22 criteria one line saying why it is not FR-01.17 or FR-01.19 ownership. This is also what makes the CAP-02 and SCN-01 acceptance item checkable.\n\n**2. AC44 keeps a combined promise and a back-link**\n- **Category:** risk\n- **Severity:** medium\n- **Finding:** AC44 moves whole with its \"full combined promise,\" and FR-01.11 links to it. If part of that promise is lifecycle or finalization, which FR-01.11 still owns, two problems follow:\n  - FR-01.11 loses direct ownership of part of its own lifecycle.\n  - Strict `fr_split.py` may treat the back-link as a duplicate or dangling citation.\n- **Suggestion:** Check that strict mode accepts a cross-FR reference from the source before relying on it. State in the plan that the back-link is a citation, not a second ownership. If the check rejects it, cite AC44 only from FR-01.11's summary prose.\n\n**3. AC158 deferral needs a recorded follow-up**\n- **Category:** edge-case\n- **Severity:** low\n- **Finding:** Leaving AC158 (Codex review isolation) on FR-01.11 is defensible because it is outside the candidate list. However, it le […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "opus": "approve"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T04:33:08.652299+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "b3fb9c8af38592a669cc68023ff3e0080be82edb",
+      "reviewer_notes": "All 40 paths reviewed statically. The pointer now follows the criterion list without interfering with the leading bullet reader, and accurately states that every finalization route runs the same full set. AC44 remains intact. The fixture now pins all 29 priorities, including the inherited Must for FR-01.29. No tests or external calls by the reviewer."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T04:35:24.384699+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "b3fb9c8af38592a669cc68023ff3e0080be82edb"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": "claude_cli",
+      "completed_at": "2026-12-12T06:33:24.487743+00:00",
+      "disposition": "Both configured reviewers approved the sanitized b3fb9c8a product diff with no open code findings. No raw review response is shipped.",
+      "recorded_by": "external-review-json",
+      "parse_status": "unstructured",
+      "raw_excerpt": "[glm] I reviewed the diff against the K4 specification line by line.\n\n**Spec compliance check:**\n- Moved criteria: the new FR-01.29 section contains exactly AC11–15, AC19, AC26, AC28–35, AC37–38, AC44, AC46, AC53, AC129, AC143 — 22 entries, matching the authorized cut exactly. I compared the moved criterion texts against the deleted FR-01.11 blocks: wording, test identities (iterate-… tags), and numbers are preserved verbatim.\n- AC158 stays in FR-01.11 (not in the deleted blocks) — compliant.\n- FR-01.11 summary: the outside-review sentence is relinquished to FR-01.29 and the lifecycle sentence (\"Every feature, change or fix records…\") is retained — compliant.\n- FR-01.29 is CAP-02, Must, SCN-01 lists \"FR-01.11, FR-01.29\" — compliant.\n- Move ledger: exactly 22 appended rows, and the diff shows no deletion of the 59 older records — compliant.\n- The standalone \"FR-01.29/AC44 requires every finalization route…\" note is the permitted discoverability cross-reference, placed after the leading criterion list, not inside it.\n- No runtime code changes; only test `covers` markers and registry/baseline JSON were touched — compliant.\n\n**Supporting files:**\n- `shipwright_ac_registry.json` adds `\"FR-01.29\": 143` (highest AC in the new FR) without altering FR-01.11 — consistent with AC158 remaining.\n- `shipwright_ac_coverage_baseline.json` moves the one baseline-tracked entry, `FR-01.11/AC12` → `FR-01.29/AC12`, preserving list ordering (appended after the FR-01.17 entry). No other moved AC appears in the baseline, so nothing else needs remapping there.\n- Catalog tests extend ID ranges and row counts (28→29) and expect `Must`/`code`/`unit` for FR-01.29 — consistent with the spec table row.\n- `test_finalization_claims_registry.py` correctly keeps the bare `FR-01.11` root coverage (the FR remains live) while remapping only AC44 — the spec's \"compare full binding identities as sets\" is respected.\n\n**Tests:** the marker changes are mechanical renames on behavior-testing tests (rou […truncated]\n\n[opus] ## Review: K4 ownership split (FR-01.11 → FR-01.29)\n\nI checked the diff against the stated scope.\n\n**Moved criteria**\n- The diff removes exactly 22 criteria from FR-01.11 and re-adds them under the new `fr-0129` section: AC11–15, AC19, AC26, AC28–35, AC37, AC38, AC44, AC46, AC53, AC129 and AC143.\n- Each text matches word for word, including its provenance tag.\n- AC44 is kept whole.\n- AC158 is not touched.\n\n**Move ledger**\n- Exactly 22 rows are appended, and they map one-to-one to the moved criteria.\n- No existing rows are changed.\n\n**Catalog table**\n- The FR-01.29 row is `Adopted | CAP-02 | Must | code | unit (inferred)`.\n- SCN-01 becomes `FR-01.11, FR-01.29`, so FR-01.11 is kept.\n- FR-01.11's summary drops only the outside-review sentence, as intended.\n\n**Config files**\n- The registry adds `\"FR-01.29\": 143`, which matches the highest moved criterion number.\n- The coverage baseline swaps `FR-01.11/AC12` for `FR-01.29/AC12`. This fits: AC12's only test references are docstrings in `shared/tests/test_model_tier_config.py`, not `covers` markers, so AC12 was and still is uncovered.\n\n**Catalog tests**\n- The ID range becomes `range(1, 30)`.\n- The row-count assertions become 29.\n- A fifth `\"Must\"` is added to the priority list.\n- `_EXPECTED_BASIS` and the required-layers map gain FR-01.29.\n\nAll of these move together with the catalog change.\n\n**Test markers**\n- Every `covers(\"FR-01.11/ACnn\")` marker for a moved criterion is now `FR-01.29/ACnn`. That is 55 marker sites, including two module-level `pytestmark` lines that each expand to many tests. This is consistent with the reported 91 remapped links.\n- No markers for criteria that stayed were changed.\n- `shared/tests/test_finalization_claims_registry.py:33` keeps the bare `\"FR-01.11\"` link and remaps only the AC44 link. This matches the stated \"bare requirement links unchanged\" invariant, so it is not a defect.\n\n**Cross-reference note**\n- The FR-01.29/AC44 note (`spec.md` around new line 1283) is plain prose,  […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "opus": "approve"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T04:30:28.087337+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "b3fb9c8af38592a669cc68023ff3e0080be82edb"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T04:17:10.807962+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T04:17:10.654506+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

@@ -201,7 +201,7 @@ def test_plan_internal_architecture_review_logs_its_own_decision_log_section() -
 # --- AC3: iterate's mirror sub-step, medium+ gated ----------------------------
 
 
-@pytest.mark.covers("FR-01.11/AC38")
+@pytest.mark.covers("FR-01.29/AC38")
 def test_iterate_step_0b_runs_right_after_the_plan_review_substep_medium_plus() -> None:
     body = _iterate_step_0b()
     assert "medium+ only" in body

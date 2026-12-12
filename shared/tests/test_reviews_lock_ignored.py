@@ -1,4 +1,4 @@
-"""The review record's lock file is never committed (FR-01.11 AC129)."""
+"""The review record's lock file is never committed (FR-01.29 AC129)."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from lib.review_record_core import lock_path, record_path
 _TEMPLATE = Path(__file__).resolve().parents[1] / "templates" / "shipwright-gitignore.template"
 
 
-@pytest.mark.covers("FR-01.11/AC129")
+@pytest.mark.covers("FR-01.29/AC129")
 def test_the_canonical_rules_ignore_the_lock_and_keep_the_record(tmp_path: Path):
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     (tmp_path / ".gitignore").write_text(

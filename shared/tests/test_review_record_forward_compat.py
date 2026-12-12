@@ -13,7 +13,7 @@ def _stranger_entry(review_type: str = "deepseek") -> dict:
     return entry
 
 
-@pytest.mark.covers("FR-01.11/AC14")
+@pytest.mark.covers("FR-01.29/AC14")
 def test_well_formed_stranger_review_key_is_readable():
     """AC14: a review record containing a reviewer type a current reader did
     not previously know remains readable when the entry is complete and
@@ -24,7 +24,7 @@ def test_well_formed_stranger_review_key_is_readable():
     assert ok, error
 
 
-@pytest.mark.covers("FR-01.11/AC14")
+@pytest.mark.covers("FR-01.29/AC14")
 def test_stranger_key_and_review_type_must_match():
     record = new_record(RUN_ID)
     record["reviews"]["deepseek"] = _stranger_entry("gemini")
@@ -33,7 +33,7 @@ def test_stranger_key_and_review_type_must_match():
     assert "key says 'deepseek'" in error
 
 
-@pytest.mark.covers("FR-01.11/AC14")
+@pytest.mark.covers("FR-01.29/AC14")
 def test_malformed_stranger_entry_still_fails_closed():
     """AC14: a malformed entry still fails the integrity check."""
     record = new_record(RUN_ID)

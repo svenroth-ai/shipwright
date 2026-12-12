@@ -1,0 +1,57 @@
+{
+  "run_id": "iterate-2026-12-12-k4-cut-independent-review",
+  "date": "2026-12-12T06:36:11.795230Z",
+  "event_at": "2026-12-12T06:34:51.851292+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "branch": "iterate/campaign-fr-split-cuts--K4-delivery",
+  "spec": ".shipwright/planning/01-adopted/spec.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-12-k4-cut-independent-review",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "Both catalog readers agree and the new requirement has its unique heading and anchor.",
+        "disposition": "tested",
+        "category": "integration",
+        "evidence": "WSL F0 passed the live catalog reader parity test in shared/scripts/tools/tests/test_keystone_readers.py, the explicit anchor contract in integration-tests/test_requirements_catalog_contract.py and the heading contract in integration-tests/test_requirements_catalog_parsers.py."
+      },
+      {
+        "behavior": "The 22 moves preserve complete criterion text, exact test identity and all prior move rows.",
+        "disposition": "tested",
+        "category": "integration",
+        "evidence": "Merge-base collector comparison across 18 configured roots on b3fb9c8a: 6,267 criterion-to-test links preserved (91 mapped to the new owner), 3,999 bare links and 16,217 untagged identities unchanged. The strict catalog diff preserves 497 criterion blocks and appends 22 rows after the 59 existing rows."
+      },
+      {
+        "behavior": "SCN-01 gains the new CAP-02 requirement without losing FR-01.11; the confirmed intent is unchanged.",
+        "disposition": "tested",
+        "category": "integration",
+        "evidence": "Compare the live SCN-01 row and FR-01.29 catalog row with their merge-base rows, and compare the complete intent.md Git blobs. The exact checkpoint was reviewed by the independent spec reviewer."
+      }
+    ],
+    "counts": {
+      "testable": 3,
+      "tested": 3,
+      "untestable": 0,
+      "untested_testable": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "none",
+    "runner": "",
+    "exit_code": 0,
+    "tests_run": 0,
+    "evidence_path": "",
+    "timestamp": "2026-12-12T04:17:58.909Z",
+    "attempts": 0,
+    "justification": "The diff changes criterion ownership, traceability tags, and live catalog expectations without any runnable product surface.",
+    "reason_code": "no-behavior-change"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

@@ -85,7 +85,7 @@ def _hostile_record():
     return record
 
 
-@pytest.mark.covers("FR-01.11/AC11")
+@pytest.mark.covers("FR-01.29/AC11")
 def test_record_survives_a_round_trip_unchanged(tmp_path):
     """AC11: what each review pass found is written down for that run and
     can be read back later, instead of surviving only as prose."""
@@ -97,7 +97,7 @@ def test_record_survives_a_round_trip_unchanged(tmp_path):
     assert read_back == written
 
 
-@pytest.mark.covers("FR-01.11/AC11")
+@pytest.mark.covers("FR-01.29/AC11")
 def test_findings_survive_verbatim(tmp_path):
     write_record(tmp_path, RUN_ID, _hostile_record())
     findings = read_record(tmp_path, RUN_ID)["reviews"]["code"]["findings"]

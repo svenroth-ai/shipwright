@@ -17,7 +17,7 @@ from shared.tests._intent_confirmation_fixtures import (
     CAP1, confirm, drops, hook, intent, one, payload, preview, put,
 )
 
-pytestmark = pytest.mark.covers("FR-01.11/AC44")  # the confirmation check joins the one set of checks every way of finishing a change runs (CLAIM_CHECKS)
+pytestmark = pytest.mark.covers("FR-01.29/AC44")  # the confirmation check joins the one set of checks every way of finishing a change runs (CLAIM_CHECKS)
 pytestmark = [pytestmark, pytest.mark.usefixtures("verifier_only")]
 
 
