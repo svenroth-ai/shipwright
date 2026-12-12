@@ -1,0 +1,77 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-12-f11-browser-execution-count",
+    "date": "2026-12-12",
+    "unit": {
+      "status": "passed",
+      "passed": 32069,
+      "skipped": 105,
+      "total": 32174
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 717,
+      "skipped": 1,
+      "total": 718
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "Count distinct passing Playwright case entries behind one stable traceability identity.",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "WSL F0 test_surface_playwright_cases.py and test_execution_evidence_paths.py; original staged report accepted read-only: 173 passing cases in 126 identities, 0 failing, 16 named paths."
+        },
+        {
+          "behavior": "Do not credit skips, extra retry attempts, or out-of-scope tests; in-scope failures and unread reports block.",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "WSL F0 test_surface_playwright_cases.py uses production staging with passing retries, skips, unrelated passing results, failures, timeouts, interruptions and missing report bytes."
+        },
+        {
+          "behavior": "Use the same staged Playwright snapshot for verdicts and case counts.",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "WSL F0 test_restaging_cannot_mix_old_verdicts_with_new_execution_counts."
+        }
+      ],
+      "counts": {
+        "testable": 3,
+        "tested": 3,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-09-24-r5b-merge-lane",
+    "commit": "032d1ebbf0ef9c99eb98f240c8f1110e981a32a5",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

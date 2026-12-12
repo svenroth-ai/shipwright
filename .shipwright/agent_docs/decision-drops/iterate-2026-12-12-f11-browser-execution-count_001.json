@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-12-f11-browser-execution-count",
+  "date": "2026-12-12",
+  "section": "Iterate - Bug: Browser execution counts",
+  "title": "F11 counts browser executions separately from traceability identities",
+  "context": "F11 compared the runner's passing browser execution count with the number of passing file-and-title identities. The staged report in the incident contains 173 passing executions behind 126 identities.",
+  "decision": "Derive both verdicts and execution counts from the same staged Playwright report snapshot. Retain file-and-title identities, named path filtering and the existing retry, skip and failure rules.",
+  "consequences": "Multiple passing viewport cases satisfy a matching execution claim without changing test-to-requirement links. The original report now verifies with 173 passing cases behind 126 identities.",
+  "rationale": "The runner and the verifier need the same counting unit, but the traceability index needs stable identities.",
+  "rejected": "Changing traceability keys would break existing test links. Counting Playwright summary totals would bypass named paths and the staged result checks.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

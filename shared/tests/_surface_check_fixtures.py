@@ -12,8 +12,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from _cascade_trigger_fixtures import git
 from lib import evidence_drop
+from shared.tests._cascade_trigger_fixtures import git
 from tools.verifiers.surface_check import check_surface_verification
 
 RUN = "iterate-2026-10-08-surface-probe"
