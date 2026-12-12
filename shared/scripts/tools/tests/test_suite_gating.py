@@ -1,4 +1,4 @@
-"""F0 diff-gated markers (iterate-2026-11-29-f0-changelog-slow-git, FR-01.11/AC57).
+"""F0 diff-gated markers (iterate-2026-11-29-f0-changelog-slow-git, FR-01.31/AC57).
 
 A marker named in ``suite.diff_gated_markers`` is deselected in local F0 only when the
 merge-base diff touches none of its trigger paths; an unknown diff runs everything; the

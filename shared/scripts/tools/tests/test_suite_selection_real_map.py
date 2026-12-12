@@ -1,5 +1,5 @@
 """F0 diff-driven unit selection - references and guards on the real map
-(iterate-2026-11-30-f0-diff-selection, FR-01.11/AC58).
+(iterate-2026-11-30-f0-diff-selection, FR-01.31/AC58).
 
 Split out of ``test_suite_selection.py`` (bloat hygiene); the tests are unchanged.
 Rules and fallbacks: ``test_suite_selection.py``; wiring: ``test_suite_selection_wiring.py``.

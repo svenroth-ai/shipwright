@@ -1,4 +1,4 @@
-"""F0 diff-gated markers - the wiring (iterate-2026-11-29-f0-changelog-slow-git, FR-01.11/AC57).
+"""F0 diff-gated markers - the wiring (iterate-2026-11-29-f0-changelog-slow-git, FR-01.31/AC57).
 
 The decision lives ON the unit, so every attempt, retry, resume and repro command sees it;
 the runner-loaded pytest plugin really marks the listed files (a real pytest subprocess).

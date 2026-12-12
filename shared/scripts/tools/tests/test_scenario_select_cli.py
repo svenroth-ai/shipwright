@@ -1,5 +1,5 @@
 """The scenario selection CLI, its binding check and the history measurement, on a throw-away git repo
-(intent-pyramid U8a: FR-01.11/AC103 the selection, AC104 the binding check, AC105 the measurement)."""
+(intent-pyramid U8a: FR-01.31/AC103 the selection, AC104 the binding check, AC105 the measurement)."""
 
 from __future__ import annotations
 

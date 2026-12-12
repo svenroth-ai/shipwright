@@ -1,5 +1,5 @@
 """The two CLIs driven in-process, so their lines count for diff coverage (a subprocess run is invisible to it).
-Same throw-away repo as test_scenario_select_cli.py (intent-pyramid U8a: FR-01.11/AC103 to AC105)."""
+Same throw-away repo as test_scenario_select_cli.py (intent-pyramid U8a: FR-01.31/AC103 to AC105)."""
 
 from __future__ import annotations
 

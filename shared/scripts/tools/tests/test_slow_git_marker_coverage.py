@@ -1,7 +1,7 @@
 """The changelog ``slow_git`` entry of ``suite.diff_gated_markers`` stays complete and honest.
 
 Lives in ``shared/scripts/tools/tests`` on purpose: this unit is never gated, so the guard
-runs in every F0 and every CI run (FR-01.11/AC57, iterate-2026-11-29-f0-changelog-slow-git).
+runs in every F0 and every CI run (FR-01.31/AC57, iterate-2026-11-29-f0-changelog-slow-git).
 
 Both directions (registry rule):
 * every changelog test file that builds a real git repository or drives the golden

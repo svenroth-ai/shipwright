@@ -1,5 +1,5 @@
 """The real repository: every key scenario is bound to a test or says why not, and the marker is registered
-everywhere the other markers are (intent-pyramid U8a, FR-01.11/AC104)."""
+everywhere the other markers are (intent-pyramid U8a, FR-01.31/AC104)."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""F0 diff-gated markers: applying a decision to a unit (FR-01.11/AC57).
+"""F0 diff-gated markers: applying a decision to a unit (FR-01.31/AC57).
 
 Split out of ``test_suite_gating.py`` (bloat hygiene); the tests are unchanged.
 A skipped marker is composed into the unit's ``-m`` expression without replacing an

@@ -1,4 +1,4 @@
-"""The scenario selection decision: cap, budget, ranking, dropped reasons (intent-pyramid U8a, FR-01.11/AC103)."""
+"""The scenario selection decision: cap, budget, ranking, dropped reasons (intent-pyramid U8a, FR-01.31/AC103)."""
 
 from __future__ import annotations
 
