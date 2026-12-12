@@ -76,6 +76,7 @@ def test_the_fr_table_reader_still_sees_every_requirement():
         "Must", "Must", "Must", "May", "Must", "Must", "Must", "Must",
         "Must", "Should", "Should", "Should", "Should", "Should", "Must", "Should",
         "Must", "Must", "Must", "Must", "Must", "Must", "Must", "Must",
+        "Must",  # FR-01.33 inherits FR-01.10's priority.
     ], (
         "priorities must survive the merge unchanged (FR-01.16/.17 = Must; "
         "FR-01.18 = Should — the pipeline is complete without the grader; "
