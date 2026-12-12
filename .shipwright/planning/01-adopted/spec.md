@@ -926,8 +926,6 @@ _Where the work detail lives_ at the end of this document.
 <a id="fr-0111"></a>
 ### FR-01.11 — Ongoing change at the depth it deserves
 
-The complete set of finalization checks is specified by FR-01.29/AC44.
-
 - (E) [AC01] Given a change described in ordinary words for a project already finished,
   when the change workflow completes, then that change exists in the product —
   built, tested, reviewed and recorded — without the whole pipeline having to
@@ -1281,6 +1279,8 @@ The complete set of finalization checks is specified by FR-01.29/AC44.
   (iterate-2026-12-10-visual-ui-gate)
 - (E) [AC161] Given a change has no visible effect, when the shipwright-iterate skill finishes it, then no layout or usability approval is required, while changed frontend files still require the browser and console check.
   (iterate-2026-12-10-visual-ui-gate)
+
+FR-01.29/AC44 requires every finalization route to run the same full set of checks.
 
 <a id="fr-0112"></a>
 ### FR-01.12 — Local project preview
