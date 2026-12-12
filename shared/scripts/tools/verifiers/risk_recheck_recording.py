@@ -27,7 +27,7 @@ codebase's existing acknowledgement that every runner-contract step is
 contract-enforced, not independently gated — this is not a new category of
 that gap).
 
-**Declared floor (FR-01.11/AC52).** The block may carry `declared_complexity` (the unit
+**Declared floor (FR-01.28/AC52).** The block may carry `declared_complexity` (the unit
 spec's `Complexity:` line); `effective_complexity` must not sit below it. A block with
 the field absent or null passes: undeclared units and records predating the field are
 unchanged. Residual, stated like the one above: a runner that omits `--spec` records no

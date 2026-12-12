@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _review_cli_harness import RUN_ID, make_project, run_tool  # noqa: E402
 from test_review_attestation import _commit, _git  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC75")
+pytestmark = pytest.mark.covers("FR-01.28/AC75")
 
 
 @pytest.fixture(autouse=True)

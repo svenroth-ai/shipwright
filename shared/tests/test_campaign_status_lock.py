@@ -22,7 +22,7 @@ def _campaign(tmp_path: Path) -> Path:
     return camp
 
 
-@pytest.mark.covers("FR-01.11/AC86")
+@pytest.mark.covers("FR-01.28/AC86")
 def test_the_projection_reads_and_writes_status_json_while_it_holds_the_lock(tmp_path, monkeypatch):
     camp = _campaign(tmp_path)
     seen: list[str] = []
@@ -38,7 +38,7 @@ def test_the_projection_reads_and_writes_status_json_while_it_holds_the_lock(tmp
     assert seen == ["enter:demo-campaign:False", "exit:True"]   # status.json appears only between enter and exit
 
 
-@pytest.mark.covers("FR-01.11/AC86")
+@pytest.mark.covers("FR-01.28/AC86")
 def test_a_lock_timeout_is_reported_per_campaign_and_does_not_stop_the_resolver(tmp_path, monkeypatch):
     camp = _campaign(tmp_path)
 

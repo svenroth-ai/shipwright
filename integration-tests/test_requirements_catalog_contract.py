@@ -31,8 +31,8 @@ CATALOG = REPO_ROOT / ".shipwright" / "planning" / "01-adopted" / "spec.md"
 #: FR-01.22 2026-11-21 iterate-2026-11-21-e1a-reminder-store; FR-01.23 and FR-01.24 2026-11-28/29 intent-pyramid U1c; FR-01.25 and FR-01.26 2026-12-05 intent-pyramid U7).
 #: The bound moves only by APPENDING — a diff that makes this tuple
 #: shorter, or changes an id in it, is the loss this constant exists to catch, and the
-#: number must NOT be adjusted to match a loss. FR-01.27 is the K1 conversion split.
-EXPECTED_IDS = tuple(f"FR-01.{n:02d}" for n in range(1, 28))
+#: number must NOT be adjusted to match a loss. FR-01.27 and FR-01.28 are the conversion and campaign-flow splits.
+EXPECTED_IDS = tuple(f"FR-01.{n:02d}" for n in range(1, 29))
 
 _EXPLICIT_ANCHOR = re.compile(r'<a\s+id="([^"]+)"\s*>')
 _TABLE_ROW = re.compile(r"^\|\s*(FR-\d+\.\d+)\s*\|")

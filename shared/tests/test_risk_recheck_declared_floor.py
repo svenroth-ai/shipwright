@@ -4,7 +4,7 @@
 `effective_complexity`. A declared tier (the operator's brief) adds the other
 side: a `risk_recheck.json` whose `effective_complexity` is below its own
 `declared_complexity` is an inconsistent record (hand-edited, or produced by a
-re-check run without the spec) and fails (FR-01.11/AC52).
+re-check run without the spec) and fails (FR-01.28/AC52).
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.covers("FR-01.11/AC52")
+pytestmark = pytest.mark.covers("FR-01.28/AC52")
 
 _SCRIPTS_ROOT = Path(__file__).resolve().parent.parent / "scripts"
 if str(_SCRIPTS_ROOT) not in sys.path:

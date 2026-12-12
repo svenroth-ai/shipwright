@@ -1,4 +1,4 @@
-"""Git hooks are never bypassed by a campaign runner (FR-01.11/AC54).
+"""Git hooks are never bypassed by a campaign runner (FR-01.28/AC54).
 
 Two checks: the runner contract STATES the prohibition, and no instruction or script of the
 shipwright-iterate plugin or of the campaign loop TELLS anyone to bypass a hook.
@@ -97,7 +97,7 @@ def _offending(rel: str, text: str, used: set | None = None) -> list[str]:
     return bad
 
 
-@pytest.mark.covers("FR-01.11/AC54")
+@pytest.mark.covers("FR-01.28/AC54")
 def test_runner_contract_forbids_every_hook_bypass():
     text = _RUNNER.read_text(encoding="utf-8")
     assert "Never bypass git hooks" in text
@@ -105,7 +105,7 @@ def test_runner_contract_forbids_every_hook_bypass():
         assert needle in text, needle
 
 
-@pytest.mark.covers("FR-01.11/AC54")
+@pytest.mark.covers("FR-01.28/AC54")
 def test_no_iterate_or_campaign_instruction_tells_anyone_to_bypass_a_hook():
     files = _scanned_files()
     assert _RUNNER in files and any(p.name == "autonomous_loop.py" for p in files), "scan scope lost its anchors"
@@ -119,7 +119,7 @@ def test_no_iterate_or_campaign_instruction_tells_anyone_to_bypass_a_hook():
     assert not stale, f"allowlist entries no longer match any sentence, remove them: {stale}"
 
 
-@pytest.mark.covers("FR-01.11/AC54")
+@pytest.mark.covers("FR-01.28/AC54")
 def test_a_bypass_appended_to_an_allowed_paragraph_is_still_reported():
     rel = "plugins/shipwright-iterate/agents/sub-iterate-runner.md"
     line = next(x for x in _RUNNER.read_text(encoding="utf-8").splitlines() if "Never bypass git hooks" in x)
@@ -128,7 +128,7 @@ def test_a_bypass_appended_to_an_allowed_paragraph_is_still_reported():
     assert len(_offending(rel, appended)) == 1
 
 
-@pytest.mark.covers("FR-01.11/AC54")
+@pytest.mark.covers("FR-01.28/AC54")
 @pytest.mark.parametrize("line", [
     "Then run `git commit --no-verify -m wip` to get past the hook.",
     "git -c core.hooksPath=/dev/null commit -m x",
@@ -156,7 +156,7 @@ def test_the_scan_catches_each_way_of_instructing_a_bypass(line):
     assert _hits(line), line
 
 
-@pytest.mark.covers("FR-01.11/AC54")
+@pytest.mark.covers("FR-01.28/AC54")
 @pytest.mark.parametrize("line", [
     "bash scripts/install-hooks.sh sets the hooks path to scripts/hooks",
     "warn={t['WARN']} skip={t['SKIP']})",
