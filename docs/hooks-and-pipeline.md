@@ -2948,7 +2948,7 @@ An iterate of ANY intent whose COMMITTED diff changes observable behaviour recor
 **The decision tool** `shared/scripts/tools/ac_decision.py`:
 
 - requires `--base-ref` (resolved to merge-base) and reads the catalog there in every shape the product writes (`shared/scripts/lib/ac_catalog.py`). No spec.md, or any spec with text but no readable FR, is SKIPPED (never asked, refused or held);
-- refuses wording failures, an `add` of an existing id, and a new or changed `new_text` without the `Given ... when ... then ...` form checked by `lib/fr_criterion_shape.py`; legacy `old_text` is still compared as-is;
+- refuses wording failures, an `add` of an existing id, and a new or changed `new_text` without the `Given ..., when ..., then ...` form checked by `lib/fr_criterion_shape.py`; legacy `old_text` is still compared as-is;
 - asks the operator ONLY for a changed or removed AC, a new AC with no single owner, or a `new_fr` area; the rest is auto/exempt/restore/unchanged, counted separately and listed in the PR body;
 - `--run-id` must be a plain id (`is_safe_run_id` in `shared/scripts/lib/ac_mode.py`); `decided.json` carries `run_id` and `bind_id`, and `write_plan_stub.py` refuses a file made for another run; the answers file is replaced atomically.
 

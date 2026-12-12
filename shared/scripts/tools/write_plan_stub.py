@@ -14,12 +14,12 @@ path on the event as ``plan_path`` when it exists. Refuses to overwrite an exist
 
 ``--ac-decision`` takes the file ``ac_decision.py --out`` wrote (status ok): the stub then carries the frozen AC
 copy (one line per item, the per-AC decisions) and is always the full stub. The authoritative freeze is an
-append-only record next to it (``ac-record.jsonl``, :mod:`lib.ac_record`): ``--force`` appends a ``superseded``
-line, it never replaces. An iterate writes it BEFORE the build; F5b only stamps the path.
+append-only record next to it (``ac-record.jsonl``, :mod:`lib.ac_record`). A verified form repair or
+an approved replacement appends a ``superseded`` line. The iterate freezes before the build; F5b only stamps the path.
 
     uv run shared/scripts/tools/write_plan_stub.py --project-root . --run-id RID --repair-ac-shape repair.json
 
-``repair.json`` holds exactly ``{"item": 0, "old_text": "...", "new_text": "Given ... when ... then ..."}``.
+``repair.json`` holds exactly ``{"item": 0, "old_text": "...", "new_text": "Given ..., when ..., then ..."}``.
 Only a malformed frozen add/change can be repaired. With the operator's environment opt-in
 ``SHIPWRIGHT_AC_SHAPE_REVIEW=1``, two isolated, tool-free Claude CLI sessions each receive just the
 two sentences and must agree on equivalence. No local verdict supplied by the caller is accepted. Exit 2 on invalid input,
@@ -51,6 +51,7 @@ from lib.ac_wording import wording_violations  # noqa: E402
 from lib.atomic_write import durable_atomic_write  # noqa: E402
 from lib.file_lock import FileLock, LockTimeout  # noqa: E402
 from lib.fr_criterion_shape import CRITERION_FORM, is_well_formed_new_criterion  # noqa: E402
+from lib.shipwright_paths import lock_beside  # noqa: E402
 from lib.spec_chain import plan_rel_path, render_stub, stub_kind  # noqa: E402
 
 
@@ -120,7 +121,7 @@ def _repair_stub(root: str, run_id: str, result: dict) -> None:
 
 
 def _freeze_lock(root: str, run_id: str) -> FileLock:
-    return FileLock(Path(root) / ".shipwright" / "runtime" / "ac-freeze-locks" / f"{run_id}.lock")
+    return FileLock(lock_beside(Path(root) / ".shipwright" / "runtime" / "ac-freeze-locks" / run_id))
 
 
 def main() -> int:
