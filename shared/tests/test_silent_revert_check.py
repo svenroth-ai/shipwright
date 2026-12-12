@@ -65,7 +65,7 @@ def _main_gains(root: Path, text: str) -> None:
     _git(root, "checkout", "-q", current)
 
 
-@pytest.mark.covers("FR-01.11/AC18")
+@pytest.mark.covers("FR-01.30/AC18")
 def test_the_check_blocks_and_names_the_file(tmp_path):
     root = _repo(tmp_path)
     _fork(root)
@@ -81,7 +81,7 @@ def test_the_check_blocks_and_names_the_file(tmp_path):
     assert "THEIR DOCUMENTED BEHAVIOUR" in result.detail   # shows WHAT is being lost
 
 
-@pytest.mark.covers("FR-01.11/AC18")
+@pytest.mark.covers("FR-01.30/AC18")
 def test_a_declared_removal_passes(tmp_path):
     """Deliberately removing something main just added is legitimate — it just
     has to be said out loud, the same shape as every other disposition here."""
@@ -97,7 +97,7 @@ def test_a_declared_removal_passes(tmp_path):
     assert "declared" in result.detail.lower()
 
 
-@pytest.mark.covers("FR-01.11/AC18")
+@pytest.mark.covers("FR-01.30/AC18")
 def test_a_declaration_without_a_reason_does_not_count(tmp_path):
     """An escape hatch that takes no argument is not a disposition."""
     root = _repo(tmp_path)
@@ -112,7 +112,7 @@ def test_a_declaration_without_a_reason_does_not_count(tmp_path):
     assert result.ok is False
 
 
-@pytest.mark.covers("FR-01.11/AC18")
+@pytest.mark.covers("FR-01.30/AC18")
 def test_a_declaration_for_another_file_does_not_cover_this_one(tmp_path):
     root = _repo(tmp_path)
     _fork(root)
@@ -127,7 +127,7 @@ def test_a_declaration_for_another_file_does_not_cover_this_one(tmp_path):
     assert result.ok is False
 
 
-@pytest.mark.covers("FR-01.11/AC18")
+@pytest.mark.covers("FR-01.30/AC18")
 def test_a_clean_branch_passes(tmp_path):
     root = _repo(tmp_path)
     _fork(root)
@@ -138,7 +138,7 @@ def test_a_clean_branch_passes(tmp_path):
     assert result.ok is True
 
 
-@pytest.mark.covers("FR-01.11/AC18")
+@pytest.mark.covers("FR-01.30/AC18")
 def test_no_default_branch_is_a_visible_skip_not_a_pass(tmp_path):
     """Fail-honest: if the comparison cannot be made, say so rather than
     reporting that nothing was lost."""
@@ -150,13 +150,13 @@ def test_no_default_branch_is_a_visible_skip_not_a_pass(tmp_path):
     assert "no-such-branch" in result.detail
 
 
-@pytest.mark.covers("FR-01.11/AC18")
+@pytest.mark.covers("FR-01.30/AC18")
 def test_a_non_git_tree_skips(tmp_path):
     result = check_no_silent_revert(tmp_path, default_branch="main")
     assert result.severity == "skipped"
 
 
-@pytest.mark.covers("FR-01.11/AC18")
+@pytest.mark.covers("FR-01.30/AC18")
 def test_derived_churn_artifacts_are_excluded(tmp_path):
     """Found by running this check against its own branch: all eleven files it
     flagged were CHURN_ALLOWLIST artifacts and none was authored content.

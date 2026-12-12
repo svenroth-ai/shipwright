@@ -39,18 +39,19 @@ Shipwright is an AI-powered SDLC framework built on Claude Code. It is structure
 | FR-01.27 | Adopted | CAP-09 | Deterministic-first plugin conversion | Must | Shipwright guides maintainers through converting a plugin to deterministic-first operation while preserving its promises. It inventories the plugin, checks and records approval, compares replay with real runs, and permits approved follow-up work only when its checks preserve the agreed guarantees. | code | unit (inferred) |
 | FR-01.28 | Adopted | CAP-05 | Run unattended campaigns | Must | Coordinate changes in an unattended campaign, from accepting and sizing units to recording their review and merge state and resuming their progress. | code | unit (inferred) |
 | FR-01.29 | Adopted | CAP-02 | Independent review of ongoing changes | Must | Keep the independent review of an ongoing change accountable: run the review passes required for the change, keep each separate answer with the record of the run, and show which passes are still open after an interruption. When an outside second opinion is asked for, the pair of reviewers stays independent of whichever tool drove the change, never the same vendor family reviewing its own output. | code | unit (inferred) |
+| FR-01.30 | Adopted | CAP-02 | Deliver finished changes | Must | Bring a finished change up to date without losing landed work, follow its checks and merge on the code host, and report what blocked or completed delivery. Respect the branch protections and the project's merge preference, and guide unfinished hands-off changes toward delivery without trapping the session. | code | unit (inferred) |
 
 ## Scenario paths
 
 | SCN | FRs it passes |
 |---|---|
-| SCN-01 | FR-01.11, FR-01.29 |
+| SCN-01 | FR-01.11, FR-01.29, FR-01.30 |
 | SCN-02 | FR-01.01, FR-01.02, FR-01.03, FR-01.04, FR-01.05, FR-01.06, FR-01.12, FR-01.16, FR-01.25 |
 | SCN-03 | FR-01.09, FR-01.08 |
 | SCN-04 | FR-01.13 |
 | SCN-05 | FR-01.25, FR-01.26 |
 | SCN-06 | FR-01.07, FR-01.14 |
-| SCN-07 | FR-01.17, FR-01.19 |
+| SCN-07 | FR-01.17, FR-01.19, FR-01.30 |
 | SCN-08 | FR-01.18 |
 | SCN-09 | FR-01.23 |
 | SCN-10 | FR-01.10 |
@@ -977,36 +978,6 @@ _Where the work detail lives_ at the end of this document.
   against a green that only parallel execution would produce.
 - (E) [AC10] Given the plugin is enabled, when the user types a prompt that asks for a change to a finished project, then the change workflow is offered and no other Shipwright phase command is suggested from words in the prompt; in a directory that is not a Shipwright project the offer stays silent and changes nothing.
   (iterate-2026-12-08-audit-hook-texts-mechanics)
-- (E) [AC16] Given a finished change is waiting on the code host to merge it, when it
-  has not merged, then the report names what is holding it up — conversations
-  still unresolved, required checks that never reported, the host's own verdict
-  that the merge is blocked — rather than only how long it waited. Anything that
-  could not be checked is said to be unchecked, never counted as clear.
-  (iterate-2026-07-27-name-the-blocker)
-- (E) [AC17] Given the code host states a reason a change cannot be merged — it
-  conflicts with what it is merging into, it is still a draft, its base has
-  moved on, or the host itself refuses it — when the wait is reported, then that
-  reason is named in words. A state the host reports that is not recognised is
-  reported as not understood rather than as nothing being wrong.
-  (iterate-2026-07-27-merge-state-vocabulary)
-- (E) [AC18] Given a change was brought up to date with work that finished while it was
-  open, when it is checked before being handed over, then anything that arrived
-  in that work and is no longer present is reported and the hand-over refused —
-  so bringing a change up to date cannot quietly undo someone else's finished
-  work. Removing it on purpose stays allowed, but must be stated with a reason.
-  Some things are not treated as missing, because in each the work is still
-  there: a file this change has ended up identical to; text the finished work
-  itself moved on from, where this change carries what took its place; and text
-  still present inside the line that replaced it, where this change edited a line
-  rather than deleting it — unless what it put back is the older wording from
-  before that work landed, or a line it had already written before that work
-  existed, both of which are removals like any other. The comparison is made
-  against the version of the finished work the change is actually brought up to
-  date with, whenever that can be established, and says which version that was.
-  When it cannot be established for something, that is reported rather than
-  passed over.
-  (iterate-2026-07-27-no-silent-revert,
-  iterate-2026-07-28-silent-revert-false-positives)
 - (E) [AC20] Given a change is recorded by adding a criterion to a requirement that
   already exists — the way this project asks such changes to be recorded — when
   it is checked for being tested at the levels that requirement demands, then it
@@ -1014,32 +985,6 @@ _Where the work detail lives_ at the end of this document.
   impossible to determine. A change to the requirements that touches no
   requirement at all is still reported as undetermined for a person to settle,
   never passed in silence. (iterate-2026-07-27-name-the-blocker)
-- (E) [AC21] Given a finished change whose code host cannot be asked to merge it automatically
-  because the branch it merges into is **not protected**, when the change is delivered,
-  then it is merged once every check the host actually ran has passed, instead of being
-  left open for a person to merge by hand. Where the host merely refuses for the moment,
-  waiting continues as before; where the situation cannot be read at all, the previous
-  behaviour is kept. (iterate-2026-07-31-f11-delivery-truth)
-- (E) [AC22] Given the branch it merges into **is** protected and only the host's automatic-merge
-  setting is switched off, when the change is delivered, then it is reported as not
-  delivered and the one setting to change is named — a protected branch's required reviews
-  and checks are not something to merge past on the strength of the tests run on the
-  author's own machine, however the host words its refusal.
-  (iterate-2026-07-31-f11-delivery-truth)
-- (E) [AC23] Given a change was merged by the tool rather than by the host, when delivery
-  is reported, then the report names who merged it and how many checks the host
-  actually ran — so a delivery resting only on the checks run on the author's own
-  machine can never read as one the host confirmed.
-  (iterate-2026-07-31-f11-delivery-truth)
-- (E) [AC24] Given a project would rather nothing was ever merged on its behalf, when that
-  preference is recorded, then the tool only ever asks the host to merge, and a change it
-  cannot get merged is reported as not delivered **straight away** rather than waited on —
-  because waiting for a merge that nobody will perform is not waiting, it is stalling.
-  (iterate-2026-07-31-f11-delivery-truth)
-- (E) [AC25] Given a change fell behind the work it merges into while it was waiting, when
-  the tool merges it, then it is first brought up to date and checked again, and what
-  gets merged is exactly what was checked — never a stale copy, and never a newer one
-  that arrived in between. (iterate-2026-07-31-f11-delivery-truth)
 - (E) [AC27] Given a small-sized change reaches the point of writing its short
   implementation plan, when that plan is agreed, then it is saved to a file
   like every larger change's plan is, instead of existing only for the
@@ -1069,14 +1014,6 @@ _Where the work detail lives_ at the end of this document.
   of the test, including inside a case table that wraps over several lines; a test whose
   folder the project's export rules leave out of a release archive is still counted.
   (iterate-2026-10-08-tag-gate-followup, iterate-2026-10-09-tag-gate-collector-gaps)
-- (E) [AC43] Given a change was started hands-off (autonomous) and its pull request is
-  not yet merged with passing checks, when the assistant tries to end its turn, then it is
-  sent back to work with the next unfinished step named; it may stop only after a
-  blocker it cannot resolve itself was recorded with a reason from a fixed list, or after
-  repeated nudges produced no work at all. A session that is not a hands-off change, or a
-  change that already reached its merged end, is never held back, and a failure of the
-  guard itself never traps the session.
-  (iterate-2026-10-09-iterate-stop-guard)
 - (E) [AC45] Given a small change carries a risk marker or is larger than a stated size, when it is
   finished, then it must show that its code review was done, or give a fitting reason
   from the fixed list for why it was not; a reason that contradicts the facts, or a claim
@@ -1279,8 +1216,6 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-10-visual-ui-gate)
 - (E) [AC161] Given a change has no visible effect, when the shipwright-iterate skill finishes it, then no layout or usability approval is required, while changed frontend files still require the browser and console check.
   (iterate-2026-12-10-visual-ui-gate)
-
-FR-01.29/AC44 requires every finalization route to run the same full set of checks.
 
 <a id="fr-0112"></a>
 ### FR-01.12 — Local project preview
@@ -2191,6 +2126,78 @@ FR-01.29/AC44 requires every finalization route to run the same full set of chec
 - (E) [AC143] Given a change is handed to one of the five Claude reviewer agents that Shipwright ships, when that reviewer runs without an effort level being asked for, then it works at medium effort whatever level the session itself uses.
   (iterate-2026-12-08-audit-hook-texts-mechanics)
 
+<a id="fr-0130"></a>
+### FR-01.30 — Deliver finished changes
+
+- (E) [AC16] Given a finished change is waiting on the code host to merge it, when it
+  has not merged, then the report names what is holding it up — conversations
+  still unresolved, required checks that never reported, the host's own verdict
+  that the merge is blocked — rather than only how long it waited. Anything that
+  could not be checked is said to be unchecked, never counted as clear.
+  (iterate-2026-07-27-name-the-blocker)
+- (E) [AC17] Given the code host states a reason a change cannot be merged — it
+  conflicts with what it is merging into, it is still a draft, its base has
+  moved on, or the host itself refuses it — when the wait is reported, then that
+  reason is named in words. A state the host reports that is not recognised is
+  reported as not understood rather than as nothing being wrong.
+  (iterate-2026-07-27-merge-state-vocabulary)
+- (E) [AC18] Given a change was brought up to date with work that finished while it was
+  open, when it is checked before being handed over, then anything that arrived
+  in that work and is no longer present is reported and the hand-over refused —
+  so bringing a change up to date cannot quietly undo someone else's finished
+  work. Removing it on purpose stays allowed, but must be stated with a reason.
+  Some things are not treated as missing, because in each the work is still
+  there: a file this change has ended up identical to; text the finished work
+  itself moved on from, where this change carries what took its place; and text
+  still present inside the line that replaced it, where this change edited a line
+  rather than deleting it — unless what it put back is the older wording from
+  before that work landed, or a line it had already written before that work
+  existed, both of which are removals like any other. The comparison is made
+  against the version of the finished work the change is actually brought up to
+  date with, whenever that can be established, and says which version that was.
+  When it cannot be established for something, that is reported rather than
+  passed over.
+  (iterate-2026-07-27-no-silent-revert,
+  iterate-2026-07-28-silent-revert-false-positives)
+- (E) [AC21] Given a finished change whose code host cannot be asked to merge it automatically
+  because the branch it merges into is **not protected**, when the change is delivered,
+  then it is merged once every check the host actually ran has passed, instead of being
+  left open for a person to merge by hand. Where the host merely refuses for the moment,
+  waiting continues as before; where the situation cannot be read at all, the previous
+  behaviour is kept. (iterate-2026-07-31-f11-delivery-truth)
+- (E) [AC22] Given the branch it merges into **is** protected and only the host's automatic-merge
+  setting is switched off, when the change is delivered, then it is reported as not
+  delivered and the one setting to change is named — a protected branch's required reviews
+  and checks are not something to merge past on the strength of the tests run on the
+  author's own machine, however the host words its refusal.
+  (iterate-2026-07-31-f11-delivery-truth)
+- (E) [AC23] Given a change was merged by the tool rather than by the host, when delivery
+  is reported, then the report names who merged it and how many checks the host
+  actually ran — so a delivery resting only on the checks run on the author's own
+  machine can never read as one the host confirmed.
+  (iterate-2026-07-31-f11-delivery-truth)
+- (E) [AC24] Given a project would rather nothing was ever merged on its behalf, when that
+  preference is recorded, then the tool only ever asks the host to merge, and a change it
+  cannot get merged is reported as not delivered **straight away** rather than waited on —
+  because waiting for a merge that nobody will perform is not waiting, it is stalling.
+  (iterate-2026-07-31-f11-delivery-truth)
+- (E) [AC25] Given a change fell behind the work it merges into while it was waiting, when
+  the tool merges it, then it is first brought up to date and checked again, and what
+  gets merged is exactly what was checked — never a stale copy, and never a newer one
+  that arrived in between. (iterate-2026-07-31-f11-delivery-truth)
+- (E) [AC43] Given a change was started hands-off (autonomous) and its pull request is
+  not yet merged with passing checks, when the assistant tries to end its turn, then it is
+  sent back to work with the next unfinished step named; it may stop only after a
+  blocker it cannot resolve itself was recorded with a reason from a fixed list, or after
+  repeated nudges produced no work at all. A session that is not a hands-off change, or a
+  change that already reached its merged end, is never held back, and a failure of the
+  guard itself never traps the session.
+  (iterate-2026-10-09-iterate-stop-guard)
+
+## Review note
+
+FR-01.29/AC44 requires every finalization route to run the same full set of checks.
+
 ## Local test execution pool notes
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
@@ -2283,6 +2290,15 @@ A nested run uses its parent's grant.
 | `FR-01.11/AC53` | `FR-01.29/AC53` |
 | `FR-01.11/AC129` | `FR-01.29/AC129` |
 | `FR-01.11/AC143` | `FR-01.29/AC143` |
+| `FR-01.11/AC16` | `FR-01.30/AC16` |
+| `FR-01.11/AC17` | `FR-01.30/AC17` |
+| `FR-01.11/AC18` | `FR-01.30/AC18` |
+| `FR-01.11/AC21` | `FR-01.30/AC21` |
+| `FR-01.11/AC22` | `FR-01.30/AC22` |
+| `FR-01.11/AC23` | `FR-01.30/AC23` |
+| `FR-01.11/AC24` | `FR-01.30/AC24` |
+| `FR-01.11/AC25` | `FR-01.30/AC25` |
+| `FR-01.11/AC43` | `FR-01.30/AC43` |
 
 ## Provenance
 

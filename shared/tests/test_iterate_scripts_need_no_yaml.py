@@ -70,13 +70,13 @@ def _import_without_yaml(script: Path) -> subprocess.CompletedProcess[str]:
     )
 
 
-@pytest.mark.covers("FR-01.11/AC16")
+@pytest.mark.covers("FR-01.30/AC16")
 def test_deliver_pr_import_chain_needs_no_yaml():
     result = _import_without_yaml(SHARED / "scripts" / "tools" / "deliver_pr.py")
     assert result.returncode == 0, result.stderr[-2000:]
 
 
-@pytest.mark.covers("FR-01.11/AC16")
+@pytest.mark.covers("FR-01.30/AC16")
 def test_probe_really_blocks_yaml(tmp_path):
     """Guard the guard: the blocker must fail a module that imports yaml."""
     probe = tmp_path / "needs_yaml.py"
@@ -86,14 +86,14 @@ def test_probe_really_blocks_yaml(tmp_path):
     assert "yaml" in result.stderr
 
 
-@pytest.mark.covers("FR-01.11/AC16")
+@pytest.mark.covers("FR-01.30/AC16")
 def test_documented_scripts_are_discovered():
     scripts = _documented_shared_scripts()
     assert "scripts/tools/deliver_pr.py" in scripts
     assert len(scripts) > 10
 
 
-@pytest.mark.covers("FR-01.11/AC16")
+@pytest.mark.covers("FR-01.30/AC16")
 @pytest.mark.parametrize("rel", _documented_shared_scripts())
 def test_documented_f_phase_script_imports_without_yaml(rel: str):
     script = SHARED / rel

@@ -77,7 +77,7 @@ def _main_gains(root: Path, text: str) -> None:
 
 # --- the pure detector --------------------------------------------------------
 
-@pytest.mark.covers("FR-01.11/AC18")
+@pytest.mark.covers("FR-01.30/AC18")
 def test_the_463_shape_is_caught(tmp_path):
     """The motivating case: the branch integrates main, resolves the conflict in
     favour of its own copy, and main's newer content disappears."""
@@ -94,7 +94,7 @@ def test_the_463_shape_is_caught(tmp_path):
     assert "THEIR DOCUMENTED BEHAVIOUR" in dropped[DOC]
 
 
-@pytest.mark.covers("FR-01.11/AC18")
+@pytest.mark.covers("FR-01.30/AC18")
 def test_a_clean_integration_drops_nothing(tmp_path):
     """The normal case: both sides' content survives the merge."""
     root = _repo(tmp_path)
@@ -110,7 +110,7 @@ def test_a_clean_integration_drops_nothing(tmp_path):
     assert dropped_lines(root, "main", "HEAD") == {}
 
 
-@pytest.mark.covers("FR-01.11/AC18")
+@pytest.mark.covers("FR-01.30/AC18")
 def test_a_branch_that_never_integrated_is_not_accused(tmp_path):
     """A branch that simply has not merged main yet is BEHIND, not reverting.
     Accusing it would fire on every branch the moment anything lands on main."""
@@ -122,7 +122,7 @@ def test_a_branch_that_never_integrated_is_not_accused(tmp_path):
     assert dropped_lines(root, "main", "HEAD") == {}
 
 
-@pytest.mark.covers("FR-01.11/AC18")
+@pytest.mark.covers("FR-01.30/AC18")
 def test_editing_a_line_that_existed_before_is_not_a_drop(tmp_path):
     """An edit to a line that predates the fork is nobody else's work."""
     root = _repo(tmp_path)
@@ -137,7 +137,7 @@ def test_editing_a_line_that_existed_before_is_not_a_drop(tmp_path):
     assert dropped_lines(root, "main", "HEAD") == {}
 
 
-@pytest.mark.covers("FR-01.11/AC18")
+@pytest.mark.covers("FR-01.30/AC18")
 def test_overwriting_a_line_main_itself_changed_IS_reported(tmp_path):
     """The one case that is genuinely undecidable from content, pinned honestly.
 
@@ -170,7 +170,7 @@ def test_overwriting_a_line_main_itself_changed_IS_reported(tmp_path):
     assert result.ok is True
 
 
-@pytest.mark.covers("FR-01.11/AC18")
+@pytest.mark.covers("FR-01.30/AC18")
 def test_deleting_a_file_after_taking_their_work_is_reported(tmp_path):
     """Losing a whole file counts the same as losing lines inside one."""
     root = _repo(tmp_path)
@@ -185,7 +185,7 @@ def test_deleting_a_file_after_taking_their_work_is_reported(tmp_path):
     assert DOC in dropped_lines(root, "main", "HEAD")
 
 
-@pytest.mark.covers("FR-01.11/AC18")
+@pytest.mark.covers("FR-01.30/AC18")
 def test_a_branch_that_never_integrated_is_not_this_checks_business(tmp_path):
     """The boundary, stated on purpose. Without an integration there are no two
     sides to compare, so a deletion is simply the branch's own change — visible
@@ -200,7 +200,7 @@ def test_a_branch_that_never_integrated_is_not_this_checks_business(tmp_path):
     assert dropped_lines(root, "main", "HEAD") == {}
 
 
-@pytest.mark.covers("FR-01.11/AC18")
+@pytest.mark.covers("FR-01.30/AC18")
 def test_blank_and_whitespace_lines_are_ignored(tmp_path):
     """Formatting churn must not read as lost work."""
     root = _repo(tmp_path)

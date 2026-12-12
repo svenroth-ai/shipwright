@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-12-k5-cut-delivery-merge",
+  "date": "2026-12-12",
+  "section": "Iterate change: K5 delivery ownership",
+  "title": "Delivery through merge has its own requirement",
+  "context": "The general iterate requirement mixed delivery with change sizing, while independent host verification and post-merge recovery already had separate owners.",
+  "decision": "Move the nine finished-change delivery criteria to FR-01.30 under CAP-02 and add it to SCN-01 and SCN-07. Keep FR-01.17 and FR-01.19 unchanged.",
+  "consequences": "Wording, numbers, exact bindings and intent are preserved. No runtime, architecture, branch policy or merge behavior changes.",
+  "rationale": "Delivery consumes host results and ends at merge. Keeping landed work while refreshing a pending change is not post-merge recovery. Internal and external plan findings were reflected in the per-criterion plan and checked with the full collector.",
+  "rejected": "Keep the mixed scope, or assign delivery to host verification or shared-branch recovery; neither owns the lifecycle through merge.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

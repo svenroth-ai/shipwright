@@ -20,7 +20,7 @@ from tools.deliver_pr import summary  # noqa: E402
 
 # --- the closing line ---------------------------------------------------------
 
-@pytest.mark.covers("FR-01.11/AC23")
+@pytest.mark.covers("FR-01.30/AC23")
 def test_the_summary_names_who_merged_and_on_what_evidence():
     """AC23: a change merged by the tool rather than by the host is reported
     by naming who merged it and how many checks the host actually ran."""
@@ -30,7 +30,7 @@ def test_the_summary_names_who_merged_and_on_what_evidence():
     assert "3 passing check(s)" in summary(merged_here)
 
 
-@pytest.mark.covers("FR-01.11/AC23")
+@pytest.mark.covers("FR-01.30/AC23")
 def test_the_summary_counts_passes_not_rollup_entries():
     """SKIPPED and NEUTRAL count as passes for the merge DECISION (a needs:-skipped
     required job is a pass) but they are not EVIDENCE. Reporting entries let an

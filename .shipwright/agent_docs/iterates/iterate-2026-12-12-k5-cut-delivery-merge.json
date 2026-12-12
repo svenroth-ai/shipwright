@@ -1,0 +1,102 @@
+{
+  "run_id": "iterate-2026-12-12-k5-cut-delivery-merge",
+  "date": "2026-12-12T07:58:38.136496Z",
+  "event_at": "2026-12-12T07:56:16.061741+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "history",
+  "branch": "iterate/campaign-fr-split-cuts--K5-delivery",
+  "spec": ".shipwright/planning/01-adopted/spec.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-12-k5-cut-delivery-merge",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "The exact new requirement is visible and ordered to both catalog readers.",
+        "category": "integration",
+        "disposition": "tested",
+        "evidence": "WSL F0 on ea844cfeddb7 passed integration-tests/test_requirements_catalog_parsers.py and integration-tests/test_requirements_catalog_contract.py (row, priority, heading and anchor contracts)."
+      },
+      {
+        "behavior": "The nine criteria keep their text, numbers and exact test bindings.",
+        "category": "integration",
+        "disposition": "tested",
+        "evidence": "Pinned all-roots collector comparison on ea844cfeddb7 versus aba5633190ce: 6267 criterion bindings preserved, 141 changed owner, 3999 bare links and 16217 untagged identities unchanged; 9 rows append after 81 existing rows."
+      },
+      {
+        "behavior": "The new requirement owns delivery of a pending change through merge and adds only the two requested scenario memberships.",
+        "category": "integration",
+        "disposition": "tested",
+        "evidence": "FR-01.30 consumes code-host check results to deliver or report a block; FR-01.17 owns running those checks. Exact FR-01.30 and SCN-01/07 catalogue comparison; confirmed intent is byte-identical."
+      }
+    ],
+    "counts": {
+      "testable": 3,
+      "tested": 3,
+      "untestable": 0,
+      "untested_testable": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "none",
+    "runner": "",
+    "exit_code": 0,
+    "tests_run": 0,
+    "evidence_path": "",
+    "timestamp": "2026-12-12T07:31:47.825Z",
+    "attempts": 0,
+    "justification": "Only catalog ownership, test tags and exact catalog expectations changed; there is no changed product surface to exercise.",
+    "reason_code": "no-behavior-change"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [],
+  "test_evidence_correction": {
+    "superseded_claim_in_original_receipt": "The new requirement belongs to verification and adds only the two requested scenario memberships.",
+    "reason": "The immutable receipt retains the original wording. This summary corrects ownership; it does not restamp the original test result.",
+    "original_tested_commit": "ea844cfeddb74e43b48640234ca41456dfa53563",
+    "integrated_f0": {
+      "certified_commit": "bf9169a40fb6c29fc31a98a181baeed50edc3a23",
+      "merge_base": "1f27b986d229bd3e32b7f40c22fef8a6a5e62c5d",
+      "groups_passed": 16,
+      "groups_not_selected": [
+        "shipwright-deploy",
+        "shipwright-preview"
+      ],
+      "passed": 33661,
+      "skipped_tests": 107,
+      "failed_tests": 0
+    },
+    "integrated_binding_comparison": {
+      "head": "bf9169a40fb6c29fc31a98a181baeed50edc3a23",
+      "base": "1f27b986d229bd3e32b7f40c22fef8a6a5e62c5d",
+      "strict_catalog_conserved": true,
+      "move_rows_preserved": 81,
+      "move_rows_added": 9,
+      "ordered_catalog_headings_and_anchors": 30,
+      "review_note_outside_fr_01_30": true,
+      "fr_01_11_high_water_preserved": 161,
+      "fr_01_30_high_water": 43,
+      "criterion_bindings": 6273,
+      "remapped_bindings": 141,
+      "bare_bindings": 3999,
+      "untagged_test_identities": 16217,
+      "lost_links": 0,
+      "added_links": 0
+    },
+    "external_follow_up_verdicts": {
+      "plan": {
+        "glm": "approve",
+        "opus": "approve"
+      },
+      "code": {
+        "glm": "approve",
+        "opus": "approve"
+      }
+    }
+  }
+}

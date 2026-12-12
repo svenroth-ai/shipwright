@@ -1,0 +1,278 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-12-k5-cut-delivery-merge",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T07:30:04.549332+00:00",
+      "disposition": "closed by reason_code independent-review-follows",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "independent-review-follows"
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 12,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The plan states the intent (move AC16–18, 21–25, 43 into one new requirement, preserving numbers, text, and bindings) but does not specify which catalog requirement receives them — the spec says \"one new requirement,\" yet the plan never names it, its ID, or where it sits relative to FR-01.17/FR-01.19 in the catalog ordering. Ambiguity here is exactly what causes split-tool rework.",
+          "suggestion": "Name the new requirement ID and its insertion position explicitly in the plan before running the tool.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "\"Do not change runtime, merge, check, or protection behavior\" is a strong claim, but the plan only compares the binding collector before/after. If any acceptance criteria or scenario references are embedded in check code, docs, or protection logic (not just the catalog), moving their owning requirement could silently orphan those references.",
+          "suggestion": "Add a repo-wide grep for the moved AC numbers and requirement ID as a pre/post verification step, not just the binding collector diff.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "AC43 (hands-off delivery completion guard) is arguably a guard, not a merge-path behavior; bundling it with merge reporting (AC21–25) may conflict with the stated reason (\"ends at merge\"). If the split tool validates coherence between a requirement's rationale and its ACs, this could fail or, worse, pass while leaving AC43 semantically misplaced for a future re-split.",
+          "suggestion": "Confirm in the move map whether AC43 was ever cited by the delivery rationale or by the completion guard elsewhere; document why it belongs in the new requirement rather than under FR-01.19 recovery.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "The plan asserts scenario membership for SCN-01/07 and CAP-02 assignment must not change, but doesn't mention verifying that the append-only move map records CAP-02 against both the old and new requirement rows consistently (append-only formats often reject edits to prior rows).",
+          "suggestion": "Verify the tool's append-only semantics allow the required cross-reference entries; if not, note the expected reconciliation step.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "No rollback plan is stated. Catalog moves run through a strict tool with ordered headings and live fixtures; a partial run that fails mid-way leaves the catalog in a split state.",
+          "suggestion": "Note that the tool operates on a copy or that the change is reverted on failed verification (the strict tool presumably enforces this, but say so).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "over-production",
+          "file": null,
+          "line": null,
+          "finding": "None found. The plan is appropriately minimal — a pure catalog move with no runtime changes, no new abstractions, and verification limited to the spec's required comparisons.  Overall assessment: This is a sound, minimal catalog-reorganization change; the main gaps are naming the target requirement explicitly and broadening verification beyond the binding collector to catch orphaned references. Fixing those two items before running the split tool would make this safe to execute.  SHIPWRIGHT_VERDICT: approve",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The plan does not name: - the new requirement ID or its heading position; - the criteria being moved (AC16, AC17, AC18, AC21–AC25, AC43); - the CAP-02 and SCN-01/07 assignments; - the move-map entries.  \"One catalog owner\" could be satisfied in several incompatible ways.",
+          "suggestion": "List the new FR ID and where it sits in heading order. Give the exact criterion set with source FR-01.11 and target. Include one move-map row per criterion carrying text, number and bindings.  2. Risk: the required verification is missing (high)",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The spec requires four checks: - run the strict split tool; - check ordered headings and anchors; - check the live-catalog fixtures; - compare the full binding collector output before and after.  None of these are in the plan. They are the only guard that \"without changing test bindings\" actually holds.",
+          "suggestion": "Capture a binding-collector snapshot before editing. - Run the split tool in strict mode. - Diff the collector output afterwards. The expected result is identical bindings, with only the owning requirement changed for the nine moved criteria. - Update the live-catalog fixtures only where the heading or anchor list legitimately grows.  3. Edge case: the boundary decision is made only for the group (medium)",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The reason paragraph argues the boundary for delivery as a whole. The spec asks for each criterion to be compared with FR-01.17 and FR-01.19. Two criteria are borderline: - AC43 (completion guard) could be read as consuming or producing a host verdict. - AC18 (preserving landed work) could be read as recovery.",
+          "suggestion": "Write a one-line justification for each criterion, especially AC18 and AC43. If either really belongs elsewhere, exclude it explicitly rather than moving it silently.  4. Risk: the append-only move map and anchors (medium)",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The plan does not say that existing move-map entries stay untouched. It also does not say whether old FR-01.11 anchors for the moved criteria still resolve, or are redirected through the map, for inbound references.",
+          "suggestion": "Only append rows. Check for references to the moved ACs' old anchors in other catalog sections and docs. Confirm that what remains in FR-01.11 is still a coherent requirement after the move.  5. Edge case: scenario membership and confirmed intent (low)",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Adding SCN-01/07 and CAP-02 must be purely additive. The `confirmed: false` / `exempt` decision record applies to this change, not to the moved criteria. Their existing confirmed flags and scenario lists must carry over unchanged.",
+          "suggestion": "Include scenario memberships and confirmed flags in the before/after diff, alongside the bindings.  6. Approach: the exempt / no-observable-change classification (low)",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "This classification is appropriate because there are no runtime, merge, check or protection changes.",
+          "suggestion": "State that explicitly as a constraint: no source files outside the catalog, move map and fixtures are touched.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "claude_cli",
+      "completed_at": "2026-12-12T07:29:36.442321+00:00",
+      "disposition": "GLM approved; Opus requested exact scope, individual boundaries and verification. Applied in plan.md and checked in the K5 candidate.",
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] - Category: approach\n  Severity: medium\n  Finding: The plan states the intent (move AC16–18, 21–25, 43 into one new requirement, preserving numbers, text, and bindings) but does not specify *which catalog requirement* receives them — the spec says \"one new requirement,\" yet the plan never names it, its ID, or where it sits relative to FR-01.17/FR-01.19 in the catalog ordering. Ambiguity here is exactly what causes split-tool rework.\n  Suggestion: Name the new requirement ID and its insertion position explicitly in the plan before running the tool.\n\n- Category: risk\n  Severity: medium\n  Finding: \"Do not change runtime, merge, check, or protection behavior\" is a strong claim, but the plan only compares the binding collector before/after. If any acceptance criteria or scenario references are embedded in check code, docs, or protection logic (not just the catalog), moving their owning requirement could silently orphan those references.\n  Suggestion: Add a repo-wide grep for the moved AC numbers and requirement ID as a pre/post verification step, not just the binding collector diff.\n\n- Category: edge-case\n  Severity: low\n  Finding: AC43 (hands-off delivery completion guard) is arguably a *guard*, not a merge-path behavior; bundling it with merge reporting (AC21–25) may conflict with the stated reason (\"ends at merge\"). If the split tool validates coherence between a requirement's rationale and its ACs, this could fail or, worse, pass while leaving AC43 semantically misplaced for a future re-split.\n  Suggestion: Confirm in the move map whether AC43 was ever cited by the delivery rationale or by the completion guard elsewhere; document why it belongs in the new requirement rather than under FR-01.19 recovery.\n\n- Category: dependency\n  Severity: low\n  Finding: The plan asserts scenario membership for SCN-01/07 and CAP-02 assignment must not change, but doesn't mention verifying that the *append-only move map* records CAP-02 against both the old and new requirem […truncated]\n\n[opus] # Review: K5 Finished-change delivery and merge (catalog move)\n\nThe direction is right. Delivery and merge go under one owner, and host checks (FR-01.17) and post-merge recovery (FR-01.19) stay separate. The problem is that the mini-plan is only a goal and a rationale. It omits most of what the spec requires, so the steps that would catch a broken move are not in the plan.\n\n### Findings\n\n**1. Approach: the plan has no concrete steps (high)**\n- **Finding:** The plan does not name:\n  - the new requirement ID or its heading position;\n  - the criteria being moved (AC16, AC17, AC18, AC21–AC25, AC43);\n  - the CAP-02 and SCN-01/07 assignments;\n  - the move-map entries.\n\n  \"One catalog owner\" could be satisfied in several incompatible ways.\n- **Suggestion:** List the new FR ID and where it sits in heading order. Give the exact criterion set with source FR-01.11 and target. Include one move-map row per criterion carrying text, number and bindings.\n\n**2. Risk: the required verification is missing (high)**\n- **Finding:** The spec requires four checks:\n  - run the strict split tool;\n  - check ordered headings and anchors;\n  - check the live-catalog fixtures;\n  - compare the full binding collector output before and after.\n\n  None of these are in the plan. They are the only guard that \"without changing test bindings\" actually holds.\n- **Suggestion:**\n  - Capture a binding-collector snapshot before editing.\n  - Run the split tool in strict mode.\n  - Diff the collector output afterwards. The expected result is identical bindings, with only the owning requirement changed for the nine moved criteria.\n  - Update the live-catalog fixtures only where the heading or anchor list legitimately grows.\n\n**3. Edge case: the boundary decision is made only for the group (medium)**\n- **Finding:** The reason paragraph argues the boundary for delivery as a whole. The spec asks for each criterion to be compared with FR-01.17 and FR-01.19. Two criteria are borderline:\n  - AC43 (completio […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "opus": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T08:45:04.794813+00:00",
+      "disposition": "Recheck passed after correcting delivery ownership in the summary, preserving the original receipt, and identifying the separate integrated test certificate.",
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1ca58917214b27657639e44edc10a3801da8c500",
+      "reviewer_notes": "Der frühere Befund ist behoben. .shipwright/agent_docs/iterates/iterate-2026-12-12-k5-cut-delivery-merge.json:28-31 weist die Auslieferung FR-01.30 und die Durchführung der unabhängigen Prüfungen FR-01.17 zu. Zeilen 58-89 nennen die ersetzte Aussage wörtlich und trennen den ursprünglichen Teststand ea844cfeddb74e43b48640234ca41456dfa53563 vom integrierten Teststand bf9169a40fb6c29fc31a98a181baeed50edc3a23. Der ursprüngliche Testbeleg behält seinen Stand und Wortlaut gemäss F5c.md:47-61. Das lokale F0-Zertifikat bestätigt bf9169a40fb6c29fc31a98a181baeed50edc3a23, nicht den neuen Dokumentationscommit. Die Architekturbegründung unter .shipwright/planning/iterate/iterate-2026-12-12-k5-cut-delivery-merge/architecture_brief.md:9-17 hält dieselbe Abgrenzung ein. Keine Änderungen und keine Testwiederholung."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T08:45:04.953927+00:00",
+      "disposition": "The integrated diff requires Stage 3 for campaign attestation. Independent review passed; the earlier not-applicable record remains in the prior commit.",
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1ca58917214b27657639e44edc10a3801da8c500"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": ".shipwright/planning/01-adopted/spec.md` (~line 1282 removal, re-added after FR-01.30 section)",
+          "line": null,
+          "finding": "The standalone review note \"FR-01.29/AC44 requires every finalization route to run the same full set of checks.\" was deleted from its original location near the FR-01.12 anchor and re-inserted as a \"## Review note\" heading inside/at the end of the new FR-01.30 section. The K5 spec is an append-only move of AC16/17/18/21–25/43; it says nothing about relocating the FR-01.29/AC44 note, and re-attaching it to the FR-01.30 heading changes which requirement readers/tools will associate it with (and removes it from the context it was written for).",
+          "suggestion": "Restore the note to its original location and leave only the new FR-01.30 section appended; don't move non-target content.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": ".shipwright/config/shipwright_ac_registry.json",
+          "line": 30,
+          "finding": "FR-01.30: 43` is added, but the diff contains no evidence the value was derived from the moved criteria (FR-01.30 carries AC16–AC25 and AC43, whose IDs max at 43 — consistent with FR-01.29:143 if the value is the highest AC id, but nothing in the diff validates this against the strict split tool). If the registry instead means anything else (count of bindings, etc.), the value is unverifiable from this diff.",
+          "suggestion": "Confirm the value matches whatever the split tool computed; if the tool produces this file, include its output/diff in the change.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "all test files (e.g., `shared/tests/test_deliver_pr.py:107`)",
+          "line": null,
+          "finding": "The diff updates only the `covers` markers that were shown; the spec requires comparing the full binding collector before and after to prove no `FR-01.11/AC16|17|18|21|22|23|24|25|43` binding remains anywhere. The diff shows no collector-comparison output, and several tests in the touched files (e.g., `test_a_transient_arm_failure_still_watches`, `test_the_merge_is_pinned_to_the_verified_commit` in test_deliver_pr_self_merge.py, which previously plausibly covered AC21/AC25) received no marker update — if they still carry `FR-01.11/ACxx` markers elsewhere in the file or cover no marker at all, the collector comparison requirement is only partially satisfied.",
+          "suggestion": "Run the strict split tool / binding-collector comparison and attach the before/after evidence; verify no stale `FR-01.11/AC16..25,43` markers remain repo-wide.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": "integration-tests/test_requirements_catalog_parsers.py:80` and `.shipwright/planning/01-adopted/spec.md` (FR table row)",
+          "line": null,
+          "finding": "The new FR-01.30 table row is added as \"Must\" and the priority list gains one \"Must\" — but the spec's own summary text for FR-01.30 mixes blocking/refusal language with permissive \"previous behaviour is kept\" clauses; if the split tool derives priority from criterion text, \"Must\" needs to be confirmed as inherited from the source criteria rather than hand-set (not verifiable from the diff).",
+          "suggestion": "Confirm the priority matches what the source FR-01.11 criteria implied under the tool's rules.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": ".shipwright/planning/01-adopted/spec.md:1219` (removed) and `.shipwright/planning/01-adopted/spec.md:2196-2198` (added `## Review note`)",
+          "line": null,
+          "finding": "The diff moves the line `FR-01.29/AC44 requires every finalization route to run the same full set of checks.` out of the end of the FR-01.11 section. It puts the line under a new top-level `## Review note` heading after FR-01.30. K5 does not ask for this. The note is about FR-01.29, not delivery. The move also adds a new `##` heading between the requirement sections and `## Local test execution pool notes`, and K5 says to check the ordered catalog headings and anchors. If the strict split tool moved this prose because it was trailing FR-01.11 content, then it belonged to the K4 split, not this one. If it was moved by hand, it is an unrequested change to the catalog structure. Either way, the heading-order check will only stay green if it ignores headings it does not recognise.",
+          "suggestion": "Choose one of these: - Leave the line where it was and keep it out of this diff, or - Move it into the FR-01.29 section without adding a new heading, and record the move in the K5 notes.  Then confirm that the ordered-heading check accepts whatever structure you end up with.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "claude_cli",
+      "completed_at": "2026-12-12T07:50:21.106712+00:00",
+      "disposition": "Opus approved; GLM requested two checks. The trailing FR-01.29 note must be outside the FR-01.11 criterion block for strict splitting; its wording is unchanged and its h2 is outside FR-01.30. Full pinned collector comparison across 18 roots proved equality including 141 remapped links.",
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: bug** — Severity: medium\n  **File:** `.shipwright/planning/01-adopted/spec.md` (~line 1282 removal, re-added after FR-01.30 section)\n  **Finding:** The standalone review note \"FR-01.29/AC44 requires every finalization route to run the same full set of checks.\" was deleted from its original location near the FR-01.12 anchor and re-inserted as a \"## Review note\" heading inside/at the end of the new FR-01.30 section. The K5 spec is an append-only move of AC16/17/18/21–25/43; it says nothing about relocating the FR-01.29/AC44 note, and re-attaching it to the FR-01.30 heading changes which requirement readers/tools will associate it with (and removes it from the context it was written for).\n  **Suggestion:** Restore the note to its original location and leave only the new FR-01.30 section appended; don't move non-target content.\n\n- **Category: spec** — Severity: low\n  **File:** `.shipwright/config/shipwright_ac_registry.json:30`\n  **Finding:** `FR-01.30: 43` is added, but the diff contains no evidence the value was derived from the moved criteria (FR-01.30 carries AC16–AC25 and AC43, whose IDs max at 43 — consistent with FR-01.29:143 if the value is the highest AC id, but nothing in the diff validates this against the strict split tool). If the registry instead means anything else (count of bindings, etc.), the value is unverifiable from this diff.\n  **Suggestion:** Confirm the value matches whatever the split tool computed; if the tool produces this file, include its output/diff in the change.\n\n- **Category: test** — Severity: medium\n  **File:** all test files (e.g., `shared/tests/test_deliver_pr.py:107`)\n  **Finding:** The diff updates only the `covers` markers that were shown; the spec requires comparing the full binding collector before and after to prove no `FR-01.11/AC16|17|18|21|22|23|24|25|43` binding remains anywhere. The diff shows no collector-comparison output, and several tests in the touched files (e.g., `test_a_trans […truncated]\n\n[opus] ## Findings\n\n- **Category:** spec\n- **Severity:** low\n- **File:line:** `.shipwright/planning/01-adopted/spec.md:1219` (removed) and `.shipwright/planning/01-adopted/spec.md:2196-2198` (added `## Review note`)\n- **Finding:** The diff moves the line `FR-01.29/AC44 requires every finalization route to run the same full set of checks.` out of the end of the FR-01.11 section. It puts the line under a new top-level `## Review note` heading after FR-01.30. K5 does not ask for this. The note is about FR-01.29, not delivery. The move also adds a new `##` heading between the requirement sections and `## Local test execution pool notes`, and K5 says to check the ordered catalog headings and anchors. If the strict split tool moved this prose because it was trailing FR-01.11 content, then it belonged to the K4 split, not this one. If it was moved by hand, it is an unrequested change to the catalog structure. Either way, the heading-order check will only stay green if it ignores headings it does not recognise.\n- **Suggestion:** Choose one of these:\n  - Leave the line where it was and keep it out of this diff, or\n  - Move it into the FR-01.29 section without adding a new heading, and record the move in the K5 notes.\n  \n  Then confirm that the ordered-heading check accepts whatever structure you end up with.\n\n## Checks that came out clean\n\n- **Moved text:** The text of AC16, AC17, AC18, AC21–AC25 and AC43 is identical word for word between the removed and added blocks, including the iteration slugs.\n- **Order and remaining criteria:** The criteria are ascending within FR-01.30. AC20 correctly stays in FR-01.11 because K5 did not list it.\n- **Move map:** The new rows are appended after the existing last row, so the map stays append-only. There is one row for each moved criterion and each maps to `FR-01.30/<same AC>`.\n- **FR table row:** CAP-02, Must, basis `code`, `unit (inferred)`. SCN-01 and SCN-07 gain FR-01.30 and no existing memberships are touched.\n- **Registry:** […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "opus": "approve"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T08:45:04.299548+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "bf9169a40fb6c29fc31a98a181baeed50edc3a23"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T08:45:04.633990+00:00",
+      "disposition": "Approved expanded scope, individual criterion ownership, scenario preservation and exact catalogue and binding verification. The old F0 receipt is not relabelled.",
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T08:45:04.467562+00:00",
+      "disposition": "Approved after clarifying the separate owners of pre-merge checks, pending-change delivery and post-merge recovery; all nine criteria belong to delivery.",
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}
