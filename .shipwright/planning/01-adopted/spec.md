@@ -39,7 +39,7 @@ Shipwright is an AI-powered SDLC framework built on Claude Code. It is structure
 | FR-01.27 | Adopted | CAP-09 | Deterministic-first plugin conversion | Must | Shipwright guides maintainers through converting a plugin to deterministic-first operation while preserving its promises. It inventories the plugin, checks and records approval, compares replay with real runs, and permits approved follow-up work only when its checks preserve the agreed guarantees. | code | unit (inferred) |
 | FR-01.28 | Adopted | CAP-05 | Run unattended campaigns | Must | Coordinate changes in an unattended campaign, from accepting and sizing units to recording their review and merge state and resuming their progress. | code | unit (inferred) |
 | FR-01.29 | Adopted | CAP-02 | Independent review of ongoing changes | Must | Keep the independent review of an ongoing change accountable: run the review passes required for the change, keep each separate answer with the record of the run, and show which passes are still open after an interruption. When an outside second opinion is asked for, the pair of reviewers stays independent of whichever tool drove the change, never the same vendor family reviewing its own output. | code | unit (inferred) |
-| FR-01.30 | Adopted | CAP-02 | Deliver finished changes | Must | Bring a finished change up to date without losing landed work, follow its checks and merge on the code host, and report what blocked or completed delivery. Respect the branch protections and the project's merge preference, and keep a hands-off change working until delivery or a recorded stop. | code | unit (inferred) |
+| FR-01.30 | Adopted | CAP-02 | Deliver finished changes | Must | Bring a finished change up to date without losing landed work, follow its checks and merge on the code host, and report what blocked or completed delivery. Respect the branch protections and the project's merge preference, and guide unfinished hands-off changes toward delivery without trapping the session. | code | unit (inferred) |
 
 ## Scenario paths
 
@@ -2194,6 +2194,10 @@ _Where the work detail lives_ at the end of this document.
   guard itself never traps the session.
   (iterate-2026-10-09-iterate-stop-guard)
 
+## Review note
+
+FR-01.29/AC44 requires every finalization route to run the same full set of checks.
+
 ## Local test execution pool notes
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
@@ -2300,8 +2304,6 @@ A nested run uses its parent's grant.
 
 This catalog states **what the product does**. It deliberately does not carry
 the record of how each capability got there.
-
-FR-01.29/AC44 requires every finalization route to run the same full set of checks.
 
 - **Why a capability is shaped the way it is**, what was rejected, and how to
   migrate: the planning document that produced the change, kept under the
