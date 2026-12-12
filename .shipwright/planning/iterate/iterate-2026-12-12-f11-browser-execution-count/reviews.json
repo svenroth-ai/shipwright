@@ -1,0 +1,244 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-12-f11-browser-execution-count",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T07:10:24.391941+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T07:12:47.668809+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/tools/verifiers/_surface_evidence.py",
+          "line": 185,
+          "finding": "The web gate reads verdicts and execution counts from separate snapshots of the same mutable staged report. If staging replaces the report between those reads, F11 can take a passing verdict from a report with one pass and a count of two from its replacement with two passes and a failing entry under the same file/title. A claim of two then passes even though neither report supports it. The count reader checks only that the current sidecar lists Playwright, not that it is the sidecar already verified for this run and revision.",
+          "suggestion": "Read the staged Playwright report once and derive both folded verdicts and passing counts from that same data, under the provenance verified for this run. Add a regression test that simulates restaging between evidence reads and confirms the two reports cannot jointly satisfy the claim.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "architecture",
+          "file": "shared/tests/test_surface_playwright_cases.py",
+          "line": 8,
+          "finding": "The new test adds its own directory to the process-wide import path, contrary to the explicit test convention at line 159 of .shipwright/agent_docs/conventions.md. Appending rather than prepending does not remove that global import-path change.",
+          "suggestion": "Use package-qualified fixture imports or register the fixtures through pytest without adding the test directory to sys.path.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-12T07:13:37.275840+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewer_notes": "Static review only: no files edited, no tests executed, and no browser tests changed in the supplied diff. For a stable staged report, the shared traversal and verdict reducer preserve file/title identity, named-path scoping, and the existing skip, retry and failure semantics."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "concurrency and ordering",
+          "file": "shared/scripts/tools/verifiers/_surface_runner.py",
+          "line": null,
+          "finding": "Claim under doubt: An unchanged verified provenance sidecar binds the single Playwright snapshot to the verified run and revision. — Two concurrent staging writers for the same project root can publish the first writer's sidecar after the second writer has copied its report. Both verdict and count then come from the same report, but it need not be the first writer's report. The new read-once regression tests mixed reader snapshots, not competing publication.",
+          "suggestion": "Enforce a single writer or bind provenance to the exact report bytes used by the reader.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-12T07:19:56.993483+00:00",
+      "disposition": "The competing-writer association is pre-existing for all staged report readers. This fix eliminates mixed reads within the web gate; a new provenance protocol would invalidate existing staged evidence and is outside the correction.",
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 10,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/tools/verifiers/_surface_evidence.py` (~line 156 in the diff, the `surface == \"web\"` branch)",
+          "line": null,
+          "finding": "The web path skips `of_surface()`, so the `needed` runner filter that previously applied to all surfaces is not applied. If the block's runner names a specific runner set (`needed`), results from the playwright report are admitted regardless of the runner filter used for every other surface. If `_results(..., playwright=data)` can also fold in non-playwright entries (junit/vitest) via the index for the same run, those entries would enter `results` unfiltered for web.",
+          "suggestion": "Apply the same `of_surface` filtering (runner/native-scope) to the web `results` before the named-path filtering, or document why the playwright-only report makes `needed` inapplicable and assert it in code.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/tools/verifiers/_surface_runner.py`, `staged_playwright_evidence",
+          "line": null,
+          "finding": "The consistency check is `read_provenance() != prov`, but the report text was already read before the provenance re-check and `_results` runs after it. A report-only replacement that reuses an identical provenance sidecar (e.g., a hand-edited report file, or a restage that keeps run_id/commit identical) passes the guard and the old text is used for both verdicts and counts. The restaging test only exercises the provenance-changing path.",
+          "suggestion": "Hash the report bytes and re-read/compare after parsing, or re-read provenance and the report and compare both, so a same-sidecar report swap also fails closed.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/.../_evidence_readers.py`, `read_playwright_cases",
+          "line": null,
+          "finding": "Counting relies entirely on `_project_verdict(test) == (\"enabled\", \"pass\")`. Playwright statuses like `\"flaky\"` (failed-then-passed within one test entry) and `\"skipped\"` per-project are presumably not counted; a runner that reports a flaky pass in `tests_run` would undercount and fail closed. That is the safe direction, but it is untested — no test covers a `\"flaky\"` or per-result `\"skipped\"` status.",
+          "suggestion": "Add a test asserting flaky/skipped statuses count as 0 (or document the intended verdict), so future edits to `_project_verdict` can't silently change execution counting.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_surface_playwright_cases.py`, `test_distinct_viewports_count_behind_one_traceability_id",
+          "line": null,
+          "finding": "The `separate_suites=True` variant replaces the three viewport projects with three suites all under project `\"chromium\"` — good. But the `separate_suites=False` variant never exercises the case where the same suite contains duplicate (file, title) specs across different top-level suites (the \"multiple suites share file and title\" wording in the spec); the nested describe case is covered, top-level duplicate-file suites are not.",
+          "suggestion": "Add a variant with two top-level suites both carrying `file: \"inbox.spec.ts\"` and the same spec title, asserting the counts sum behind one id.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "regression",
+          "file": "shared/scripts/tools/verifiers/_surface_evidence.py` (named-path branch)",
+          "line": null,
+          "finding": "For `surface == \"web\"` the `scope` message still says \"latest staged attempt per test\" and the code no longer consults `latest_attempts`; the string is now inaccurate for web (single staged snapshot). Cosmetic, but it appears in user-facing failure details.",
+          "suggestion": "Use a surface-appropriate scope description for web (e.g., \"the staged Playwright report for this run\").  No security issues: no new input reaches sensitive sinks; the report is untrusted JSON parsed fail-closed, and the broad `except Exception` is deliberately conservative. The refactor of `read_playwright` into `_playwright_specs` preserves the original walk semantics (inherited `file` from the enclosing suite, title-and-file guard), and re-exports keep the F0.5 verifier's import surface intact. The `_case_count`/`passing_case_counts` path for non-web surfaces is unchanged.  Overall: the change implements the spec (single staged read, file+title identity, retry-once, skips excluded, in-scope failures block, named-path scoping preserved) and the tests are behavior-asserting; the findings above are fail-closed refinements rather than blockers. Ship-with-fixes at most.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "regression",
+          "file": "shared/scripts/tools/verifiers/_surface_evidence.py:156-160",
+          "line": null,
+          "finding": "Before this change, web results went through `of_surface(...)`, which keeps only entries whose `runner` is in `needed`. The new web branch uses `_results(evio, project_root, prov, playwright=data)` directly. I can't see `_results`. If it builds the index from every report listed in `prov` (pytest, vitest, junit) and only swaps in the Playwright snapshot, three things go wrong: - With no named paths, a failing non-browser result could block a web claim. - Non-browser ids land in `passed`. They count 0 cases, but they inflate the `len(passed)` shown in the error message. - A passing non-Playwright result under a named path could satisfy the per-path \"has a passing result\" check.",
+          "suggestion": "Wrap the web branch as `results = of_surface(results)`, matching the other surfaces. Add a test that stages a Playwright report and a failing pytest report together.  2. Count ids and verdict ids may be built with different bases",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/tools/verifiers/_surface_runner.py:153-154`; `_surface_evidence.py",
+          "line": 191,
+          "finding": "Counts come from `evio.read_playwright_cases(data, root=project_root)` with no `base`. Verdicts come from `_results(...)`. If `_results` passes an explicit `base` (from provenance or staging config), the two id sets will not match. Then `per_case.get(tid, 0)` returns 0 for every passed id, and every honest web claim is refused. This fails closed, but it is still a false rejection. The tests only use the derived `config.rootDir` base, so they would not catch this.",
+          "suggestion": "Call `read_playwright` and `read_playwright_cases` with the same `root`/`base` arguments, or have `_results` return the counts. Also assert in a test that `set(passed) <= per_case.keys()`.  3. The snapshot consistency check only notices sidecar changes",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/verifiers/_surface_runner.py:148-150",
+          "line": null,
+          "finding": "The check compares provenance before and after reading the report. Suppose staging writes the new report first and the sidecar second, and the reader runs in between. The reader then gets the new report bytes, sees the old (unchanged) provenance, and accepts the new report as if the old provenance verified it. Verdicts and counts still come from one parse, which is the spec's main requirement. But the provenance check does not bind those bytes to the verified revision.",
+          "suggestion": "If the provenance records a report digest or size, check it against the exact bytes read. Otherwise, document that the guard only covers sidecar replacement.  4. Changed fixture import path can load the module twice",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "regression",
+          "file": "shared/tests/_surface_check_fixtures.py:15-16",
+          "line": null,
+          "finding": "_cascade_trigger_fixtures` is now imported as `shared.tests._cascade_trigger_fixtures`. Other tests that still import it as `_cascade_trigger_fixtures` will load a second copy of the module. That can duplicate autouse fixtures such as `hermetic_git`, or split module-level state between the copies.",
+          "suggestion": "Use one import path for this module across the whole suite.  5. Untested path: viewport counts with named paths and unrelated passes together",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_surface_playwright_cases.py:36-52",
+          "line": null,
+          "finding": "Both viewport-count tests `pop()` the unrelated `other.spec.ts` suite. So the multi-viewport success path is never run with named-path scoping and an out-of-scope pass present at the same time. The skip/retry test covers scope, but only with a count of 1. A bug where out-of-scope ids leak into `per_case` summation would only show up with counts above 1.",
+          "suggestion": "Add a case with `tests_run=3` and `RUNNER`, keep the `other.spec.ts` pass in the report, and assert that `tests_run=4` is refused.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "claude_cli",
+      "completed_at": "2026-12-12T07:26:27.831118+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: bug\n  Severity: medium\n  File: `shared/scripts/tools/verifiers/_surface_evidence.py` (~line 156 in the diff, the `surface == \"web\"` branch)\n  Finding: The web path skips `of_surface()`, so the `needed` runner filter that previously applied to all surfaces is not applied. If the block's runner names a specific runner set (`needed`), results from the playwright report are admitted regardless of the runner filter used for every other surface. If `_results(..., playwright=data)` can also fold in non-playwright entries (junit/vitest) via the index for the same run, those entries would enter `results` unfiltered for web.\n  Suggestion: Apply the same `of_surface` filtering (runner/native-scope) to the web `results` before the named-path filtering, or document why the playwright-only report makes `needed` inapplicable and assert it in code.\n\n- Category: bug\n  Severity: low\n  File: `shared/scripts/tools/verifiers/_surface_runner.py`, `staged_playwright_evidence`\n  Finding: The consistency check is `read_provenance() != prov`, but the report text was already read *before* the provenance re-check and `_results` runs *after* it. A report-only replacement that reuses an identical provenance sidecar (e.g., a hand-edited report file, or a restage that keeps run_id/commit identical) passes the guard and the old text is used for both verdicts and counts. The restaging test only exercises the provenance-changing path.\n  Suggestion: Hash the report bytes and re-read/compare after parsing, or re-read provenance *and* the report and compare both, so a same-sidecar report swap also fails closed.\n\n- Category: edge-case\n  Severity: low\n  File: `plugins/.../_evidence_readers.py`, `read_playwright_cases`\n  Finding: Counting relies entirely on `_project_verdict(test) == (\"enabled\", \"pass\")`. Playwright statuses like `\"flaky\"` (failed-then-passed within one test entry) and `\"skipped\"` per-project are presumably not counted; a runner that reports a flaky pa […truncated]\n\n[opus] # Review: Playwright browser execution counts (F11, `surface = web`)\n\n## Findings\n\n**1. Web results skip the runner filter**\n- Category: regression\n- Severity: medium\n- File:line: `shared/scripts/tools/verifiers/_surface_evidence.py:156-160`\n- Finding: Before this change, web results went through `of_surface(...)`, which keeps only entries whose `runner` is in `needed`. The new web branch uses `_results(evio, project_root, prov, playwright=data)` directly. I can't see `_results`. If it builds the index from every report listed in `prov` (pytest, vitest, junit) and only swaps in the Playwright snapshot, three things go wrong:\n  - With no named paths, a failing non-browser result could block a web claim.\n  - Non-browser ids land in `passed`. They count 0 cases, but they inflate the `len(passed)` shown in the error message.\n  - A passing non-Playwright result under a named path could satisfy the per-path \"has a passing result\" check.\n- Suggestion: Wrap the web branch as `results = of_surface(results)`, matching the other surfaces. Add a test that stages a Playwright report and a failing pytest report together.\n\n**2. Count ids and verdict ids may be built with different bases**\n- Category: bug\n- Severity: medium\n- File:line: `shared/scripts/tools/verifiers/_surface_runner.py:153-154`; `_surface_evidence.py:191`\n- Finding: Counts come from `evio.read_playwright_cases(data, root=project_root)` with no `base`. Verdicts come from `_results(...)`. If `_results` passes an explicit `base` (from provenance or staging config), the two id sets will not match. Then `per_case.get(tid, 0)` returns 0 for every passed id, and every honest web claim is refused. This fails closed, but it is still a false rejection. The tests only use the derived `config.rootDir` base, so they would not catch this.\n- Suggestion: Call `read_playwright` and `read_playwright_cases` with the same `root`/`base` arguments, or have `_results` return the counts. Also assert in a test that `set(passe […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "opus": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T07:10:59.455055+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "c26a17ef17c801f43ab5c3bbf290730eeac17fdc",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.11.AC07",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/tools/verifiers/_surface_evidence.py:184",
+          "reason": "The web check now counts passing staged browser executions behind the existing scoped traceability identities without relaxing the failure check or changing the other surface checks.",
+          "weakens": null
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T07:12:47.838841+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T07:12:48.001422+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

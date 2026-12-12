@@ -27,6 +27,7 @@ from __future__ import annotations
 import posixpath
 import re
 import xml.etree.ElementTree as ET
+from collections.abc import Iterator
 from pathlib import Path
 
 from ._evidence_vocab import entry, merge_into, stronger
@@ -213,31 +214,38 @@ def _playwright_path(file: str, root: Path | None, explicit_base: str, derived_b
     return posixpath.normpath(f"{derived_base}/{rel}")
 
 
-def read_playwright(data: dict, root: Path | None = None, base: str = "") -> dict:
-    """Parse Playwright JSON-reporter output into ``{file::title → evidence}``.
-
-    Recurses nested ``suites`` (describe blocks), carrying the file down from the
-    enclosing file-suite so a nested spec still keys to its source file. With no explicit
-    ``base``, the spec files are rebased under the report's own ``config.rootDir`` (when it
-    lies inside ``root``); an explicit ``base`` always wins.
-    """
-    out: dict = {}
-    explicit_base = base
+def _playwright_specs(data: dict, root: Path | None, base: str) -> Iterator[tuple[str, dict]]:
+    """Walk nested suites with their inherited file, yielding stable traceability ids."""
     derived_base = "" if base else _playwright_rootdir_base(data, root)
 
-    def walk(suite: dict, file: str) -> None:
+    def walk(suite: dict, file: str) -> Iterator[tuple[str, dict]]:
         file = suite.get("file") or file
         for spec in suite.get("specs", []) or []:
             title = spec.get("title")
             if title and file:
-                tid = f"{_playwright_path(file, root, explicit_base, derived_base)}::{title}"
-                merge_into(out, tid, entry(*_playwright_state(spec), "playwright"))
+                yield f"{_playwright_path(file, root, base, derived_base)}::{title}", spec
         for sub in suite.get("suites", []) or []:
-            walk(sub, file)
+            yield from walk(sub, file)
 
     for suite in data.get("suites", []) or []:
-        walk(suite, suite.get("file", ""))
+        yield from walk(suite, "")
+
+
+def read_playwright(data: dict, root: Path | None = None, base: str = "") -> dict:
+    """Parse Playwright JSON-reporter output into ``{file::title → evidence}``."""
+    out: dict = {}
+    for tid, spec in _playwright_specs(data, root, base):
+        merge_into(out, tid, entry(*_playwright_state(spec), "playwright"))
     return out
+
+
+def read_playwright_cases(data: dict, root: Path | None = None, base: str = "") -> dict[str, int]:
+    """Count passing test entries behind each stable id, never individual retry attempts."""
+    counts: dict[str, int] = {}
+    for tid, spec in _playwright_specs(data, root, base):
+        passing = sum(_project_verdict(test) == ("enabled", "pass") for test in spec.get("tests") or [])
+        counts[tid] = counts.get(tid, 0) + passing
+    return counts
 
 
 def read_vitest(data: dict, root: Path | None = None, base: str = "") -> dict:

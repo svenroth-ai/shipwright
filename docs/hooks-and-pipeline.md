@@ -4227,6 +4227,7 @@ Browser Verify is **mandatory** whenever the section or iterate diff touches a f
 
 - Both fail closed on: missing block, `tests_run == 0`, `exit_code != 0` after the retry cap, `surface == "none"` without justification.
 - The audit adds at medium+: `none` needs a closed `surface_none` reason code and is refused when the diff touches a UI, API-route, SSE/WS or message-contract file (`_surface_detect.py`); a real surface's numbers must be backed by this run's staged evidence at the verified revision (`_surface_evidence.py`; absent or stale fails; trunk-merge hunks do not make it stale, a later fix, amend or hand-resolved conflict does).
+- For `surface = web`, F11 checks `tests_run` against passing Playwright test entries in the staged report. The same file and title can have several passing executions (such as distinct viewport projects), but still has one traceability identity. Only results in the named test paths count when paths are supplied. A successful retry counts once, skips do not count, and a failing in-scope result still blocks.
 - Staging (`evidence_drop.stage`, `stage_f0_evidence.py`) refuses reports older than a branch-changed file, deletions included (`lib/_evidence_drop_guard.py`): re-run the tests, then stage.
 
 **`surface = native`:** `_surface_native.py` checks every touched UI file's package at the base and commit. F11 needs passing Jest evidence from each native scope; see [F0.5](../plugins/shipwright-iterate/skills/iterate/references/F0.5.md).

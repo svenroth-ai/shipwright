@@ -114,13 +114,9 @@ def passing_case_counts(project_root: Path, evio, vitest: bool = False) -> dict[
 
     The evidence index folds ``test_foo[a]`` / ``test_foo[b]`` into one id, but a runner
     reports ``tests_run`` per case (pytest's "N passed"). Comparing the two units made a
-    parametrized unit's honest ``tests_run=18`` read as 10 passing. An id absent here
-    (Playwright) counts as 1. Known fail-closed limits (they undercount, never
-    overcount): the Playwright reader folds every project (browser) into one id, so a
-    multi-project run recording N per project is refused; and a later staged report
-    REPLACES an earlier one's count, as in :func:`latest_attempts`, so a partial ``--lf``
-    retry undercounts. Do not "fix" the second by summing reports: a full re-run would
-    double-count and fail open.
+    parametrized unit's honest ``tests_run=18`` read as 10 passing. A later staged
+    report REPLACES an earlier one's count, as in :func:`latest_attempts`, so a partial
+    ``--lf`` retry undercounts. Do not sum reports: a full re-run would double-count.
     """
     prov = evidence_drop.read_provenance(project_root) or {}
     evd = evidence_drop.evidence_dir(project_root)
@@ -143,6 +139,21 @@ def passing_case_counts(project_root: Path, evio, vitest: bool = False) -> dict[
         except Exception:  # noqa: BLE001 - a malformed report is unread evidence: no extra cases, the id counts once
             pass
     return counts
+
+
+def staged_playwright_evidence(project_root: Path, evio, prov: dict) -> tuple[dict, dict[str, int]] | None:
+    """Read verdicts and counts from one snapshot of the verified staged report."""
+    path = evidence_drop.evidence_dir(project_root) / evidence_drop.REPORT_NAMES["playwright"]
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if evidence_drop.read_provenance(project_root) != prov:
+            return None  # staging cleared or replaced the sidecar during the read
+        results = _results(evio, project_root, prov, playwright=data)
+        if results is None:
+            return None
+        return results, evio.read_playwright_cases(data, root=project_root)
+    except Exception:  # noqa: BLE001 - unread or malformed browser evidence never passes
+        return None
 
 
 def passing_case_count(passed: list[str], cases: dict[str, int]) -> int:
