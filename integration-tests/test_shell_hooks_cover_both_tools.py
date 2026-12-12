@@ -35,7 +35,7 @@ def _shell_registrations():
                         yield config.parents[1].name, tools, hook["command"]
 
 
-@pytest.mark.covers("FR-01.05/AC14", "FR-01.10/AC28")
+@pytest.mark.covers("FR-01.05/AC14", "FR-01.33/AC28")
 def test_every_shell_hook_also_matches_powershell():
     seen = list(_shell_registrations())
     for script in ("validate_command.sh", "check_rtm_coverage.py", "check_security_scan.py",
@@ -60,7 +60,7 @@ def _tree(tmp_path, layout):
             cache / "shipwright-compliance" / "9.9.9" / "scripts" / "lib")
 
 
-@pytest.mark.covers("FR-01.05/AC14", "FR-01.10/AC28")
+@pytest.mark.covers("FR-01.05/AC14", "FR-01.33/AC28")
 @pytest.mark.parametrize("layout", ["repo", "plugin-cache"])
 def test_both_plugins_resolve_the_shared_rewrite(tmp_path, layout):
     hooks, lib = _tree(tmp_path, layout)

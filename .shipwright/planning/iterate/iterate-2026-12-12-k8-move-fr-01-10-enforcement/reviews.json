@@ -1,0 +1,197 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-12-k8-move-fr-01-10-enforcement",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T20:49:46.299795+00:00",
+      "disposition": "closed by reason_code independent-review-follows",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "independent-review-follows"
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "\"Keep the old requirement's title and description\" covers FR-01.10. The plan never states the title or description for FR-01.33. The heading (\"Project quality controls have a separate requirement\") may be meant as the title, but it reads as a change summary. If the split tool copies the source's title by default, FR-01.33 would carry FR-01.10's \"audit-ready evidence\" wording under CAP-02. That reintroduces the exact boundary confusion this change is meant to remove.",
+          "suggestion": "State the FR-01.33 title and a one-line description explicitly, for example \"Project quality controls are enforced consistently at commit, deploy and session start.\" Add a check that FR-01.33's title differs from FR-01.10's.  2. A scenario-less requirement may trip catalogue validation",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "FR-01.10 keeps SCN-10, and the plan explicitly makes no scenario changes. That leaves FR-01.33 with no scenario path. If the catalogue checks or the production collector expect every requirement to trace to a scenario, F0 or F11 will fail. Alternatively, someone may \"fix\" it by attaching SCN-10, which the plan forbids.",
+          "suggestion": "Before running the split, confirm whether a requirement without a scenario is valid, or whether a CAP-02 scenario already exists that it should link to. If neither holds, the \"no scenario change\" constraint conflicts with validation and needs a decision now, not mid-run.  3. Shared tests are not addressed now that the exception is dropped",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Running \"without the earlier shared-test exception\" means any test that cites both a criterion staying in FR-01.10 and a moved criterion (AC15/16/17/28/30) will either fail the split or be silently reassigned. The plan does not say which outcome is expected. It also does not say whether such tests exist.",
+          "suggestion": "Before the split, list the tests whose markers cite both a retained and a moved criterion. If there are none, record that. If there are some, decide whether to split the marker or add dual citations, and state that in the plan.  4. The citation update policy is implied, not stated",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "\"Inspect current citations separately from records and fixtures\" is the right instinct but leaves the rule unstated. Live test markers and docs that cite FR-01.10 for the moved ACs should move to FR-01.33. Historical audit records and fixtures should stay frozen.",
+          "suggestion": "Write that rule down. Include a grep-based check that no live (non-record, non-fixture) reference pairs FR-01.10 with AC15/16/17/28/30 after the change.  5. The reasoning for moving AC30 is the weakest of the five",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The spec asks to \"check each one by its text.\" AC30 surfaces earlier audit findings and is explicitly non-blocking, so arguably it is about audit evidence visibility, which is FR-01.10's domain. The plan's argument (it is session-start actuation, not a new audit) holds up, but it rests on \"enforcement includes visibility.\"",
+          "suggestion": "Add one sentence on why session-start visibility is a quality control rather than an evidence property. That way a later reviewer won't move it back.  6. The spec's acceptance criteria are still \"TBD\"",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "The sub-iterate has no acceptance criteria. The plan's verification list (tree diff, high-water mark, anchors, scenario table unchanged) effectively serves as them, but it is not recorded where the gate will look.",
+          "suggestion": "Copy the core checks into the spec's acceptance criteria: - five ACs under FR-01.33/CAP-02 - FR-01.10 retains SCN-10 and its remaining ACs - scenario table and intent byte-identical - production collector diff shows only the expected reassignments  7. Proportionality",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The verification is thorough but appropriate for a traceability move with a production-collector diff. Using the existing split tool rather than hand-editing is the right minimal approach. There are no runtime, permission or security implications.",
+          "suggestion": "None.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-12T20:52:10.508612+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Review Findings\n\n**Category: approach — Severity: low**\nThe per-criterion decomposition table is the strongest part of this plan: each of AC15–AC30 gets an explicit \"why it moves\" argument, and the plan argues against distributing them into FR-01.17/01.31/01.07 with reasons. The reasoning for AC16 is the weakest — it bundles several distinct promises (nested discovery config, warned fallback, local/merge input parity) into one criterion moved as a unit. Confirm AC16's text actually contains all of those clauses; if it's multiple sentences covering separate promises, moving it as one block may recreate the same \"requirement holds criteria from another domain\" problem inside FR-01.33.\n\n**Category: risk — Severity: medium**\nMoving five criteria out of FR-01.10 while keeping its title, description, and SCN-10 raises a coherence risk: if AC15–AC30 were the substantive content of FR-01.10, the residual requirement may now be a near-empty shell (\"audit-ready evidence\" with no evidence-shaping criteria left). Verify the remaining criteria under FR-01.10 still justify the requirement and its CAP-04 placement; if not, the residual text may need a scope note clarifying it owns the audit record's presentation/provenance only — which the plan currently forbids (\"no change to... description\"). This constraint could become self-contradictory after the move.\n\n**Category: edge-case — Severity: medium**\nThe spec says \"Check each one by its text, then move those that do not belong\" — implying some criteria might stay. The plan pre-decides all five move, with no contingency for a criterion whose text turns out to straddle evidence and enforcement (e.g., a coverage-block criterion whose output is also the audit evidence artifact). State the fallback: split the criterion text rather than move it whole, or leave it in FR-01.10 if it is genuinely dual-purpose.\n\n**Category: dependency — Severity: low**\nAC30 (open findings at session start) is described as a notice with no ga […truncated]\n\n[opus] # Review: K8, moving the enforcement criteria out of FR-01.10\n\n## Findings\n\n**1. The new requirement's title and description are not specified**\n- **Category:** approach\n- **Severity:** medium\n- **Finding:** \"Keep the old requirement's title and description\" covers FR-01.10. The plan never states the title or description for FR-01.33. The heading (\"Project quality controls have a separate requirement\") may be meant as the title, but it reads as a change summary. If the split tool copies the source's title by default, FR-01.33 would carry FR-01.10's \"audit-ready evidence\" wording under CAP-02. That reintroduces the exact boundary confusion this change is meant to remove.\n- **Suggestion:** State the FR-01.33 title and a one-line description explicitly, for example \"Project quality controls are enforced consistently at commit, deploy and session start.\" Add a check that FR-01.33's title differs from FR-01.10's.\n\n**2. A scenario-less requirement may trip catalogue validation**\n- **Category:** dependency\n- **Severity:** medium\n- **Finding:** FR-01.10 keeps SCN-10, and the plan explicitly makes no scenario changes. That leaves FR-01.33 with no scenario path. If the catalogue checks or the production collector expect every requirement to trace to a scenario, F0 or F11 will fail. Alternatively, someone may \"fix\" it by attaching SCN-10, which the plan forbids.\n- **Suggestion:** Before running the split, confirm whether a requirement without a scenario is valid, or whether a CAP-02 scenario already exists that it should link to. If neither holds, the \"no scenario change\" constraint conflicts with validation and needs a decision now, not mid-run.\n\n**3. Shared tests are not addressed now that the exception is dropped**\n- **Category:** risk\n- **Severity:** medium\n- **Finding:** Running \"without the earlier shared-test exception\" means any test that cites both a criterion staying in FR-01.10 and a moved criterion (AC15/16/17/28/30) will either fail the split or be si […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "opus": "approve"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T21:38:51.960930+00:00",
+      "disposition": "Fresh independent Stage 2 passed on the corrected product after Stage 1. The old review is stale and its separate denial remains recorded; this attestation is for the newer tested commit only.",
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "27c136acbfedf9cf2337559d9a4bebc5cd3fd161",
+      "reviewer_notes": "Explizite Projektordner haben Vorrang. Fehlt das ausgewählte Profil oder lässt es sich nicht lesen, gelten die Standardordner mit einer Profildiagnose; ohne Auswahl gelten sie ohne Profildiagnose. Die separate Warnung, wenn überhaupt kein Testordner vorhanden ist, bleibt bestehen. shared/tests/test_layer_coverage_profile_roots.py:103–116 bestätigt die Bedingung der eingecheckten Profilauswahl für die Merge-Prüfung. Kein Laufzeitversprechen ändert sich. Die Suche fand keine aktiven Testmarkierungen mit den fünf alten Kriterien-IDs. Der Laufbericht nennt 497 erhaltene Kriterienblöcke, 6273 erhaltene Kriterienverknüpfungen mit 36 Umhängungen und 3999 unveränderte direkte Anforderungsverknüpfungen ohne Kriterien-ID. F0 ist für genau diesen Commit grün: 16 ausgewählte Gruppen bestanden; Deploy und Preview waren nicht ausgewählt. Keine Tests erneut ausgeführt, keine Dateien geändert und keinen Review-Eintrag geschrieben."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T21:41:14.759456+00:00",
+      "disposition": "The fresh Stage 3 review passed on the newer tested commit. It found the selected-profile warning, the two shell checks, the registry highs and audit boundaries consistent with the preserved criteria.",
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "27c136acbfedf9cf2337559d9a4bebc5cd3fd161"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": ".shipwright/planning/01-adopted/spec.md",
+          "line": 45,
+          "finding": "The FR-01.33 row summary doesn't mention AC15's requirement that an unmeasurable coverage check shows a visible warning instead of silently passing. That is arguably the most safety-relevant part of AC15. The criterion text itself is intact, so this only affects the row, not the requirement.",
+          "suggestion": "Optionally add \"and warn visibly when coverage cannot be measured\" to the row text.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-12T21:23:08.663711+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] I reviewed the diff against the K8 specification and found no real defects.\n\n- Registry (`.shipwright/config/shipwright_ac_registry.json`): FR-01.10 raised from 14 to 30, which correctly records the high-water mark of the source before the cut (AC15–AC17, AC28, AC30 were FR-01.10's). FR-01.33 = 30 matches the highest moved criterion. This complies with the \"larger of previous registry and source high-water mark, never a count\" contract.\n- Spec wording: AC15, AC16, AC17, AC28 and AC30 are moved verbatim (including iterate-IDs and the `Run iterate-2026-11-02-profile-declared-test-roots` instruction in AC16), count and full wording preserved. FR-01.33's catalogue row restates the enforcement intent without commit/deploy-control language in FR-01.10's row.\n- SCN-10 stays with FR-01.10 — no change was needed and none was made, which is correct.\n- Move map: all five AC links (`FR-01.10/ACnn → FR-01.33/ACnn`) are added, so lost links across the cut are recognized.\n- Test updates: every `@pytest.mark.covers` referencing the moved criteria in the visible test files is retargeted (AC15, AC16, AC17, AC28, AC30 across all shown files, including both PowerShell gate files). Catalog/parser/shape tests are updated consistently for the new 33rd FR, and priority inheritance (\"Must\") is asserted.\n- No runtime behavior, permissions, or confirmed intent changes: the diff touches only config, spec, and test marker strings.\n\nOne thing I could not verify from the diff alone (not a defect): whether any files not shown still carry stale `FR-01.10/AC15|16|17|28|30` markers, and whether CAP-02 \"genuinely fits\" — but the unchanged contract states enforcement coverage owners are unchanged, so CAP-02 is consistent with that statement.\n\nThe change is a clean, mechanical split with registry, spec, move-map, and test coverage all updated consistently.\n\nSHIPWRIGHT_VERDICT: approve\n\n[opus] ## Review: K8, moving enforcement criteria from FR-01.10 to FR-01.33\n\n### Spec compliance\n\n**Wording and numbering are preserved.** I compared the removed blocks (`spec.md` around lines 870–887, 920–923 and 926–927) with the added FR-01.33 section (lines 2184–2210). AC15, AC16, AC17, AC28 and AC30 match word for word, including the run references. The only difference is one blank line dropped between AC16 and AC17, which doesn't change any criterion block.\n\n**Owner choice fits.** FR-01.33 sits under CAP-02 as \"Apply project quality controls.\" This matches the context's framing that coverage inputs, profile discipline and gates are controls rather than evidence. FR-01.10's row is untouched, which is correct because it already excludes commit and deploy control language.\n\n**Move map is complete.** All five `FR-01.10/ACx → FR-01.33/ACx` rows are added (`spec.md:2356-2360`), matching the moved set exactly.\n\n**Registry values are correct.**\n- `FR-01.10: 14 → 30` matches the documented `_registry` rule: keep the larger of the previous value (14) and the source's pre-cut highest number (AC30). The old value of 14 was stale, and raising it to 30 is right.\n- `FR-01.33: 30` is the correct high-water mark for the new FR, whose highest criterion is AC30.\n\n### Tests\n\n- The count, ID-range, basis, layers and priority fixtures are updated consistently for a 33rd FR:\n  - `test_fr_table_shape_convergence.py:114,132`\n  - `test_requirements_catalog_contract.py:36`\n  - `test_requirements_catalog_parsers.py:37,79`\n  - `test_fr_table_live_catalog_records.py:94,145-146`\n- Every `covers` marker in the diff is re-pointed from FR-01.10 to FR-01.33 with the same AC number. No test bodies change, so runtime behavior is untouched, as the spec requires.\n\n### Findings\n\n- **Category: spec**\n- **Severity: low**\n- **File:line:** `.shipwright/planning/01-adopted/spec.md:45`\n- **Finding:** The FR-01.33 row summary doesn't mention AC15's requirement that an unmeasurable coverage check show […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "opus": "approve"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T21:35:01.188213+00:00",
+      "disposition": "The fresh Stage 1 review passed on the corrected product. The profile fallback condition, catalogue summary and exact priority fixture were checked against source and do not change the existing criteria or runtime.",
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "27c136acbfedf9cf2337559d9a4bebc5cd3fd161"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T20:49:46.167610+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T20:46:55.306545+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

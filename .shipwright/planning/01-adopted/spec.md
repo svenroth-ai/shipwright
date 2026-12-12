@@ -42,6 +42,7 @@ Shipwright is an AI-powered SDLC framework built on Claude Code. It is structure
 | FR-01.30 | Adopted | CAP-02 | Deliver finished changes | Must | Bring a finished change up to date without losing landed work, follow its checks and merge on the code host, and report what blocked or completed delivery. Respect the branch protections and the project's merge preference, and guide unfinished hands-off changes toward delivery without trapping the session. | code | unit (inferred) |
 | FR-01.31 | Adopted | CAP-02 | Verify ongoing changes with local tests | Must | Before finishing an ongoing change, select and run the local tests the change can affect, account for what ran and what was left out, and share machine capacity with other runs. Preserve the evidence needed after a fix or a mirrored run, exercise the one-sentence change scenario with an isolated local test, and keep the full code-host test run independent. | code | unit (inferred) |
 | FR-01.32 | Adopted | CAP-04 | Curate decision records and agent guidance | Must | Keep the decisions and guidance agents rely on current and traceable: distinguish decisions from finished work, index decisions still in force, review waiting notes before turning them into rules, and keep the shared guidance readable and conflicting edits visible. | code | unit (inferred) |
+| FR-01.33 | Adopted | CAP-02 | Apply project quality controls | Must | Hold back commits below the project's requirement coverage minimum. For requirement coverage, locate tests using project settings or the stack defaults, with a warning and default locations if the selected stack description is missing or unreadable. The merge check also uses those configured locations when the stack selection is committed. Test that the profile checker's allowed rule classifications match the constitution register. Apply the same commit coverage and deploy security blocks in both shells. Show open findings from earlier phase audits at session start as information only. | code | unit (inferred) |
 
 ## Scenario paths
 
@@ -867,24 +868,6 @@ _Where the work detail lives_ at the end of this document.
   including reuse of a number already retired — when the audit runs, then it
   fails, because one ID naming two requirements breaks the identity that tests
   and the change log both depend on.
-- (E) [AC15] Given a developer commits to a project, when the commit-time coverage check runs, then
-  it measures how many requirements are covered by tests from the project's committed
-  traceability record, and holds the commit back when requirement coverage falls below the project's set minimum;
-  criterion-level coverage is reported for information, with criteria that no test names
-  counted as uncovered; and a measurement that cannot be made at all shows a visible warning
-  instead of silently letting every commit through.
-  (iterate-2026-10-08-u9-rtm-80-hook)
-- (E) [AC16] Given a project built from a stack that keeps its tests in nested folders
-  rather than at the top level, when the links between requirements and tests are
-  produced, then the stack description tells the collector where those tests live,
-  so a new project of that stack has its tests linked without anyone writing a
-  setting by hand. A setting the project writes itself replaces the stack's, a stack
-  description that is missing or cannot be read never stops the evidence from being
-  produced (the default folders apply and one line says why), and the merge check
-  looks in the same folders as a local run, provided the file naming the stack is
-  committed. Run `iterate-2026-11-02-profile-declared-test-roots`.
-
-- (E) [AC17] Given the list of allowed ways a rule can be kept is copied into the profile checker, when the tests run, then a test fails as soon as that copy differs from the constitution register, and the constitution register tests still pass.
 - (E) [AC18] Given the requirement traceability evidence is read, when it is produced,
   then it opens with one plain sentence on how many requirements are tested and current,
   lists the ones that need attention before the rest, groups every requirement under its
@@ -917,14 +900,8 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-07-compliance-release-hygiene)
 - (E) [AC27] Given a requirement whose latest test run recorded failed tests, when the traceability matrix and the test evidence are produced, then its status says how many tests failed instead of calling it tested, and both documents explain the status words in a short legend.
   (iterate-2026-12-07-compliance-release-hygiene)
-- (E) [AC28] Given an assistant commits or deploys through PowerShell, when the commit-time coverage
-  check or the deploy security check would hold back the same command in the other shell, then it is
-  held back too.
-  (iterate-2026-12-08-shell-guards-both-shells)
 - (E) [AC29] Given a recorded change names a requirement that has since been retired, when the cross-check audit runs, then it accepts that reference; and given a recorded change names a requirement the requirement list does not contain at all, neither live nor retired, then the audit still reports it.
   (iterate-2026-12-08-d2-removed-fr-refs)
-- (E) [AC30] Given open findings from an earlier phase audit, when a new session starts, then they are shown as information only, without telling the session to stop, to fix them before other work or to set an override.
-  (iterate-2026-12-08-audit-hook-texts-mechanics)
 
 <a id="fr-0111"></a>
 ### FR-01.11 — Ongoing change at the depth it deserves
@@ -2204,6 +2181,33 @@ _Where the work detail lives_ at the end of this document.
 - (E) [AC147] Given a project managed with Shipwright, when two branches each edit the same sentence of the project's conventions or architecture document and are merged locally, then the merge reports a conflict instead of silently keeping both versions, in a new project from the start and in an older project after its next iterate has repaired the attribute rules, while the event log and the triage log still merge by keeping both sides' lines.
   (iterate-2026-12-09-gitattributes-merge-text)
 
+<a id="fr-0133"></a>
+### FR-01.33 — Apply project quality controls
+
+- (E) [AC15] Given a developer commits to a project, when the commit-time coverage check runs, then
+  it measures how many requirements are covered by tests from the project's committed
+  traceability record, and holds the commit back when requirement coverage falls below the project's set minimum;
+  criterion-level coverage is reported for information, with criteria that no test names
+  counted as uncovered; and a measurement that cannot be made at all shows a visible warning
+  instead of silently letting every commit through.
+  (iterate-2026-10-08-u9-rtm-80-hook)
+- (E) [AC16] Given a project built from a stack that keeps its tests in nested folders
+  rather than at the top level, when the links between requirements and tests are
+  produced, then the stack description tells the collector where those tests live,
+  so a new project of that stack has its tests linked without anyone writing a
+  setting by hand. A setting the project writes itself replaces the stack's, a stack
+  description that is missing or cannot be read never stops the evidence from being
+  produced (the default folders apply and one line says why), and the merge check
+  looks in the same folders as a local run, provided the file naming the stack is
+  committed. Run `iterate-2026-11-02-profile-declared-test-roots`.
+- (E) [AC17] Given the list of allowed ways a rule can be kept is copied into the profile checker, when the tests run, then a test fails as soon as that copy differs from the constitution register, and the constitution register tests still pass.
+- (E) [AC28] Given an assistant commits or deploys through PowerShell, when the commit-time coverage
+  check or the deploy security check would hold back the same command in the other shell, then it is
+  held back too.
+  (iterate-2026-12-08-shell-guards-both-shells)
+- (E) [AC30] Given open findings from an earlier phase audit, when a new session starts, then they are shown as information only, without telling the session to stop, to fix them before other work or to set an override.
+  (iterate-2026-12-08-audit-hook-texts-mechanics)
+
 ## Review note
 
 FR-01.29/AC44 requires every finalization route to run the same full set of checks.
@@ -2349,6 +2353,11 @@ A nested run uses its parent's grant.
 | `FR-01.11/AC138` | `FR-01.32/AC138` |
 | `FR-01.11/AC139` | `FR-01.32/AC139` |
 | `FR-01.11/AC147` | `FR-01.32/AC147` |
+| `FR-01.10/AC15` | `FR-01.33/AC15` |
+| `FR-01.10/AC16` | `FR-01.33/AC16` |
+| `FR-01.10/AC17` | `FR-01.33/AC17` |
+| `FR-01.10/AC28` | `FR-01.33/AC28` |
+| `FR-01.10/AC30` | `FR-01.33/AC30` |
 
 ## Provenance
 

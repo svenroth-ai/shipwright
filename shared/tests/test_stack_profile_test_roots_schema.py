@@ -18,24 +18,24 @@ def _data(**extra) -> dict:
     return {"name": "x", **extra}
 
 
-@pytest.mark.covers("FR-01.10/AC16")
+@pytest.mark.covers("FR-01.33/AC16")
 def test_a_string_list_is_accepted():
     pm.validate_profile_data(_data(traceability={"test_roots": ["server/tests", "client/*/e2e"]}), "x.json")
 
 
-@pytest.mark.covers("FR-01.10/AC16")
+@pytest.mark.covers("FR-01.33/AC16")
 def test_null_traceability_is_accepted_like_its_sibling_keys():
     pm.validate_profile_data(_data(traceability=None), "x.json")
 
 
-@pytest.mark.covers("FR-01.10/AC16")
+@pytest.mark.covers("FR-01.33/AC16")
 @pytest.mark.parametrize("bad",["server/tests", {"a": 1}, [1, 2], 5])
 def test_a_wrong_type_is_rejected(bad):
     with pytest.raises(ValueError):
         pm.validate_profile_data(_data(traceability={"test_roots": bad}), "x.json")
 
 
-@pytest.mark.covers("FR-01.10/AC16")
+@pytest.mark.covers("FR-01.33/AC16")
 def test_every_bundled_profile_still_validates():
     checked = 0
     for name in pm.bundled_names():
@@ -47,7 +47,7 @@ def test_every_bundled_profile_still_validates():
     assert checked >= 5
 
 
-@pytest.mark.covers("FR-01.10/AC16")
+@pytest.mark.covers("FR-01.33/AC16")
 def test_vite_hono_declares_the_nested_layout():
     res = pr.resolve_profile("vite-hono", None, search_dirs=[("bundled", pm.bundled_dir())])
     roots = res.data["traceability"]["test_roots"]

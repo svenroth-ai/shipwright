@@ -26,7 +26,7 @@ def rule(**kw) -> dict:
 LINT = {"tool": "eslint", "target": "eslint.config.mjs", "block": {"rules": {"no-restricted-imports": "error"}}}
 
 
-@pytest.mark.covers("FR-01.10/AC17")
+@pytest.mark.covers("FR-01.33/AC17")
 def test_vocabulary_copy_equals_constitution_register():
     assert par.ENFORCEMENT == cr.ENFORCEMENT
     assert set(par.ALLOWED) == set(par.ENFORCEMENT)  # every class has an entry in the combination table
