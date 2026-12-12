@@ -134,28 +134,18 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 1,
-      "findings": [
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": "shared/tests/test_campaign_stop_guard.py",
-          "line": 1,
-          "finding": "Live stop-guard module docstrings use the former FR-01.11 AC100 identifier while the catalog and test binding now use FR-01.28/AC100.",
-          "suggestion": "Update the live docstring references without changing executable logic, identities, or historical records.",
-          "source": "code-reviewer"
-        }
-      ],
+      "findings_count": 0,
+      "findings": [],
       "provider": null,
-      "completed_at": "2026-12-12T02:11:20.849013+00:00",
-      "disposition": null,
+      "completed_at": "2026-12-12T03:32:19.921887+00:00",
+      "disposition": "Independent final recheck closed the two earlier findings: all live citations follow their moved criteria, and the referenced collector receipt is now tracked without replacing immutable artifacts. The earlier rejection replies remain preserved.",
       "recorded_by": "code-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "e0aff2338c6c037e8cb9a9643425a1c68414827c",
-      "reviewer_notes": "Static review of the exact product diff at e0aff2338c6c037e8cb9a9643425a1c68414827c. Ownership, map, scenario links, test identities and logic, and runtime control flow checked."
+      "reviewed_commit": "3bcdffe968e6200b88d1e5a0c7de7de47a393cbc",
+      "reviewer_notes": "The branch and correction were checked. The campaign hook test's docstring at line 1 now cites FR-01.28/AC100, agreeing with its unchanged mark at line 24. This closes the last finding. The prior follow-up had already closed the evidence-reference finding. No tests were run and the reviewer made no edits."
     },
     "doubt": {
       "review_type": "doubt",
@@ -163,14 +153,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-12T02:12:46.908113+00:00",
+      "completed_at": "2026-12-12T03:32:20.042020+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "e0aff2338c6c037e8cb9a9643425a1c68414827c"
+      "reviewed_commit": "3bcdffe968e6200b88d1e5a0c7de7de47a393cbc"
     },
     "external_code": {
       "review_type": "external_code",
@@ -204,14 +194,14 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-12T02:07:42.028188+00:00",
+      "completed_at": "2026-12-12T03:32:19.806352+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "e0aff2338c6c037e8cb9a9643425a1c68414827c"
+      "reviewed_commit": "3bcdffe968e6200b88d1e5a0c7de7de47a393cbc"
     },
     "plan_internal": {
       "review_type": "plan_internal",
