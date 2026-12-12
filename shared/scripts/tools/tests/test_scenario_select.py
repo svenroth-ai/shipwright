@@ -13,7 +13,7 @@ from scripts.tools import scenario_reach as reach  # noqa: E402
 from scripts.tools import scenario_select as sel  # noqa: E402
 from scripts.tools.scenario_index import Binding  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC103")
+pytestmark = pytest.mark.covers("FR-01.31/AC103")
 
 LIMITS = sel.Limits(2, 5.0, 3, 3.0, frozenset(), {"SCN-03": 2.0, "SCN-04": 1.0, "SCN-05": 4.5, "SCN-06": 0.5})
 

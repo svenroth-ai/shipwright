@@ -78,7 +78,7 @@ def _select(root: Path, run_id: str | None):
     return config, run_mod._selection.select_units(root, config, run_id=run_id)
 
 
-@pytest.mark.covers("FR-01.11/AC63")
+@pytest.mark.covers("FR-01.31/AC63")
 def test_units_holding_tests_of_the_runs_criteria_run_whatever_the_diff_reaches(
         tmp_path, monkeypatch):
     monkeypatch.delenv(ENV_FULL, raising=False)
@@ -94,13 +94,13 @@ def test_units_holding_tests_of_the_runs_criteria_run_whatever_the_diff_reaches(
     assert "shipwright-beta" in _select(root, "it-ac")[1][3].skipped
 
 
-@pytest.mark.covers("FR-01.11/AC63")
+@pytest.mark.covers("FR-01.31/AC63")
 @pytest.mark.parametrize("run_id", [None, "", "../escape", "C:x", "a/b", "missing-run"])
 def test_no_record_adds_nothing(tmp_path, run_id):
     assert ac_mod.record_acs(tmp_path, run_id) == set()
 
 
-@pytest.mark.covers("FR-01.11/AC63")
+@pytest.mark.covers("FR-01.31/AC63")
 def test_an_unreadable_record_runs_every_unit_and_only_the_current_freeze_counts(
         tmp_path, monkeypatch):
     monkeypatch.delenv(ENV_FULL, raising=False)
@@ -118,7 +118,7 @@ def test_an_unreadable_record_runs_every_unit_and_only_the_current_freeze_counts
     assert ac_mod.record_acs(root, "it-bad") == {("FR-09.01", "AC03")}
 
 
-@pytest.mark.covers("FR-01.11/AC63")
+@pytest.mark.covers("FR-01.31/AC63")
 def test_two_tags_in_one_file_never_pair_up(tmp_path):
     """A file tagged FR-01.11/AC08 and FR-01.17/AC09 does not hold FR-01.11/AC09."""
     from scripts.tools.suite_selection_refs import RefIndex, tokens_of
@@ -130,7 +130,7 @@ def test_two_tags_in_one_file_never_pair_up(tmp_path):
     assert list(ac_mod.ac_units(tmp_path, "it-p", index)) == ["u"]
 
 
-@pytest.mark.covers("FR-01.11/AC63")
+@pytest.mark.covers("FR-01.31/AC63")
 def test_a_record_written_by_the_real_producer_is_read(tmp_path):
     """Boundary: the record ``lib.ac_record`` itself writes (frozen, then superseded)."""
     from scripts.lib import ac_record
@@ -141,7 +141,7 @@ def test_a_record_written_by_the_real_producer_is_read(tmp_path):
     assert ac_mod.record_acs(tmp_path, "it-real") == {("FR-01.11", "AC62"), ("FR-01.17", "AC09")}
 
 
-@pytest.mark.covers("FR-01.11/AC63")
+@pytest.mark.covers("FR-01.31/AC63")
 def test_without_unclaimed_units_an_inert_diff_with_a_record_still_runs_everything(
         tmp_path, monkeypatch):
     """Only widens: rule 6 never stops the empty-selection fallback (here: a full run)."""
@@ -158,7 +158,7 @@ def test_without_unclaimed_units_an_inert_diff_with_a_record_still_runs_everythi
     assert _select(root, "it-inert")[1][3].full
 
 
-@pytest.mark.covers("FR-01.11/AC63")
+@pytest.mark.covers("FR-01.31/AC63")
 def test_a_failed_gate_names_the_skipped_units_and_the_full_switch():
     sel = Selection(False, "selected", {"a": "why"}, {"b": "x", "c": "y"})
     (line,) = ac_mod.skip_hint(True, sel)
@@ -167,7 +167,7 @@ def test_a_failed_gate_names_the_skipped_units_and_the_full_switch():
     assert ac_mod.skip_hint(True, Selection(True, "full", {"a": "x"})) == []
 
 
-@pytest.mark.covers("FR-01.11/AC63")
+@pytest.mark.covers("FR-01.31/AC63")
 @pytest.mark.parametrize("gate,fp_error,hinted", [
     ("failed", None, True), ("passed", None, False), ("failed", "source changed", False)])
 def test_f0_prints_the_skip_hint_only_under_a_real_coverage_failure(
@@ -188,7 +188,7 @@ def test_f0_prints_the_skip_hint_only_under_a_real_coverage_failure(
     assert ("shipwright-beta" in out and f"{ENV_FULL}=1" in out) is hinted
 
 
-@pytest.mark.covers("FR-01.11/AC63")
+@pytest.mark.covers("FR-01.31/AC63")
 def test_an_inert_only_diff_still_runs_the_unclaimed_units_when_a_record_exists(
         tmp_path, monkeypatch):
     monkeypatch.delenv(ENV_FULL, raising=False)
@@ -200,7 +200,7 @@ def test_an_inert_only_diff_still_runs_the_unclaimed_units_when_a_record_exists(
     assert "shipwright-beta" in selection.selected  # plus the criterion's unit
 
 
-@pytest.mark.covers("FR-01.11/AC62")
+@pytest.mark.covers("FR-01.31/AC62")
 def test_the_cpu_lease_is_requested_after_the_selection_at_its_width(tmp_path, monkeypatch):
     monkeypatch.delenv(ENV_FULL, raising=False)
     root = _repo(tmp_path)
@@ -225,7 +225,7 @@ def test_the_cpu_lease_is_requested_after_the_selection_at_its_width(tmp_path, m
     assert cpu["weight"] == 2, "two selected serial units need two CPUs, not the configured 11"
 
 
-@pytest.mark.covers("FR-01.11/AC62")
+@pytest.mark.covers("FR-01.31/AC62")
 def test_the_selection_width_counts_xdist_workers_and_never_exceeds_the_config(monkeypatch):
     monkeypatch.setattr(host_mod, "hardware_cpu_budget", lambda: 22)
     config = SuiteConfig(max_workers=11, xdist={"shared/tests": 8})
@@ -237,7 +237,7 @@ def test_the_selection_width_counts_xdist_workers_and_never_exceeds_the_config(m
         assert grant.weight == 3
 
 
-@pytest.mark.covers("FR-01.11/AC64")
+@pytest.mark.covers("FR-01.31/AC64")
 def test_f0s_own_switches_never_reach_a_units_test_process(tmp_path, monkeypatch):
     seen = {}
 

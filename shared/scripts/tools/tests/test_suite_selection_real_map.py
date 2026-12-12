@@ -21,7 +21,7 @@ from scripts.tools.suite_units import discover_units, load_suite_config  # noqa:
 
 from scripts.tools.tests._suite_selection_fixtures import _REPO, EMPTY, SHARED  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC58")
+pytestmark = pytest.mark.covers("FR-01.31/AC58")
 
 
 # --------------------------------------------------------------------------- references

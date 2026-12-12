@@ -17,7 +17,7 @@ from scripts.tools import run_test_suite as runner, suite_host_resources as reso
 from scripts.tools.suite_process import ProcessResult
 
 
-@pytest.mark.covers("FR-01.11/AC65", "FR-01.11/AC67")
+@pytest.mark.covers("FR-01.31/AC65", "FR-01.31/AC67")
 def test_each_attempt_acquires_before_launch_and_releases_before_report(tmp_path, monkeypatch):
     events = []
 
@@ -50,7 +50,7 @@ def test_each_attempt_acquires_before_launch_and_releases_before_report(tmp_path
     assert [event[0] for event in events] == ["acquire", "process", "release"] * 2
 
 
-@pytest.mark.covers("FR-01.11/AC65", "FR-01.11/AC67")
+@pytest.mark.covers("FR-01.31/AC65", "FR-01.31/AC67")
 def test_auxiliary_slot_releases_before_output_is_consumed(tmp_path, monkeypatch):
     from scripts.tools import suite_process
 
@@ -80,7 +80,7 @@ def test_auxiliary_slot_releases_before_output_is_consumed(tmp_path, monkeypatch
     assert not held and (result.stdout, result.stderr) == ("test report", "diagnostics")
 
 
-@pytest.mark.covers("FR-01.11/AC65", "FR-01.11/AC67")
+@pytest.mark.covers("FR-01.31/AC65", "FR-01.31/AC67")
 @pytest.mark.skipif(sys.platform != "linux" or not resources.manager_ready(),
                     reason="requires a Linux systemd user manager and cgroup v2")
 def test_real_f0_cancellation_unblocks_auxiliary_in_another_root(tmp_path, monkeypatch):

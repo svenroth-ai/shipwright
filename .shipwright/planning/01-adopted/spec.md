@@ -40,12 +40,13 @@ Shipwright is an AI-powered SDLC framework built on Claude Code. It is structure
 | FR-01.28 | Adopted | CAP-05 | Run unattended campaigns | Must | Coordinate changes in an unattended campaign, from accepting and sizing units to recording their review and merge state and resuming their progress. | code | unit (inferred) |
 | FR-01.29 | Adopted | CAP-02 | Independent review of ongoing changes | Must | Keep the independent review of an ongoing change accountable: run the review passes required for the change, keep each separate answer with the record of the run, and show which passes are still open after an interruption. When an outside second opinion is asked for, the pair of reviewers stays independent of whichever tool drove the change, never the same vendor family reviewing its own output. | code | unit (inferred) |
 | FR-01.30 | Adopted | CAP-02 | Deliver finished changes | Must | Bring a finished change up to date without losing landed work, follow its checks and merge on the code host, and report what blocked or completed delivery. Respect the branch protections and the project's merge preference, and guide unfinished hands-off changes toward delivery without trapping the session. | code | unit (inferred) |
+| FR-01.31 | Adopted | CAP-02 | Verify ongoing changes with local tests | Must | Before finishing an ongoing change, select and run the local tests the change can affect, account for what ran and what was left out, and share machine capacity with other runs. Preserve the evidence needed after a fix or a mirrored run, exercise the one-sentence change scenario with an isolated local test, and keep the full code-host test run independent. | code | unit (inferred) |
 
 ## Scenario paths
 
 | SCN | FRs it passes |
 |---|---|
-| SCN-01 | FR-01.11, FR-01.29, FR-01.30 |
+| SCN-01 | FR-01.11, FR-01.29, FR-01.30, FR-01.31 |
 | SCN-02 | FR-01.01, FR-01.02, FR-01.03, FR-01.04, FR-01.05, FR-01.06, FR-01.12, FR-01.16, FR-01.25 |
 | SCN-03 | FR-01.09, FR-01.08 |
 | SCN-04 | FR-01.13 |
@@ -966,16 +967,6 @@ _Where the work detail lives_ at the end of this document.
   recorded "none" — is driven through a running system; a mobile screen counts
   only with passing test results from its own native package. Producing only
   documents counts as no test and fails the gate.
-- (E) [AC08] Given a project that declares how its test suite is laid out, when the
-  pre-finish test gate runs, then the test units run as parallel processes and
-  return the same pass-or-fail verdict as running them one after another. A unit
-  that fails only under concurrency is re-run alone in a clean directory and
-  that result is the one that counts, so a race can never falsely stop the work;
-  an infrastructure fault is retried once, and a fault that repeats still fails
-  the gate.
-- (E) [AC09] Given the parallel gate exists, when the shared build service runs, then
-  it still runs the same units one after another, as an independent cross-check
-  against a green that only parallel execution would produce.
 - (E) [AC10] Given the plugin is enabled, when the user types a prompt that asks for a change to a finished project, then the change workflow is offered and no other Shipwright phase command is suggested from words in the prompt; in a directory that is not a Shipwright project the offer stays silent and changes nothing.
   (iterate-2026-12-08-audit-hook-texts-mechanics)
 - (E) [AC20] Given a change is recorded by adding a criterion to a requirement that
@@ -1051,37 +1042,6 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-11-18-test-infra-tag-class)
 - (E) [AC56] Given the compliance refresh of a finishing run fails before it reports anything (for example a first run that still has to build the compliance plugin environment), when the failure is logged, then the log shows the real error lines from the failed process instead of only the advisory warnings printed before it, and still shows the generator errors the refresh reported as data.
   (iterate-2026-11-19-infra-tag-catalog-seed)
-- (E) [AC57] Given a project that names a group of slow tests together with the files whose change could break them, when the local pre-finish test gate runs for a change that touches none of those files, then that group is left out of the local run and the gate says which group it left out and why; when the change touches one of those files, or the changed files cannot be worked out, every test runs; and the shared build service still runs every test on every change.
-  (iterate-2026-11-29-f0-changelog-slow-git)
-- (E) [AC58] Given a change in a repository that maps its test groups to the files they read, when the local pre-finish test gate runs, then it runs only the test groups the changed files can reach, says which groups it left out and why, and records them as left out rather than passed; when the changed files cannot be worked out, a repository-wide input changed, or the operator asks for the full run, every group runs; and the shared build service still runs every test on every change.
-  (iterate-2026-11-30-f0-diff-selection)
-- (E) [AC59] Given several heavy local test runs on one machine, when each one starts, then it first waits for a share of the machine's processors from the same pool the pre-finish test gate uses, and its time limits start only once that share is granted, so waiting in the queue never counts against a test's time limit.
-  (iterate-2026-11-30-f0-diff-selection)
-- (E) [AC60] Given a machine on which starting a program has become far slower than normal, when the local pre-finish test gate starts, then it warns loudly with the measured start time and advises a reboot, and it still runs the tests.
-  (iterate-2026-11-30-f0-diff-selection)
-- (E) [AC61] Given a red local pre-finish test run followed by a fix, when the gate runs again and reuses the earlier results, then every test group the files changed since the earlier run can reach runs again in full, so a fix that breaks a group that was green before is caught locally.
-  (iterate-2026-11-30-f0-diff-selection)
-- (E) [AC62] Given a change for which the local pre-finish test gate runs only some test groups,
-  when the gate asks the machine-wide pool for processors, then it first works out which groups it
-  will run and asks only for as many processors as those groups can keep busy, never more than its
-  configured share, so a small selection leaves the rest of the pool to other runs on the same
-  machine.
-  (iterate-2026-11-30-f0-followups)
-- (E) [AC63] Given an ongoing change whose acceptance criteria were recorded before the build, when
-  the local pre-finish test gate selects test groups by the changed files, then it also runs every
-  test group holding a test tagged with one of those criteria; and when the changed-line coverage
-  check or the finishing check of required test layers still fails while groups were left out, the
-  failure names the left-out groups and says how to run every group.
-  (iterate-2026-11-30-f0-followups)
-- (E) [AC64] Given the operator starts the local pre-finish test gate with its own switches set,
-  such as the one that forces every test group or the one that turns off reusing earlier results,
-  when the gate starts the test processes, then none of those switches reaches the tests themselves,
-  so a test of the gate behaves the same whatever switches the operator used.
-  (iterate-2026-11-30-f0-followups)
-- (E) [AC65] Given local Linux or WSL2 with systemd user services and cgroup v2, when heavy test runs from different repositories under the same account request capacity, then they share one processor budget and each test's time limit starts after admission.
-- (E) [AC66] Given longer runs are active in the shared Linux test pool, when a short run's next block fits, then it can start before the longer runs finish, without overtaking an older block indefinitely.
-- (E) [AC67] Given a local Linux test block that completed, was cancelled or was abandoned, when the shared pool verifies that its test processes stopped, then it returns the share without waiting for the suite or its reports. Until then only that block's share stays reserved; fitting requests can use the remaining budget without being held up by a request that can no longer fit.
-- (E) [AC68] Given parallel execution is enabled for the shared Linux test pool, when the local gate selects the shared test group with enough files, then it uses the same file assignment rule and number of parts as the build service. Each selected file runs once on a successful split, and every part must have a current successful result. If there are too few files, the gate reports an unsplit serial run; an empty or invalid selection cannot pass.
 - (E) [AC69] Given a change reworded or removed a product element that a person had confirmed, when the checks that confirm the change run, then the change is refused unless a recorded confirmation of that very change exists; a project without a declared product intent is told that this does not apply and nothing fails.
 - (E) [AC70] Given a change is finished, when the closing summary is printed, then it tells the person in one to three plain lines what changed for them: one line when no requirement moved, a capability and one sentence per requirement when some did, and for a changed capability or key scenario a link to the read page with the note that it needs their confirmation.
 - (E) [AC72] Given a person answers a confirmation question about the product intent in a different working copy than the one the running change is built in, when the answer is recorded, then the record lands in the working copy of the running change, so the checks that finish that change find it.
@@ -1095,16 +1055,6 @@ _Where the work detail lives_ at the end of this document.
 - (E) [AC99] Given the recorder is handed text that is not valid UTF-8, when it runs, then nothing is recorded, the reason is printed and the turn goes on.
 - (E) [AC101] Given the product intent is confirmed in a window that shows only the first 2000 characters of a question, when the intent holds long wording, then every question is split so that its whole text fits that limit and no confirmation line is cut off, and when several non-goals are confirmed together, a non-goal longer than 200 characters is still offered in the pick-list instead of turning the whole question into accept or reject.
   (iterate-2026-12-05-u2b-3-stop2-dialogs)
-- (E) [AC103] Given tests that are bound to the key scenarios of the product intent and the files a change touches, when the scenario selection runs, then it lists the scenarios the change can reach, ranked by how closely the change touches them, takes at most 2 of them and at most 5 minutes of test time, says for every reached scenario it leaves out whether the cap or the time budget excluded it, and names the tests to run grouped by test folder; and when the changed files cannot be worked out, it takes none and says why.
-  (iterate-2026-12-05-u8a-bind-select)
-- (E) [AC104] Given the key scenarios of the product intent, the tests bound to them and the limits file of the selection, when the binding check runs, then it fails and names every scenario that has neither a bound test nor a stated reason for having none, every bound test whose scenario is not in the intent, every scenario mark that is not a plain scenario number, and every bound scenario without a measured run time, and it refuses a scenario that is both bound and listed as unbound.
-  (iterate-2026-12-05-u8a-bind-select)
-- (E) [AC105] Given the latest squash-merged changes of the main branch, when the history measurement runs, then for each change it prints the scenarios the change reaches, the ones taken, the ones left out, the minutes needed and whether the target of at most 2 scenarios and 5 minutes holds, and a timing run refuses to report minutes for a scenario whose tests fail.
-  (iterate-2026-12-05-u8a-bind-select)
-- (E) [AC106] Given a one-sentence change request and a throw-away project with a stubbed code host, when the key scenario SCN-01 runs through the iterate tools, then the request is sized, the new acceptance criterion is frozen before the first code commit, the test is committed first and fails before the code exists and passes after it, the review passes are recorded, the finalization verifier reports no error and no warning, and the pull request on the stub host is opened and merged pinned to the verified commit.
-  (iterate-2026-12-06-u8b-iterate-harness)
-- (E) [AC107] Given the SCN-01 scenario test, when it runs three times in a row, then each run stays under 5 minutes, touches neither the network nor a real GitHub, and leaves a normalised trace that is identical to the other runs and to the committed golden trace.
-  (iterate-2026-12-06-u8b-iterate-harness)
 - (E) [AC111] Given the documents every agent reads before it works (the project's conventions, architecture, decision index, constitution and top-level project instructions), when the iterate context loader runs, then it reports the size of each against one fixed ceiling of 80,000 bytes and says how much of an oversized document one read covers; by default, for every project, this only reports and never stops the work, and a project can set it so that a document over the ceiling fails the check.
   (iterate-2026-12-06-c2-size-ceiling)
 - (E) [AC112] Given a person ticks several non-goals in a confirmation question about the product intent, when the wording of a ticked item holds a comma or quotation marks and the answer therefore arrives with that item in quotation marks, then every ticked item is recorded as ticked and the answer is not mistaken for a typed comment, while a comment the person typed is still recorded as a comment.
@@ -1163,8 +1113,6 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-08-audit-hook-texts-mechanics)
 - (E) [AC144] Given the Shipwright repository's hooks and pipeline reference, when a change makes it larger than its agreed size ceiling, then the repository's tests fail and say how large it is, what the ceiling is, and that history and reasons belong in the decision records instead.
   (iterate-2026-12-08-c4-hooks-doc-shorten)
-- (E) [AC146] Given a local test run of this repository is certified in its Linux mirror and files a follow-up card in the tracked triage log there, when the run's results are copied back to the Windows working tree, then that card is appended to the triage log in the working tree, so it ships with the change, and entries already in the log are neither replaced nor duplicated.
-  (iterate-2026-12-09-f0-wsl-triage-copyback)
 - (E) [AC147] Given a project managed with Shipwright, when two branches each edit the same sentence of the project's conventions or architecture document and are merged locally, then the merge reports a conflict instead of silently keeping both versions, in a new project from the start and in an older project after its next iterate has repaired the attribute rules, while the event log and the triage log still merge by keeping both sides' lines.
   (iterate-2026-12-09-gitattributes-merge-text)
 - (E) [AC148] Given a change takes away a test's link to a requirement or criterion, when
@@ -2194,6 +2142,63 @@ _Where the work detail lives_ at the end of this document.
   guard itself never traps the session.
   (iterate-2026-10-09-iterate-stop-guard)
 
+<a id="fr-0131"></a>
+### FR-01.31 — Verify ongoing changes with local tests
+
+- (E) [AC08] Given a project that declares how its test suite is laid out, when the
+  pre-finish test gate runs, then the test units run as parallel processes and
+  return the same pass-or-fail verdict as running them one after another. A unit
+  that fails only under concurrency is re-run alone in a clean directory and
+  that result is the one that counts, so a race can never falsely stop the work;
+  an infrastructure fault is retried once, and a fault that repeats still fails
+  the gate.
+- (E) [AC09] Given the parallel gate exists, when the shared build service runs, then
+  it still runs the same units one after another, as an independent cross-check
+  against a green that only parallel execution would produce.
+- (E) [AC57] Given a project that names a group of slow tests together with the files whose change could break them, when the local pre-finish test gate runs for a change that touches none of those files, then that group is left out of the local run and the gate says which group it left out and why; when the change touches one of those files, or the changed files cannot be worked out, every test runs; and the shared build service still runs every test on every change.
+  (iterate-2026-11-29-f0-changelog-slow-git)
+- (E) [AC58] Given a change in a repository that maps its test groups to the files they read, when the local pre-finish test gate runs, then it runs only the test groups the changed files can reach, says which groups it left out and why, and records them as left out rather than passed; when the changed files cannot be worked out, a repository-wide input changed, or the operator asks for the full run, every group runs; and the shared build service still runs every test on every change.
+  (iterate-2026-11-30-f0-diff-selection)
+- (E) [AC59] Given several heavy local test runs on one machine, when each one starts, then it first waits for a share of the machine's processors from the same pool the pre-finish test gate uses, and its time limits start only once that share is granted, so waiting in the queue never counts against a test's time limit.
+  (iterate-2026-11-30-f0-diff-selection)
+- (E) [AC60] Given a machine on which starting a program has become far slower than normal, when the local pre-finish test gate starts, then it warns loudly with the measured start time and advises a reboot, and it still runs the tests.
+  (iterate-2026-11-30-f0-diff-selection)
+- (E) [AC61] Given a red local pre-finish test run followed by a fix, when the gate runs again and reuses the earlier results, then every test group the files changed since the earlier run can reach runs again in full, so a fix that breaks a group that was green before is caught locally.
+  (iterate-2026-11-30-f0-diff-selection)
+- (E) [AC62] Given a change for which the local pre-finish test gate runs only some test groups,
+  when the gate asks the machine-wide pool for processors, then it first works out which groups it
+  will run and asks only for as many processors as those groups can keep busy, never more than its
+  configured share, so a small selection leaves the rest of the pool to other runs on the same
+  machine.
+  (iterate-2026-11-30-f0-followups)
+- (E) [AC63] Given an ongoing change whose acceptance criteria were recorded before the build, when
+  the local pre-finish test gate selects test groups by the changed files, then it also runs every
+  test group holding a test tagged with one of those criteria; and when the changed-line coverage
+  check or the finishing check of required test layers still fails while groups were left out, the
+  failure names the left-out groups and says how to run every group.
+  (iterate-2026-11-30-f0-followups)
+- (E) [AC64] Given the operator starts the local pre-finish test gate with its own switches set,
+  such as the one that forces every test group or the one that turns off reusing earlier results,
+  when the gate starts the test processes, then none of those switches reaches the tests themselves,
+  so a test of the gate behaves the same whatever switches the operator used.
+  (iterate-2026-11-30-f0-followups)
+- (E) [AC65] Given local Linux or WSL2 with systemd user services and cgroup v2, when heavy test runs from different repositories under the same account request capacity, then they share one processor budget and each test's time limit starts after admission.
+- (E) [AC66] Given longer runs are active in the shared Linux test pool, when a short run's next block fits, then it can start before the longer runs finish, without overtaking an older block indefinitely.
+- (E) [AC67] Given a local Linux test block that completed, was cancelled or was abandoned, when the shared pool verifies that its test processes stopped, then it returns the share without waiting for the suite or its reports. Until then only that block's share stays reserved; fitting requests can use the remaining budget without being held up by a request that can no longer fit.
+- (E) [AC68] Given parallel execution is enabled for the shared Linux test pool, when the local gate selects the shared test group with enough files, then it uses the same file assignment rule and number of parts as the build service. Each selected file runs once on a successful split, and every part must have a current successful result. If there are too few files, the gate reports an unsplit serial run; an empty or invalid selection cannot pass.
+- (E) [AC103] Given tests that are bound to the key scenarios of the product intent and the files a change touches, when the scenario selection runs, then it lists the scenarios the change can reach, ranked by how closely the change touches them, takes at most 2 of them and at most 5 minutes of test time, says for every reached scenario it leaves out whether the cap or the time budget excluded it, and names the tests to run grouped by test folder; and when the changed files cannot be worked out, it takes none and says why.
+  (iterate-2026-12-05-u8a-bind-select)
+- (E) [AC104] Given the key scenarios of the product intent, the tests bound to them and the limits file of the selection, when the binding check runs, then it fails and names every scenario that has neither a bound test nor a stated reason for having none, every bound test whose scenario is not in the intent, every scenario mark that is not a plain scenario number, and every bound scenario without a measured run time, and it refuses a scenario that is both bound and listed as unbound.
+  (iterate-2026-12-05-u8a-bind-select)
+- (E) [AC105] Given the latest squash-merged changes of the main branch, when the history measurement runs, then for each change it prints the scenarios the change reaches, the ones taken, the ones left out, the minutes needed and whether the target of at most 2 scenarios and 5 minutes holds, and a timing run refuses to report minutes for a scenario whose tests fail.
+  (iterate-2026-12-05-u8a-bind-select)
+- (E) [AC106] Given a one-sentence change request and a throw-away project with a stubbed code host, when the key scenario SCN-01 runs through the iterate tools, then the request is sized, the new acceptance criterion is frozen before the first code commit, the test is committed first and fails before the code exists and passes after it, the review passes are recorded, the finalization verifier reports no error and no warning, and the pull request on the stub host is opened and merged pinned to the verified commit.
+  (iterate-2026-12-06-u8b-iterate-harness)
+- (E) [AC107] Given the SCN-01 scenario test, when it runs three times in a row, then each run stays under 5 minutes, touches neither the network nor a real GitHub, and leaves a normalised trace that is identical to the other runs and to the committed golden trace.
+  (iterate-2026-12-06-u8b-iterate-harness)
+- (E) [AC146] Given a local test run of this repository is certified in its Linux mirror and files a follow-up card in the tracked triage log there, when the run's results are copied back to the Windows working tree, then that card is appended to the triage log in the working tree, so it ships with the change, and entries already in the log are neither replaced nor duplicated.
+  (iterate-2026-12-09-f0-wsl-triage-copyback)
+
 ## Review note
 
 FR-01.29/AC44 requires every finalization route to run the same full set of checks.
@@ -2299,6 +2304,26 @@ A nested run uses its parent's grant.
 | `FR-01.11/AC24` | `FR-01.30/AC24` |
 | `FR-01.11/AC25` | `FR-01.30/AC25` |
 | `FR-01.11/AC43` | `FR-01.30/AC43` |
+| `FR-01.11/AC08` | `FR-01.31/AC08` |
+| `FR-01.11/AC09` | `FR-01.31/AC09` |
+| `FR-01.11/AC57` | `FR-01.31/AC57` |
+| `FR-01.11/AC58` | `FR-01.31/AC58` |
+| `FR-01.11/AC59` | `FR-01.31/AC59` |
+| `FR-01.11/AC60` | `FR-01.31/AC60` |
+| `FR-01.11/AC61` | `FR-01.31/AC61` |
+| `FR-01.11/AC62` | `FR-01.31/AC62` |
+| `FR-01.11/AC63` | `FR-01.31/AC63` |
+| `FR-01.11/AC64` | `FR-01.31/AC64` |
+| `FR-01.11/AC65` | `FR-01.31/AC65` |
+| `FR-01.11/AC66` | `FR-01.31/AC66` |
+| `FR-01.11/AC67` | `FR-01.31/AC67` |
+| `FR-01.11/AC68` | `FR-01.31/AC68` |
+| `FR-01.11/AC103` | `FR-01.31/AC103` |
+| `FR-01.11/AC104` | `FR-01.31/AC104` |
+| `FR-01.11/AC105` | `FR-01.31/AC105` |
+| `FR-01.11/AC106` | `FR-01.31/AC106` |
+| `FR-01.11/AC107` | `FR-01.31/AC107` |
+| `FR-01.11/AC146` | `FR-01.31/AC146` |
 
 ## Provenance
 

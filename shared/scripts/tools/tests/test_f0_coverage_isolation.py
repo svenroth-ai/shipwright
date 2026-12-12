@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from scripts.tools.suite_coverage import GATE_PASSED, prepare_coverage, run_gate
 
 
-@pytest.mark.covers("FR-01.11/AC62")
+@pytest.mark.covers("FR-01.31/AC62")
 def test_successor_excludes_a_late_write_in_the_retired_coverage_directory(tmp_path):
     (tmp_path / "pyproject.toml").touch()
     retired = prepare_coverage(tmp_path)

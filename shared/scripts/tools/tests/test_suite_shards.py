@@ -18,7 +18,7 @@ from scripts.tools.suite_retention import Retention
 from scripts.tools.suite_shards import configured_count, execute_shards, partition_shared
 from scripts.tools.suite_units import PASS, SHARED_MARKERS, Unit
 
-pytestmark = pytest.mark.covers("FR-01.11/AC68")
+pytestmark = pytest.mark.covers("FR-01.31/AC68")
 
 
 def _collection(tmp_path):
@@ -181,7 +181,7 @@ def test_real_serial_shards_match_ci_and_stage_one_report(tmp_path, monkeypatch,
                    for case in parse(report).iter("testcase")) == counts
 
 
-@pytest.mark.covers("FR-01.11/AC08")
+@pytest.mark.covers("FR-01.31/AC08")
 @pytest.mark.parametrize("case", ["green", "missing", "mixed", "interrupt"])
 def test_infra_retry_that_exposes_a_test_failure_gets_serial_verdict(tmp_path, monkeypatch, case):
     counts = _collection(tmp_path)

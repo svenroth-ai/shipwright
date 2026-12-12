@@ -67,7 +67,7 @@ def test_every_f0_unit_is_a_root_of_one_ci_group(ci_text):
     assert "ci_test_groups.py run" in ci_text
 
 
-@pytest.mark.covers("FR-01.11/AC09")
+@pytest.mark.covers("FR-01.31/AC09")
 def test_ci_still_runs_the_same_shared_dirs(ci_text):
     """AC09: the shared build service runs the same units serially, as an
     independent cross-check - each shared dir is a root of the CI map."""

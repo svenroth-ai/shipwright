@@ -24,7 +24,7 @@ from scripts.tools.suite_report import render_run_report, reproduce_command  # n
 from scripts.tools.suite_resume_state import unit_signature  # noqa: E402
 from scripts.tools.suite_units import Unit  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC57")
+pytestmark = pytest.mark.covers("FR-01.31/AC57")
 
 GATE = mod.Gate("slow_git", ("shipwright-alpha",), ("plugins/shipwright-alpha/**",))
 
@@ -161,7 +161,7 @@ def test_plugin_refuses_a_missing_map_instead_of_marking_nothing(tmp_path):
     assert done.returncode == 4 and "SHIPWRIGHT_F0_MARKS" in done.stdout + done.stderr
 
 
-@pytest.mark.covers("FR-01.11/AC68")
+@pytest.mark.covers("FR-01.31/AC68")
 def test_the_plugin_directory_holds_only_the_plugin():
     # Only these runner-owned modules may be exposed on pytest's import path.
     names = {p.name for p in mod.PLUGIN_DIR.iterdir() if p.name != "__pycache__"}

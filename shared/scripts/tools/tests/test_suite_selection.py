@@ -21,7 +21,7 @@ import scripts.tools.suite_selection_refs as refs  # noqa: E402
 
 from scripts.tools.tests._suite_selection_fixtures import _REPO, EMPTY, RULES, SHARED, UNITS, _index  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC58")
+pytestmark = pytest.mark.covers("FR-01.31/AC58")
 
 
 def _sel(changed, index=EMPTY, rules=RULES):

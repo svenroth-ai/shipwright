@@ -147,7 +147,7 @@ def _latest_manifest(root: Path) -> tuple[dict, Path]:
     return json.loads((runs[-1] / "manifest.json").read_text(encoding="utf-8")), runs[-1]
 
 
-@pytest.mark.covers("FR-01.11/AC61")
+@pytest.mark.covers("FR-01.31/AC61")
 def test_a_fix_round_reruns_the_unit_the_fix_reaches_and_reuses_the_green_unit(tmp_path,
                                                                                 monkeypatch):
     """The fix edits beta's own code, so beta runs in FULL (its other tests could break -

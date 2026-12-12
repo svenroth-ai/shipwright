@@ -32,7 +32,7 @@ def _gap(key: str) -> LayerGap:
                     reason="MISSING", source="explicit")
 
 
-@pytest.mark.covers("FR-01.11/AC63")
+@pytest.mark.covers("FR-01.31/AC63")
 def test_the_note_names_this_runs_skipped_units_and_the_full_switch(tmp_path):
     _provenance(tmp_path, {"run_id": "it-x", "selection_local": {
         "skipped_units": {"shipwright-beta": "why", "integration-tests": "why"}}})
@@ -45,7 +45,7 @@ def test_the_note_names_this_runs_skipped_units_and_the_full_switch(tmp_path):
     assert selection_skip_note(tmp_path / "nowhere", "it-x") == ""
 
 
-@pytest.mark.covers("FR-01.11/AC63")
+@pytest.mark.covers("FR-01.31/AC63")
 def test_a_hard_gap_carries_the_note_and_still_fails():
     verdict = CrossLayerVerdict(changed_keys=["a::FR-09.01"], hard=[_gap("a::FR-09.01")])
     result = _lc._cross_layer_result("n", verdict, "", "F0 skipped 1 test unit(s): x")
@@ -54,7 +54,7 @@ def test_a_hard_gap_carries_the_note_and_still_fails():
     assert plain.ok is False and "NOTE: F0 skipped" not in plain.detail
 
 
-@pytest.mark.covers("FR-01.11/AC63")
+@pytest.mark.covers("FR-01.31/AC63")
 def test_the_f11_check_reads_the_staged_selection_into_its_gap(tmp_path, monkeypatch):
     """Wiring: check_cross_layer_coverage itself reads this run's staged selection."""
     _provenance(tmp_path, {"run_id": "it-x", "selection_local": {

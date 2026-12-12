@@ -8,7 +8,7 @@ import pytest
 
 from tools.verifiers._tag_binding_py import py_shapes
 
-pytestmark = pytest.mark.covers("FR-01.11/AC104")
+pytestmark = pytest.mark.covers("FR-01.31/AC104")
 
 BODY = "\n\ndef test_x():\n    assert 1\n"
 

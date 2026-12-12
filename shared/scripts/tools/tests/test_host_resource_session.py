@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from scripts.lib import host_resource_session as scopes
 from scripts.lib.host_resource_lease import HostLeaseError, host_resource_lease
 
-pytestmark = pytest.mark.covers("FR-01.11/AC67")
+pytestmark = pytest.mark.covers("FR-01.31/AC67")
 
 _SHARED = str(Path(__file__).resolve().parents[3])
 _OWNER = r'''

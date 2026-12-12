@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent.parent))
 
 import scripts.tools.suite_host_health as mod  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC60")
+pytestmark = pytest.mark.covers("FR-01.31/AC60")
 
 
 def _clock(step: float):

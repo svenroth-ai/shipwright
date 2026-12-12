@@ -47,7 +47,7 @@ def _step(run, name):
     return [s for s in run.steps if s.step == name]
 
 
-@pytest.mark.covers("FR-01.11/AC106")
+@pytest.mark.covers("FR-01.31/AC106")
 def test_the_change_is_built_test_first_checked_and_merged(first):
     run, _, _ = first
     seen = list(dict.fromkeys(s.step for s in run.steps))
@@ -77,7 +77,7 @@ def _drift(golden, text):
     return f"the SCN-01 trace drifted from the golden trace:\n{diff}"
 
 
-@pytest.mark.covers("FR-01.11/AC107")
+@pytest.mark.covers("FR-01.31/AC107")
 def test_three_independent_runs_leave_the_committed_golden_trace_within_budget(first, tmp_path):
     assert GOLDEN.is_file(), "no golden trace: uv run integration-tests/_scn01_trace.py --regen"
     golden = GOLDEN.read_text(encoding="utf-8")

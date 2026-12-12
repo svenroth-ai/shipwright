@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent.parent))
 
 from scripts.tools.suite_gating import expand, first_match  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC57")
+pytestmark = pytest.mark.covers("FR-01.31/AC57")
 
 ROOT = Path(__file__).resolve().parents[4]
 PLUGIN = ROOT / "plugins" / "shipwright-changelog"
