@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-import sys
+import json
 from pathlib import Path
 
-sys.path.append(str(Path(__file__).resolve().parent))  # after shared/scripts: tests/ has its own `tools`
+import pytest
 
-import pytest  # noqa: E402
-
-from _cascade_trigger_fixtures import hermetic_git, make_repo  # noqa: E402, F401 - autouse fixture
-from _surface_check_fixtures import check, cli_block, playwright, stage, write_entry  # noqa: E402
+from lib import evidence_drop
+from shared.tests._cascade_trigger_fixtures import hermetic_git, make_repo  # noqa: F401 - autouse fixture
+from shared.tests._surface_check_fixtures import check, cli_block, playwright, stage, write_entry
 
 INBOX = "e2e/inbox.spec.ts"
 OTHER = "e2e/other.spec.ts"
@@ -76,3 +75,25 @@ def test_a_passing_viewport_cannot_hide_another_viewports_failure(tmp_path, fail
     write_entry(root, {**cli_block(tests_run=1, runner=RUNNER), "surface": "web"})
     result = check(root, sha)
     assert result.is_failure and "failing" in result.detail and "opens the inbox" in result.detail
+
+
+@pytest.mark.covers("FR-01.11/AC07")
+def test_restaging_cannot_mix_old_verdicts_with_new_execution_counts(tmp_path, monkeypatch):
+    root, sha = make_repo(tmp_path, {INBOX: "// inbox\n"})
+    report = _report(root, [_case("390", "passed")])
+    report["suites"].pop()  # the first snapshot alone cannot support a claim of two
+    stage(root, pw=report)
+    write_entry(root, {**cli_block(tests_run=2, runner="npx playwright test"), "surface": "web"})
+    path = evidence_drop.evidence_dir(root) / evidence_drop.REPORT_NAMES["playwright"]
+    replacement = _report(root, [_case("390", "passed"), _case("820", "passed"), _case("1180", "failed")])
+    original_read = Path.read_text
+
+    def replace_after_read(file, *args, **kwargs):
+        text = original_read(file, *args, **kwargs)
+        if file == path:
+            path.write_text(json.dumps(replacement), encoding="utf-8")
+        return text
+
+    monkeypatch.setattr(Path, "read_text", replace_after_read)
+    result = check(root, sha)
+    assert result.is_failure and "only 1 passing web" in result.detail

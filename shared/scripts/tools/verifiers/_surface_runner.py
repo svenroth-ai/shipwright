@@ -141,16 +141,18 @@ def passing_case_counts(project_root: Path, evio, vitest: bool = False) -> dict[
     return counts
 
 
-def staged_playwright_cases(project_root: Path, evio) -> dict[str, int] | None:
-    """Read execution counts from the single provenance-listed Playwright report."""
-    prov = evidence_drop.read_provenance(project_root) or {}
-    if "playwright" not in (prov.get("reports") or {}):
-        return None
+def staged_playwright_evidence(project_root: Path, evio, prov: dict) -> tuple[dict, dict[str, int]] | None:
+    """Read verdicts and counts from one snapshot of the verified staged report."""
     path = evidence_drop.evidence_dir(project_root) / evidence_drop.REPORT_NAMES["playwright"]
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        return evio.read_playwright_cases(data, root=project_root)
-    except Exception:  # noqa: BLE001 - no fallback to traceability counts for unread browser evidence
+        if evidence_drop.read_provenance(project_root) != prov:
+            return None  # staging cleared or replaced the sidecar during the read
+        results = _results(evio, project_root, prov, playwright=data)
+        if results is None:
+            return None
+        return results, evio.read_playwright_cases(data, root=project_root)
+    except Exception:  # noqa: BLE001 - unread or malformed browser evidence never passes
         return None
 
 

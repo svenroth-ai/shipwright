@@ -16,51 +16,85 @@
     },
     "plan": {
       "review_type": "plan",
-      "status": "pending",
+      "status": "not_applicable",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
-      "disposition": null,
-      "recorded_by": null,
+      "completed_at": "2026-12-12T07:12:47.668809+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
     },
     "code": {
       "review_type": "code",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/tools/verifiers/_surface_evidence.py",
+          "line": 185,
+          "finding": "The web gate reads verdicts and execution counts from separate snapshots of the same mutable staged report. If staging replaces the report between those reads, F11 can take a passing verdict from a report with one pass and a count of two from its replacement with two passes and a failing entry under the same file/title. A claim of two then passes even though neither report supports it. The count reader checks only that the current sidecar lists Playwright, not that it is the sidecar already verified for this run and revision.",
+          "suggestion": "Read the staged Playwright report once and derive both folded verdicts and passing counts from that same data, under the provenance verified for this run. Add a regression test that simulates restaging between evidence reads and confirms the two reports cannot jointly satisfy the claim.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "architecture",
+          "file": "shared/tests/test_surface_playwright_cases.py",
+          "line": 8,
+          "finding": "The new test adds its own directory to the process-wide import path, contrary to the explicit test convention at line 159 of .shipwright/agent_docs/conventions.md. Appending rather than prepending does not remove that global import-path change.",
+          "suggestion": "Use package-qualified fixture imports or register the fixtures through pytest without adding the test directory to sys.path.",
+          "source": "code-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-12T07:13:37.275840+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "code-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewer_notes": "Static review only: no files edited, no tests executed, and no browser tests changed in the supplied diff. For a stable staged report, the shared traversal and verdict reducer preserve file/title identity, named-path scoping, and the existing skip, retry and failure semantics."
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "concurrency and ordering",
+          "file": "shared/scripts/tools/verifiers/_surface_runner.py",
+          "line": null,
+          "finding": "Claim under doubt: An unchanged verified provenance sidecar binds the single Playwright snapshot to the verified run and revision. — Two concurrent staging writers for the same project root can publish the first writer's sidecar after the second writer has copied its report. Both verdict and count then come from the same report, but it need not be the first writer's report. The new read-once regression tests mixed reader snapshots, not competing publication.",
+          "suggestion": "Enforce a single writer or bind provenance to the exact report bytes used by the reader.",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": null,
-      "disposition": null,
-      "recorded_by": null,
+      "completed_at": "2026-12-12T07:19:56.993483+00:00",
+      "disposition": "The competing-writer association is pre-existing for all staged report readers. This fix eliminates mixed reads within the web gate; a new provenance protocol would invalidate existing staged evidence and is outside the correction.",
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus"
     },
     "external_code": {
       "review_type": "external_code",
-      "status": "pending",
+      "status": "not_applicable",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
-      "disposition": null,
-      "recorded_by": null,
+      "completed_at": "2026-12-12T07:12:48.155791+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
     },
     "spec": {
       "review_type": "spec",
@@ -88,27 +122,29 @@
     },
     "plan_internal": {
       "review_type": "plan_internal",
-      "status": "pending",
+      "status": "not_applicable",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
-      "disposition": null,
-      "recorded_by": null,
+      "completed_at": "2026-12-12T07:12:47.838841+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
     },
     "architecture_internal": {
       "review_type": "architecture_internal",
-      "status": "pending",
+      "status": "not_applicable",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
-      "disposition": null,
-      "recorded_by": null,
+      "completed_at": "2026-12-12T07:12:48.001422+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
     }
   }
 }

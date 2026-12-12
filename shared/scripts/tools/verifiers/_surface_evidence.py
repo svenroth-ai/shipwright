@@ -51,7 +51,7 @@ from ._surface_runner import (  # noqa: E402
     passing_case_count,
     passing_case_counts,
     runner_test_paths,
-    staged_playwright_cases,
+    staged_playwright_evidence,
     under,
 )
 
@@ -78,8 +78,7 @@ _RERUN = ("re-run this run's tests (F0, and F0.5 for the surface) on this revisi
 
 
 def _provenance_problem(project_root: Path, run_id: str, commit: str, surface: str,
-                        branch_paths: list[str]) -> tuple[str | None, str]:
-    prov = evidence_drop.read_provenance(project_root)
+                        branch_paths: list[str], prov: dict) -> tuple[str | None, str]:
     rerun = _RERUN.format(run_id=run_id)
     if not prov or not prov.get("reports"):
         return f"absent: no staged evidence for surface={surface}. To repair, {rerun}", ""
@@ -140,7 +139,8 @@ def evidence_problem(project_root: Path, run_id: str, commit: str, block: dict,
                 "project are understood), so no staged result can be tied to it. Drive the surface "
                 "through a test file named in --runner (e.g. `uv run pytest <path/to/test_file.py>`) "
                 "and stage its report"), ""
-    problem, note = _provenance_problem(project_root, run_id, commit, surface, list(branch_paths))
+    prov = evidence_drop.read_provenance(project_root) or {}
+    problem, note = _provenance_problem(project_root, run_id, commit, surface, list(branch_paths), prov)
     if problem:
         return problem, ""
     loaded = _load_collector()
@@ -153,16 +153,23 @@ def evidence_problem(project_root: Path, run_id: str, commit: str, block: dict,
         return {tid: e for tid, e in results.items()
                 if (not needed or e.get("runner") in needed) and (native_scope is None or native_scope.owner(tid) is not None)}
 
-    # No commit: fresh_evidence's own ancestry test is replaced by revision_problem above,
-    # which also accepts a consolidated (soft-reset) head whose tested tree equals the commit.
-    results = of_surface(fresh_evidence(project_root, run_id, "", loaded[2]))
+    if surface == "web":
+        web_evidence = staged_playwright_evidence(project_root, loaded[2], prov)
+        if web_evidence is None:
+            return "the staged Playwright evidence could not be read consistently; re-stage this run's report", ""
+        results, per_case = web_evidence
+    else:
+        # No commit: revision_problem above also accepts a consolidated head with the same tested tree.
+        results = of_surface(fresh_evidence(project_root, run_id, "", loaded[2]))
     if not results:
         return f"absent: the staged reports parse to no {surface} test results", ""
     if named:
-        latest = latest_attempts(project_root, loaded[2])
-        if latest is None:
-            return "the staged reports could not be re-read per attempt; F11 does not pass unread evidence", ""
-        results = {tid: e for tid, e in of_surface(latest).items() if under(tid, named)}
+        if surface != "web":
+            latest = latest_attempts(project_root, loaded[2])
+            if latest is None:
+                return "the staged reports could not be re-read per attempt; F11 does not pass unread evidence", ""
+            results = of_surface(latest)
+        results = {tid: e for tid, e in results.items() if under(tid, named)}
         scope = f"under the runner's {len(named)} test path(s), latest staged attempt per test"
         for path in named:
             if not any(under(tid, [path]) for tid in _passing(results)):
@@ -182,9 +189,6 @@ def evidence_problem(project_root: Path, run_id: str, commit: str, block: dict,
     tests_run = block.get("tests_run")
     # Count in the runner's unit; the index folds cases for traceability, not execution totals.
     if surface == "web":
-        per_case = staged_playwright_cases(project_root, loaded[2])
-        if per_case is None:
-            return "the staged Playwright case counts could not be read; F11 does not pass unread evidence", ""
         cases = sum(per_case.get(tid, 0) for tid in passed)
     else:
         cases = _case_count(passed, results, passing_case_counts(project_root, loaded[2], vitest=native_scope is not None),
