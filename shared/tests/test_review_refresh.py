@@ -49,7 +49,7 @@ def _call(tool, *argv: str) -> tuple[int, str]:
 
 def _args(project: Path, *rest: str) -> list[str]:
     return ["--project-root", str(project), "--run-id", RUN_ID, *rest]
-pytestmark = pytest.mark.covers("FR-01.11/AC75")
+pytestmark = pytest.mark.covers("FR-01.28/AC75")
 LINES = "40"
 
 

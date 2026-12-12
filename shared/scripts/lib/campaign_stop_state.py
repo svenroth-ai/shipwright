@@ -1,4 +1,4 @@
-"""Durable campaign state for the campaign Stop guard (FR-01.11 AC100).
+"""Durable campaign state for the campaign Stop guard (FR-01.28/AC100).
 
 Ownership and openness come from files on disk, never from the transcript
 wording of a skill start: the session's run pointer names a ``campaign-*``

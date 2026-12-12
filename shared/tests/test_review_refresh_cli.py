@@ -13,7 +13,7 @@ from _review_cli_harness import RUN_ID  # noqa: E402
 from test_review_refresh import REFRESH, _args, _call, _cascade, _git  # noqa: E402
 from test_review_states import _identity, _seal, unit  # noqa: E402,F401
 
-pytestmark = pytest.mark.covers("FR-01.11/AC75")
+pytestmark = pytest.mark.covers("FR-01.28/AC75")
 
 
 def test_an_unsafe_run_id_is_a_usage_error_not_a_traceback(unit):  # noqa: F811

@@ -60,7 +60,7 @@ def _read(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-@pytest.mark.covers("FR-01.11/AC85")
+@pytest.mark.covers("FR-01.28/AC85")
 def test_append_to_a_running_loop_adds_units_clears_the_hold_and_reactivates(tmp_path):
     state, cdir = _campaign(tmp_path, [_row("T0"), _row("T9", "running", attempt_id="l1-T9-a0")])
     out = au.add_units(state, cdir, [unit("T1"), unit("Tz", ["T1"])], clear_gate_hold="gate 1 answered")
@@ -73,7 +73,7 @@ def test_append_to_a_running_loop_adds_units_clears_the_hold_and_reactivates(tmp
     assert st["units"][3]["depends_on"] == ["T1"] and st["units_appended"][0]["ids"] == ["T1", "Tz"]
 
 
-@pytest.mark.covers("FR-01.11/AC85")
+@pytest.mark.covers("FR-01.28/AC85")
 def test_a_new_unit_is_claimable_by_next_batch(tmp_path, capsys):
     state, cdir = _campaign(tmp_path)
     au.add_units(state, cdir, [unit("T1", [])], clear_gate_hold="r")
@@ -81,7 +81,7 @@ def test_a_new_unit_is_claimable_by_next_batch(tmp_path, capsys):
     assert rc == 0 and [c["id"] for c in json.loads(capsys.readouterr().out)["claimed"]] == ["T1"]
 
 
-@pytest.mark.covers("FR-01.11/AC85")
+@pytest.mark.covers("FR-01.28/AC85")
 @pytest.mark.parametrize("units, rows, extra, why", [
     ([unit("T9")], [_row("T0"), _row("T9", "running", attempt_id="l1-T9-a0")], {}, "already claimed or finished"),
     ([unit("T9")], [_row("T0"), _row("T9", "merged")], {}, "already claimed or finished"),
@@ -112,7 +112,7 @@ def test_refusals_write_nothing(tmp_path, units, rows, extra, why):
     assert _bytes(state, cdir) == before
 
 
-@pytest.mark.covers("FR-01.11/AC85")
+@pytest.mark.covers("FR-01.28/AC85")
 def test_a_wave_unit_stays_blocked_until_tz_is_merged(tmp_path, capsys):
     state, cdir = _campaign(tmp_path)
     au.add_units(state, cdir, [unit("Tz", []), unit("Wf-F-01", ["Tz"])], clear_gate_hold="r")
@@ -130,7 +130,7 @@ def test_a_wave_unit_stays_blocked_until_tz_is_merged(tmp_path, capsys):
     assert is_unit_ready(wave, st["units"])
 
 
-@pytest.mark.covers("FR-01.11/AC86")
+@pytest.mark.covers("FR-01.28/AC86")
 def test_the_three_stores_agree_after_an_append(tmp_path):
     state, cdir = _campaign(tmp_path)
     au.add_units(state, cdir, [unit("T1"), unit("Tp", ["T1"], slug="promises")], clear_gate_hold="r")
@@ -145,7 +145,7 @@ def test_the_three_stores_agree_after_an_append(tmp_path):
     assert status["sub_iterates"][2]["depends_on"] == ["T1"] and status["sub_iterates"][2]["status"] == "pending"
 
 
-@pytest.mark.covers("FR-01.11/AC87")
+@pytest.mark.covers("FR-01.28/AC87")
 @pytest.mark.parametrize("fail_on", ["spec", "campaign.md", "status.json", "loop_state.json"])
 def test_an_interrupted_append_leaves_no_claimable_half_unit_and_a_retry_heals(tmp_path, monkeypatch, fail_on):
     state, cdir = _campaign(tmp_path)
@@ -172,7 +172,7 @@ def test_an_interrupted_append_leaves_no_claimable_half_unit_and_a_retry_heals(t
     assert [r["id"] for r in _read(cdir / "status.json")["sub_iterates"]] == ["T0", "T1", "Tp"] and _md_ids(cdir) == ["T0", "T1", "Tp"]
 
 
-@pytest.mark.covers("FR-01.11/AC86")
+@pytest.mark.covers("FR-01.28/AC86")
 def test_a_status_row_that_disagrees_is_refused_not_overwritten(tmp_path):
     state, cdir = _campaign(tmp_path)
     s = _read(cdir / "status.json")
@@ -187,7 +187,7 @@ def test_a_status_row_that_disagrees_is_refused_not_overwritten(tmp_path):
         au.add_units(state, cdir, [unit("T2")])
 
 
-@pytest.mark.covers("FR-01.11/AC85")
+@pytest.mark.covers("FR-01.28/AC85")
 def test_without_a_hold_reason_the_hold_stays_and_a_missing_hold_is_not_an_error(tmp_path):
     state, cdir = _campaign(tmp_path)
     au.add_units(state, cdir, [unit("T1")])
@@ -205,7 +205,7 @@ def _cli(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, str(LOOP_CLAIM), "add-units", *args], capture_output=True, text=True, timeout=120)
 
 
-@pytest.mark.covers("FR-01.11/AC85")
+@pytest.mark.covers("FR-01.28/AC85")
 def test_the_loop_claim_command_appends_and_refuses(tmp_path):
     state, cdir = _campaign(tmp_path)
     f = tmp_path / "units.json"
@@ -219,7 +219,7 @@ def test_the_loop_claim_command_appends_and_refuses(tmp_path):
     assert bad.returncode == 1
 
 
-@pytest.mark.covers("FR-01.11/AC86")
+@pytest.mark.covers("FR-01.28/AC86")
 def test_the_status_lock_follows_the_campaign_layout(tmp_path):
     state, cdir = _campaign(tmp_path)
     assert au.loop_lock_for(cdir) == state.parent / "loop.lock"
@@ -233,7 +233,7 @@ def test_the_status_lock_follows_the_campaign_layout(tmp_path):
         au.add_units(other, cdir, [unit("T1")])
 
 
-@pytest.mark.covers("FR-01.11/AC86")
+@pytest.mark.covers("FR-01.28/AC86")
 def test_a_title_with_exotic_line_breaks_stays_one_table_row_and_a_crlf_spec_retries_clean(tmp_path):
     state, cdir = _campaign(tmp_path)
     u = {**unit("T1"), "title": "a\u2028b\x0bc|d", "spec": "# one\r\ntwo\r\n"}
@@ -248,7 +248,7 @@ def test_a_title_with_exotic_line_breaks_stays_one_table_row_and_a_crlf_spec_ret
     assert [x["id"] for x in _read(state)["units"]] == ["T0", "T1"] and _md_ids(cdir) == ["T0", "T1"]
 
 
-@pytest.mark.covers("FR-01.11/AC86")
+@pytest.mark.covers("FR-01.28/AC86")
 def test_a_sibling_campaign_directory_under_the_same_lock_is_refused_and_nothing_changes(tmp_path):
     state, cdir = _campaign(tmp_path)
     sib = cdir.parent / "dfp-other"
@@ -262,7 +262,7 @@ def test_a_sibling_campaign_directory_under_the_same_lock_is_refused_and_nothing
     assert _bytes(state, sib) == before and _read(state).get("gate_hold")
 
 
-@pytest.mark.covers("FR-01.11/AC86")
+@pytest.mark.covers("FR-01.28/AC86")
 def test_leftover_rows_with_other_content_are_refused_in_campaign_md_and_in_status_json(tmp_path):
     state, cdir = _campaign(tmp_path)
     md = cdir / "campaign.md"
@@ -283,7 +283,7 @@ def test_leftover_rows_with_other_content_are_refused_in_campaign_md_and_in_stat
         au.add_units(state2, cdir2, [unit("T1")])
 
 
-@pytest.mark.covers("FR-01.11/AC86")
+@pytest.mark.covers("FR-01.28/AC86")
 def test_a_leftover_spec_that_is_not_utf8_is_refused_and_a_failing_require_check_writes_nothing(tmp_path):
     state, cdir = _campaign(tmp_path)
     (cdir / "sub-iterates" / "T1-t1.md").write_bytes(bytes([255, 254]) + b" not text")

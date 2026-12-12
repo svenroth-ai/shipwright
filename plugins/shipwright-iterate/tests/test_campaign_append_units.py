@@ -45,7 +45,7 @@ def _start(root: Path, units: list[dict]) -> tuple[Path, Path]:
     return state, Path(written["campaign_dir"])
 
 
-@pytest.mark.covers("FR-01.11/AC86")
+@pytest.mark.covers("FR-01.28/AC86")
 def test_an_appended_unit_is_byte_for_byte_what_init_writes(tmp_path):
     both = _units(3, ["U0"])
     whole, wdir = _start(tmp_path / "whole", both)
@@ -66,7 +66,7 @@ def test_an_appended_unit_is_byte_for_byte_what_init_writes(tmp_path):
     assert whole_rows == part_rows   # the loop rows have the shape the loop writes at init
 
 
-@pytest.mark.covers("FR-01.11/AC86")
+@pytest.mark.covers("FR-01.28/AC86")
 def test_concurrent_update_status_and_append_lose_no_update(tmp_path):
     n = 6
     state, cdir = _start(tmp_path, _units(n))
@@ -87,7 +87,7 @@ def test_concurrent_update_status_and_append_lose_no_update(tmp_path):
     assert [u["id"] for u in json.loads(state.read_text(encoding="utf-8"))["units"]] == [f"U{i}" for i in range(n)] + [f"X{i}" for i in range(3)]
 
 
-@pytest.mark.covers("FR-01.11/AC86")
+@pytest.mark.covers("FR-01.28/AC86")
 def test_update_status_reactivates_nothing_by_itself_but_the_append_does(tmp_path):
     state, cdir = _start(tmp_path, _units(1))
     subprocess.run([sys.executable, str(TOOLS / "campaign_progress.py"), "update-status", "--campaign-dir", str(cdir), "--sub-iterate-id", "U0", "--status", "complete"],

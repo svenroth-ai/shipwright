@@ -5,7 +5,7 @@ it, Stage 1 and the Step 3.4 re-check each re-derived `small` from a 113-178 lin
 diff, and the F11 gate agreed with the wrong record. This drives the REAL planner
 (`campaign_init.py`), the REAL Stage-1 classifier, the REAL re-check CLI against a
 REAL git repo with an ordinary ~120-line change, and the REAL `run_all_checks`
-registry, as subprocesses (FR-01.11/AC52).
+registry, as subprocesses (FR-01.28/AC52).
 """
 
 from __future__ import annotations
@@ -82,7 +82,7 @@ def _gate(repo: Path):
 
 
 @pytest.mark.integration
-@pytest.mark.covers("FR-01.11/AC52")
+@pytest.mark.covers("FR-01.28/AC52")
 def test_declared_medium_unit_with_a_small_diff_stays_medium_end_to_end(repo: Path):
     spec = _plan(repo, "medium")
     code, stage1 = _run(str(LIB / "classify_complexity.py"), "--message", spec.read_text(encoding="utf-8"), "--spec", str(spec))
@@ -105,7 +105,7 @@ def test_declared_medium_unit_with_a_small_diff_stays_medium_end_to_end(repo: Pa
 
 
 @pytest.mark.integration
-@pytest.mark.covers("FR-01.11/AC52")
+@pytest.mark.covers("FR-01.28/AC52")
 def test_unit_declaring_nothing_keeps_todays_small(repo: Path):
     spec = _plan(repo, None)
     code, out = _recheck(repo, spec, stage1="small")

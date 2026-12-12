@@ -1,4 +1,4 @@
-"""Blocker lifetime and quiet-lock tests for the campaign Stop guard (FR-01.11 AC100)."""
+"""Blocker lifetime and quiet-lock tests for the campaign Stop guard (FR-01.28/AC100)."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from lib import campaign_stop_guard as csg  # noqa: E402
 from lib import campaign_stop_state as st  # noqa: E402
 from lib import iterate_stop_guard as isg  # noqa: E402
 
-pytestmark = pytest.mark.covers("FR-01.11/AC100")
+pytestmark = pytest.mark.covers("FR-01.28/AC100")
 
 
 def _new_session(main, sid="sess-b"):

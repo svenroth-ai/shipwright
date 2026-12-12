@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-12-k2-cut-campaign-flow",
+  "date": "2026-12-12",
+  "section": "Iterate - Change: Campaign requirement ownership",
+  "title": "Give unattended campaigns one requirement owner",
+  "context": "Campaign execution and ongoing single-change work shared one requirements owner. The campaign scenarios need a distinct traceable owner without any runtime change.",
+  "decision": "Move ten unchanged criteria into FR-01.28 under CAP-05. Assign SCN-13 to FR-01.28 and add FR-01.28 alongside FR-01.01 on SCN-14; leave SCN-01 and SCN-12 unchanged.",
+  "consequences": "No structural impact. The strict split needed no exception; previous move rows and every criterion test link survive. The two external architecture reviewers approved the existing split mechanism.",
+  "rationale": "The plan-review count and mixed-binding concerns are resolved by one new catalog row, the exact ten criterion IDs, strict rejection of shared-test mixing, and full merge-base verification of append-only mapping and complete test bindings.",
+  "rejected": "A descriptive subgroup within FR-01.11 would not give the campaign scenarios an independently traceable requirement.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

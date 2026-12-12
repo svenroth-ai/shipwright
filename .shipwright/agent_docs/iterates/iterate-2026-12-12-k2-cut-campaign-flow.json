@@ -1,0 +1,58 @@
+{
+  "run_id": "iterate-2026-12-12-k2-cut-campaign-flow",
+  "date": "2026-12-12T02:22:50.506051Z",
+  "event_at": "2026-12-12T02:22:01.709761+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "history",
+  "branch": "iterate/campaign-fr-split-cuts--K2",
+  "spec": ".shipwright/planning/01-adopted/spec.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-12-k2-cut-campaign-flow",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "The adopted catalog has FR-01.28 in heading and anchor order and both production readers agree.",
+        "disposition": "tested",
+        "category": "integration",
+        "evidence": "integration-tests/test_requirements_catalog_contract.py::test_every_requirement_has_an_explicit_anchor and integration-tests/test_requirements_catalog_parsers.py::test_the_heading_parser_sees_the_same_set."
+      },
+      {
+        "behavior": "The ten criterion texts and each complete test binding are conserved through the split, with only ten appended move records.",
+        "disposition": "tested",
+        "category": "integration",
+        "evidence": "Full production collector replay at K1 merge-base and e0aff2338c6c: merge-base-collector-corrected.json, 49 old map rows retained, 10 new rows and 228 moved criterion-to-test links; no lost links."
+      },
+      {
+        "behavior": "Only SCN-13 and SCN-14 ownership links change; SCN-01 and SCN-12 retain their owner and confirmed intent stays untouched.",
+        "disposition": "tested",
+        "category": "integration",
+        "evidence": "Exact scenario-map comparison and intent blob comparison in the corrected collector probe, corroborated by the passing specification review at e0aff2338c6c."
+      }
+    ],
+    "counts": {
+      "testable": 3,
+      "tested": 3,
+      "untestable": 0,
+      "untested_testable": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "none",
+    "runner": "",
+    "exit_code": 0,
+    "tests_run": 0,
+    "evidence_path": "",
+    "timestamp": "2026-12-12T02:14:56.603Z",
+    "attempts": 0,
+    "justification": "Only requirements ownership, scenario links, test marks, catalog expectations and references changed. No application entry point or visual surface changed.",
+    "reason_code": "no-behavior-change"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

@@ -37,6 +37,7 @@ Shipwright is an AI-powered SDLC framework built on Claude Code. It is structure
 | FR-01.25 | Adopted | CAP-01 | Technology profile selection | Must | A project's technology profile decides how the preview, the tests and the local server step behave, instead of one assumed default stack. The profile is looked up in the project first, then in the user's own settings, then in the product, whole and never blended; the brief can name the profile explicitly, and a name that is unknown or unusable stops the run with the reason rather than being swapped for another. A ready-made profile exists for conversation-driven apps that run on the operator's own machine with nothing to deploy. | code | unit (inferred) |
 | FR-01.26 | Adopted | CAP-06 | Architecture rules per technology profile | Must | A technology profile can declare its architecture rules as structured entries, so a team plugs in its own rules without changing the framework. The rules are checked when the profile is checked, written into the project's conventions file in one marked block, enforced where a checking mechanism really runs, and used by the code reviewer to report each violated rule by name. Bundled profiles, among them those for Supabase web apps and for plugin projects, carry their own rules, and a missing rule can be repaired without touching anything else in the project. | code | unit (inferred) |
 | FR-01.27 | Adopted | CAP-09 | Deterministic-first plugin conversion | Must | Shipwright guides maintainers through converting a plugin to deterministic-first operation while preserving its promises. It inventories the plugin, checks and records approval, compares replay with real runs, and permits approved follow-up work only when its checks preserve the agreed guarantees. | code | unit (inferred) |
+| FR-01.28 | Adopted | CAP-05 | Run unattended campaigns | Must | Coordinate changes in an unattended campaign, from accepting and sizing units to recording their review and merge state and resuming their progress. | code | unit (inferred) |
 
 ## Scenario paths
 
@@ -54,8 +55,8 @@ Shipwright is an AI-powered SDLC framework built on Claude Code. It is structure
 | SCN-10 | FR-01.10 |
 | SCN-11 | FR-01.21 |
 | SCN-12 | FR-01.11 |
-| SCN-13 | FR-01.11 |
-| SCN-14 | FR-01.01 |
+| SCN-13 | FR-01.28 |
+| SCN-14 | FR-01.01, FR-01.28 |
 | SCN-15 | FR-01.04 |
 | SCN-16 | FR-01.20, FR-01.22 |
 | SCN-17 | FR-01.24, FR-01.15 |
@@ -1126,14 +1127,6 @@ _Where the work detail lives_ at the end of this document.
   the same way `/shipwright-plan`'s internal architecture review does — before
   any outside second opinion, and never at trivial or small complexity.
   (iterate-2026-09-28-architecture-review-internal-arm)
-- (E) [AC39] Given a change built as one step of an unattended multi-change
-  campaign, when the outside second opinion on whether the work should be
-  built at all comes back "reject" from either reviewer, then that change is
-  stopped — nothing is finished, committed or pushed — and both verdicts plus
-  the reviewers' recommended alternative are shown to the operator when the
-  campaign ends, instead of the run either asking a question nobody is there
-  to answer or building on regardless.
-  (iterate-2026-09-29-campaign-runner-architecture-review)
 - (E) [AC40] Given a Claude-driven session has started a change through
   `/shipwright-iterate` but has not yet created that change's own separate
   working copy, when it tries to edit a file in the main checkout or run a
@@ -1213,19 +1206,9 @@ _Where the work detail lives_ at the end of this document.
   naming it and never stops the change; and when finishing stops on an untagged test whose body changed, the message names
   both ways out: name the requirement the test proves, or add or extend a requirement in the same change.
   (iterate-2026-11-11-u1-tag-binding)
-- (E) [AC52] Given the operator declares a size for a unit of a hands-off multi-change run, when that unit is sized
-  at the start and again after its code exists, then the declared size is a floor: the code may raise it but never
-  lower it, so a declared medium unit with a small change still gets the full plan, architecture and doubt reviews;
-  the size recorded for the unit never sits below the declared one, and a unit that declares none is sized as before.
-  (iterate-2026-11-16-campaign-declared-complexity-floor)
 - (E) [AC53] Given the code reviewer returns notes next to its findings (for example that the architecture check could not
   run), when its pass is recorded, then the notes are kept on the review record beside the findings, are never counted or
   treated as findings, and a reply without usable notes records exactly as before.
-  (iterate-2026-11-17-ac39-ac40-owner-fr)
-- (E) [AC54] Given a campaign runner is briefed, when it reads its contract, then the contract states that git hooks are
-  never bypassed: no skipping flag, no hooks-path override and no environment variable that disables them; and no
-  instruction or script of the shipwright-iterate plugin or of the campaign loop tells anyone to use one of them, only
-  sentences that forbid them may name them.
   (iterate-2026-11-17-ac39-ac40-owner-fr)
 - (E) [AC55] Given a test of the test harness itself proves no product requirement, when its author declares it as infrastructure ("tooling" or "infra") in its own source and its file is named exactly in the pre-approved list as that list stood before the change, then the finishing gate counts it as infrastructure instead of demanding a requirement tag; it never counts toward requirement coverage, the gate reports how many tests were classed this way, a declaration the gate cannot honour (unlisted file, a requirement tag as well, siblings that disagree, or a correction that would leave a requirement without a test) is refused, and a list edited in the same change licenses nothing. A module-level declaration classes only the tests already in its file: a test added later needs its own declaration, and a real requirement test cannot live in such a file.
   (iterate-2026-11-18-test-infra-tag-class)
@@ -1266,12 +1249,6 @@ _Where the work detail lives_ at the end of this document.
 - (E) [AC70] Given a change is finished, when the closing summary is printed, then it tells the person in one to three plain lines what changed for them: one line when no requirement moved, a capability and one sentence per requirement when some did, and for a changed capability or key scenario a link to the read page with the note that it needs their confirmation.
 - (E) [AC72] Given a person answers a confirmation question about the product intent in a different working copy than the one the running change is built in, when the answer is recorded, then the record lands in the working copy of the running change, so the checks that finish that change find it.
 - (E) [AC73] Given a person is asked to confirm the product intent in a window that shows only the text of the question, when they answer in English or German, then the answer counts as a recorded confirmation only if that visible text holds the exact lines of the intent and the current version marker; an edited or invented line, a wrong marker or a missing text leaves the record unverified.
-- (E) [AC74] Given a campaign pull request whose checks have finished, when the orchestrator asks the campaign tool whether it can be merged, then the tool answers with one of three results: merge, only the review check is red (with the review's own reasons printed so a person reads them first), or stop, together with the reason and the exact merge command; it answers stop whenever any other required check (the ones GitHub itself requires) is red or pending, the head has moved, the branch is behind or in conflict with its base, or the review failed for a reason other than a blocking or unfinished review, it prints the review's reasons only when they match this head's own review run (best effort, not proof), it warns when the branch has other merge rules that an administrator merge would skip, it never merges by itself, and recording a unit as merged refuses a pull request that is not merged.
-- (E) [AC75] Given a unit's recorded reviews and a head commit that is no longer the commit they were taken at (a squash, a merge of the main branch, or a later change), when the orchestrator asks for a review refresh, then the report states for each of the spec, code and doubt reviews whether it is current, stale (with the files that made it stale) or missing, with the same verdict the merge-time attestation gives for that input; it adds an evidence line when the head's files equal the reviewed files, prints the exact command that records a review again only where its reviewed files are unchanged and nothing newer is waiting to be recorded (otherwise it names the reviewer to run again), and decides nothing; and the record commit writes only the review record and shows the attestation result against a temporary commit before anything is committed or pushed.
-- (E) [AC76] Given a campaign's findings report in which every finding is meant to carry one answer line, when the report is checked, then each finding without a well-formed answer is named as open, a finding counts as answered only when its answer is one of the allowed kinds, and the check never invents or edits an answer.
-- (E) [AC85] Given a campaign loop that is already running, when new units are appended, then they join the loop as pending and unclaimed (the running and finished units stay as they are), the operator's gate hold is cleared in the same write with its reason on record, a wave unit that depends on the conversion-check unit is not offered until that unit is merged, and the append is refused, with nothing written, for an id that is already in the loop (also in another letter case, or already claimed or finished), a unit that carries a status or a claim, a dependency list that is not a list of ids, an unknown or self dependency, a cycle, a loop that is finalized and a loop that is not a sub-iterate loop.
-- (E) [AC86] Given units appended to a running campaign, when the campaign files are read, then the unit specs, the campaign table, the status file and the loop state list the same units, an appended unit is written exactly as the campaign writer writes it at the start, the campaign status goes from complete back to active, a differing row or spec file that is already there is refused instead of overwritten, and a status update and an append that run at the same time lose neither the update nor the new rows.
-- (E) [AC87] Given an append that is interrupted at any step, when the loop is read, then it holds no half-written unit (a unit becomes claimable only with the last write, after its spec, table row and status row exist), no file is torn, the gate hold is still set, and running the same append again completes it without duplicate rows.
 - (E) [AC89] Given a person answers a confirmation question about the product intent, when the question that was shown differs in even one character from the question rebuilt from the intent file, the German texts and the version marker, then the answer is not recorded as confirmed and the reason names the part that differs.
 - (E) [AC90] Given a confirmation question lets the person tick several items, when the items are anything other than non-goals, then the answer is not recorded as confirmed.
 - (E) [AC91] Given a confirmation is recorded, when the record is written, then it holds a fingerprint of the question that was shown, and a record that lacks it or was written by an older version of the recorder is read as not verified.
@@ -1279,8 +1256,6 @@ _Where the work detail lives_ at the end of this document.
 - (E) [AC93] Given two processes find the same abandoned lock on the confirmation records at the same moment, when both try to take it over, then only one of them holds it afterwards.
 - (E) [AC98] Given a confirmation question in German with umlauts and the middle dot is delivered to the recorder as UTF-8 text on a machine whose console uses another code page, when the answer is recorded, then the question is read as it was shown and the record is verified.
 - (E) [AC99] Given the recorder is handed text that is not valid UTF-8, when it runs, then nothing is recorded, the reason is printed and the turn goes on.
-- (E) [AC100] Given a hands-off campaign is running in a session and units remain that are not merged, failed or held, when the assistant tries to end its turn with nothing running for those units, then it is sent back to work with the next step named, whichever model or client drives the session; it may stop while a task it started is really still running, after a blocker it cannot resolve itself was recorded with a reason from a fixed list, or once every unit is finished or the campaign can only wait on others. Every permitted stop is recorded with one fixed reason (the operator's own off switch is the one exception), repeated nudges are bounded and the bound is reported, a failure of the guard itself is recorded and never traps the session, and a session that owns no campaign is never held back.
-  (iterate-2026-12-05-campaign-stop-guard)
 - (E) [AC101] Given the product intent is confirmed in a window that shows only the first 2000 characters of a question, when the intent holds long wording, then every question is split so that its whole text fits that limit and no confirmation line is cut off, and when several non-goals are confirmed together, a non-goal longer than 200 characters is still offered in the pick-list instead of turning the whole question into accept or reject.
   (iterate-2026-12-05-u2b-3-stop2-dialogs)
 - (E) [AC103] Given tests that are bound to the key scenarios of the product intent and the files a change touches, when the scenario selection runs, then it lists the scenarios the change can reach, ranked by how closely the change touches them, takes at most 2 of them and at most 5 minutes of test time, says for every reached scenario it leaves out whether the cap or the time budget excluded it, and names the tests to run grouped by test folder; and when the changed files cannot be worked out, it takes none and says why.
@@ -2179,6 +2154,36 @@ _Where the work detail lives_ at the end of this document.
   and states whether the golden lock file exists, without counting them as open points.
   (iterate-2026-12-09-conversion-generator-retire-and-learnings)
 
+<a id="fr-0128"></a>
+### FR-01.28 — Run unattended campaigns
+
+- (E) [AC39] Given a change built as one step of an unattended multi-change
+  campaign, when the outside second opinion on whether the work should be
+  built at all comes back "reject" from either reviewer, then that change is
+  stopped — nothing is finished, committed or pushed — and both verdicts plus
+  the reviewers' recommended alternative are shown to the operator when the
+  campaign ends, instead of the run either asking a question nobody is there
+  to answer or building on regardless.
+  (iterate-2026-09-29-campaign-runner-architecture-review)
+- (E) [AC52] Given the operator declares a size for a unit of a hands-off multi-change run, when that unit is sized
+  at the start and again after its code exists, then the declared size is a floor: the code may raise it but never
+  lower it, so a declared medium unit with a small change still gets the full plan, architecture and doubt reviews;
+  the size recorded for the unit never sits below the declared one, and a unit that declares none is sized as before.
+  (iterate-2026-11-16-campaign-declared-complexity-floor)
+- (E) [AC54] Given a campaign runner is briefed, when it reads its contract, then the contract states that git hooks are
+  never bypassed: no skipping flag, no hooks-path override and no environment variable that disables them; and no
+  instruction or script of the shipwright-iterate plugin or of the campaign loop tells anyone to use one of them, only
+  sentences that forbid them may name them.
+  (iterate-2026-11-17-ac39-ac40-owner-fr)
+- (E) [AC74] Given a campaign pull request whose checks have finished, when the orchestrator asks the campaign tool whether it can be merged, then the tool answers with one of three results: merge, only the review check is red (with the review's own reasons printed so a person reads them first), or stop, together with the reason and the exact merge command; it answers stop whenever any other required check (the ones GitHub itself requires) is red or pending, the head has moved, the branch is behind or in conflict with its base, or the review failed for a reason other than a blocking or unfinished review, it prints the review's reasons only when they match this head's own review run (best effort, not proof), it warns when the branch has other merge rules that an administrator merge would skip, it never merges by itself, and recording a unit as merged refuses a pull request that is not merged.
+- (E) [AC75] Given a unit's recorded reviews and a head commit that is no longer the commit they were taken at (a squash, a merge of the main branch, or a later change), when the orchestrator asks for a review refresh, then the report states for each of the spec, code and doubt reviews whether it is current, stale (with the files that made it stale) or missing, with the same verdict the merge-time attestation gives for that input; it adds an evidence line when the head's files equal the reviewed files, prints the exact command that records a review again only where its reviewed files are unchanged and nothing newer is waiting to be recorded (otherwise it names the reviewer to run again), and decides nothing; and the record commit writes only the review record and shows the attestation result against a temporary commit before anything is committed or pushed.
+- (E) [AC76] Given a campaign's findings report in which every finding is meant to carry one answer line, when the report is checked, then each finding without a well-formed answer is named as open, a finding counts as answered only when its answer is one of the allowed kinds, and the check never invents or edits an answer.
+- (E) [AC85] Given a campaign loop that is already running, when new units are appended, then they join the loop as pending and unclaimed (the running and finished units stay as they are), the operator's gate hold is cleared in the same write with its reason on record, a wave unit that depends on the conversion-check unit is not offered until that unit is merged, and the append is refused, with nothing written, for an id that is already in the loop (also in another letter case, or already claimed or finished), a unit that carries a status or a claim, a dependency list that is not a list of ids, an unknown or self dependency, a cycle, a loop that is finalized and a loop that is not a sub-iterate loop.
+- (E) [AC86] Given units appended to a running campaign, when the campaign files are read, then the unit specs, the campaign table, the status file and the loop state list the same units, an appended unit is written exactly as the campaign writer writes it at the start, the campaign status goes from complete back to active, a differing row or spec file that is already there is refused instead of overwritten, and a status update and an append that run at the same time lose neither the update nor the new rows.
+- (E) [AC87] Given an append that is interrupted at any step, when the loop is read, then it holds no half-written unit (a unit becomes claimable only with the last write, after its spec, table row and status row exist), no file is torn, the gate hold is still set, and running the same append again completes it without duplicate rows.
+- (E) [AC100] Given a hands-off campaign is running in a session and units remain that are not merged, failed or held, when the assistant tries to end its turn with nothing running for those units, then it is sent back to work with the next step named, whichever model or client drives the session; it may stop while a task it started is really still running, after a blocker it cannot resolve itself was recorded with a reason from a fixed list, or once every unit is finished or the campaign can only wait on others. Every permitted stop is recorded with one fixed reason (the operator's own off switch is the one exception), repeated nudges are bounded and the bound is reported, a failure of the guard itself is recorded and never traps the session, and a session that owns no campaign is never held back.
+  (iterate-2026-12-05-campaign-stop-guard)
+
 ## Local test execution pool notes
 
 Native Windows, CI, and Linux without systemd or cgroup v2 retain their existing
@@ -2239,6 +2244,16 @@ A nested run uses its parent's grant.
 | `FR-01.11/AC151` | `FR-01.27/AC151` |
 | `FR-01.11/AC152` | `FR-01.27/AC152` |
 | `FR-01.11/AC154` | `FR-01.27/AC154` |
+| `FR-01.11/AC39` | `FR-01.28/AC39` |
+| `FR-01.11/AC52` | `FR-01.28/AC52` |
+| `FR-01.11/AC54` | `FR-01.28/AC54` |
+| `FR-01.11/AC74` | `FR-01.28/AC74` |
+| `FR-01.11/AC75` | `FR-01.28/AC75` |
+| `FR-01.11/AC76` | `FR-01.28/AC76` |
+| `FR-01.11/AC85` | `FR-01.28/AC85` |
+| `FR-01.11/AC86` | `FR-01.28/AC86` |
+| `FR-01.11/AC87` | `FR-01.28/AC87` |
+| `FR-01.11/AC100` | `FR-01.28/AC100` |
 
 ## Provenance
 

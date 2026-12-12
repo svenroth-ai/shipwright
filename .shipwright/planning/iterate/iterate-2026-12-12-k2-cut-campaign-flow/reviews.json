@@ -1,0 +1,233 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-12-k2-cut-campaign-flow",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T01:56:13.480031+00:00",
+      "disposition": "closed by reason_code independent-review-follows",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "independent-review-follows"
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 11,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The plan is a verbatim relocation with an append-only move map and preserved test identities — exactly the right shape for a traceability re-parent. No new mechanism is introduced, so risk of scope creep is minimal.",
+          "suggestion": "None; proceed as specified.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The plan says \"adjust live catalog expectations only where ownership or the catalog count changed,\" but doesn't state how the catalog-count assertion is updated (requirement count +1 under CAP-05, and FR-01.11 now owning zero of the ten criteria). If the count check is derived from CAP-05 or FR-01.11 rather than a global total, a stale expectation will fail gates confusingly.",
+          "suggestion": "Enumerate the specific count assertions to touch (CAP-05 sub-count, FR-01.11 remaining-criteria count, global requirement count) before running gates.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "AC74–AC76 and AC85–AC87 are described as ranges; the spec says \"ten\" criteria, and the ranges (3 + 3) plus AC39, AC52, AC54, AC100 give exactly 10 — but if any intermediate AC numbers in those ranges don't exist or are ambiguously owned, the split tool could mis-select.",
+          "suggestion": "Have the strict ownership tool verify count == 10 and that each moved AC matches the exact ID list, failing loudly otherwise.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "SCN-14 gains FR-01.28 while retaining FR-01.01; if scenario-to-requirement bindings drive coverage reporting, the added link may surface as \"new coverage\" in reports and confuse reviewers expecting zero behavioral delta.",
+          "suggestion": "Note in the change record that SCN-14's coverage diff is expected to grow by one link only.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "The move-map append must preserve the mapping from moved ACs to their existing test bindings; if any prior move-map rows reference these ACs under FR-01.11, an append-only map may now contain two entries for the same AC (old row + new remap).",
+          "suggestion": "Confirm the map semantics allow superseding rows, or verify no prior rows conflict with these ten ACs.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "None — documentation/traceability only, no runtime or data exposure changes.  Overall: This is a well-scoped, mechanical traceability split executed correctly; the only real work is tightening the count-assertion details and move-map conflict check before running gates.  SHIPWRIGHT_VERDICT: approve",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Some test bindings may cover both a moved criterion (such as AC39) and a criterion that stays on FR-01.11. The plan says each full test binding is conserved, but it doesn't say how a binding that now spans FR-01.11 and FR-01.28 is represented. Splitting or duplicating it could quietly change test identity, which the spec forbids.",
+          "suggestion": "Before running the tool, list every binding that touches any of the ten criteria. Confirm that mixed bindings keep a single test identity with both requirement references. Don't split them.  2. Dependency — Medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The plan assumes the ID FR-01.28 is free. The move map is append-only and keeps earlier rows, so FR-01.28 may already appear there as a retired or previously remapped ID. Reusing it would make the history ambiguous.",
+          "suggestion": "Check the catalog and all existing move-map rows for any earlier use of FR-01.28 before allocating it.  3. Risk — Low",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The spec says the criteria must move verbatim. The plan says \"move exactly\" and checks catalog counts, but it never states that the text is checked to be identical.",
+          "suggestion": "Add a content-equality check, such as a hash or diff of each criterion's text before and after, alongside the count check.  4. Edge-case — Low",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "After the move, FR-01.11 has to keep at least one criterion, because SCN-01 and SCN-12 still link to it. If those scenarios only traced through the moved criteria, they would end up linked to an FR-01.11 that no longer supports them.",
+          "suggestion": "Confirm that FR-01.11 is still non-empty. Also confirm that the criteria SCN-01 and SCN-12 actually exercise are among the ones left behind.  5. Approach — Low",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "\"Adjust live catalog expectations only where ownership or the catalog count changed\" is correct but loose. It could hide incidental edits to snapshots.",
+          "suggestion": "Limit the expectation diff to three things: the requirement count going up by one, the owner field on the ten criteria, and the scenario links for SCN-13 and SCN-14. Treat any other change in that diff as a failure.  Reducibility: No concerns. The plan reuses the existing split tool and adds no new mechanism. The rejected alternative (an internal heading under FR-01.11) is rightly dismissed, because it wouldn't give the scenarios traceable ownership.  Security: Not applicable. The change only touches traceability metadata.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "claude_cli",
+      "completed_at": "2026-12-12T01:56:13.339721+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Review Findings\n\n- **Category: approach — Severity: low**\n  Finding: The plan is a verbatim relocation with an append-only move map and preserved test identities — exactly the right shape for a traceability re-parent. No new mechanism is introduced, so risk of scope creep is minimal.\n  Suggestion: None; proceed as specified.\n\n- **Category: edge-case — Severity: medium**\n  Finding: The plan says \"adjust live catalog expectations only where ownership or the catalog count changed,\" but doesn't state how the catalog-count assertion is updated (requirement count +1 under CAP-05, and FR-01.11 now owning zero of the ten criteria). If the count check is derived from CAP-05 or FR-01.11 rather than a global total, a stale expectation will fail gates confusingly.\n  Suggestion: Enumerate the specific count assertions to touch (CAP-05 sub-count, FR-01.11 remaining-criteria count, global requirement count) before running gates.\n\n- **Category: edge-case — Severity: medium**\n  Finding: AC74–AC76 and AC85–AC87 are described as ranges; the spec says \"ten\" criteria, and the ranges (3 + 3) plus AC39, AC52, AC54, AC100 give exactly 10 — but if any intermediate AC numbers in those ranges don't exist or are ambiguously owned, the split tool could mis-select.\n  Suggestion: Have the strict ownership tool verify count == 10 and that each moved AC matches the exact ID list, failing loudly otherwise.\n\n- **Category: risk — Severity: low**\n  Finding: SCN-14 gains FR-01.28 while retaining FR-01.01; if scenario-to-requirement bindings drive coverage reporting, the added link may surface as \"new coverage\" in reports and confuse reviewers expecting zero behavioral delta.\n  Suggestion: Note in the change record that SCN-14's coverage diff is expected to grow by one link only.\n\n- **Category: dependency — Severity: low**\n  Finding: The move-map append must preserve the mapping from moved ACs to their existing test bindings; if any prior move-map rows reference these ACs under FR-01.11,  […truncated]\n\n[opus] ## Review: K2 mini-plan (FR-01.11 → FR-01.28 split)\n\nThe plan tracks the spec closely. Scope, preserved links, move-map handling and non-goals all match. The findings below are verification gaps, not design problems.\n\n### Findings\n\n**1. Edge-case — Medium**\n- **Finding:** Some test bindings may cover both a moved criterion (such as AC39) and a criterion that stays on FR-01.11. The plan says each full test binding is conserved, but it doesn't say how a binding that now spans FR-01.11 and FR-01.28 is represented. Splitting or duplicating it could quietly change test identity, which the spec forbids.\n- **Suggestion:** Before running the tool, list every binding that touches any of the ten criteria. Confirm that mixed bindings keep a single test identity with both requirement references. Don't split them.\n\n**2. Dependency — Medium**\n- **Finding:** The plan assumes the ID FR-01.28 is free. The move map is append-only and keeps earlier rows, so FR-01.28 may already appear there as a retired or previously remapped ID. Reusing it would make the history ambiguous.\n- **Suggestion:** Check the catalog and all existing move-map rows for any earlier use of FR-01.28 before allocating it.\n\n**3. Risk — Low**\n- **Finding:** The spec says the criteria must move verbatim. The plan says \"move exactly\" and checks catalog counts, but it never states that the text is checked to be identical.\n- **Suggestion:** Add a content-equality check, such as a hash or diff of each criterion's text before and after, alongside the count check.\n\n**4. Edge-case — Low**\n- **Finding:** After the move, FR-01.11 has to keep at least one criterion, because SCN-01 and SCN-12 still link to it. If those scenarios only traced through the moved criteria, they would end up linked to an FR-01.11 that no longer supports them.\n- **Suggestion:** Confirm that FR-01.11 is still non-empty. Also confirm that the criteria SCN-01 and SCN-12 actually exercise are among the ones left behind.\n\n**5. Approach — Low** […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "opus": "approve"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T03:32:19.921887+00:00",
+      "disposition": "Independent final recheck closed the two earlier findings: all live citations follow their moved criteria, and the referenced collector receipt is now tracked without replacing immutable artifacts. The earlier rejection replies remain preserved.",
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "3bcdffe968e6200b88d1e5a0c7de7de47a393cbc",
+      "reviewer_notes": "The branch and correction were checked. The campaign hook test's docstring at line 1 now cites FR-01.28/AC100, agreeing with its unchanged mark at line 24. This closes the last finding. The prior follow-up had already closed the evidence-reference finding. No tests were run and the reviewer made no edits."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T03:32:20.042020+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "3bcdffe968e6200b88d1e5a0c7de7de47a393cbc"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "regression",
+          "file": "plugins/framework-iterate/skills/iterate/references/autonomous-contract.md:56` and `shared/scripts/tools/verifiers/risk_recheck_recording.py",
+          "line": 30,
+          "finding": "These are non-test references that were retargeted: a contract sentence and a module docstring. That is reasonable. However, the diff doesn't show whether the runtime stop guard (`lib/iterate_stop_guard`) or any verifier emits or matches the literal string `FR-01.11/AC100` or `FR-01.11/AC52`, for example in recorded stop reasons or the nudge text. If one does, the contract text and the runtime output now disagree.",
+          "suggestion": "Run `rg \"FR-01\\.11/AC(39|52|54|74|75|76|85|86|87|100)\\b\"` over the repo and confirm there are no hits, or none outside the move-map table.  I found no correctness, security or test-quality defects. This is a pure re-labelling change: the test bodies are unchanged, so the existing coverage still applies under the new IDs.  Overall: Ship as is, after a quick grep to confirm no stray `FR-01.11/<moved AC>` literals remain outside the move map.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        }
+      ],
+      "provider": "claude_cli",
+      "completed_at": "2026-12-12T02:13:41.765765+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] I reviewed the diff against the split spec.\n\nChecks performed:\n\n1. **AC move fidelity** — All ten criteria (AC39, AC52, AC54, AC74, AC75, AC76, AC85, AC86, AC87, AC100) appear verbatim under the new FR-01.28 section, including the \"(existing provenance reference)\" trailing lines where they existed in the originals (AC39, AC52, AC54, AC100). The deletions from FR-01.11 match the additions line-for-line.\n2. **Move map** — Exactly ten remap rows appended (`FR-01.11/ACxx → FR-01.28/ACxx`); no previous rows are shown as removed, satisfying \"keep previous rows and append.\"\n3. **Scenario bindings** — SCN-13 retargeted to FR-01.28; SCN-14 retains FR-01.01 and adds FR-01.28, as specified. SCN-01/SCN-12 rows aren't in the diff, consistent with \"retain FR-01.11.\"\n4. **Registry** — `FR-01.28: 100` added with a comma fix on the prior line, valid JSON.\n5. **Test retargeting** — Only `@pytest.mark.covers` / `pytestmark` / docstring references changed; no test bodies or identities were modified, matching \"retarget existing test bindings only, preserving each test identity and logic.\" Coverage is now balanced: every removed AC has tests pointing at FR-01.28/ACxx, so a covers-registry completeness check should not dangle.\n6. **Count assertions** — `test_fr_table_shape_convergence.py` and both catalog contract/parsers tests updated from 27 to 28 requirements, and the extra \"Must\" priority cell added in the parsers test, consistent with the new \"Must\" FR-01.28 row.\n7. **Non-test reference** — `autonomous-contract.md` and `risk_recheck_recording.py` doc references updated to FR-01.28/ACxx; no other stale `FR-01.11/AC` references for moved ACs remain in the visible files (AC52, AC54, AC74, AC75, AC76, AC85–AC87, AC100, AC39 all retargeted).\n\nI found no missing acceptance criteria, no content drift in the moved text, no behavioral code changes, and no callers left pointing at the old bindings within the diff's scope.\n\nOverall assessment: the split is executed exactly as speci […truncated]\n\n[opus] ## Review: FR-01.28 campaign-flow requirement split\n\nI checked each part of the diff against the spec.\n\n**Spec compliance**\n- **Verbatim move.** I compared each of the ten removed ACs (AC39, AC52, AC54, AC74, AC75, AC76, AC85, AC86, AC87, AC100) with its re-added copy under FR-01.28. The text is identical, including where the `(existing provenance reference)` lines appear (AC39, AC52, AC54 and AC100 have one; AC74–AC87 do not, as before).\n- **AC count.** Ten removed and ten added, so the total is unchanged. One FR row was added (`spec.md:40`), so the requirement count rises by one.\n- **New FR row.** It is filed under CAP-05 with priority Must, basis `code` and layers `unit (inferred)`. The test expectations match: basis `\"code\"` in `test_fr_table_live_catalog_records.py:89`, layers `[\"unit\"]` at `:139`, the extra `\"Must\"` in `test_requirements_catalog_parsers.py:78`, and row counts going from 27 to 28.\n- **Scenarios.** SCN-13 now names FR-01.28. SCN-14 keeps FR-01.01 and adds FR-01.28. SCN-01 and SCN-12 are untouched.\n- **Move map.** Ten rows are appended (`spec.md:2247-2256`) and the earlier rows are kept.\n- **Test bindings.** Every `covers(\"FR-01.11/ACxx\")` for the ten ACs is retargeted to `FR-01.28/ACxx`. Module-level `pytestmark` bindings are retargeted the same way. No test logic, names or assertions changed beyond the catalog-shape counts the spec requires.\n- **Expected ID range.** `range(1, 28)` becomes `range(1, 29)` in both catalog tests, which correctly adds FR-01.28.\n\n**Findings**\n\n- **Category:** regression\n- **Severity:** low\n- **File:line:** `plugins/framework-iterate/skills/iterate/references/autonomous-contract.md:56` and `shared/scripts/tools/verifiers/risk_recheck_recording.py:30`\n- **Finding:** These are non-test references that were retargeted: a contract sentence and a module docstring. That is reasonable. However, the diff doesn't show whether the runtime stop guard (`lib/iterate_stop_guard`) or any verifier emits or matches the li […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "opus": "approve"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T03:32:19.806352+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "3bcdffe968e6200b88d1e5a0c7de7de47a393cbc"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T01:54:10.159534+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T01:53:32.137809+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}
