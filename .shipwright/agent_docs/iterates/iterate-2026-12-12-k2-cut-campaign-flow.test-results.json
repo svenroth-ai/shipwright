@@ -1,0 +1,85 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-12-k2-cut-campaign-flow",
+    "date": "2026-12-12",
+    "unit": {
+      "status": "passed",
+      "passed": 33123,
+      "skipped": 106,
+      "total": 33229
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 717,
+      "skipped": 1,
+      "total": 718
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "scope": "full",
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "The adopted catalog has FR-01.28 in heading and anchor order and both production readers agree.",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "integration-tests/test_requirements_catalog_contract.py::test_every_requirement_has_an_explicit_anchor and integration-tests/test_requirements_catalog_parsers.py::test_the_heading_parser_sees_the_same_set."
+        },
+        {
+          "behavior": "The ten criterion texts and each complete test binding are conserved through the split, with only ten appended move records.",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "Full production collector replay at K1 merge-base and e0aff2338c6c: merge-base-collector-corrected.json, 49 old map rows retained, 10 new rows and 228 moved criterion-to-test links; no lost links."
+        },
+        {
+          "behavior": "Only SCN-13 and SCN-14 ownership links change; SCN-01 and SCN-12 retain their owner and confirmed intent stays untouched.",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "Exact scenario-map comparison and intent blob comparison in the corrected collector probe, corroborated by the passing specification review at e0aff2338c6c."
+        }
+      ],
+      "counts": {
+        "testable": 3,
+        "tested": 3,
+        "untestable": 0,
+        "untested_testable": 0
+      }
+    },
+    "surface_verification": {
+      "surface": "none",
+      "runner": "",
+      "exit_code": 0,
+      "tests_run": 0,
+      "evidence_path": "",
+      "timestamp": "2026-12-12T02:14:56.603Z",
+      "attempts": 0,
+      "justification": "Only requirements ownership, scenario links, test marks, catalog expectations and references changed. No application entry point or visual surface changed.",
+      "reason_code": "no-behavior-change"
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-12-k2-cut-campaign-flow",
+    "commit": "e0aff2338c6c037e8cb9a9643425a1c68414827c",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

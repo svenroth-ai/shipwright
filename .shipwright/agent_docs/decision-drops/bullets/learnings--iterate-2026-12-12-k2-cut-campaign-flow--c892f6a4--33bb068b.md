@@ -1,0 +1,1 @@
+- (2026-12-12) Requirements split: place the new heading in numeric order after the last requirement and before independent prose; the strict split tool inserts after the previous owner. No structural architecture changed.
