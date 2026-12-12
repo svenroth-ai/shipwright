@@ -1,0 +1,68 @@
+{
+  "run_id": "iterate-2026-12-11-k1-cut-plugin-conversion",
+  "date": "2026-12-12T00:11:06.681214Z",
+  "event_at": "2026-12-12T00:10:10.281687+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "branch": "iterate/campaign-fr-split-cuts--K1-a2",
+  "spec": ".shipwright/planning/01-adopted/spec.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-11-k1-cut-plugin-conversion",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "The two production readers agree on the live criteria, including FR-01.11.",
+        "disposition": "tested",
+        "category": "integration",
+        "evidence": "shared/scripts/tools/tests/test_keystone_readers.py::test_the_two_readers_agree_on_this_repos_real_spec_md PASSED in the staged WSL report."
+      },
+      {
+        "behavior": "The new FR is present with the exact ID, anchor, code basis and inherited unit layer; old catalog entries remain stable.",
+        "disposition": "tested",
+        "category": "integration",
+        "evidence": "integration-tests/test_requirements_catalog_contract.py::test_all_requirements_survive_with_unchanged_ids and ::test_every_requirement_has_an_explicit_anchor PASSED; test_fr_table_live_catalog_records.py::test_every_live_requirement_carries_its_decided_basis and ::test_the_migration_did_not_change_any_required_layers PASSED."
+      },
+      {
+        "behavior": "The 26 clause moves preserve text and every criterion-to-test link; only the inherited broad panel link is lost and the panel test still executes.",
+        "disposition": "tested",
+        "category": "integration",
+        "evidence": "Production verifier replay binding-proof-20adc9317.json: 26 exact moves, 10263 to 10262 links, one scoped old broad loss and no additions; test_runner_spawn_guard.py::test_the_panel_voice_has_its_own_cap_and_is_denied_one_past_it PASSED in WSL."
+      }
+    ],
+    "counts": {
+      "testable": 3,
+      "tested": 3,
+      "untestable": 0,
+      "untested_testable": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "none",
+    "runner": "",
+    "exit_code": 0,
+    "tests_run": 0,
+    "evidence_path": "",
+    "timestamp": "2026-12-12T00:05:52.625Z",
+    "attempts": 0,
+    "justification": "The diff changes only catalog layout, ownership metadata and test expectations/marks. No executable product entry point or user-visible workflow changes. The independent production-collector replay and WSL suite verify both catalog readers and link preservation.",
+    "reason_code": "no-behavior-change"
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 1,
+    "items": [
+      {
+        "kind": "test_exemption",
+        "scope": "plugins/shipwright-iterate/tests/test_runner_spawn_guard.py::test_the_panel_voice_has_its_own_cap_and_is_denied_one_past_it::FR-01.11",
+        "reason_code": "tag-misfit"
+      }
+    ]
+  },
+  "risk_flags": [],
+  "scenario_assignment": {
+    "requirement": "FR-01.27",
+    "scenarios": [],
+    "reason": "No confirmed scenario describes plugin conversion by a maintainer. The existing general campaign scenario is not the conversion workflow."
+  }
+}

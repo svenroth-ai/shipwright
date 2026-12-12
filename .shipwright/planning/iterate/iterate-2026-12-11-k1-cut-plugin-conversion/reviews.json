@@ -1,0 +1,221 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-11-k1-cut-plugin-conversion",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-11T22:47:44.745264+00:00",
+      "disposition": "closed by reason_code independent-review-follows",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "independent-review-follows"
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 10,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "Step 3's comparison is keyed by \"test identity, requirement and criterion,\" but the spec requires the general tests sharing the panel-limit file to keep FR-01.11 \"at individual-test scope.\" If the merge-base recorded those as a file-level or inherited broad link (as it did for the panel test), normalizing via the move map won't produce an exact match, and the plan only carves out one exception (the panel test's inherited FR-01.11 link). Any other inherited-from-file FR-01.11 link on the shared tests would trigger a false \"added/lost link\" stop.",
+          "suggestion": "Enumerate the shared file's tests and their base link kinds explicitly before the run; specify per-test handling for each, not just the panel test exception.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk |",
+          "file": null,
+          "line": null,
+          "finding": "The AC list to move (AC71, AC77-84, AC88, AC94-97, AC102, AC108-110, AC121, AC127, AC137, AC145, AC150-152, AC154) is hand-compiled. A single misclassified AC — one that actually guards a generic workflow, or a conversion AC omitted — silently changes requirement ownership and will surface only as a link-diff failure (or worse, a wrong-but-equal normalization). The plan has no explicit source-of-truth step validating the list against the conversion-workflow scope named in the spec (campaign entry/gates, inventories/replay, decisions/approvals, test panel, follow-up waves).",
+          "suggestion": "Add a checklist mapping each moved AC to one of the five named scope areas, and treat the diff as a secondary check, not the definition.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "Step 1 moves the source FR's \"standalone test-pool paragraph\" to precede its numbered bullets. If some of the pool's tests move to FR-01.27, the pool paragraph's claims (e.g., \"tests under this requirement cover X\") may become partially false, and the destination FR needs its own pool statement. The plan says text \"unchanged\" but doesn't address what the pool paragraphs should say post-split.",
+          "suggestion": "Verify the pool paragraph's references remain accurate after the move, and state that FR-01.27's entry includes its own pool statement consistent with its inherited tests.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency |",
+          "file": null,
+          "line": null,
+          "finding": "Removal of the independently declared FR-01.11 binding on the panel test requires \"a scoped code-review verdict\" per spec; the plan collects \"the independent code reviewer's exact verdict\" but doesn't gate the removal on it being affirmative, nor state what happens if the reviewer declines.",
+          "suggestion": "Make removal conditional on the verdict and define the fallback (retain the binding with a note) if the verdict is negative.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach |",
+          "file": null,
+          "line": null,
+          "finding": "Step 4's verification that changed paths belong to the candidate rather than \"incidental triage or generated snapshots\" is underspecified — no mechanism named for distinguishing them. A generated snapshot drifting between merge-base and candidate would fail the comparison with no defined resolution path.",
+          "suggestion": "Name the check (e.g., regenerate snapshots from merge-base and diff, or exclude known generated paths with an explicit allowlist) and define what happens on drift.  Overall: the approach is sound — a pure catalog-ownership split using an append-only move map with link invariants is the right shape, and the alternative considered is correctly rejected. The findings above are refinements around enumeration completeness and invariant-check edge cases rather than structural flaws.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Step 1 moves FR-01.11's standalone test-pool paragraph ahead of its numbered bullets. The spec asks for no structural edits to the source FR, so this is an unexplained change to a requirement that stays in place. Step 4 also compares \"full criterion blocks\" to the merge base. If that paragraph falls inside a block, the diff will show it, and a reviewer may read it as a content change.",
+          "suggestion": "State why the move is needed, for example \"strict-mode writer requires prose before criteria\". If it isn't required, drop it. If it is, have step 4 accept that one reorder explicitly by checking that the moved text is byte-identical, rather than letting it pass silently.  2. Risk — medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The panel test \"formerly inherited\" FR-01.11, which points to a file- or group-level tag shared with the general tests. The spec requires the general tests to keep FR-01.11 at individual-test scope. The plan says they \"retain exactly their broad FR-01.11 links\" but doesn't say how the tag scope changes. Removing a file-level tag without adding a per-test tag to each general test silently drops their links.",
+          "suggestion": "Spell out the mechanism. Remove the shared tag, add FR-01.11 to each general test individually, and add FR-01.27/AC110 to the panel test only. Step 3 should catch a mistake here, but naming the mechanism keeps the gate from being the first place it is found.  3. Edge-case — low/medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The AC list in step 1 is given without per-criterion justification. Gaps in the list (AC72–76, AC85–87, AC89–93, …) are judgment calls against the six scope areas: definition, campaign entry/gates, inventories/replay, decisions/approvals, panel, and follow-up waves. A misclassified criterion is permanent once the move map row is appended.",
+          "suggestion": "Record a one-line classification in the decision drop for each moved AC and for each boundary AC kept in FR-01.11 (AC155 and any adjacent ones).  4. Dependency — medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Step 4 excludes \"generated snapshots\" as incidental. Adding FR-01.27 and a CAP-09 assignment may require regenerating derived artifacts such as the traceability matrix, capability index, or requirement index. If the standard gates check those artifacts for freshness, excluding them will fail the gates. Committing them blindly risks the reverse problem.",
+          "suggestion": "Separate required regenerations caused by the new FR from incidental churn. Include the first group and confirm the second is absent.  5. Edge-case — low",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Prose references to `FR-01.11/AC1xx` for moved criteria may exist outside the catalog, in scenario rows, decision records, or older iterate entries. Scenario rows must stay untouched, so these references will point at the old owner.",
+          "suggestion": "Confirm the reference checker resolves them through the move map rather than flagging them. Don't edit them.  6. Security — none. This change only reassigns catalog and traceability metadata. The scoped code-review verdict and \"no sharing override\" already keep the one link removal from being bypassed.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "claude_cli",
+      "completed_at": "2026-12-11T22:47:28.244512+00:00",
+      "disposition": "Both configured reviewers approved. See the revised mini-plan for the per-criterion scope, unchanged generic prose, full collector replay, artifact exclusions and scoped code-review requirement.",
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] - Category: edge-case | Severity: medium\n- Finding: Step 3's comparison is keyed by \"test identity, requirement and criterion,\" but the spec requires the general tests sharing the panel-limit file to keep FR-01.11 \"at individual-test scope.\" If the merge-base recorded those as a file-level or inherited broad link (as it did for the panel test), normalizing via the move map won't produce an exact match, and the plan only carves out one exception (the panel test's inherited FR-01.11 link). Any other inherited-from-file FR-01.11 link on the shared tests would trigger a false \"added/lost link\" stop.\n- Suggestion: Enumerate the shared file's tests and their base link kinds explicitly before the run; specify per-test handling for each, not just the panel test exception.\n\n- Category: risk | Severity: medium\n- Finding: The AC list to move (AC71, AC77-84, AC88, AC94-97, AC102, AC108-110, AC121, AC127, AC137, AC145, AC150-152, AC154) is hand-compiled. A single misclassified AC — one that actually guards a generic workflow, or a conversion AC omitted — silently changes requirement ownership and will surface only as a link-diff failure (or worse, a wrong-but-equal normalization). The plan has no explicit source-of-truth step validating the list against the conversion-workflow scope named in the spec (campaign entry/gates, inventories/replay, decisions/approvals, test panel, follow-up waves).\n- Suggestion: Add a checklist mapping each moved AC to one of the five named scope areas, and treat the diff as a secondary check, not the definition.\n\n- Category: edge-case | Severity: low\n- Finding: Step 1 moves the source FR's \"standalone test-pool paragraph\" to precede its numbered bullets. If some of the pool's tests move to FR-01.27, the pool paragraph's claims (e.g., \"tests under this requirement cover X\") may become partially false, and the destination FR needs its own pool statement. The plan says text \"unchanged\" but doesn't address what the pool paragraphs should say […truncated]\n\n[opus] # Review: K1 FR-01.11 → FR-01.27 split\n\nThe plan stays within the spec. It retains the criteria, keeps the move map append-only, removes only the one scoped link, assigns CAP-09 with its stated limits, and leaves test identities unchanged. The link-equality gate in step 3 is the right control. The findings below are refinements.\n\n### Findings\n\n**1. Approach — medium**\n- **Finding:** Step 1 moves FR-01.11's standalone test-pool paragraph ahead of its numbered bullets. The spec asks for no structural edits to the source FR, so this is an unexplained change to a requirement that stays in place. Step 4 also compares \"full criterion blocks\" to the merge base. If that paragraph falls inside a block, the diff will show it, and a reviewer may read it as a content change.\n- **Suggestion:** State why the move is needed, for example \"strict-mode writer requires prose before criteria\". If it isn't required, drop it. If it is, have step 4 accept that one reorder explicitly by checking that the moved text is byte-identical, rather than letting it pass silently.\n\n**2. Risk — medium**\n- **Finding:** The panel test \"formerly inherited\" FR-01.11, which points to a file- or group-level tag shared with the general tests. The spec requires the general tests to keep FR-01.11 at individual-test scope. The plan says they \"retain exactly their broad FR-01.11 links\" but doesn't say how the tag scope changes. Removing a file-level tag without adding a per-test tag to each general test silently drops their links.\n- **Suggestion:** Spell out the mechanism. Remove the shared tag, add FR-01.11 to each general test individually, and add FR-01.27/AC110 to the panel test only. Step 3 should catch a mistake here, but naming the mechanism keeps the gate from being the first place it is found.\n\n**3. Edge-case — low/medium**\n- **Finding:** The AC list in step 1 is given without per-criterion justification. Gaps in the list (AC72–76, AC85–87, AC89–93, …) are judgment calls against the six sc […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "opus": "approve"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-11T23:57:22.495137+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "20adc9317386ce611b18cd46308088399ab3cdf4",
+      "reviewer_notes": "The catalog changes preserve the parser rule and append one exact requirement to the already strict test expectations. The four changed docstrings have no executable test-mark change. F0 and finalization are not part of this review.",
+      "misfit_verdicts": [
+        {
+          "kind": "verdict",
+          "scope": "plugins/shipwright-iterate/tests/test_runner_spawn_guard.py::test_the_panel_voice_has_its_own_cap_and_is_denied_one_past_it::FR-01.11",
+          "reason_code": "accept"
+        }
+      ]
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T00:01:15.250269+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "20adc9317386ce611b18cd46308088399ab3cdf4"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": "claude_cli",
+      "completed_at": "2026-12-12T00:13:32.602165+00:00",
+      "disposition": "Both configured reviewers approved the unchanged product checkpoint after checking the produced CAP-09, scenario, and scoped misfit evidence. Initial revise responses remain local and unchanged.",
+      "recorded_by": "external-review-json",
+      "parse_status": "unstructured",
+      "raw_excerpt": "[glm] - Category: spec | Severity: low | Finding: A blank separator changed with the move; criterion wording is intact. No action needed.\n\nSHIPWRIGHT_VERDICT: approve\n\n[opus] No real defects. The mechanical split matches the spec and the recorded evidence.\n\nSHIPWRIGHT_VERDICT: approve",
+      "verdicts": {
+        "glm": "approve",
+        "opus": "approve"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-11T22:58:14.765357+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "b22ec8f22c1477453799445cc2acc7a204569116"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-11T22:41:37.258650+00:00",
+      "disposition": "Independent plan recheck returned findings. The full delivery collector replay verified all 26 moves and one exact inherited-link loss. The operator approved function-level marks for the general tests to retain their original bindings. The no-scenario rationale is assigned to the F5c deliverable, which is not yet written.",
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-11T22:13:07.703606+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

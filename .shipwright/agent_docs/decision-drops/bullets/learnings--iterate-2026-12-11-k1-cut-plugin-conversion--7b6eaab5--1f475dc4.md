@@ -1,0 +1,1 @@
+- (2026-12-12) Iterate: When splitting a catalog requirement, keep the leading criterion run contiguous, put unrelated notes outside it, and extend the fixed catalog expectations without weakening them.
