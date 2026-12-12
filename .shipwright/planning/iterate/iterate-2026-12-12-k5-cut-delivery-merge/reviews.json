@@ -142,28 +142,34 @@
     },
     "code": {
       "review_type": "code",
-      "status": "pending",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
-      "disposition": null,
-      "recorded_by": null,
+      "completed_at": "2026-12-12T08:45:04.794813+00:00",
+      "disposition": "Recheck passed after correcting delivery ownership in the summary, preserving the original receipt, and identifying the separate integrated test certificate.",
+      "recorded_by": "code-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1ca58917214b27657639e44edc10a3801da8c500",
+      "reviewer_notes": "Der frühere Befund ist behoben. .shipwright/agent_docs/iterates/iterate-2026-12-12-k5-cut-delivery-merge.json:28-31 weist die Auslieferung FR-01.30 und die Durchführung der unabhängigen Prüfungen FR-01.17 zu. Zeilen 58-89 nennen die ersetzte Aussage wörtlich und trennen den ursprünglichen Teststand ea844cfeddb74e43b48640234ca41456dfa53563 vom integrierten Teststand bf9169a40fb6c29fc31a98a181baeed50edc3a23. Der ursprüngliche Testbeleg behält seinen Stand und Wortlaut gemäss F5c.md:47-61. Das lokale F0-Zertifikat bestätigt bf9169a40fb6c29fc31a98a181baeed50edc3a23, nicht den neuen Dokumentationscommit. Die Architekturbegründung unter .shipwright/planning/iterate/iterate-2026-12-12-k5-cut-delivery-merge/architecture_brief.md:9-17 hält dieselbe Abgrenzung ein. Keine Änderungen und keine Testwiederholung."
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_applicable",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-12T07:50:21.274591+00:00",
-      "disposition": "Catalog-only ownership and test markers; no migration, concurrency, cross-plugin import or irreversible action.",
-      "recorded_by": "none",
+      "completed_at": "2026-12-12T08:45:04.953927+00:00",
+      "disposition": "The integrated diff requires Stage 3 for campaign attestation. Independent review passed; the earlier not-applicable record remains in the prior commit.",
+      "recorded_by": "doubt-reviewer",
       "parse_status": null,
       "raw_excerpt": null,
-      "reason_code": "diff-below-threshold"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1ca58917214b27657639e44edc10a3801da8c500"
     },
     "external_code": {
       "review_type": "external_code",
@@ -229,39 +235,44 @@
     },
     "spec": {
       "review_type": "spec",
-      "status": "pending",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-12T08:45:04.299548+00:00",
       "disposition": null,
-      "recorded_by": null,
+      "recorded_by": "spec-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "bf9169a40fb6c29fc31a98a181baeed50edc3a23"
     },
     "plan_internal": {
       "review_type": "plan_internal",
-      "status": "pending",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
-      "disposition": null,
-      "recorded_by": null,
+      "completed_at": "2026-12-12T08:45:04.633990+00:00",
+      "disposition": "Approved expanded scope, individual criterion ownership, scenario preservation and exact catalogue and binding verification. The old F0 receipt is not relabelled.",
+      "recorded_by": "opus-plan-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus"
     },
     "architecture_internal": {
       "review_type": "architecture_internal",
-      "status": "pending",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
-      "disposition": null,
-      "recorded_by": null,
+      "completed_at": "2026-12-12T08:45:04.467562+00:00",
+      "disposition": "Approved after clarifying the separate owners of pre-merge checks, pending-change delivery and post-merge recovery; all nine criteria belong to delivery.",
+      "recorded_by": "architecture-internal-reviewer",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "model_tier": "opus"
     }
   }
 }
