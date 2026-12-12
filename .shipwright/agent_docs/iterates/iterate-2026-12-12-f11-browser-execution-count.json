@@ -1,7 +1,7 @@
 {
   "run_id": "iterate-2026-12-12-f11-browser-execution-count",
-  "date": "2026-12-12T07:42:55.436857Z",
-  "event_at": "2026-12-12T06:34:51.851292+00:00",
+  "date": "2026-12-12T07:45:34.088663Z",
+  "event_at": "2026-12-12T07:42:55.902524+00:00",
   "type": "bug",
   "complexity": "small",
   "branch": "iterate/f11-browser-execution-count",
@@ -40,5 +40,10 @@
       "acs": 1,
       "covered_acs": 1
     }
-  }
+  },
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "prior_source": "history"
 }
