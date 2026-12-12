@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-12-k4-cut-independent-review",
+  "date": "2026-12-12",
+  "section": "Iterate - Change: Separate independent review criteria",
+  "title": "Give independent review of ongoing changes its own requirement",
+  "context": "FR-01.11 mixes general iteration control with the stages, routing, and evidence of independent review.",
+  "decision": "Move the 22 scoped criteria verbatim to FR-01.29 under CAP-02. Add FR-01.29 to SCN-01 and retain FR-01.11 there. Preserve confirmed intent, criterion numbers and test identities.",
+  "consequences": "FR-01.17 still governs independent checks on the code host before merge; FR-01.19 still governs restoring the shared branch after merge. No runtime behavior changes. AC158 stays in FR-01.11 because it is outside the K4 cut.",
+  "rationale": "The review workflow has distinct traceability from both code-host verification and post-merge recovery.",
+  "rejected": "Fold the criteria into a code-host or recovery requirement; neither owns the local review stages and records.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}
