@@ -102,17 +102,17 @@ _AREAS = ("### FR-01.03 - Saving drafts\n\n- (E) [AC05] Given a draft, when it i
 @pytest.mark.covers("FR-01.11/AC49")
 def test_a_new_ac_without_an_owner_is_one_best_fitting_requirement_with_numbered_options_help_last():
     catalog = cat_of(_AREAS)
-    r = ad.decide([{"kind": "add", "new_text": "A saved draft survives a restart"}], catalog, bind_id="b")
+    r = ad.decide([{"kind": "add", "new_text": "Given a saved draft, when the app restarts, then the draft survives a restart"}], catalog, bind_id="b")
     q = r["questions"][0]
     text = q["question"]
     assert text.startswith("Shipwright keeps a list of requirements (FRs).")
     assert "Finding: this change adds a new acceptance criterion to an existing requirement.\n" in text
-    assert 'New acceptance criterion: "A saved draft survives a restart"\nRequirement FR-01.03: "Saving drafts"\n\nDoes this fit?\n' in text      # the agent's wording, unchanged
+    assert 'New acceptance criterion: "Given a saved draft, when the app restarts, then the draft survives a restart"\nRequirement FR-01.03: "Saving drafts"\n\nDoes this fit?\n' in text      # the agent's wording, unchanged
     assert text.splitlines()[-4:] == ["1 Yes, add it there.", "2 No, wrong requirement. (You tell the agent in the chat which one.)", "3 No requirement fits, create a new one.", "4 Don't understand, need help."]
-    assert q["options"] == {"1": {"choice": "yes", "text": "FR-01.03"}, "2": {"choice": "no"}, "3": {"choice": "new_fr", "text": "A saved draft survives a restart", "again": True}, "4": {"choice": "explain"}}
+    assert q["options"] == {"1": {"choice": "yes", "text": "FR-01.03"}, "2": {"choice": "no"}, "3": {"choice": "new_fr", "text": "Given a saved draft, when the app restarts, then the draft survives a restart", "again": True}, "4": {"choice": "explain"}}
     for gone in ("In plain words", "Somewhere new", "not a promise", "Not wanted", "Where does it belong"):
         assert gone not in text
-    assert ad.decide([{"kind": "add", "new_text": "A saved draft survives a restart"}], catalog, bind_id="b")["questions"][0] == q      # deterministic
+    assert ad.decide([{"kind": "add", "new_text": "Given a saved draft, when the app restarts, then the draft survives a restart"}], catalog, bind_id="b")["questions"][0] == q      # deterministic
 
 
 @pytest.mark.covers("FR-01.11/AC49")
@@ -121,7 +121,7 @@ def test_a_changed_or_removed_ac_shows_the_exact_old_and_new_wording_and_the_req
             "### FR-01.03 - Saving drafts\n\n- (E) [AC05] Given a draft, when saved, then it is kept.\n")
     catalog = cat_of(spec) | {"fr_text": {"FR-01.03": "Keep every draft the author has saved, also after a restart."}, "groups": {"FR-01.03": "Drafts"}}
     old = catalog["acs"]["FR-01.03.AC05"]
-    changed = ad.decide([{"kind": "change", "ac": "FR-01.03.AC05", "old_text": old, "new_text": "A draft is kept for a year"}], catalog)["questions"][0]["question"]
+    changed = ad.decide([{"kind": "change", "ac": "FR-01.03.AC05", "old_text": old, "new_text": "Given a draft, when it is saved, then it is kept for a year"}], catalog)["questions"][0]["question"]
     assert "Finding: this change changes an existing acceptance criterion.\nPart: Drafts\n" in changed and changed.endswith("2 No. (You tell the agent in the chat what you want instead.)\n3 Don't understand, need help.")
     assert 'Requirement FR-01.03: "Saving drafts"' in changed and "Keep every draft" not in changed      # the requirement's name, not its long text
     removed = ad.decide([{"kind": "remove", "ac": "FR-01.03.AC05", "old_text": old}], catalog)["questions"][0]
@@ -133,12 +133,12 @@ def test_a_changed_or_removed_ac_shows_the_exact_old_and_new_wording_and_the_req
 @pytest.mark.covers("FR-01.11/AC49")
 def test_a_requirement_that_does_not_exist_yet_is_created_from_a_declared_area_or_when_nothing_fits():
     catalog = cat_of(_AREAS)
-    none = ad.decide([{"kind": "add", "new_text": "Orbits remain stable"}], catalog, bind_id="b")["questions"][0]
-    assert "Finding: this change needs a requirement that does not exist yet." in none["question"] and "Requirement FR" not in none["question"] and "New requirement: Orbits remain stable" in none["question"]      # nothing fits: a drafted name, no existing one
+    none = ad.decide([{"kind": "add", "new_text": "Given a satellite, when it settles, then its orbit remains stable"}], catalog, bind_id="b")["questions"][0]
+    assert "Finding: this change needs a requirement that does not exist yet." in none["question"] and "Requirement FR" not in none["question"] and "New requirement: Given a satellite, when it settles, then its orbit remains stable" in none["question"]      # nothing fits: a drafted name, no existing one
     assert none["question"].splitlines()[-3:] == ["1 Yes, create it.", "2 No. (You tell the agent in the chat what you want instead.)", "3 Don't understand, need help."]
-    made = ad.decide([{"kind": "add", "new_text": "Orbits remain stable"}], catalog, bind_id="b", answers=[ans(none, "new_fr", "Orbits remain stable")])
-    assert made["status"] == "ok" and made["resolved_items"][0]["new_fr"] == {"id": "FR-01.06", "title": "Orbits remain stable"} and made["resolved_items"][0]["owner_fr"] == "FR-01.06"
-    declared = ad.decide([{"kind": "add", "new_text": "Offline use works", "new_fr": {"id": "FR-01.30", "title": "Offline use"}}], catalog)["questions"][0]
+    made = ad.decide([{"kind": "add", "new_text": "Given a satellite, when it settles, then its orbit remains stable"}], catalog, bind_id="b", answers=[ans(none, "new_fr", "Given a satellite, when it settles, then its orbit remains stable")])
+    assert made["status"] == "ok" and made["resolved_items"][0]["new_fr"] == {"id": "FR-01.06", "title": "Given a satellite, when it settles, then its orbit remains stable"} and made["resolved_items"][0]["owner_fr"] == "FR-01.06"
+    declared = ad.decide([{"kind": "add", "new_text": "Given an offline device, when the app opens, then offline use works", "new_fr": {"id": "FR-01.30", "title": "Offline use"}}], catalog)["questions"][0]
     assert "New requirement: Offline use" in declared["question"] and "needs a requirement that does not exist yet" in declared["question"]
     assert declared["options"]["1"] == {"choice": "yes"}
 
@@ -146,7 +146,7 @@ def test_a_requirement_that_does_not_exist_yet_is_created_from_a_declared_area_o
 @pytest.mark.covers("FR-01.11/AC49")
 def test_answers_resolve_decline_or_name_a_requirement_and_no_hands_the_work_back_to_the_chat():
     catalog = cat_of(_AREAS)
-    item = {"kind": "add", "new_text": "A saved draft survives a restart"}
+    item = {"kind": "add", "new_text": "Given a saved draft, when the app restarts, then the draft survives a restart"}
     q = ad.decide([item], catalog, bind_id="b")["questions"][0]
 
     def go(choice, text=""):
@@ -160,8 +160,8 @@ def test_answers_resolve_decline_or_name_a_requirement_and_no_hands_the_work_bac
     assert declined["status"] == "invalid" and "ask them in the chat" in declined["errors"][0]
     assert go("yes", "No such area")["status"] == "invalid" and "not one of the options" in go("yes", "No such area")["errors"][0]
     assert go("other", "x")["status"] == "invalid"                                                              # the removed answers are gone
-    nofit = ad.decide([{"kind": "add", "new_text": "Orbits remain stable"}], catalog, bind_id="b")["questions"][0]
-    assert ad.decide([{"kind": "add", "new_text": "Orbits remain stable"}], catalog, bind_id="b", answers=[ans(nofit, "yes", "FR-01.04")])["status"] == "invalid"   # 'yes' is not an option there
+    nofit = ad.decide([{"kind": "add", "new_text": "Given a satellite, when it settles, then its orbit remains stable"}], catalog, bind_id="b")["questions"][0]
+    assert ad.decide([{"kind": "add", "new_text": "Given a satellite, when it settles, then its orbit remains stable"}], catalog, bind_id="b", answers=[ans(nofit, "yes", "FR-01.04")])["status"] == "invalid"   # 'yes' is not an option there
 
 
 @pytest.mark.covers("FR-01.11/AC49")

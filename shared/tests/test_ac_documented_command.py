@@ -15,7 +15,7 @@ from tools import ac_decision as cli
 
 _RUN = "iterate-2026-11-03-documented"
 _DOC = Path(__file__).resolve().parents[2] / "plugins/shipwright-iterate/skills/iterate/references/path-a-feature.md"
-_UNOWNED = {"items": [{"kind": "add", "new_text": "A saved draft survives a restart"}]}
+_UNOWNED = {"items": [{"kind": "add", "new_text": "Given a saved draft, when the app restarts, then the draft survives a restart"}]}
 
 
 def _documented_line() -> str:

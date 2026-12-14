@@ -1,0 +1,298 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-12-ac-sentence-form",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T22:37:00.355807+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T22:37:00.528395+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "correctness",
+          "file": "shared/scripts/tools/write_plan_stub.py",
+          "line": 166,
+          "finding": "The freeze writer trusts status and run_id but does not recheck sentence form. An old, same-run decided.json produced before the upgrade with a prose add/change still freezes successfully on the new writer. The same gap lets a signed replacement introduce malformed text again. Both paths reach append_record without the check added to decide().",
+          "suggestion": "Use the shared form check at the freeze boundary for first writes and introduced or changed add/change text. Allow unchanged legacy items to remain so unrelated revisions do not force their migration. Test a pre-upgrade decision artifact and a malformed replacement.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "high",
+          "category": "security",
+          "file": "shared/scripts/tools/write_plan_stub.py",
+          "line": 183,
+          "finding": "Same-item rewrites can replace the authoritative decision provenance without a signed answer. The guard compares only frozen_fields, but append_record copies the incoming ac_decisions and unattended fields, and verify reads those fields from the last revision. For example, a signed unattended decision and an attended inline decision can have identical frozen items (both mark decided_by=operator and confirmed=true); using the latter with --force replaces the former and drops the unattended check. The signed replacement question also does not bind these fields.",
+          "suggestion": "Make same-item rewrites preserve the authoritative decision rows and unattended flag, and do not append a supersession for a plan-only rewrite. For actual replacements, preserve existing provenance where it still applies and record the verified replacement approval as separate evidence. Add a regression with identical items and different answered_via/unattended values.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "security",
+          "file": "shared/scripts/lib/ac_freeze_revision.py",
+          "line": 37,
+          "finding": "Replacement approval is scoped to the run ID string and item contents, not to the project or run instance. The signing key is per user. Two projects with the same run ID, sequence and old/new item lists therefore accept the same signed answer, even though the operator saw and approved only one project's replacement. A recreated run can likewise reuse an old answer.",
+          "suggestion": "Bind the question to a persistent project/run-instance identity created at first freeze, in addition to the current revision and replacement. Test that an answer from one project or run instance is refused by another with the same visible run ID and wording.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/tools/write_plan_stub.py",
+          "line": 94,
+          "finding": "Repair publishes the new plan before appending the authoritative record. If the append fails after review, the command exits 2 but the plan already advertises the repaired promise, while F11 still reads the old promise. The normal writer has the same ordering at lines 196-198. Its lenient history read also accepts a valid last JSON object without a trailing LF; append_record then joins the two objects on one line and reports success, although subsequent reads skip that line.",
+          "suggestion": "Use strict history validation for both writer paths. Publish the authoritative record first and make the plan copy recoverable from that revision on retry, using atomic replacement for the copy. Add tests for append failure and an unterminated final record.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/lib/fr_criterion_shape.py",
+          "line": 36,
+          "finding": "The new validator accepts `Given a saved draft, when the app restarts and then shuts down.` The `then` inside the compound trigger is treated as the outcome delimiter, and `shuts down` satisfies the alphanumeric check. This both lets an incomplete promise freeze and makes an already frozen instance ineligible for shape repair.",
+          "suggestion": "Require an explicit clause boundary for new declarations, or otherwise reject a conjunction-bound `and then` as the only outcome delimiter. Add this case to the decision and repair eligibility tests, and keep legacy catalog-reader compatibility explicit.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-12T22:42:00.175146+00:00",
+      "disposition": "All five findings addressed: validation at the freeze boundary, immutable same-item provenance, project and run binding, strict and atomic history writes, and explicit clause boundaries. Machine paths removed from the cited locations.",
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewer_notes": "Static review of the current worktree source and Step 2a against the run plan. Stage 1 is recorded as pass. No files written, tests run or external calls made."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "boundary & contract",
+          "file": "shared/scripts/tools/write_plan_stub.py:90-99",
+          "line": null,
+          "finding": "Claim under doubt: Eine Formkorrektur schreibt exakt die Zusage fest, deren Gleichwertigkeit geprüft wurde (AC163). — Der Reviewer erhält in Zeile 90 den unveränderten Vorschlag. Danach normalisiert append_record via frozen_fields alle Leerzeichen und damit auch Leerzeichen innerhalb wörtlicher Werte. Beispiel: Alt `After the app restarts, a draft initially titled A followed by two spaces and then B still has that exact title.` Neu `Given a draft titled \"A  B\", when the app restarts, then the title is still exactly \"A  B\".` Ein korrektes Gleichwertigkeitsurteil erlaubt die Reparatur, aber der Record und die Plankopie schreiben anschliessend jeweils `A B` mit einem Leerzeichen fest. Damit kann sich die Zusage ohne Zustimmung ändern, obwohl das Review selbst richtig war. Normalisierung: shared/scripts/lib/ac_decision.py:43-44,262-276; Record: shared/scripts/lib/ac_record.py:81-89.",
+          "suggestion": "Den exakten später gespeicherten Wortlaut prüfen und denselben Wert speichern. Bedeutungsrelevante Leerzeichen erhalten oder den verlustbehafteten Vorschlag vor dem Review ablehnen. Regression mit zwei Leerzeichen in einem wörtlichen Wert ergänzen.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "concurrency & ordering",
+          "file": "shared/scripts/tools/write_plan_stub.py:72-99",
+          "line": null,
+          "finding": "Claim under doubt: Nach erfolgreichem Anhängen und fehlgeschlagenem Schreiben der Plankopie stellt derselbe Aufruf die Kopie wieder her. — Den gültigen Reparaturvorschlag aus test_ac_sentence_form.py mit einem nachgestellten Leerzeichen an `new_text` einreichen. Das Anhängen speichert den Text ohne dieses Leerzeichen. Nur den anschliessenden Schreibvorgang für `plan.md` fehlschlagen lassen. Der identische Wiederholungsaufruf verfehlt in Zeile 76 den Wiederherstellungszweig, weil er den gespeicherten Text mit dem unnormalisierten Vorschlag vergleicht. Danach weist Zeile 82 den alten Wortlaut als veraltet ab. Der Record bleibt repariert, die Plankopie bleibt alt. Der vorhandene Test in shared/tests/test_ac_sentence_form.py:199-212 prüft den umgekehrten Fehlerfall, bei dem schon das Anhängen fehlschlägt.",
+          "suggestion": "Für Review, Record und Wiederholung dieselbe Textdarstellung verwenden. Im Test nur das Schreiben der Plankopie fehlschlagen lassen. Dann denselben Vorschlag wiederholen und nachweisen, dass die Kopie aktualisiert wird, ohne eine dritte Zeile anzuhängen oder ein weiteres Review auszulösen.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "high",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/fr_criterion_shape.py:35-54",
+          "line": null,
+          "finding": "Claim under doubt: Ein neues oder geändertes Kriterium ohne eigenständige Auslöserklausel wird vor dem Festschreiben abgewiesen (AC162). — `Given the timer shows when the app restarts, then the draft is available.` enthält keine eigenständige Auslöserklausel. Der RegEx behandelt `when` im Inhalt der Ausgangslage als Trenner. Er liefert `the timer shows `, `the app restarts, ` und `the draft is available.`; alle drei Gruppen erfüllen die Zeichenprüfung. Damit lässt die Formprüfung den Satz in der Entscheidung und am Schreibpunkt durch. Derselbe Alttext gilt folglich auch als nicht reparaturbedürftig.",
+          "suggestion": "Die in shared/fr-authoring.md:150-158 gezeigten Klauselgrenzen tatsächlich prüfen, statt jedes unzitierte `when` als möglichen Trenner zu behandeln. Regression für diesen Satz und einen gültigen Satz mit eingebettetem `when` vor der echten Auslöserklausel ergänzen.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-12T22:42:00.324703+00:00",
+      "disposition": "All three doubts addressed: preserve literal whitespace, recover a plan copy without rerunning review, and require explicit clause boundaries. Machine paths removed from the cited locations.",
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 12,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/write_plan_stub.py (`_record_result`, `_write_stub`)",
+          "line": null,
+          "finding": "When no `--ac-decision` is given but a frozen record exists, `decided = _record_result(last)` does unchecked `last[\"items\"]` / `last[\"decisions\"]` / `last[\"unattended\"]` access. `history_for_write` only validates `seq`/`supersedes`/`kind`, so a structurally valid JSONL record that lacks these keys (e.g. written by an older tool version or hand-mangled) raises `KeyError`, which is not in the `except (OSError, ValueError, LockTimeout)` in `main` — the CLI crashes with a traceback instead of a clean message. The `items/decisions` list check only runs when `decided` was truthy.",
+          "suggestion": "Have `history_for_write` (or the caller) validate that each record has `items`, `decisions`, and boolean `unattended`, and fail with a `ValueError` message.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/tools/write_plan_stub.py (`_write_stub`, items==old_items branch)",
+          "line": null,
+          "finding": "If the operator re-runs the writer with a `--ac-decision` whose items are byte-identical to the frozen record but whose `ac_decisions` differ, the new decisions are silently discarded (`decided = _record_result(last)`) and the tool exits 0 with no record appended. The operator gets no signal that their decision metadata was dropped.",
+          "suggestion": "Compare the decisions too and either warn or ask for replacement approval when they differ.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/fr_criterion_shape.py (`_QUOTED`)",
+          "line": null,
+          "finding": "The quote-masking regex masks from an opening quote to the next closing quote with no balance/length guard. A `new_text` containing one unmatched `\"` (or a stray backtick) masks everything after it, which can swallow real `when`/`then` keywords and reject an otherwise well-formed criterion, or shift clause boundaries.",
+          "suggestion": "Cap masked span length or only mask when a matching closer is found on the same line; at minimum document/accept the failure mode.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_ac_sentence_form.py (`test_shape_repair_appends_and_preserves_the_original_decision`)",
+          "line": null,
+          "finding": "The dual-review mechanism is tested with a stub that returns the same response for both calls and only asserts the payload is sent twice (`inputs == [...]  2`). It never asserts the two prompts are actually different (`_REVIEW` vs `_COUNTER_REVIEW`), so the code could collapse to a single review and still pass. There is also no test for the sequence \"first review equivalent, second review changed/uncertain\" (the fail-closed mid-sequence case), nor for the no-opt-in (`SHIPWRIGHT_AC_SHAPE_REVIEW` unset) path.",
+          "suggestion": "Capture the prompt argument in the stub and assert the two prompts differ; add a case where the second call returns `changed`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/ac_record.py (`history_for_write`)",
+          "line": null,
+          "finding": "The strict history validation rejects any record file whose chain deviates (e.g. a record with extra unknown kinds, or a `superseded` line whose `supersedes` points elsewhere) — including files written by the previous `append_record` when `prior[-1].get(\"seq\")` was `None`-safe. Any pre-existing repo record that doesn't exactly match the `seq/supersedes/kind` chain now hard-fails all freeze writes with \"invalid history\", which could block previously-working flows after upgrade.",
+          "suggestion": "Confirm no legacy record shapes exist that fail this check, or downgrade a mismatch to a warning for the first line while still refusing to extend ambiguous chains.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/write_plan_stub.py (`_repair_shape` idempotent branch)",
+          "line": null,
+          "finding": "The idempotent replay branch rewrites the plan stub without re-checking anything else (env flag, record shape) — that's fine — but it also returns success when the caller retries a different `new_text` that happens to equal the already-frozen text while `old_text` matches the prior repair's `old_text`. That path is correct, but the mirrored case (caller retries with `old_text` = the already-repaired text) is rejected by the malformed-old check, which is the intended behavior yet produces a confusing \"old_text must exactly match the currently frozen, malformed new_text\" message pointing at already-correct text.",
+          "suggestion": "When `old` matches the frozen text but is already well-formed, emit a clearer \"already in the required form; nothing to repair\" message.  Spec compliance looks good: malformed `new_text` is rejected at both decide-time and freeze-time, existing/old text is exempt from the new form check, shape repair is append-only with the original decision preserved, replacement requires a signed answer bound to project + exact history bytes, and unavailable/inconclusive/disabled review fails closed. Error paths and concurrency (lock + byte-recheck after review) are tested.  Overall assessment: sound implementation with real behavioral tests; the findings above are refinements and edge-hardening, none block shipping.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "shared/tests/test_ac_sentence_form.py:113-125`, which tests `lib/ac_freeze_revision.py:26-30",
+          "line": null,
+          "finding": "The spec requires two independent reviewers to agree, but the stub `make_runner` returns the same verdict for both calls. The happy-path test only checks that the reviewer was called twice. An implementation that ignored the second (counter) verdict would still pass every test.",
+          "suggestion": "Add a parametrized case where the first runner call returns `equivalent` and the second returns `changed` or `uncertain`, and the reverse. Assert exit 2 and that both files are unchanged.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "shared/tests/test_ac_sentence_form.py` (missing), which tests `write_plan_stub.py:89-90` and `ac_freeze_revision.py:33-37",
+          "line": null,
+          "finding": "AC2 says \"If review is unavailable, inconclusive or disabled, fail closed.\" Nothing tests the disabled case (`SHIPWRIGHT_AC_SHAPE_REVIEW` unset or not `\"1\"`). Nothing tests the unavailable case either: `ModelCallError`, a non-JSON reply, or a reply missing `text`. Every repair test sets the env var to `\"1\"`, so deleting the opt-in check would not fail any test.",
+          "suggestion": "Add a test with the env var unset and a runner that calls `pytest.fail`. Add a test where `make_runner` raises `ModelCallError` or returns `{\"text\": \"not json\"}`. Both should assert exit 2 and unchanged bytes.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "regression",
+          "file": "shared/scripts/lib/ac_decision.py:263-268",
+          "line": null,
+          "finding": "frozen_fields` no longer runs `old_text`/`new_text` through `_norm`; it only strips them. A record frozen by the old code holds normalized text. If that run is re-written with the same `decided.json` and the text has internal whitespace or newlines, `items == old_items` (`write_plan_stub.py:214`) is now false. The run then hits the exit-10 replacement question even though nothing changed. Any downstream comparison of record text with `_norm(catalog)` that relied on the record already being normalized (e.g. `freeze_differences`/`verify`) is also at risk.",
+          "suggestion": "Compare items with a normalized key in `_write_stub`, i.e. `_norm` the texts only for the equality and membership checks while keeping the raw text for storage. Confirm that `verify` still normalizes both sides.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/tools/write_plan_stub.py:101-102`, used at `:72, :86,",
+          "line": 198,
+          "finding": "_record_result` indexes `record[\"unattended\"]` directly, and `_repair_shape` calls `.get` on `last.get(\"shape_repair\")`. A record that lacks `unattended`, or has a non-dict `shape_repair`, raises `KeyError`/`AttributeError`. Neither is caught by `except (OSError, ValueError, LockTimeout)`, so the user gets a traceback instead of exit 2. In `_write_stub` the `not decided` path calls `_record_result(last)` before the validation at `:206` that would have rejected the record.",
+          "suggestion": "Use `record.get(\"unattended\")` and validate the record shape (including `shape_repair` being a dict) before use, or add `KeyError`/`AttributeError`/`TypeError` to the caught exceptions.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/ac_record.py:66-67",
+          "line": null,
+          "finding": "An existing but empty `ac-record.jsonl` (zero bytes) fails `raw.endswith(b\"\\n\")` and is reported as \"incomplete\". This permanently blocks both the first freeze and any repair for that run, with no remedy suggested.",
+          "suggestion": "Treat `raw == b\"\"` like a missing file (`return b\"\", []`).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/lib/ac_decision.py",
+          "line": 88,
+          "finding": "The old guard `_norm(it.get(\"new_text\"))` handled missing and non-string values. The new code passes `it.get(\"new_text\")` straight to `ac_body`. If `ac_body` does not accept `None` or a non-string, an `add` without `new_text` (or with `new_text: 123`) crashes instead of returning the `invalid` status. No test covers a missing `new_text`.",
+          "suggestion": "Guard with `isinstance(it.get(\"new_text\"), str)` before calling `ac_body`, and add a parametrized case with `new_text` absent.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "claude_cli",
+      "completed_at": "2026-12-12T22:53:55.116272+00:00",
+      "disposition": "GLM approved; Opus requested stronger failure-path evidence. Added tests for disabled, unavailable and disagreeing reviews, and consolidated malformed record validation. Kept whitespace differences approval-bound because literal spaces can change behavior.",
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] Findings:\n\n- Category: edge-case\n  Severity: medium\n  File: shared/scripts/tools/write_plan_stub.py (`_record_result`, `_write_stub`)\n  Finding: When no `--ac-decision` is given but a frozen record exists, `decided = _record_result(last)` does unchecked `last[\"items\"]` / `last[\"decisions\"]` / `last[\"unattended\"]` access. `history_for_write` only validates `seq`/`supersedes`/`kind`, so a structurally valid JSONL record that lacks these keys (e.g. written by an older tool version or hand-mangled) raises `KeyError`, which is not in the `except (OSError, ValueError, LockTimeout)` in `main` — the CLI crashes with a traceback instead of a clean message. The `items/decisions` list check only runs when `decided` was truthy.\n  Suggestion: Have `history_for_write` (or the caller) validate that each record has `items`, `decisions`, and boolean `unattended`, and fail with a `ValueError` message.\n\n- Category: bug\n  Severity: low\n  File: shared/scripts/tools/write_plan_stub.py (`_write_stub`, items==old_items branch)\n  Finding: If the operator re-runs the writer with a `--ac-decision` whose items are byte-identical to the frozen record but whose `ac_decisions` differ, the new decisions are silently discarded (`decided = _record_result(last)`) and the tool exits 0 with no record appended. The operator gets no signal that their decision metadata was dropped.\n  Suggestion: Compare the decisions too and either warn or ask for replacement approval when they differ.\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/lib/fr_criterion_shape.py (`_QUOTED`)\n  Finding: The quote-masking regex masks from an opening quote to the next closing quote with no balance/length guard. A `new_text` containing one unmatched `\"` (or a stray backtick) masks everything after it, which can swallow real `when`/`then` keywords and reject an otherwise well-formed criterion, or shift clause boundaries.\n  Suggestion: Cap masked span length or only mask when a matching closer is found on  […truncated]\n\n[opus] ## Findings\n\n- **Category:** test\n- **Severity:** medium\n- **File:line:** `shared/tests/test_ac_sentence_form.py:113-125`, which tests `lib/ac_freeze_revision.py:26-30`\n- **Finding:** The spec requires two independent reviewers to agree, but the stub `make_runner` returns the same verdict for both calls. The happy-path test only checks that the reviewer was called twice. An implementation that ignored the second (counter) verdict would still pass every test.\n- **Suggestion:** Add a parametrized case where the first runner call returns `equivalent` and the second returns `changed` or `uncertain`, and the reverse. Assert exit 2 and that both files are unchanged.\n\n---\n\n- **Category:** test\n- **Severity:** medium\n- **File:line:** `shared/tests/test_ac_sentence_form.py` (missing), which tests `write_plan_stub.py:89-90` and `ac_freeze_revision.py:33-37`\n- **Finding:** AC2 says \"If review is unavailable, inconclusive or disabled, fail closed.\" Nothing tests the disabled case (`SHIPWRIGHT_AC_SHAPE_REVIEW` unset or not `\"1\"`). Nothing tests the unavailable case either: `ModelCallError`, a non-JSON reply, or a reply missing `text`. Every repair test sets the env var to `\"1\"`, so deleting the opt-in check would not fail any test.\n- **Suggestion:** Add a test with the env var unset and a runner that calls `pytest.fail`. Add a test where `make_runner` raises `ModelCallError` or returns `{\"text\": \"not json\"}`. Both should assert exit 2 and unchanged bytes.\n\n---\n\n- **Category:** regression\n- **Severity:** low\n- **File:line:** `shared/scripts/lib/ac_decision.py:263-268`\n- **Finding:** `frozen_fields` no longer runs `old_text`/`new_text` through `_norm`; it only strips them. A record frozen by the old code holds normalized text. If that run is re-written with the same `decided.json` and the text has internal whitespace or newlines, `items == old_items` (`write_plan_stub.py:214`) is now false. The run then hits the exit-10 replacement question even though nothing changed […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "opus": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T22:27:55.101131+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "37b950d6438042bb34f38281441ab3828113f6e8"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T22:37:00.704983+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-12T22:37:00.885817+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "run_id": "iterate-2026-12-12-ac-sentence-form",
+  "date": "2026-12-13T07:25:29.359297Z",
+  "event_at": "2026-12-13T07:24:29.157394+00:00",
+  "type": "bug",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/ac-sentence-form",
+  "spec": ".shipwright/planning/iterate/iterate-2026-12-12-ac-sentence-form/plan.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-12-ac-sentence-form",
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "Reject a malformed addition or change before deciding in either mode.",
+        "disposition": "tested",
+        "evidence": "WSL F0 PASS: shared/tests/test_ac_sentence_form.py::test_new_text_must_have_three_clauses_before_asking_or_deciding"
+      },
+      {
+        "behavior": "Allow change, removal and restoration of legacy criteria.",
+        "disposition": "tested",
+        "evidence": "WSL F0 PASS: shared/tests/test_ac_sentence_form.py::test_legacy_catalog_text_can_still_be_changed_removed_or_restored"
+      },
+      {
+        "behavior": "Append an equivalent repair while retaining approved history.",
+        "disposition": "tested",
+        "evidence": "WSL F0 PASS: shared/tests/test_ac_sentence_form.py::test_shape_repair_appends_and_preserves_the_original_decision"
+      },
+      {
+        "behavior": "Leave both files unchanged on absent opt-in, review outage or disagreement.",
+        "disposition": "tested",
+        "evidence": "WSL F0 PASS: shared/tests/test_ac_sentence_form.py::test_repair_fails_closed_under_review_failures"
+      },
+      {
+        "behavior": "Refuse writes if history changed during wording review.",
+        "disposition": "tested",
+        "evidence": "WSL F0 PASS: shared/tests/test_ac_sentence_form.py::test_repair_refuses_to_overwrite_a_revision_that_arrived_during_review"
+      },
+      {
+        "behavior": "Bind operator approval to the project and exact replacement.",
+        "disposition": "tested",
+        "evidence": "WSL F0 PASS: shared/tests/test_ac_sentence_form.py::test_replacing_a_frozen_promise_requires_a_signed_answer"
+      },
+      {
+        "behavior": "Reject older malformed input at the writer too.",
+        "disposition": "tested",
+        "evidence": "WSL F0 PASS: shared/tests/test_ac_sentence_form.py::test_writer_refuses_a_stale_decision_with_bad_form"
+      },
+      {
+        "behavior": "Recover the readable plan after a write failure without changing reviewed text.",
+        "disposition": "tested",
+        "evidence": "WSL F0 PASS: shared/tests/test_ac_sentence_form.py::test_reviewed_literal_whitespace_survives_retry_after_plan_write_failure"
+      },
+      {
+        "behavior": "Refuse to extend a torn record.",
+        "disposition": "tested",
+        "evidence": "WSL F0 PASS: shared/tests/test_ac_sentence_form.py::test_incomplete_history_cannot_be_extended"
+      }
+    ],
+    "counts": {
+      "testable": 9,
+      "tested": 9,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 2,
+      "covered_acs": 2
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_ac_sentence_form.py shared/tests/test_ac_documented_command.py -q",
+    "exit_code": 0,
+    "tests_run": 77,
+    "evidence_path": ".shipwright/runs/iterate-2026-12-12-ac-sentence-form/surface_verification.log",
+    "timestamp": "2026-12-12T23:20:11.977Z",
+    "attempts": 1
+  },
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": []
+}

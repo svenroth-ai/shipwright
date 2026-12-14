@@ -17,10 +17,10 @@ from tools import ac_decision as cli
 
 _ROOT = Path(__file__).resolve().parents[2]
 _CLI = _ROOT / "shared" / "scripts" / "tools" / "ac_decision.py"
-_OUTCOME = "A person who loses a connection sees a clear message instead of a blank page"
+_OUTCOME = "Given an open page, when a person loses a connection, then they see a clear message instead of a blank page"
 _OLD = "Given a draft, when saved, then it is kept."
 _CAT = {"acs": {"FR-01.03.AC05": "- (E) [AC05] " + _OLD}, "frs": {"FR-01.03", "FR-01.04"}, "titles": {"FR-01.03": "Saving drafts", "FR-01.04": "Sharing drafts"}, "unparsed": False}
-_FITS = "A draft is kept for a year"  # shares words with an existing requirement, so the question names it
+_FITS = "Given a draft, when it is saved, then it is kept for a year"  # shares words with an existing requirement, so the question names it
 
 
 def _add(**kw) -> dict:
@@ -28,7 +28,7 @@ def _add(**kw) -> dict:
 
 
 def _change(**kw) -> dict:
-    return {"kind": "change", "ac": "FR-01.03.AC05", "old_text": _OLD, "new_text": "A saved draft is kept for 30 days", **kw}
+    return {"kind": "change", "ac": "FR-01.03.AC05", "old_text": _OLD, "new_text": "Given a draft, when it is saved, then it is kept for 30 days", **kw}
 
 
 def _ask(item: dict, run_id: str = "") -> dict:
@@ -58,7 +58,7 @@ def test_a_bound_answer_closes_the_question_and_keeps_the_owner_on_no():
     assert declined["status"] == "invalid" and "ask them in the chat" in declined["errors"][0]   # "No" hands the work back to the chat; nothing is reworded here
     chosen = ad.decide([item], _CAT, answers=[ans(q0, "yes", q0["options"]["1"]["text"])])
     assert chosen["status"] == "ok" and chosen["resolved_items"][0]["owner_fr"] == q0["options"]["1"]["text"] and chosen["resolved_items"][0]["new_text"] == _FITS
-    owned = {"kind": "change", "ac": "FR-01.03.AC05", "old_text": _OLD, "new_text": "A saved draft is kept for 30 days", "owner_fr": "FR-01.03"}
+    owned = {"kind": "change", "ac": "FR-01.03.AC05", "old_text": _OLD, "new_text": "Given a draft, when it is saved, then it is kept for 30 days", "owner_fr": "FR-01.03"}
     assert ad.decide([owned], _CAT, answers=[ans(_ask(owned), "no")])["status"] == "invalid"    # a changed promise the operator declines is not recorded
 
 
@@ -67,7 +67,7 @@ def test_the_answer_is_bound_to_run_item_promise_and_options_not_to_the_rendered
     q = _ask(_change(), run_id="run-a")
     ok = ad.decide([_change()], _CAT, answers=[ans(q, "yes")], bind_id="run-a")
     assert ok["status"] == "ok"
-    for items, bind, item in (([_change()], "run-b", 0), ([_add(), _change()], "run-a", 1), ([_change(new_text="A saved draft is kept for 60 days")], "run-a", 0)):
+    for items, bind, item in (([_change()], "run-b", 0), ([_add(), _change()], "run-a", 1), ([_change(new_text="Given a draft, when it is saved, then it is kept for 60 days")], "run-a", 0)):
         r = ad.decide(items, _CAT, answers=[{**ans(q, "yes"), "item": item}], bind_id=bind)
         assert r["status"] == "invalid" and "different question" in r["errors"][0]
     moved = {**_CAT, "titles": {**_CAT["titles"], "FR-01.05": "Brand new area"}, "frs": _CAT["frs"] | {"FR-01.05"}}  # the catalog moved: the rendered question would differ
@@ -172,7 +172,7 @@ def test_cli_exit_codes_and_the_unit_hold_escalation(tmp_path, capsys):
     assert code == 10
     esc = out["escalation"]
     assert esc["sub_iterate_id"] == "Q1" and esc["reason_code"] == "ac_question_requires_operator" and ac_hold.is_ac_hold(esc)
-    assert _call(tmp_path, {"items": [_add(new_text="Writes to shared/scripts/x.py")]}, capsys)[0] == 2
+    assert _call(tmp_path, {"items": [_add(new_text="Given a draft, when saved, then it is written to shared/scripts/x.py")]}, capsys)[0] == 2
     capsys.readouterr()
     ask = tmp_path / "ask-only.json"
     ask.write_text(json.dumps({"items": [{"kind": "add", "new_text": _OUTCOME}]}), encoding="utf-8")
@@ -280,7 +280,7 @@ def test_verify_subcommand_reports_the_finalize_compare(tmp_path, capsys):
 def test_cli_prints_non_ascii_without_crashing_and_keeps_the_exit_codes(tmp_path):
     _tree(tmp_path)
     f = tmp_path.parent / f"{tmp_path.name}-na.json"
-    f.write_text(json.dumps({"items": [_add(new_text="Nutzer sehen eine klare Meldung – schön und verständlich")]}, ensure_ascii=False), encoding="utf-8")
+    f.write_text(json.dumps({"items": [_add(new_text="Given an open page, when a connection drops, then Nutzer sehen eine klare Meldung – schön und verständlich")]}, ensure_ascii=False), encoding="utf-8")
     env = {k: v for k, v in os.environ.items() if not k.startswith("SHIPWRIGHT_")} | {"PYTHONIOENCODING": "cp1252"}
     p = subprocess.run([sys.executable, str(_CLI), "--project-root", str(tmp_path), "--from-json", str(f), "--base-ref", "HEAD"],
                        capture_output=True, check=False, env=env)

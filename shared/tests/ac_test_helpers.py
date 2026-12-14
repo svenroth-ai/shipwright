@@ -10,7 +10,7 @@ from lib import ac_decision as ad
 
 SPEC = ".shipwright/planning/01-adopted/spec.md"
 BASE_SPEC = "### FR-01.03 - Saving drafts\n\n- (E) [AC05] Given a draft, when saved, then it is kept.\n\n### FR-01.04 - Sharing drafts\n\n- (E) [AC01] Given a link, when opened, then the draft shows.\n"
-PROMISE = "A saved draft survives a restart"
+PROMISE = "Given a saved draft, when the app restarts, then the draft survives a restart"
 
 
 def ans(question: dict, choice: str, text: str = "") -> dict:

@@ -65,7 +65,7 @@ def test_the_parser_reads_this_repos_shape_the_greenfield_shape_adopted_repos_an
 def test_a_greenfield_catalog_can_be_changed_and_restored_by_position_id():
     catalog = cat_of(_GREENFIELD)
     old = "User can register with valid email and password"
-    r = ad.decide([{"kind": "change", "ac": "FR-01.01.AC01", "old_text": old, "new_text": "A visitor can sign up with an email and a password"}], catalog)
+    r = ad.decide([{"kind": "change", "ac": "FR-01.01.AC01", "old_text": old, "new_text": "Given a visitor, when they enter an email and a password, then they can sign up"}], catalog)
     assert r["status"] == "ask" and r["questions"][0]["row"] == 1
     assert ad.decide([{"kind": "restore", "restores_ac": "FR-01.02.AC01"}], catalog)["status"] == "ok"
 

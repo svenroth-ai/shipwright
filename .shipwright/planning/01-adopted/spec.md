@@ -1006,6 +1006,10 @@ _Where the work detail lives_ at the end of this document.
   existing promise is changed or removed or no single requirement owns the new one; a change that alters nothing anyone can
   observe needs no new promise.
   (iterate-2026-11-01-q1-pre-build-ac)
+- (E) [AC162] Given a new or changed acceptance criterion, when it is submitted for the pre-build decision without a Given, when and then clause, then the decision refuses it before it can be frozen and shows the required form.
+  (iterate-2026-12-12-ac-sentence-form)
+- (E) [AC163] Given an already frozen acceptance criterion has the wrong sentence form, when only its form is corrected, then the corrected text is recorded without operator approval and the original remains in history; a change to the promised behaviour still needs the operator's approval.
+  (iterate-2026-12-12-ac-sentence-form)
 - (E) [AC50] Given a finished change added or changed a promise, when the reviewer checks it, then each such promise gets a
   verdict of matches or diverges against what was built, a divergence names the line that breaks it, and a divergence on a
   promise not confirmed by an operator (decided by auto) is only a visible warning that never holds the change back.
