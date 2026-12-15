@@ -1,0 +1,1 @@
+{"stage":"spec-compliance","verdict":"PASS","spec_citations":[],"summary":"APPROVE after 3 rounds: revspec shortcut narrowed to whole-literal <a>:<b> or synopsis argument, br/hr always count, unparsable source still requires review. Residual accepted ambiguity: 'Search <input>' (command word + placeholder) is exempt by decision."}
