@@ -93,7 +93,7 @@ def test_a_provider_is_evidence(tmp_path):
     assert check_review_record(tmp_path, RUN).ok is True
 
 
-@pytest.mark.covers("FR-01.11/AC11")
+@pytest.mark.covers("FR-01.29/AC11")
 def test_a_clean_internal_review_with_zero_findings_still_passes(tmp_path):
     """A validated reply with an empty findings array is still evidence."""
     _entry(tmp_path)
@@ -103,7 +103,7 @@ def test_a_clean_internal_review_with_zero_findings_still_passes(tmp_path):
     assert check_review_record(tmp_path, RUN).ok is True
 
 
-@pytest.mark.covers("FR-01.11/AC11")
+@pytest.mark.covers("FR-01.29/AC11")
 def test_findings_alone_are_not_an_internal_pass(tmp_path):
     _entry(tmp_path)
     _record(tmp_path, code=make_entry(

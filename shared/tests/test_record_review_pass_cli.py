@@ -67,7 +67,7 @@ def project(tmp_path):
 # --- AC8: the whole path, CLI → gate ----------------------------------------
 
 
-@pytest.mark.covers("FR-01.11/AC11")
+@pytest.mark.covers("FR-01.29/AC11")
 def test_recording_every_type_makes_the_gate_pass(project, tmp_path):
     assert check_review_record(project, RUN_ID).ok is False  # nothing recorded yet
 
@@ -154,7 +154,7 @@ def test_a_plan_record_dual_writes_the_legacy_marker(project, tmp_path):
     assert record["reviews"]["plan"]["verdicts"] == marker["verdicts"]
 
 
-@pytest.mark.covers("FR-01.11/AC11")
+@pytest.mark.covers("FR-01.29/AC11")
 def test_a_marker_is_not_written_for_an_internal_type(project, tmp_path):
     run_tool(project, "init")
     code, _ = run_tool(
@@ -168,7 +168,7 @@ def test_a_marker_is_not_written_for_an_internal_type(project, tmp_path):
 # --- AC3: immutability ------------------------------------------------------
 
 
-@pytest.mark.covers("FR-01.11/AC13")
+@pytest.mark.covers("FR-01.29/AC13")
 def test_re_recording_a_terminal_type_exits_3(project, tmp_path):
     run_tool(project, "init")
     run_tool(project, "record", "--review-type", "code", "--status", "completed", "--verdict", "pass",
@@ -184,7 +184,7 @@ def test_re_recording_a_terminal_type_exits_3(project, tmp_path):
     assert record_path(project, RUN_ID).read_bytes() == before
 
 
-@pytest.mark.covers("FR-01.11/AC13")
+@pytest.mark.covers("FR-01.29/AC13")
 def test_force_overrides_immutability(project, tmp_path):
     run_tool(project, "init")
     run_tool(project, "record", "--review-type", "code", "--status", "completed", "--verdict", "pass",
@@ -222,7 +222,7 @@ def test_close_missing_closes_every_outstanding_type(project):
     assert check_review_record(project, RUN_ID).detail.count("unanswered") == 0
 
 
-@pytest.mark.covers("FR-01.11/AC13")
+@pytest.mark.covers("FR-01.29/AC13")
 def test_close_missing_leaves_already_recorded_types_alone(project, tmp_path):
     run_tool(project, "init")
     run_tool(project, "record", "--review-type", "code", "--status", "completed", "--verdict", "pass",

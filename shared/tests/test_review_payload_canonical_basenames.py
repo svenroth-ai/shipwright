@@ -97,7 +97,7 @@ def test_the_salvage_hooks_own_mirror_dict_matches_the_shared_registry():
     }
 
 
-@pytest.mark.covers("FR-01.11/AC11")
+@pytest.mark.covers("FR-01.29/AC11")
 def test_the_hooks_salvaged_output_round_trips_into_record(tmp_path, monkeypatch):
     """End-to-end producer/consumer proof, not just the two dicts above: the
     hook's fallback write must be something `record_review_pass.py record

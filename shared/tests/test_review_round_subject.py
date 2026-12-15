@@ -124,7 +124,7 @@ def test_run_config_excludes_only_the_history_migration(project, variant, path):
 
 
 def test_a_setting_fix_in_the_current_run_config_opens_a_new_review_round(project):
-    path, _ = known_rels("run_config")
+    path = known_rels("run_config")[0]
     before = _change(project, path, '{"mode":"before"}')
     _reject(project, "spec", before)
     fixed = _change(project, path, '{"mode":"fixed"}')

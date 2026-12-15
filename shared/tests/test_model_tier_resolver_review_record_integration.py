@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.covers("FR-01.11/AC32")
+pytestmark = pytest.mark.covers("FR-01.11")
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
