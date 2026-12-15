@@ -172,13 +172,9 @@ def test_an_unreadable_existing_record_is_never_replaced(project: Path):
 
 @pytest.mark.covers("FR-01.10/AC31")
 def test_a_failing_stamp_rolls_the_record_back(project: Path, monkeypatch: pytest.MonkeyPatch):
-    sys.path.insert(0, str(TOOL.parent.parent))
-    sys.path.insert(0, str(TOOL.parent.parent / "lib"))
-    sys.path.insert(0, str(TOOL.parent))
-    try:
-        import build_test_results as btr
-    finally:
-        pass
+    for p in (TOOL.parent, TOOL.parent.parent / "lib", TOOL.parent.parent):
+        monkeypatch.syspath_prepend(str(p))
+    import build_test_results as btr
 
     def boom(argv):
         raise RuntimeError("git unavailable")

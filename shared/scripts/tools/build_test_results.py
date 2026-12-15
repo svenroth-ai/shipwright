@@ -44,7 +44,7 @@ for _p in (str(_SCRIPTS.parent), str(_SCRIPTS), str(_SCRIPTS / "lib")):
 
 from lib.atomic_write import durable_atomic_write  # noqa: E402
 from lib.reason_codes import TRIVIAL_AUTO  # noqa: E402
-from evidence_drop import evidence_dir, evidence_is_fresh  # noqa: E402
+from evidence_drop import evidence_dir, evidence_is_fresh, read_provenance  # noqa: E402
 from tools import stamp_test_results  # noqa: E402
 from tools.verifiers._ledger_completeness import _complete, _not_applicable  # noqa: E402
 import shipwright_paths as _sp  # noqa: E402
@@ -115,6 +115,10 @@ def collect_layers(root: Path, run_id: str) -> tuple[dict[str, Any], set[str]]:
     layers: dict[str, Any] = {}
     names: set[str] = set()
     unit = {"passed": 0, "skipped": 0, "failed": 0}
+    listed = {e.get("name") for e in (read_provenance(root) or {}).get("reports", {}).get("junit", [])}
+    on_disk = {p.name for p in d.glob("junit-*.xml")}
+    if listed != on_disk:
+        raise BuildError(f"junit reports on disk {sorted(on_disk)} differ from the provenance list {sorted(listed)}")
     for report in sorted(d.glob("junit-*.xml")):
         c, found = read_junit(report)
         names |= found
@@ -222,12 +226,12 @@ def write_record(root: Path, run_id: str, latest: dict[str, Any]) -> Path:
         rc = stamp_test_results.main(["--project-root", str(root), "--run-id", run_id])
         failure = None if rc == 0 else f"stamping exited {rc}"
     except Exception as exc:  # noqa: BLE001 - any failure must leave no unstamped record behind
-        failure = f"stamping raised {exc!r}"
+        failure = f"writing or stamping raised {exc!r}"
     if failure:
         if before is None:
             target.unlink(missing_ok=True)
         else:
-            durable_atomic_write(target, before.decode("utf-8"))
+            durable_atomic_write(target, before)
         raise BuildError(f"{failure}; record rolled back")
     return target
 
