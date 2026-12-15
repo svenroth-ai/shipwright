@@ -221,6 +221,7 @@ def deliver(project_root: Path, run_id: str, session_id: str) -> dict:
         return {"status": "refused", "reason": "an earlier commit exists and intent.md or the records changed again since; commit or discard those by hand first, nothing was removed", "paths": dirty[:10]}
     if (stray := stray_paths(root)):
         return {"status": "refused", "reason": "files other than intent.md and the records changed; nothing was committed", "paths": stray[:10]}
+    # on a resume the commit already exists, so the PR body lists no confirmed ids
     done = {"status": "resumed", "report": {"confirmed": [], "dropped": [], "left_assumption": []}} if resume else confirm(root)
     if done["status"] == "nothing_confirmed":
         done["cleanup"] = teardown(main_root, root, branch, session_id)

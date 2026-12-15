@@ -136,7 +136,7 @@ def test_stray_paths_survive_a_rename_entry(repo):
     _git(root, "add", "a.txt")
     _git(root, "commit", "-q", "-m", "x")
     _git(root, "mv", "a.txt", "b.txt")
-    assert run.stray_paths(root) == ["b.txt"] or "b.txt" in run.stray_paths(root)
+    assert run.stray_paths(root) == ["b.txt"]
 
 
 # ---- doubt-review findings ----------------------------------------------------------------------------------------------------
