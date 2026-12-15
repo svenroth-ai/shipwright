@@ -1,0 +1,10 @@
+{"items": [
+ {"name": "Spec Compliance", "verdict": "pass", "note": "AC31 implemented by build_test_results.py plus --blocks-from-results; spec and code reviewers passed."},
+ {"name": "Error Handling", "verdict": "pass", "note": "Every missing, foreign, red or malformed input raises BuildError (exit 1) before a write; a failed write or stamp rolls the record back; an unreadable existing record is never replaced."},
+ {"name": "Security Basics", "verdict": "pass", "note": "No shell, no network, no secrets; paths come from argv, XML parsed with the stdlib on local report files."},
+ {"name": "Test Quality", "verdict": "pass", "note": "13 tests in shared/tests/test_build_test_results.py run the tool as a subprocess and cover fail-closed paths, mixed-case ledger, vitest/playwright, rollback and the append round trip."},
+ {"name": "Performance Basics", "verdict": "pass", "note": "One pass over a handful of report files."},
+ {"name": "Naming & Structure", "verdict": "pass", "note": "build_test_results.py 260 lines; the append helper lives in lib/iterate_results_blocks.py so append_iterate_entry.py stays at its 451-line baseline."},
+ {"name": "Affected Boundaries", "verdict": "pass", "note": "Producer build_test_results.py writes iterate_latest JSON; consumers are append_iterate_entry (--blocks-from-results), iterate_tests_block, F11 verifiers; the round trip is tested."},
+ {"name": "Test Hygiene Probe", "verdict": "pass", "note": "The rollback test now uses monkeypatch.syspath_prepend; all tests use tmp_path."}
+]}

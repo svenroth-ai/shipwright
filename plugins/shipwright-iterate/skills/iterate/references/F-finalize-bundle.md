@@ -16,7 +16,7 @@ F5b `finalize_iterate`). The bundle only changes how many LLM turns invoke them.
 Use it for the normal finalization of a run once F0/F0.5 have passed and you have
 done the **manual** steps that stay outside the bundle:
 
-- **F5** — write `.shipwright/config/shipwright_test_results.json` (incl. the ledger) **BEFORE** the
+- **F5** — run `build_test_results.py` (it writes `.shipwright/config/shipwright_test_results.json`, ledger included) **BEFORE** the
   bundle, because F5b's compliance regen reads it.
 - **F2** (architecture / convention note) / **F3a** (learning note) — the
   conditional doc-inbox notes; if F2 flags an impact, put the matching value in
@@ -88,6 +88,9 @@ none — no precedence ambiguity). It is the iterate **worktree** root.
   bullet.
 - **`iterate_entry`** — required object, passed verbatim as F5c `--entry-json`
   (the tool adds `run_id`/`date`).
+  `"blocks_from_results": true` inside it (removed before the pass-through) adds
+  `--blocks-from-results`: leave `test_completeness` and `surface_verification` out and
+  F5c copies them from the F5 record `build_test_results.py` wrote.
 - **`finalize.event_extras`** — required object, passed verbatim as F5b
   `--event-extras-json`. The **ADR-059 FR-gate still applies**: behavior-affecting
   changes (`spec_impact` add/modify/remove) must be FR-linked (`affected_frs`/

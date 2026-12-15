@@ -1,0 +1,195 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-15-test-results-writer",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-15T21:15:23.190390+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-15T21:15:22.465365+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/build_test_results.py",
+          "line": 373,
+          "finding": "The cited-test check compares bare function names only. read_junit keeps only tc.get('name') with the parameters stripped, and _CITED captures only the name after the last '::'. So a row citing 'shared/tests/test_a.py::test_one' passes when ANY test called test_one passed in any staged file. Names such as test_happy_path appear in many files, which weakens the check AC31 relies on.",
+          "suggestion": "Also record the classname (or file) of each PASSED case, and match the cited path or module suffix when the evidence names one. Fall back to the bare name only when no path is cited.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/build_test_results.py",
+          "line": 323,
+          "finding": "collect_layers counts every junit-*.xml in the evidence directory. It does not use the report list in the provenance sidecar it has just checked. The count is correct only if clear_evidence_reports swept the directory before staging. A leftover report from another run would be counted, or would fail a green run.",
+          "suggestion": "Read the report names from read_provenance(...)['reports']['junit'] and refuse a junit-*.xml in the directory that the sidecar does not list (or the reverse).",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/tools/build_test_results.py",
+          "line": 425,
+          "finding": "In write_record, one try block covers both the record write and the stamp. If the first durable_atomic_write fails (for example OSError), the error is reported as 'stamping raised ...', which points the operator at the wrong step. The rollback also calls before.decode('utf-8') for no reason, since durable_atomic_write accepts bytes.",
+          "suggestion": "Label the failure by step (write vs stamp), or use a neutral 'writing or stamping failed'. Pass `before` to durable_atomic_write unchanged so the rollback restores the exact bytes.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/tests/test_build_test_results.py",
+          "line": 665,
+          "finding": "test_a_failing_stamp_rolls_the_record_back has three problems. It adds three sys.path entries that are never removed, so they stay for the rest of the shared/tests pytest process; this is the same-named lib/tools collision class ADR-044 warns about. It wraps the import in `try: ... finally: pass`, a dead construct. And it imports the tool as top-level `build_test_results`, a second module identity beside `tools.build_test_results`.",
+          "suggestion": "Use monkeypatch.syspath_prepend(...) for the three paths, which are restored automatically, and drop the try/finally.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "docs/hooks-and-pipeline.md",
+          "line": 4404,
+          "finding": "The append_iterate_entry.py bullet now carries a bare '(`--blocks-from-results`)' that does not say what the flag does. A reader who looks up the tool here cannot tell that the flag copies test_completeness and surface_verification from iterate_latest and refuses typed copies.",
+          "suggestion": "Replace it with a short clause, e.g. '`--blocks-from-results` copies test_completeness/surface_verification from this run's iterate_latest'. If the size ceiling is tight, word it as tightly as possible.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-15T21:14:49.297813+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "2b4eac3ca81dfa7862714000f5301f156de09f96",
+      "reviewer_notes": "Round 1 medium finding (case-sensitive disposition skipped the cited-test check): verified fixed. disp() strips and lowercases before the tested count and before the cited-test check, and test_mixed_case_disposition_cannot_skip_the_cited_test_check covers it. Also verified as fixed: an unreadable existing record is refused before any write; the write is rolled back on any exception during write or stamp; the existing record is read with utf-8-sig, so a BOM does not break it; JUnit is parsed from bytes; vitest and playwright counts must be non-negative integers. The emitted iterate_latest shape matches the F5.md schema, and _not_applicable/_complete are called with the signatures the F11 verifier defines. The two trims in docs/hooks-and-pipeline.md were accepted as forced by the size-ceiling test, as stated. Architecture rules block (profile shipwright-monorepo) read from .shipwright/agent_docs/conventions.md: no violation found in the diff (counting is in a script; the SKI […truncated]",
+      "payload_sha256": "dbe557b587af86da5e1abf35ac1594aa1d6d8aacda58e5bc12dc1d5897d0a37a",
+      "payload_reviewed_commit": "2b4eac3ca81dfa7862714000f5301f156de09f96"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-15T21:15:23.361498+00:00",
+      "disposition": "small diff, no migration, concurrency or cross-plugin import",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-15T21:15:23.532094+00:00",
+      "disposition": "small iterate; external code review applies at medium and up",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-15T21:11:14.083354+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "78cb69280b9b1c7ad5bed4deb36942802fffaa97",
+      "payload_sha256": "760b61d4ff17c5806d9b65e4f40291e6b42d781ace9c2c0664e1378a1f328d94",
+      "payload_reviewed_commit": "78cb69280b9b1c7ad5bed4deb36942802fffaa97",
+      "superseded": [
+        {
+          "review_type": "spec",
+          "status": "not_run",
+          "findings_count": 1,
+          "findings": [
+            {
+              "severity": null,
+              "category": "unfaithful",
+              "file": "shared/scripts/tools/build_test_results.py:134 (`for name, path in extra.items(): c, found = read_junit(path)` in collect_layers; option declared at :208, parsed at :214-219)",
+              "line": null,
+              "finding": "The new `--layer-junit NAME=PATH` option reads any JUnit file the agent names (integration/pgtap) and turns its counts into a recorded layer without any check that the file belongs to this run. Only the staged evidence directory is bound to the run, through the `evidence_is_fresh` provenance check. A JUnit file left over from an earlier run, or from another worktree, passes and produces a record. That is exactly the 'foreign report' AC31 says must stop the recording. The design in spec L17 also names only staged evidence with run-bound provenance as the count source; this extra, unbound input is not in the spec. Fix it one of two ways: require these layers to come through the staged, provenance-checked evidence (for example, a layer name recorded in `_provenance.json`), or remove `--layer-junit` until such a binding exists. — spec: C:/Users/SvenRoth/AppData/Local/Temp/claude/s/567380864489/scratchpad/spec.md:L10-12 (FR-01.10/AC31: 'a missing, foreign or failing report stops the recording instead of producing a record') and L17 (Design: 'reads staged evidence ... provenance must name the run')",
+              "suggestion": "C:/Users/SvenRoth/AppData/Local/Temp/claude/s/567380864489/scratchpad/spec.md:L10-12 (FR-01.10/AC31: 'a missing, foreign or failing report stops the recording instead of producing a record') and L17 (Design: 'reads staged evidence ... provenance must name the run')",
+              "source": "spec-reviewer"
+            }
+          ],
+          "provider": null,
+          "completed_at": "2026-12-15T21:09:16.326399+00:00",
+          "disposition": "closed by reason_code stage-1-rejected",
+          "recorded_by": "spec-reviewer",
+          "parse_status": "structured",
+          "raw_excerpt": "{\"stage\": \"spec-compliance\", \"verdict\": \"REJECT\", \"reviewed_commit\": \"78de43db6cdda4bb5d3dd8f6ea0f2ac05cdbf584\", \"spec_citations\": [{\"spec_ref\": \"C:/Users/SvenRoth/AppData/Local/Temp/claude/s/567380864489/scratchpad/spec.md:L10-12 (FR-01.10/AC31: 'a missing, foreign or failing report stops the recording instead of producing a record') and L17 (Design: 'reads staged evidence ... provenance must name the run')\", \"divergence\": \"The new `--layer-junit NAME=PATH` option reads any JUnit file the agent names (integration/pgtap) and turns its counts into a recorded layer without any check that the file belongs to this run. Only the staged evidence directory is bound to the run, through the `evidence_is_fresh` provenance check. A JUnit file left over from an earlier run, or from another worktree, passes and produces a record. That is exactly the 'foreign report' AC31 says must stop the recording. The design in spec L17 also names only staged evidence with run-bound provenance as the count source; this extra, unbound input is not in the spec. Fix it one of two ways: require these layers to come through the staged, provenance-checked evidence (for example, a layer name recorded in `_provenance.json`), or remove `--layer-junit` until such a binding exists.\", \"diff_location\": \"shared/scripts/tools/build_test_results.py:134 (`for name, path in extra.items(): c, found = read_junit(path)` in collect_layers; option declared at :208, parsed at :214-219)\", \"kind\": \"unfaithful\"}], \"summary\": \"1 divergence: AC31 'foreign report stops the recording' is not met for the optional --layer-junit layers, because those files are read without being bound to the run. Everything else is present and faithful to the spec.\"}\n",
+          "model_tier": "opus",
+          "reason_code": "stage-1-rejected",
+          "verdict": "reject",
+          "reviewed_commit": "78de43db6cdda4bb5d3dd8f6ea0f2ac05cdbf584",
+          "payload_sha256": "b5b1909f51cf73e569cae63bf2776a9f9d1aa226b6c974fb180e1305d7eaf8d6",
+          "payload_reviewed_commit": "78de43db6cdda4bb5d3dd8f6ea0f2ac05cdbf584",
+          "rejection_reply": "{\"stage\": \"spec-compliance\", \"verdict\": \"REJECT\", \"reviewed_commit\": \"78de43db6cdda4bb5d3dd8f6ea0f2ac05cdbf584\", \"spec_citations\": [{\"spec_ref\": \"C:/Users/SvenRoth/AppData/Local/Temp/claude/s/567380864489/scratchpad/spec.md:L10-12 (FR-01.10/AC31: 'a missing, foreign or failing report stops the recording instead of producing a record') and L17 (Design: 'reads staged evidence ... provenance must name the run')\", \"divergence\": \"The new `--layer-junit NAME=PATH` option reads any JUnit file the agent names (integration/pgtap) and turns its counts into a recorded layer without any check that the file belongs to this run. Only the staged evidence directory is bound to the run, through the `evidence_is_fresh` provenance check. A JUnit file left over from an earlier run, or from another worktree, passes and produces a record. That is exactly the 'foreign report' AC31 says must stop the recording. The design in spec L17 also names only staged evidence with run-bound provenance as the count source; this extra, unbound input is not in the spec. Fix it one of two ways: require these layers to come through the staged, provenance-checked evidence (for example, a layer name recorded in `_provenance.json`), or remove `--layer-junit` until such a binding exists.\", \"diff_location\": \"shared/scripts/tools/build_test_results.py:134 (`for name, path in extra.items(): c, found = read_junit(path)` in collect_layers; option declared at :208, parsed at :214-219)\", \"kind\": \"unfaithful\"}], \"summary\": \"1 divergence: AC31 'foreign report stops the recording' is not met for the optional --layer-junit layers, because those files are read without being bound to the run. Everything else is present and faithful to the spec.\"}\n"
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-15T21:15:22.720281+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-15T21:15:23.003900+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

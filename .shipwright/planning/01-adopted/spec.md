@@ -902,6 +902,8 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-07-compliance-release-hygiene)
 - (E) [AC29] Given a recorded change names a requirement that has since been retired, when the cross-check audit runs, then it accepts that reference; and given a recorded change names a requirement the requirement list does not contain at all, neither live nor retired, then the audit still reports it.
   (iterate-2026-12-08-d2-removed-fr-refs)
+- (E) [AC31] Given a finished test run with its report files, when the iterate skill records the run's test results, then every count comes from those report files, and a missing, foreign or failing report stops the recording instead of producing a record.
+  (iterate-2026-12-15-test-results-writer)
 
 <a id="fr-0111"></a>
 ### FR-01.11 — Ongoing change at the depth it deserves

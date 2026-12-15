@@ -1,0 +1,73 @@
+{
+  "run_id": "iterate-2026-12-15-test-results-writer",
+  "date": "2026-12-15T22:20:04.371763Z",
+  "event_at": "2026-12-15T16:32:49.213468+00:00",
+  "type": "change",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/test-results-writer",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-15-test-results-writer",
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [],
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "unit and e2e counts come from the staged report files and the record is stamped with run and commit; other top-level keys survive",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_build_test_results.py::test_counts_come_from_the_report_and_the_record_is_stamped PASSED; ::test_other_top_level_keys_survive PASSED; ::test_vitest_and_playwright_reports_are_counted_and_malformed_counts_refused PASSED"
+      },
+      {
+        "behavior": "a foreign or missing provenance, a red report and a missing ledger at small stop the recording and write nothing",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_build_test_results.py::test_foreign_provenance_fails_closed_and_writes_nothing PASSED; ::test_red_report_is_refused PASSED; ::test_trivial_takes_the_default_row_but_small_needs_a_ledger PASSED"
+      },
+      {
+        "behavior": "a ledger row cannot cite a test that did not pass, whatever the letter case of its disposition",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_build_test_results.py::test_cited_test_that_did_not_pass_is_refused PASSED; ::test_mixed_case_disposition_cannot_skip_the_cited_test_check PASSED"
+      },
+      {
+        "behavior": "at medium the F0.5 block is required, embedded verbatim and refused when it did not pass",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_build_test_results.py::test_medium_needs_surface_evidence_and_embeds_it PASSED"
+      },
+      {
+        "behavior": "a failing stamp rolls the record back and an unreadable existing record is never replaced",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_build_test_results.py::test_a_failing_stamp_rolls_the_record_back PASSED; ::test_an_unreadable_existing_record_is_never_replaced PASSED"
+      },
+      {
+        "behavior": "append_iterate_entry takes the ledger and surface blocks from the run's record and refuses typed copies",
+        "disposition": "tested",
+        "category": "integration",
+        "evidence": "shared/tests/test_build_test_results.py::test_append_entry_takes_the_blocks_from_the_record_and_refuses_typed_ones PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 6,
+      "tested": 6,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_build_test_results.py -q -p no:cacheprovider",
+    "exit_code": 0,
+    "tests_run": 12,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\test-results-writer\\.shipwright\\runs\\iterate-2026-12-15-test-results-writer\\surface_verification.log",
+    "timestamp": "2026-12-15T22:18:35.788Z",
+    "attempts": 1
+  }
+}

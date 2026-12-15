@@ -49,6 +49,8 @@ _CHANGELOG_CATEGORIES = frozenset(
     {"Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"}
 )
 _DEFAULT_REF = "HEAD~1..HEAD"
+# iterate_entry["blocks_from_results"]: true -> F5c gets --blocks-from-results (ledger and surface blocks come from iterate_latest)
+_BLOCKS_FLAG = "blocks_from_results"
 
 # Optional F3 fields → their CLI flag (emitted only when present/non-empty).
 _F3_OPTIONAL = (
@@ -110,7 +112,7 @@ def _warn_if_no_durable_evidence(entry: dict) -> None:
     complexity, and turning a usability warning into a gate would red runs the
     F11 checks themselves would pass.
     """
-    if str(entry.get("complexity", "")).lower() not in ("medium", "large"):
+    if str(entry.get("complexity", "")).lower() not in ("medium", "large") or entry.get(_BLOCKS_FLAG):
         return
     # Per MISSING block, not "any present silences all": carrying the ledger and
     # not `surface_verification` used to warn about neither, and F11 then
@@ -234,9 +236,11 @@ def f4_argv(root: Path, run_id: str, item: dict) -> list:
 
 
 def f5c_argv(root: Path, run_id: str, entry: dict) -> list:
+    from_results = entry.get(_BLOCKS_FLAG) is True
+    typed = {k: v for k, v in entry.items() if k != _BLOCKS_FLAG}
     return _base(_APPEND_ITERATE_ENTRY, root, run_id) + [
-        "--entry-json", json.dumps(entry, ensure_ascii=False),
-    ]
+        "--entry-json", json.dumps(typed, ensure_ascii=False),
+    ] + (["--blocks-from-results"] if from_results else [])
 
 
 def f5b_argv(root: Path, run_id: str, finalize: dict) -> list:

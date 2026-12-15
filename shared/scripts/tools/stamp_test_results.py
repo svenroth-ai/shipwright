@@ -11,11 +11,9 @@ Run this immediately after the record is written::
 
     stamp_test_results.py --project-root . --run-id "<run id>"
 
-Deliberately a post-write tool, and the reason is worth stating: the record is
-produced by a **prompt** (a heredoc in ``plugins/shipwright-test/agents/test-runner.md``,
-a ``Write`` at iterate F5), so there is no Python writer to inject into. External
-review flagged post-processing as the weaker option — correct in general, and
-unavailable here.
+A post-write tool. The iterate F5 record is now written by ``build_test_results.py``
+(which calls this stamp itself); the ``shipwright-test`` test-runner agent still writes
+its record from a prompt, so this stays a stand-alone post-write step for that path.
 
 Reach, stated exactly. ``commit`` and ``dirty`` are resolved from git by this tool
 and cannot be dictated by the caller — they are what bind the record to a code
