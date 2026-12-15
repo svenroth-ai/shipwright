@@ -196,3 +196,15 @@ def test_a_failing_stamp_rolls_the_record_back(project: Path, monkeypatch: pytes
         btr.write_record(project, RUN, {"run_id": RUN})
     assert not _file(project).exists()
 
+
+
+@pytest.mark.covers("FR-01.10/AC31")
+def test_bundle_f5c_takes_the_blocks_from_the_record_when_asked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.syspath_prepend(str(TOOL.parent.parent))
+    monkeypatch.syspath_prepend(str(TOOL.parent.parent / "lib"))
+    from tools.finalize_bundle_lib import f5c_argv
+
+    argv = f5c_argv(tmp_path, RUN, {"type": "change", "complexity": "small", "blocks_from_results": True})
+    assert "--blocks-from-results" in argv
+    assert "blocks_from_results" not in json.loads(argv[argv.index("--entry-json") + 1])
+    assert "--blocks-from-results" not in f5c_argv(tmp_path, RUN, {"type": "change"})
