@@ -84,7 +84,7 @@ def test_re_pin_the_same_attempt_after_a_new_commit_overwrites_cleanly(git_origi
     assert result["pin"]["reviewed_head"] == second["reviewed_head"]
 
 
-@pytest.mark.requirement("FR-01.28/AC75")
+@pytest.mark.covers("FR-01.11")
 def test_reentry_cannot_move_a_saved_review_range_at_the_same_head(git_origin_repo):
     work, _ = git_origin_repo
     state_path = work / ".shipwright" / "loop_state.json"
