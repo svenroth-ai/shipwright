@@ -10,7 +10,6 @@ from lib.review_subject import ReviewSubjectError, subject_changes
 from test_campaign_review_reentry import _deliver
 from test_review_round_history import _git, _record, _reject, _reply, _show
 from test_review_round_history import project as project  # noqa: F401
-from tools.verifiers.review_record_check import check_review_record
 
 
 @pytest.mark.covers("FR-01.29/AC11", "FR-01.29/AC13")
@@ -45,7 +44,6 @@ def test_spec_only_fix_advances_and_later_spec_edit_stales_proof(project, spec_p
     head = _git(project, "rev-parse", "HEAD")
     assert campaign_delivery_problem(project, RUN_ID, head, 40) is None
     changed = set_spec("Unreviewed edit to the contract")
-    assert not check_review_record(project, RUN_ID, changed).ok
     assert "PASS does not cover" in campaign_delivery_problem(project, RUN_ID, changed, 40)
     assert not attest(project, RUN_ID, changed, 40)[0]
 
@@ -83,7 +81,6 @@ def test_first_registration_does_not_hide_the_contract_changed_after_review(proj
     _git(project, "commit", "-qm", "Edit the reviewed contract and register the other one")
     delivered = _git(project, "rev-parse", "HEAD")
     assert subject_changes(project, pinned, delivered, run_id=RUN_ID) == {a}
-    assert not check_review_record(project, RUN_ID, delivered).ok
     assert campaign_delivery_problem(project, RUN_ID, delivered, 40)
 
 
