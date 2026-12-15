@@ -186,13 +186,14 @@ def test_a_legacy_rejection_without_a_commit_pin_takes_no_part_in_ancestry_check
     assert rejected_commits([legacy, pinned]) == ["a" * 40]
 
 
-def test_a_review_record_kept_out_of_git_by_policy_is_not_required_in_the_commit(project):
+def test_a_git_ignored_review_record_is_not_required_in_the_commit(project):
     reviewed = _commit(project, "Reviewed change")
     rc, out = _record(project, "spec", reviewed, verdict="pass", extra=_reply(project, "spec", "pass"))
     assert rc == 0, out
-    outcome = _deliver(project)
-    assert outcome.ok, outcome.detail
+    assert _deliver(project).ok
     _git(project, "rm", "-q", "--cached", "--", ".shipwright/planning/iterate/" + RUN_ID + "/reviews.json")
-    _git(project, "commit", "-qm", "Keep the review record out of git")
+    (project / ".gitignore").write_text(".shipwright/planning/iterate/*/reviews.json\n", encoding="utf-8")
+    _git(project, "add", ".gitignore")
+    _git(project, "commit", "-qm", "Keep review records out of git")
     outcome = check_review_record(project, RUN_ID, _git(project, "rev-parse", "HEAD"))
     assert "NOT in commit" not in outcome.detail
