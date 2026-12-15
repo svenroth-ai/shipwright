@@ -42,3 +42,12 @@ Ran: yes. The reviewer asked to separate archival readability from current F11 a
 ## Carry-over
 
 The plan, architecture and external plan reviews ran in the earlier run `iterate-2026-12-11-review-round-history` on this same plan and are carried over unchanged. That run's branch carried a local machine path in its history, so the code was re-based into one clean commit and re-reviewed here: spec round 1 rejected, round 2 passed, then code and doubt.
+
+## External Code Review Dispositions
+
+GLM and Codex (GPT) reviewed the sanitized product diff; both answered "revise".
+
+- **Fixed:** F11 once again skips the committed-record requirement when `reviews.json` was never committed and is untracked by project policy (both reviewers). A record that is in the commit but removed from the index is still checked. A legacy rejection without a commit pin stays readable in `superseded` and takes no part in ancestry checks (GPT, high).
+- **Not changed, judgement call:** a PASS on a later commit whose reviewed content is identical to the rejected content stays refused (GPT, high). The goal names a PASS on the rejected commit as false; an empty or bookkeeping-only successor is the cheap way to launder one, and a PASS that differs in content is the evidenced round.
+- **Not a defect:** the round-history tests are missing from the diff (GLM, high). The review diff excluded `shared/tests`; the tests are in the commit.
+- **Left as is, low or campaign edge:** receipts after a squash, `saved=1` re-entry, marker write on a no-op replay, symlink guard on the published reply, and the union of per-round fix paths. Each is a narrow campaign or retry edge outside the goal's single question; none lets a false result through.

@@ -177,3 +177,22 @@ def test_a_fix_in_the_runs_own_plan_before_registration_is_a_new_subject(project
     before = _git(project, "rev-parse", "HEAD")
     after = _change(project, f".shipwright/planning/iterate/{run}/plan.md", "A corrected plan.\n")
     assert subject_changes(project, before, after, run_id=run) == {f".shipwright/planning/iterate/{run}/plan.md"}
+
+
+def test_a_legacy_rejection_without_a_commit_pin_takes_no_part_in_ancestry_checks():
+    from lib.review_rounds import rejected_commits
+    legacy = {"review_type": "spec", "status": "not_run", "reason_code": "stage-1-rejected"}
+    pinned = {**legacy, "verdict": "reject", "reviewed_commit": "a" * 40}
+    assert rejected_commits([legacy, pinned]) == ["a" * 40]
+
+
+def test_a_review_record_kept_out_of_git_by_policy_is_not_required_in_the_commit(project):
+    reviewed = _commit(project, "Reviewed change")
+    rc, out = _record(project, "spec", reviewed, verdict="pass", extra=_reply(project, "spec", "pass"))
+    assert rc == 0, out
+    outcome = _deliver(project)
+    assert outcome.ok, outcome.detail
+    _git(project, "rm", "-q", "--cached", "--", ".shipwright/planning/iterate/" + RUN_ID + "/reviews.json")
+    _git(project, "commit", "-qm", "Keep the review record out of git")
+    outcome = check_review_record(project, RUN_ID, _git(project, "rev-parse", "HEAD"))
+    assert "NOT in commit" not in outcome.detail

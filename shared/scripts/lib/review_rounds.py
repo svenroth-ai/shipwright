@@ -78,7 +78,8 @@ def native_review_pin_error(root: Path | str, commit: str, run_id: str, *, campa
 
 
 def rejected_commits(rows: list[dict]) -> list[str]:
-    return [row.get("reviewed_commit", "") for row in rows if is_rejection(row)]
+    # A legacy rejection without a commit pin stays readable but takes no part in ancestry checks.
+    return [row["reviewed_commit"] for row in rows if is_rejection(row) and row.get("reviewed_commit")]
 
 
 def approved_fix(root: Path | str, rejected: list[str], reviewed: str, *, run_id: str) -> set[str]:

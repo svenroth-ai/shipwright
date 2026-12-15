@@ -48,7 +48,7 @@ from lib.review_rounds import NATIVE_REVIEWERS, is_evidenced_pass, is_rejection 
 
 from .common import CheckResult, Severity  # noqa: E402
 from .git_blob_read import GitReadError, committed_bytes_reader  # noqa: E402
-from .git_helpers import git_context  # noqa: E402
+from .git_helpers import _run_git, git_context  # noqa: E402
 # The substance predicates — "does this answer mean what it says" — live next door.
 from .review_record_floor import (  # noqa: E402
     CHECK_NAME,
@@ -197,6 +197,8 @@ def _committed_check(project_root: Path, run_id: str, commit_hash: str, record: 
     read = committed_bytes_reader(project_root, commit_hash)
     try:
         content = read(rel)
+        if content is None and _run_git(project_root, "ls-files", "--error-unmatch", rel)[0] != 0:
+            return None  # untracked by policy and never committed: the working copy is all there is
         if content is None:
             return CheckResult(CHECK_NAME, False, f"{rel} is NOT in commit {commit_hash[:8]}. Stage and commit it.")
         if json.loads(content) != record:
