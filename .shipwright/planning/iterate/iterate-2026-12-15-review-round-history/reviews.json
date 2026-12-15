@@ -160,15 +160,83 @@
     },
     "external_code": {
       "review_type": "external_code",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
-      "provider": null,
-      "completed_at": null,
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "test",
+          "file": "diff (Test Completeness Ledger claims `shared/tests/test_review_round_history.py`)",
+          "line": null,
+          "finding": "The ledger advertises a dedicated test module exercising permitted rounds, retained rejections, missing evidence, ancestral ordering and immutable passes, but no such test file appears in this diff. The only test change is `_scn01_iterate.py`, which covers the happy path (one spec PASS + one code PASS) and none of the new rejection/superseded/campaign-recheck logic — the core of the fix is untested here.",
+          "suggestion": "Include the round-history test module in this change (or point to the commit that carries it); SCN-01 alone would pass even if `round_can_advance`, `with_history`, and the immutability rules were completely broken.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "regression",
+          "file": "shared/scripts/tools/verifiers/review_record_check.py (`_committed_check` rewrite)",
+          "line": null,
+          "finding": "The old check explicitly exempted projects where `reviews.json` is untracked/gitignored (`git ls-files --error-unmatch` → \"nothing to assert\"). The rewrite removed that exemption: whenever a commit hash is supplied in a git repo, a missing committed record now FAILs F11. Projects whose policy keeps the record out of git will hard-fail every run.",
+          "suggestion": "Restore the untracked/ignored exemption before asserting the record must be in the commit.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/campaign_review_rechecks.py (`evaluate`, the `commit_descends(root, pin, head)` assertion)",
+          "line": null,
+          "finding": "Every recheck receipt must be an ancestor of `head`, else `evaluate` raises ValueError and the whole record is treated as unreadable by `_load_reviews`/`native_delivery_problem`. The existing refresh flow explicitly supports squashes/merges of main (\"a squash rewrote the commits, not the content\"); after such a rewrite, previously valid receipt pins are no longer ancestors and the record becomes permanently unattestable with no repair path (the recorder refuses to rewrite history rows).",
+          "suggestion": "Either tolerate content-identical but non-ancestral pins (compare trees, as the squash path already does elsewhere) or document and provide an explicit correction path for squashed campaign units.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "plugins/.../campaign-mode.md (the \"saved=1 → fires=1\" block)",
+          "line": null,
+          "finding": "saved=1` is set whenever any candidate file exists under `review-candidates/$diff_head`, even after that reply has been recovered and recorded. On 3f-bis re-entry after a STRICT-STOP recovery, the recorded candidate still forces `fires=1`, re-running the whole pin/dispatch machinery on every subsequent attempt instead of letting `review_attested` lower it; combined with \"a collision is not a new verdict\" the unit can never converge to `fires=0` via evidence.",
+          "suggestion": "Distinguish recorded candidates from unrecorded ones (e.g. consult the `--check-candidates` decision that already runs) before forcing `fires=1`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/lib/review_record_ops.py (`upsert_and_write`, the replay short-circuit `if force or campaign_reply is not None: return record`)",
+          "line": null,
+          "finding": "When a same-reply replay is detected and the canonical file already matches, the function returns without invoking `after_write`, so a call carrying `--marker-status` silently drops its marker write while the CLI still prints success. Callers retrying a marker command get \"repaired: nothing\" instead of the marker.",
+          "suggestion": "In the no-op replay branch, still run the marker-writing portion of `after_write` (or report an explicit \"no-op\" result) so marker state can't diverge silently.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": "shared/scripts/tools/record_review_pass.py (`write_companion` publishing via `durable_atomic_write`)",
+          "line": null,
+          "finding": "The codex transport refuses to write through a symlink at the canonical reply path, but the recorder's new publish step writes the accepted reply to `record_path(...).with_name(...)` with no symlink guard. If `durable_atomic_write` opens the destination directly (rather than temp+rename), a committed symlink at the canonical reply path would redirect the write outside the run directory.",
+          "suggestion": "Add the same symlink refusal (or verify `durable_atomic_write` replaces rather than follows) before publishing the accepted reply.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/lib/review_rounds.py (`approved_fix`)",
+          "line": null,
+          "finding": "for before, after in zip(rejected, [rejected[1:], reviewed])` computes `after` but then calls `subject_changes(root, before, reviewed, ...)` — the zip's `after` is only used for the ancestry check. The function raises on any rejected commit whose content equals the PASS, which is the stated intent, but the returned `paths` silently reflect only the last iteration; with multiple rejections the \"fix\" set for `protected_paths` comparisons is derived from the last rejected commit only, which may under- or over-protect earlier rounds' fix paths.",
+          "suggestion": "Union the per-round deltas (or document that only the final round's delta is the protected fix) so `preserve_approved_fix` doesn't mis-classify later changes to earlier fix paths.  Overall: the core recorder/history machinery is coherent and matches the acceptance criteria on paper, but the advertised round-history tests are absent from the diff and the F11 committed-record rewrite plus the squash-hostile recheck evaluation are concrete regressions for existing projects — ship-with-fixes.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-15T16:29:42.056563+00:00",
       "disposition": null,
-      "recorded_by": null,
-      "parse_status": null,
-      "raw_excerpt": null
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] Findings:\n\n- Category: test — Severity: high\n  File: diff (Test Completeness Ledger claims `shared/tests/test_review_round_history.py`)\n  Finding: The ledger advertises a dedicated test module exercising permitted rounds, retained rejections, missing evidence, ancestral ordering and immutable passes, but no such test file appears in this diff. The only test change is `_scn01_iterate.py`, which covers the happy path (one spec PASS + one code PASS) and none of the new rejection/superseded/campaign-recheck logic — the core of the fix is untested here.\n  Suggestion: Include the round-history test module in this change (or point to the commit that carries it); SCN-01 alone would pass even if `round_can_advance`, `with_history`, and the immutability rules were completely broken.\n\n- Category: regression — Severity: medium\n  File: shared/scripts/tools/verifiers/review_record_check.py (`_committed_check` rewrite)\n  Finding: The old check explicitly exempted projects where `reviews.json` is untracked/gitignored (`git ls-files --error-unmatch` → \"nothing to assert\"). The rewrite removed that exemption: whenever a commit hash is supplied in a git repo, a missing committed record now FAILs F11. Projects whose policy keeps the record out of git will hard-fail every run.\n  Suggestion: Restore the untracked/ignored exemption before asserting the record must be in the commit.\n\n- Category: edge-case — Severity: medium\n  File: shared/scripts/lib/campaign_review_rechecks.py (`evaluate`, the `commit_descends(root, pin, head)` assertion)\n  Finding: Every recheck receipt must be an ancestor of `head`, else `evaluate` raises ValueError and the whole record is treated as unreadable by `_load_reviews`/`native_delivery_problem`. The existing refresh flow explicitly supports squashes/merges of main (\"a squash rewrote the commits, not the content\"); after such a rewrite, previously valid receipt pins are no longer ancestors and the record becomes permanently unattestable with no re […truncated]\n\n[openai] - **Category** spec · **Severity** high · `shared/scripts/lib/review_rounds.py:115`\n  **Finding** AC1 allows an evidenced PASS on a later descendant commit. `round_can_advance` also requires a change in the filtered review subject against every rejected commit. A fresh PASS on a distinct descendant with identical subject content is refused, even when the reply names that descendant and satisfies the evidence checks.\n  **Suggestion** Use strict ancestry and matching reviewer evidence as the recorder’s advancement criteria. Add a CLI test that records a fresh PASS on a distinct descendant with identical subject content.\n\n- **Category** regression · **Severity** high · `shared/scripts/lib/review_rounds.py:103`\n  **Finding** A legacy rejection without `reviewed_commit` can be read and explicitly corrected with `--force`, but F11 then rejects the corrected PASS. The recorder keeps the legacy row in `superseded`, and `preserve_approved_fix` sends its missing pin to the ancestry check. Repeating the correction retains the same row and fails again.\n  **Suggestion** Keep unpinned legacy rejections readable in `superseded` and exclude them from Git ancestry and fix-preservation checks. Add a regression test that forces a correction of a legacy rejection, commits the reply and record, and runs F11.\n\n- **Category** regression · **Severity** medium · `shared/scripts/tools/verifiers/review_record_check.py:198`\n  **Finding** F11 previously supported projects that deliberately keep review records untracked or gitignored. It now requires `reviews.json` in every Git delivery commit, so a project following its existing local-artifact policy fails even with a valid record and reply.\n  **Suggestion** Preserve the local-artifact path for projects that deliberately exclude the record and validate the reply from the worktree there. Continue requiring committed evidence when the project tracks review records.\n\n**Ship-with-fixes.** The single current row and flat history fit the […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
     },
     "spec": {
       "review_type": "spec",
