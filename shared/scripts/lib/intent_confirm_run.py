@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -51,7 +52,13 @@ def teardown(main_root: Path, root: Path, branch: str, session_id: str) -> list[
     """Remove an unused worktree and its branch, and this session's pointer when it names this worktree. Returns the problems
     (empty = clean); on a failed removal the pointer stays, so the leftover is still findable. Callers never tear down a branch that carries commits."""
     problems = []
-    if (gone := _git(main_root, "worktree", "remove", "--force", str(root))).returncode != 0:
+    gone = _git(main_root, "worktree", "remove", "--force", str(root))
+    if gone.returncode != 0 and root.is_dir():      # Windows: git may drop its record but fail on a file a scanner still holds
+        shutil.rmtree(root, ignore_errors=True)
+        _git(main_root, "worktree", "prune")
+        if not root.exists():
+            gone = subprocess.CompletedProcess([], 0, "", "")
+    if gone.returncode != 0:
         problems.append(f"worktree not removed: {gone.stderr.strip()[-200:]}")
     elif (cut := _git(main_root, "branch", "-D", branch)).returncode != 0:
         problems.append(f"branch not deleted: {cut.stderr.strip()[-200:]}")

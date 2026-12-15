@@ -128,8 +128,17 @@ def test_teardown_keeps_the_pointer_when_the_worktree_cannot_be_removed(repo, mo
     ready = run.prepare(repo, "sess-j")
     real = run._git
     monkeypatch.setattr(run, "_git", lambda root, *a, **k: subprocess.CompletedProcess(a, 1, "", "locked") if a[:2] == ("worktree", "remove") else real(root, *a, **k))
+    monkeypatch.setattr(run.shutil, "rmtree", lambda *a, **k: None)      # the fallback cannot remove it either
     problems = run.teardown(repo, Path(ready["project_root"]), ready["branch"], "sess-j")
     assert problems and run.live_run(repo, "sess-j") is not None
+
+
+def test_teardown_falls_back_to_deleting_the_folder_when_git_cannot(repo, monkeypatch):
+    ready = run.prepare(repo, "sess-j2")
+    real = run._git
+    monkeypatch.setattr(run, "_git", lambda root, *a, **k: subprocess.CompletedProcess(a, 1, "", "locked") if a[:2] == ("worktree", "remove") else real(root, *a, **k))
+    assert run.teardown(repo, Path(ready["project_root"]), ready["branch"], "sess-j2") == []
+    assert run.live_run(repo, "sess-j2") is None
 
 
 def test_stray_paths_survive_a_rename_entry(repo):
