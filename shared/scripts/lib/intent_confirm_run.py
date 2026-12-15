@@ -12,6 +12,7 @@ F11 rule per element. Pure helpers take explicit roots so tests need no live git
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import subprocess
@@ -28,7 +29,7 @@ from lib.intent_confirmation import CONFIRM_DIR_REL
 from lib.iterate_entry import sanitize_run_id_for_filename
 
 SLUG_PREFIX = "intent-confirm-"
-_OWN_SLUG = re.compile(r"intent-confirm-\d{8}-\d{6}")      # exactly the shape prepare generates: an ordinary iterate that merely starts with the prefix is not ours
+_OWN_SLUG = re.compile(r"intent-confirm-\d{8}-\d{6}-[0-9a-f]{6}")      # exactly the shape prepare generates: an ordinary iterate that merely starts with the prefix is not ours
 _SCRIPTS = Path(__file__).resolve().parent.parent
 
 
@@ -122,7 +123,7 @@ def prepare(project_root: Path, session_id: str, clock=time.gmtime) -> dict:
         root = Path(ptr["worktree_path"])
         return {"status": "ready", "project_root": str(root), "run_id": ptr["run_id"], "branch": ptr["branch"], "open": open_ids((root / INTENT_RELPATH).read_text(encoding="utf-8", errors="replace"))}
     now = clock()
-    slug = f"{SLUG_PREFIX}{time.strftime('%Y%m%d-%H%M%S', now)}"
+    slug = f"{SLUG_PREFIX}{time.strftime('%Y%m%d-%H%M%S', now)}-{hashlib.sha256(session_id.encode()).hexdigest()[:6]}"
     run_id = f"iterate-{time.strftime('%Y-%m-%d', now)}-{slug}"
     done = subprocess.run([sys.executable, str(_SCRIPTS / "tools" / "setup_iterate_worktree.py"), "--project-root", str(main_root), "--slug", slug,
                            "--run-id", run_id, "--session-id", session_id], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300, check=False)
