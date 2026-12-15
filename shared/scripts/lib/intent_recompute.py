@@ -28,7 +28,7 @@ from pathlib import Path
 
 from lib.intent_markup import element_text_problem, hiding_markup
 from lib.intent_parser import ELEMENT_RE, parse_intent
-from lib.intent_question import DIFF_HEADER, GROUPS, MULTI_GROUPS, NOTE_LABELS, OLD_NOTE_FILE, _one_line, group_questions
+from lib.intent_question import DIFF_HEADER, GROUPS, MULTI_GROUPS, NOTE_LABELS, OLD_NOTE_FILE, _one_line, group_questions, open_only
 from lib.intent_question_visible import _DE_HINT, visible_diff
 
 FIELDS = ("header", "multiSelect", "question_text", "options")
@@ -134,15 +134,16 @@ def _candidates(q: dict, doc: dict, stand: str, de: dict | None) -> list[dict]:
     if q.get("header") == DIFF_HEADER:
         return _diff_candidates(q, doc, stand, de)
     out = []
-    for lang in ("de", "en"):
-        for group in GROUPS:
-            if not doc[GROUPS[group]]:
-                continue
-            for multi in ((None, False) if group in MULTI_GROUPS else (None,)):
-                try:
-                    out += group_questions(doc, stand, group, multi, lang, de)
-                except ValueError:       # e.g. no German line for an element: that language cannot be rebuilt
+    for view in (doc, open_only(doc)):      # the whole file, or only its open (assumption) elements: both are builder views of the same file
+        for lang in ("de", "en"):
+            for group in GROUPS:
+                if not view[GROUPS[group]]:
                     continue
+                for multi in ((None, False) if group in MULTI_GROUPS else (None,)):
+                    try:
+                        out += group_questions(view, stand, group, multi, lang, de)
+                    except ValueError:       # e.g. no German line for an element: that language cannot be rebuilt
+                        continue
     return out
 
 

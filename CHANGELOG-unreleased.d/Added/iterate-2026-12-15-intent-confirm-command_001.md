@@ -1,0 +1,1 @@
+Confirm the open product intent elements from any open session with one command: it asks only what is still an assumption, the confirmation hook records the answer, and the confirmed mark is delivered as a pull request of its own.

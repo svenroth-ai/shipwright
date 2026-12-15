@@ -55,6 +55,13 @@ NOTE_LABELS = (("included", "Newly included"), ("excluded", "Newly excluded"), (
 OLD_NOTE_FILE = "OLD from a file supplied by the assistant, not from git history"
 
 
+def open_only(doc: dict) -> dict:
+    """The document with only its ``assumption`` elements: what is still open. The Stand line stays the digest of the WHOLE file
+    (the caller computes it from ``doc``); the recorder rebuilds this same view, so a question that shows only the open elements is
+    bound exactly like a full group (``intent_recompute._candidates``)."""
+    return {**doc, **{key: [e for e in doc[key] if e["status"] == "assumption"] for key in GROUPS.values()}}
+
+
 def info_notes(extra: dict) -> list[str]:
     """The information lines of one change question, in builder order: one ``Label: value`` line per label that has a value."""
     return [f"{label}: {_one_line(extra[key])}" for key, label in NOTE_LABELS if extra.get(key)]
@@ -250,4 +257,4 @@ def split_calls(questions: list[dict], alone=lambda q: False) -> list[dict]:
 
 
 __all__ = ["DIFF_HEADER", "GROUPS", "MAX_MULTI_OPTIONS", "MAX_QUESTIONS_PER_CALL", "PREVIEW_MAX_CHARS",
-           "OVERSIZE_NOTE", "chunk_lines", "diff_questions", "group_questions", "mark_oversize", "split_calls"]
+           "OVERSIZE_NOTE", "chunk_lines", "diff_questions", "group_questions", "mark_oversize", "open_only", "split_calls"]

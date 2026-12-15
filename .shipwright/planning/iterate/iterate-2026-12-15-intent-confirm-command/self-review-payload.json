@@ -1,0 +1,10 @@
+{"items":[
+{"name":"Spec Compliance","verdict":"pass","note":"Open-only question, recompute accepts the open view, prepare/deliver tool and skill exist; the recorder, chain and F11 rule are untouched."},
+{"name":"Error Handling","verdict":"pass","note":"prepare/deliver return a status object for every refusal (other run, no intent.md, stray files, unresolved, push/PR failure); subprocess output decoded with errors=replace."},
+{"name":"Security Basics","verdict":"pass","note":"Only intent.md and the record folder are staged by explicit path; stray files refuse; no record is written by the tool; push is iterate/intent-confirm-* only."},
+{"name":"Test Quality","verdict":"pass","note":"13 tests: recorder verdict on the open view, rejected non-open subset, CLI, confirm outcomes, real local origin for prepare/deliver; gh and deliver_pr are stubbed."},
+{"name":"Performance Basics","verdict":"n/a","note":"Small local file work."},
+{"name":"Naming & Structure","verdict":"pass","note":"All files under 300 lines; lib plus thin tool, same split as intent_write."},
+{"name":"Affected Boundaries","verdict":"pass","note":"Producer: intent_question.open_only/builder; consumer: intent_recompute._candidates; round trip covered by the recorder test on the open view and the subset negative."},
+{"name":"Test Hygiene Probe","verdict":"pass","note":"scan_test_hygiene --diff: no findings."}
+]}

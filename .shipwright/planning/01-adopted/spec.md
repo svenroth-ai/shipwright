@@ -1106,8 +1106,13 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-10-visual-ui-gate)
 - (E) [AC161] Given a change has no visible effect, when the shipwright-iterate skill finishes it, then no layout or usability approval is required, while changed frontend files still require the browser and console check.
   (iterate-2026-12-10-visual-ui-gate)
+- (E) [AC164] Given a person asks to confirm the open parts of the product intent from any open session, when the confirmation command runs, then it shows only the elements still marked as assumptions, and the answer to that shorter question is recorded as a confirmation exactly like the answer to the full question.
+  (iterate-2026-12-15-intent-confirm-command)
+- (E) [AC165] Given the person accepted open elements of the product intent through the confirmation command, when the command finishes, then the confirmed marks and the recorded answers are delivered as a pull request of their own that holds nothing else, without a separate change run, and the command refuses to start while the session is still inside another unfinished change.
+  (iterate-2026-12-15-intent-confirm-command)
 
 <a id="fr-0112"></a>
+
 ### FR-01.12 — Local project preview
 
 - (E) [AC01] Given a project with work already built, when a preview is asked for, then
