@@ -36,6 +36,7 @@ from _review_cli_harness import (  # noqa: E402
     EXTERNAL_REVIEW_OUTPUT, RUNNER_REASON_CODES,
     RUN_ID,
     make_project,
+    native_pass_args,
     payload,
     run_tool,
 )
@@ -99,13 +100,13 @@ def _norm_doc() -> str:
 
 def _record_row(root: Path, review_type: str, status: str, disposition: str | None):
     """Returns `(returncode, output)` — the harness's shape."""
+    if status == "completed" and review_type in {"spec", "code", "doubt"}:
+        return run_tool(root, "record", *native_pass_args(root, review_type))
     args = ["record", "--review-type", review_type, "--status", status]
     if disposition:
         args += ["--disposition", disposition, "--reason-code", RUNNER_REASON_CODES[review_type]]
     if status == "completed":
-        # Evidence. The floor now asks whether a pass HAPPENED, and a completed
-        # row with none is the shape it rejects — so the fixture has to produce
-        # what a real recording produces, not the minimum the CLI accepts (`self-review` for self).
+        # Self-review and external rows retain their existing evidence contract.
         args += ["--recorded-by", "self-review" if review_type == "self" else f"{review_type}-reviewer"]
     if status == "completed" and review_type in ("plan", "external_code"):
         args += [

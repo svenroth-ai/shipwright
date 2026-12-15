@@ -2,15 +2,12 @@
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-from _review_cli_harness import RUN_ID, make_project, run_tool  # noqa: E402
-from test_review_attestation import _commit, _git  # noqa: E402
+from _review_cli_harness import RUN_ID, make_project, run_tool
+from test_review_attestation import _commit, _git
 
 pytestmark = pytest.mark.covers("FR-01.28/AC75")
 
@@ -39,10 +36,30 @@ def _seal(project: Path) -> str:
     return _git(project, "rev-parse", "HEAD")
 
 
-def _rows(reviewed: str) -> dict:
-    ok = {"status": "completed", "verdict": "pass", "reviewed_commit": reviewed}
-    return {"spec": {**ok, "recorded_by": "spec-reviewer"}, "code": {**ok, "recorded_by": "code-reviewer"},
-            "doubt": {**ok, "recorded_by": "doubt-reviewer"}}
+def _rows(root: Path, reviewed: str) -> dict:
+    from hashlib import sha256
+    from lib.review_record import make_entry, record_dir
+
+    folder = record_dir(root, RUN_ID)
+    pin = {"verdict": "pass", "reviewed_commit": reviewed, "payload_reviewed_commit": reviewed}
+    replies = {"spec": {"verdict": "PASS", "spec_citations": []}, "code": {"review": []}, "doubt": {"doubts": []}}
+    rows = {}
+    for kind, payload in replies.items():
+        text = json.dumps({**payload, "reviewed_commit": reviewed})
+        (folder / f"{kind}_review_reply.json").write_text(text, encoding="utf-8")
+        row = make_entry(kind, "completed", recorded_by=f"{kind}-reviewer")
+        rows[kind] = {**row, **pin, "payload_sha256": sha256(text.encode()).hexdigest()}
+    return rows
+
+
+def _install_rows(root: Path, rows: dict) -> None:
+    """Retain the real init envelope; individual cases corrupt only their target row."""
+    from lib.review_record_core import record_path
+
+    path = record_path(root, RUN_ID)
+    record = json.loads(path.read_text(encoding="utf-8"))
+    record["reviews"].update(rows)
+    path.write_text(json.dumps(record), encoding="utf-8")
 
 
 def _mutate_spec(**changes):
@@ -71,12 +88,10 @@ _CASES = [
 @pytest.mark.parametrize("name,mutate,state,reason", _CASES, ids=[c[0] for c in _CASES])
 def test_every_row_problem_gives_the_same_answer_in_attest_and_in_the_states(unit, name, mutate, state, reason):
     from lib.review_attestation import attest, review_states
-    from lib.review_record_core import record_path
     project, reviewed = unit
-    rows = _rows(reviewed)
+    rows = _rows(project, reviewed)
     mutate(rows)
-    path = record_path(project, RUN_ID)
-    path.write_text(json.dumps({"reviews": rows}), encoding="utf-8")
+    _install_rows(project, rows)
     head = _seal(project)
     ok, why = attest(project, RUN_ID, head, 400)
     states = review_states(project, RUN_ID, head, 400)
@@ -109,13 +124,19 @@ def test_identical_tree_evidence_and_the_unreachable_commit(unit):
 
 
 def test_the_printed_command_is_shell_quoted_for_awkward_paths(tmp_path):
-    import shlex
-    from lib.review_refresh import _command
-    root = tmp_path / "a dir; echo hi"
-    root.mkdir()
-    parts = shlex.split(_command(root, RUN_ID, "spec", "b" * 40, "opus"))
-    assert parts[parts.index("--project-root") + 1] == str(root)
-    assert parts[parts.index("--model-tier") + 1] == "opus"
+    """The former shell emitter must now report without commands, even for awkward paths."""
+    from lib.review_refresh import refresh_report
+    root = make_project(tmp_path / "a dir; echo hi")
+    _git(root, "init", "-q")
+    reviewed = _commit(root, "src/app.py", "x = 1\n")
+    rc, out = run_tool(root, "init")
+    assert rc == 0, out
+    _install_rows(root, _rows(root, reviewed))
+    head = _seal(root)
+    twin = _git(root, "commit-tree", f"{head}^{{tree}}", "-m", "squash twin")
+    spec = refresh_report(root, RUN_ID, twin)["reviews"]["spec"]
+    assert spec["state"] == "stale" and "evidence" in spec
+    assert not {"record_command", "conditional_record_command"} & spec.keys()
 
 
 def test_the_record_path_is_read_where_it_is_written(unit):

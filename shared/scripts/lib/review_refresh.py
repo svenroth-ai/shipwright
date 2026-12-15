@@ -4,7 +4,7 @@
 orchestrator needs more: the state of EACH of spec, code and doubt
 (``current | stale | missing``), the files that made a review stale, an evidence line
 when the head tree equals the reviewed tree (a squash rewrote the commits, not the
-content), and the exact ``record_review_pass.py`` line per review that needs one.
+content), and a next step that does not overwrite a recorded result.
 
 The report decides nothing (P4): a re-record is the orchestrator's call, and the
 attestation RULE stays ``review_attestation.attest`` -- this module only reads the
@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import json
 import os
-import shlex
 import subprocess
 import tempfile
 from pathlib import Path
@@ -25,11 +24,12 @@ from lib.review_attestation import (
     CURRENT, STALE, _SHA_RE, _code_changes, _git, _load_reviews, attest, record_rel, review_states,
 )
 from lib.model_tier_config import TIERS
+from lib.review_proof import effective_pass_pin
 from lib.review_payloads import CANONICAL_PAYLOAD_BASENAMES
 from lib.review_record_core import ReviewRecordError, record_dir, record_path
+from lib.review_rounds import is_rejection
 
 REVIEWERS = {"spec": "spec-reviewer", "code": "code-reviewer", "doubt": "doubt-reviewer"}
-_RECORD_TOOL = Path(__file__).resolve().parent.parent / "tools" / "record_review_pass.py"
 
 
 def _tree(root: Path, commit: str) -> str | None:
@@ -58,16 +58,6 @@ def _evidence(root: Path, reviewed: str, head: str, files: list[str]) -> str | N
     return (f"no code file differs between reviewed commit {reviewed[:12]} and head {head[:12]}; "
             f"{len(named)} non-code path(s) differ (e.g. {', '.join(named[:3])}): the reviewed code is "
             "present at head, the commits are not related")
-
-
-def _command(root: Path, run_id: str, review_type: str, head: str, tier: str) -> str:
-    """The exact line (a valid ``tier`` is the caller's check: a tier is never invented)."""
-    payload = record_dir(root, run_id) / CANONICAL_PAYLOAD_BASENAMES[review_type]
-    parts = ["uv", "run", str(_RECORD_TOOL), "record", "--project-root", str(root), "--run-id", run_id,
-             "--review-type", review_type, "--status", "completed", "--from", REVIEWERS[review_type],
-             "--payload-file", str(payload), "--recorded-by", REVIEWERS[review_type],
-             "--verdict", "pass", "--reviewed-commit", head, "--model-tier", tier, "--force"]
-    return " ".join(shlex.quote(p) for p in parts)
 
 
 def _working_row(root: Path, run_id: str, review_type: str) -> dict | None:
@@ -113,28 +103,28 @@ def _reply_differs(root: Path, run_id: str, review_type: str, head: str) -> bool
 
 def refresh_report(project_root: Path | str, run_id: str, head: str,
                    diff_lines: int | None = None) -> dict:
-    """Per-review state at ``head`` plus, for each non-current one, what to do next.
-
-    ``record_command`` is printed ONLY for a stale review whose reviewed code is unchanged at
-    head (``files`` empty) and whose working-tree row and reply file equal the committed
-    ones (a newer, unrecorded result is never overwritten). Where only ``docs/*.md`` changed, the line is
-    under ``conditional_record_command``: docs count as code to the rule, so it is the
-    orchestrator's call. Where code changed or no pass exists, the review has to run again
-    and no line is printed that could record a pass nobody gave."""
+    """Explain stale and rejected rounds without generating an overwrite command."""
     root = Path(project_root).resolve()
     states = review_states(root, run_id, head, diff_lines)
-    reviews = (_load_reviews(root, run_id, head)[0]) or {}
+    reviews, _, rechecked = _load_reviews(root, run_id, head)
+    reviews = reviews or {}
     report: dict = {"head": head, "reviews": {},
                     "attested": attest(root, run_id, head, diff_lines)[0],
-                    "note": "the orchestrator decides; a record line re-binds a pass whose reviewed code is "
-                            "unchanged at head. Lines are POSIX-shell (Bash), not PowerShell"}
+                    "note": "the report explains review currency without re-binding or overwriting a result"}
     for review_type, (state, reason) in states.items():
         row = reviews.get(review_type) or {}
         entry: dict = {"state": state, "reason": reason}
-        reviewed = row.get("reviewed_commit") or ""
+        recorded = _working_row(root, run_id, review_type) or row
+        if is_rejection(recorded):
+            entry["next_step"] = (f"{REVIEWERS[review_type]} rejected the recorded commit; commit the fix, "
+                                  "review the later commit and record its new reply and verdict without --force")
+            report["reviews"][review_type] = entry
+            continue
+        recorded_pin = row.get("reviewed_commit") or ""
+        reviewed = effective_pass_pin(root, recorded_pin, rechecked.get(review_type))
         rebind = docs_only = False
         if state == STALE and _SHA_RE.fullmatch(reviewed):
-            files, error = _code_changes(root, reviewed, head)
+            files, error = _code_changes(root, reviewed, head, run_id)
             entry["reviewed_commit"] = reviewed
             entry["files"] = files or []
             if error:
@@ -143,7 +133,9 @@ def refresh_report(project_root: Path | str, run_id: str, head: str,
                 entry["evidence"] = note
             rebind = not error and not files
             docs_only = not error and bool(files) and all(f.startswith("docs/") and f.endswith(".md") for f in files)
-        if (rebind or docs_only) and row.get("model_tier") not in TIERS:
+        if state == STALE and reviewed != recorded_pin:
+            entry["next_step"] = f"re-run the {REVIEWERS[review_type]} at head and record its reply with --campaign-recheck"
+        elif (rebind or docs_only) and row.get("model_tier") not in TIERS:
             entry["next_step"] = "the row carries no valid model tier: recover it, or re-run the reviewer"
         elif (rebind or docs_only) and _working_row(root, run_id, review_type) != row:
             entry["next_step"] = "the working-tree record differs from the committed one: commit or discard it first"
@@ -153,10 +145,7 @@ def refresh_report(project_root: Path | str, run_id: str, head: str,
         elif (rebind or docs_only) and not _reply_passes(root, run_id, review_type):
             entry["next_step"] = f"the reviewer's reply does not say pass: re-run the {REVIEWERS[review_type]} at head"
         elif rebind or docs_only:
-            entry["record_command" if rebind else "conditional_record_command"] = _command(
-                root, run_id, review_type, head, row["model_tier"])
-            entry["action"] = ("re-bind: the reviewed code is unchanged at head" if rebind else
-                               "re-bind only if this docs change needs no new review: " + ", ".join(files[:3]))
+            entry["next_step"] = "keep the original PASS; a reply for another commit cannot be recorded as a fresh review"
         elif state != CURRENT:
             entry["next_step"] = f"re-run the {REVIEWERS[review_type]} at head, then record its new reply"
         report["reviews"][review_type] = entry

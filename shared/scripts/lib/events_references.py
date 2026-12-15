@@ -95,6 +95,7 @@ REGISTRY: dict[str, tuple[str, ...]] = {
         "shared/scripts/lib/gitattributes_union.py",
         "shared/scripts/lib/gitignore_selfheal.py",
         "shared/scripts/lib/review_diff_threshold.py",
+        "shared/scripts/lib/review_subject.py",
         "shared/scripts/lib/section_file_list.py",
         "shared/scripts/lib/worktree_isolation.py",
     ),

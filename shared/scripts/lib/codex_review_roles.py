@@ -8,6 +8,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from .review_findings import from_code_reviewer
+from .review_payloads import round_evidence_from_text
+from .review_rounds import NATIVE_REVIEWERS, REJECTION_CODES
+
 _SCHEMAS_DIR = Path(__file__).resolve().parents[2] / "schemas"
 ROLE_SCHEMAS: dict[str, Path] = {
     "spec": _SCHEMAS_DIR / "codex_spec_review_schema.json",
@@ -133,3 +137,15 @@ def transport_note_for(role: str, effective_model: str) -> str:
     if role not in REASONING_EFFORT_ROLES:
         return effective_model
     return f"{effective_model} effort={CODEX_REVIEW_REASONING_EFFORT} sandbox={CODEX_REVIEW_SANDBOX_MODE}"
+
+
+def record_outcome(role: str, payload: dict, text: str, reviewed: str) -> dict:
+    """Map a schema-checked native reply to recorder flags; refuse contradictory evidence."""
+    rejected = (role == "spec" and payload["verdict"] == "REJECT") or (
+        role == "code" and any(item["severity"] == "high" for item in from_code_reviewer(payload)))
+    verdict = "reject" if rejected else "pass"
+    round_evidence_from_text(NATIVE_REVIEWERS[role], text, verdict, reviewed)
+    args = ["--status", "not_run" if rejected else "completed", "--verdict", verdict]
+    if rejected:
+        args.extend(["--reason-code", REJECTION_CODES[role]])
+    return {"verdict": verdict, "record_outcome_args": args}

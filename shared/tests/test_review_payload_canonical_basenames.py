@@ -12,6 +12,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 _SHARED = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_SHARED / "scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -22,7 +24,7 @@ from lib.review_payloads import (  # noqa: E402
 )
 from lib.review_record_schema import RECORDABLE_TYPES  # noqa: E402
 
-from _review_cli_harness import RUN_ID, make_project, run_tool  # noqa: E402
+from _review_cli_harness import RUN_ID, make_project, pin_reply, run_tool  # noqa: E402
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _HOOK_PATH = (_REPO_ROOT / "plugins" / "shipwright-build" / "scripts" / "hooks"
@@ -95,6 +97,7 @@ def test_the_salvage_hooks_own_mirror_dict_matches_the_shared_registry():
     }
 
 
+@pytest.mark.covers("FR-01.11/AC11")
 def test_the_hooks_salvaged_output_round_trips_into_record(tmp_path, monkeypatch):
     """End-to-end producer/consumer proof, not just the two dicts above: the
     hook's fallback write must be something `record_review_pass.py record
@@ -121,7 +124,7 @@ def test_the_hooks_salvaged_output_round_trips_into_record(tmp_path, monkeypatch
 
     code, output = run_tool(
         project, "record", "--review-type", "code", "--status", "completed",
-        "--from", "code-reviewer", "--payload-file", str(salvaged),
+        "--from", "code-reviewer", *pin_reply(project, salvaged), "--verdict", "pass",
     )
     assert code == 0, output
 

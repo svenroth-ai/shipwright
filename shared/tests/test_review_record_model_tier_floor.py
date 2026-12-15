@@ -14,6 +14,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from lib.review_record import (  # noqa: E402
@@ -56,18 +58,18 @@ def _record(root: Path, code_model_tier: str | None, spec_model_tier: str | None
     test below isolates `code`'s behavior, the thing it actually names."""
     record = new_record(RUN)
     for review_type in REVIEW_TYPES:
-        # `spec` is set explicitly below (Stage-1-before-Stage-2 HARD-GATE:
-        # a completed `code` row requires a completed+evidenced `spec` row).
+        # The independent cascade rows are populated below.
         if review_type not in ("code", "spec"):
             record = upsert_review(record, background_row(review_type, WHY), force=True)
     spec_kwargs = {"recorded_by": "spec-reviewer"}
     if spec_model_tier is not None:
         spec_kwargs["model_tier"] = spec_model_tier
-    record = upsert_review(record, make_entry("spec", STATUS_COMPLETED, **spec_kwargs))
+    pass_fields = {"verdict": "pass", "payload_sha256": "a" * 64}
+    record = upsert_review(record, {**make_entry("spec", STATUS_COMPLETED, **spec_kwargs), **pass_fields})
     code_kwargs = {"recorded_by": "code-reviewer"}
     if code_model_tier is not None:
         code_kwargs["model_tier"] = code_model_tier
-    record = upsert_review(record, make_entry("code", STATUS_COMPLETED, **code_kwargs))
+    record = upsert_review(record, {**make_entry("code", STATUS_COMPLETED, **code_kwargs), **pass_fields})
     write_record(root, RUN, record)
 
 
@@ -178,10 +180,9 @@ def _record_plan_internal(root: Path, model_tier: str | None) -> None:
     for review_type in REVIEW_TYPES:
         if review_type not in ("code", "spec", "plan_internal"):
             record = upsert_review(record, background_row(review_type, WHY), force=True)
-    record = upsert_review(record, make_entry(
-        "spec", STATUS_COMPLETED, recorded_by="spec-reviewer", model_tier="opus"))
-    record = upsert_review(record, make_entry(
-        "code", STATUS_COMPLETED, recorded_by="code-reviewer", model_tier="opus"))
+    for kind in ("spec", "code"):
+        row = make_entry(kind, STATUS_COMPLETED, recorded_by=f"{kind}-reviewer", model_tier="opus")
+        record = upsert_review(record, {**row, "verdict": "pass", "payload_sha256": "a" * 64})
     kwargs = {"recorded_by": "opus-plan-reviewer"}
     if model_tier is not None:
         kwargs["model_tier"] = model_tier
@@ -219,6 +220,7 @@ def test_plan_review_below_floor_is_flagged_but_still_passes(tmp_path: Path) -> 
     assert "sonnet" in result.detail and "opus" in result.detail
 
 
+@pytest.mark.covers("FR-01.29/AC32")
 def test_plan_review_floor_does_not_read_external_plan_row(tmp_path: Path) -> None:
     """The floor must judge `plan_internal`, never the external `plan` row —
     `plan` never carries a Claude model_tier (it's a non-Claude LLM call)."""
@@ -230,10 +232,9 @@ def test_plan_review_floor_does_not_read_external_plan_row(tmp_path: Path) -> No
     for review_type in REVIEW_TYPES:
         if review_type not in ("plan", "code", "spec"):
             record = upsert_review(record, background_row(review_type, WHY), force=True)
-    record = upsert_review(record, make_entry(
-        "spec", STATUS_COMPLETED, recorded_by="spec-reviewer", model_tier="opus"))
-    record = upsert_review(record, make_entry(
-        "code", STATUS_COMPLETED, recorded_by="code-reviewer", model_tier="opus"))
+    for kind in ("spec", "code"):
+        row = make_entry(kind, STATUS_COMPLETED, recorded_by=f"{kind}-reviewer", model_tier="opus")
+        record = upsert_review(record, {**row, "verdict": "pass", "payload_sha256": "a" * 64})
     record = upsert_review(record, make_entry(
         "plan", STATUS_COMPLETED, recorded_by="external-review"))
     write_record(tmp_path, RUN, record)
@@ -253,10 +254,9 @@ def _record_architecture_internal(
     for review_type in REVIEW_TYPES:
         if review_type not in ("code", "spec", "architecture_internal"):
             record = upsert_review(record, background_row(review_type, WHY), force=True)
-    record = upsert_review(record, make_entry(
-        "spec", STATUS_COMPLETED, recorded_by="spec-reviewer", model_tier="opus"))
-    record = upsert_review(record, make_entry(
-        "code", STATUS_COMPLETED, recorded_by="code-reviewer", model_tier="opus"))
+    for kind in ("spec", "code"):
+        row = make_entry(kind, STATUS_COMPLETED, recorded_by=f"{kind}-reviewer", model_tier="opus")
+        record = upsert_review(record, {**row, "verdict": "pass", "payload_sha256": "a" * 64})
     kwargs = {"recorded_by": "architecture-internal-reviewer"}
     if model_tier is not None:
         kwargs["model_tier"] = model_tier

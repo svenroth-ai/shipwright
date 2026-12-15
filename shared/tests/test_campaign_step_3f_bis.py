@@ -52,12 +52,14 @@ def test_step_3f_bis_runs_the_cascade_in_the_order_the_gate_enforces():
     )
 
 
+@pytest.mark.covers("FR-01.29/AC13")
 def test_step_3f_bis_promotes_with_force():
-    """The runner already closed those rows and a closed row is immutable, so
-    without `--force` every promotion exits 3."""
-    assert "--force" in _step_3f_bis(), (
-        "3f-bis must tell the orchestrator to use --force"
-    )
+    """Both transports reserve force for placeholders and genuine corrections."""
+    step = _step_3f_bis()
+    dispatch = step[step.index("dispatch rule"):step.index("state crosses to 3g")]
+    assert "later evidenced round without --force" in dispatch
+    assert "leave a pass untouched" in dispatch
+    assert "--force only to promote a delegated placeholder" in dispatch
 
 
 def test_step_3f_bis_routes_a_reject_to_the_existing_non_delivery_path():
@@ -217,7 +219,7 @@ def test_a_stage_1_reject_is_not_recorded_as_completed():
     step = _step_3f_bis()
     tail = step[step.index("reject"):] if "reject" in step else ""
     assert "not_run" in tail, "a Stage-1 REJECT must be recorded not_run, never completed"
-    assert "--reason-code stage-1-rejected" in tail and "machine-readable carrier of the" in tail, "a Stage-1 REJECT has its own code"
+    assert "--reason-code stage-1-rejected" in tail and "--verdict reject" in tail, "a Stage-1 REJECT has its own code and verdict"
 
 
 def test_run_dir_and_gh_pr_view_are_unit_scoped_in_3f_bis_and_3g():
@@ -293,22 +295,14 @@ def test_step_3f_bis_asserts_the_pin_certifies_the_diff_that_was_reviewed():
     )
 
 
+@pytest.mark.covers("FR-01.28/AC75")
 def test_step_3f_bis_computes_the_diff_itself_against_unit_wt():
-    """Code-review round 4, medium: the round-3 fix's headline change — scoping
-    `diff_head`/`$diff` to `$unit_wt` instead of `{project_root}` — had no
-    test guarding it. `test_step_3f_bis_asserts_the_pin_certifies_the_diff_...`
-    only checked `"diff_head=$(git" in step`, satisfied verbatim by
-    `git -C "{project_root}"` too; reverting the diff computation back to
-    `{project_root}` left every prior test in this file green. This sub-iterate
-    was REJECTed twice already for exactly this class of silent
-    `{project_root}` call site, so the diff gets its own mutation-probed
-    guard: delete `$unit_wt` from either the rev-parse or the diff line and
-    this fails."""
+    """The pin and diff source must use the resolved unit's worktree."""
     step = _step_3f_bis()
     assert 'diff_head=$(git -c "$unit_wt" rev-parse head)' in step, (
         "diff_head must be captured from $unit_wt, not {project_root}"
     )
-    assert 'diff=$(git -c "$unit_wt" diff "$base"..."$diff_head")' in step, (
+    assert 'git -c "$unit_wt" diff --no-ext-diff --no-textconv --no-color --no-renames --binary "$base" "$diff_head" --' in step, (
         "the diff itself must be computed against $unit_wt, not {project_root}"
     )
 
@@ -379,16 +373,17 @@ def test_step_3f_bis_rederives_run_dir_before_each_boundary_crossing_read():
         )
 
 
+@pytest.mark.covers("FR-01.28/AC75")
 def test_step_3f_bis_merge_base_failure_is_checked():
     """Code-review round 4/5, low: an unchecked `merge-base` failure collapses
     the diff range to `...{sha}` — an EMPTY diff for `diff_head==HEAD` — which
     fails OPEN (fires=0, cascade skipped, unit merges unreviewed). Delete the
     `|| STRICT-STOP` and this fails."""
     step = _step_3f_bis()
-    assert 'base=$(git -c "$unit_wt" merge-base origin/{default} "$diff_head") || strict-stop' in step, (
-        "merge-base must be captured explicitly and STRICT-STOP-guarded "
-        "before it is used to build the diff range"
-    )
+    assert 'echo "$base_tip" > "$run_dir/base_tip" || strict-stop' in step
+    assert 'base=$(git -c "$unit_wt" merge-base --all "$base_tip" "$diff_head") || strict-stop' in step
+    assert '[[ "$base" =~ ^[0-9a-f]{40}$ ]] || strict-stop' in step
+    assert 'codex re-reads $run_dir/base_tip as --base-tip' in step
 
 
 def test_step_3f_bis_fires_is_a_real_assignment_not_a_bare_variable_read():
@@ -833,7 +828,8 @@ def test_step_3f_bis_record_calls_are_unit_scoped_and_checked():
         "--review-type code --status completed",
         "--review-type doubt --status completed",
         "--review-type doubt --status not_applicable --reason-code diff-below-threshold",
-        "--review-type spec --status not_run --force \\ --recorded-by spec-reviewer --reason-code stage-1-rejected",
+        "--review-type spec --status not_run --verdict reject --reason-code stage-1-rejected",
+        "--review-type code --status not_run --verdict reject --reason-code stage-2-rejected",
     )
     positions = []
     for marker in markers:
@@ -850,18 +846,9 @@ def test_step_3f_bis_record_calls_are_unit_scoped_and_checked():
     # 500-char window let a deleted guard on the spec/code row still pass on
     # its neighbour's; code-review round 12, medium, BLOCKING: bounding to
     # the NEXT record call's own marker position instead did not fix this —
-    # the prose introducing the not_applicable call literally reads "...same
-    # `--project-root "$unit_wt"` override, same `|| STRICT-STOP`):" right
-    # before its marker, so the PRECEDING call's window still swallowed a
-    # foreign match, and the not_applicable->REJECT-path gap is ~6000 chars
-    # of unrelated content with many real STRICT-STOPs of its own). A FIXED,
-    # narrow, empirically-verified window applied identically to every call
-    # — not derived from any other call's position — closes both holes: each
-    # call's own guard sits within ~220 normalized chars of its own marker
-    # (measured directly against the current doc text), and deleting it
-    # leaves nothing else, own-neighbour or prose, inside a 260-char window
-    # for any of the five calls (verified by simulated deletion against the
-    # live document, not assumed).
+    # the prose before not_applicable also names a guard, and the gap before
+    # the rejection path contains several unrelated guards). Keep the narrow
+    # window; do not count a neighbour's or the prose's guard.
     WINDOW = 260
     for marker, at in positions:
         tail = step[at:at + WINDOW]
@@ -928,10 +915,9 @@ def test_step_3f_bis_clears_all_handoff_files_on_reentry():
         )
 
 
+@pytest.mark.covers("FR-01.29/AC11")
 def test_step_3f_bis_review_record_commits_are_scoped_and_checked():
-    """R3 doubt-round, round 4, low: `git commit` with no pathspec commits
-    the WHOLE index, so any other pre-existing staged content rides along
-    inside the commit whose entire purpose is to certify a review happened.
+    """A scoped commit certifies the review without committing the whole index.
     Both the promote-path and REJECT-path commits must be scoped to
     reviews.json's own path, and both `git add` calls must be checked."""
     step = _step_3f_bis()
@@ -948,7 +934,7 @@ def test_step_3f_bis_review_record_commits_are_scoped_and_checked():
         )
     for commit_marker in (
         'commit -m "chore(review): record the delegated cascade for {id}"',
-        'commit -m "chore(review): record the stage-1 reject for {id}"',
+        'commit -m "chore(review): record the reject for {id}"',
     ):
         commit_at = step.index(commit_marker)
         tail = step[commit_at:commit_at + 300]
@@ -1016,8 +1002,8 @@ def test_step_3f_bis_fires_line_count_is_computed_not_judged():
     literal `-gt 100` comparison that can only RAISE `fires`, never lower a
     judgement that already decided 1."""
     step = _step_3f_bis()
-    diff_capture_at = step.index('diff=$(git -c "$unit_wt" diff "$base"..."$diff_head") || strict-stop')
-    compute_at = step.find("diff_lines=$(printf", diff_capture_at)
+    diff_capture_at = step.index('diff --no-ext-diff --no-textconv --no-color --no-renames --binary')
+    compute_at = step.index('diff_lines=$(wc -l < "$run_dir/review.diff"', diff_capture_at)
     assert 0 <= compute_at - diff_capture_at < 200, (
         "$diff_lines must be computed mechanically immediately after the "
         "diff itself is captured"
@@ -1077,3 +1063,10 @@ def test_step_3f_bis_fires_line_count_is_computed_not_judged():
         "to its dual-write file, or a late judgement could still write a "
         "value the floor never had a chance to raise"
     )
+
+@pytest.mark.covers("FR-01.29/AC13")
+def test_delegated_reviews_verify_the_assigned_spec_before_taking_the_pin():
+    guard = _step_3f_bis().split('unit_spec=$(jq -er', 1)[1].split('pin_json=$(uv run', 1)[0]
+    assert 'select(.id == $id) | .spec_path' in guard and 'loop_state.json") || strict-stop' in guard
+    assert 'bind_campaign_review_spec.py" --project-root "$unit_wt"' in guard
+    assert '--spec-path "$unit_spec" --reviewed-commit "$diff_head" --assignment || strict-stop' in guard

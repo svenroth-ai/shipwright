@@ -27,9 +27,9 @@ are immutable by design, so :func:`lib.review_record_legacy.read_sections` keeps
 permanently, not as a migration window. See
 :data:`lib.review_record_schema.LEGACY_GATE_TYPES`.
 
-**Immutability.** A review that reached a terminal status is not rewritable
-(:class:`ImmutableReviewError`) without an explicit ``force``. A record of what
-a review found is worthless if a later pass can quietly restate it.
+**Immutability.** Terminal results require an explicit correction via ``force``
+except for an evidenced round on a descendant of a rejected commit. Replaced
+rejections stay readable under ``superseded``.
 
 Disk is snake_case per this repo's convention; the webui consumer already maps
 snake_case onto its camelCase ``ReviewRow``, so the pinned
@@ -63,6 +63,7 @@ from .review_record_schema import (
     is_safe_run_id,
     validate_record,
 )
+from .review_rounds import is_evidenced_pass, is_rejection, round_can_advance, with_history
 
 __all__ = [
     "ImmutableReviewError",
@@ -204,26 +205,26 @@ def new_record(run_id: str) -> dict[str, Any]:
 
 
 def upsert_review(
-    record: dict[str, Any], entry: dict[str, Any], *, force: bool = False
+    record: dict[str, Any], entry: dict[str, Any], *, force: bool = False,
+    project_root: Path | str | None = None, campaign_recheck: bool = False,
 ) -> dict[str, Any]:
-    """Place ``entry`` into ``record``, refusing to overwrite a terminal status."""
+    """Advance an evidenced round without reopening an accepted verdict."""
     review_type = entry.get("review_type")
     if review_type not in RECORDABLE_TYPES:
         raise ReviewRecordError(f"unknown review_type: {review_type!r}")
-    # The immutability check reads BOTH sections while the write targets one.
-    # Checking only the write destination would let a new row silently shadow a
-    # terminal answer recorded under the retired seam — two answers for one
-    # pass, with the newer one winning by accident rather than by decision.
-    existing = entry_for(record, review_type)
-    if not force and existing.get("status") in TERMINAL_STATUSES:
-        raise ImmutableReviewError(
-            f"{review_type} is already recorded as {existing['status']!r} and a "
-            "completed review is immutable — pass --force only to correct a "
-            "genuinely wrong record"
-        )
-    updated = dict(record)
-    updated[_WRITE_SECTION] = dict(record.get(_WRITE_SECTION) or {})
-    updated[_WRITE_SECTION][review_type] = entry
+    existing = entry_for(record, review_type)  # check the legacy section too
+    if existing.get("status") in TERMINAL_STATUSES:
+        promote_doubt = (campaign_recheck and review_type == "doubt"
+                         and existing.get("status") == "not_applicable"
+                         and existing.get("reason_code") == "diff-below-threshold"
+                         and is_evidenced_pass(entry))
+        if not (force or promote_doubt or round_can_advance(project_root, existing, entry, run_id=record.get("run_id", ""))):
+            message = ("record an evidenced reviewer verdict on a later descendant commit"
+                       if is_rejection(existing) else "a completed review is immutable — pass --force only to correct a genuinely wrong record")
+            raise ImmutableReviewError(f"{review_type} is already recorded as {existing['status']!r}: {message}")
+        if is_rejection(existing) or existing.get("superseded"):
+            entry = with_history(existing, entry)
+    updated = {**record, _WRITE_SECTION: {**(record.get(_WRITE_SECTION) or {}), review_type: entry}}
     return drop_unanswered_legacy(updated, review_type)
 
 

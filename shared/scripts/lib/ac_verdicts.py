@@ -38,13 +38,16 @@ def clean(raw: object) -> list[dict]:
     return out
 
 
-def verdict_fields(review_type: str, status: str, payload_file: str | None) -> dict:
+def verdict_fields(review_type: str, status: str, payload_file: str | None, *, payload: dict | None = None) -> dict:
     """``{"ac_verdicts": [...]}`` for a completed ``spec`` pass whose reply carries some, else ``{}``."""
-    if review_type != "spec" or status != "completed" or not payload_file:
+    if review_type != "spec" or status != "completed":
         return {}
-    try:
-        payload = extract_json_payload(Path(payload_file).read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, ReviewFindingsError):
-        return {}
+    if payload is None:
+        if not payload_file:
+            return {}
+        try:
+            payload = extract_json_payload(Path(payload_file).read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, ReviewFindingsError):
+            return {}
     rows = clean(payload.get("ac_verdicts")) if isinstance(payload, dict) else []
     return {"ac_verdicts": rows} if rows else {}

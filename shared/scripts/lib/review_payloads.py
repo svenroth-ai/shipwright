@@ -10,6 +10,7 @@ command that stores it.
 
 from __future__ import annotations
 
+from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +23,7 @@ from .review_findings import (
     PARSE_UNSTRUCTURED,
     ReviewFindingsError,
     extract_json_payload,
+    extract_pinned_json_payload,
     from_code_reviewer,
     from_doubt_reviewer,
     from_external_prose,
@@ -33,7 +35,7 @@ from .review_verdict import CURRENT_REVIEWER_ROSTERS, HISTORICAL_REVIEWER_PAIRS,
 
 __all__ = [
     "ADAPTERS", "CANONICAL_PAYLOAD_BASENAMES", "MAX_RAW_EXCERPT",
-    "canonical_basename_error", "unread_reply_warning", "build_findings", "build_review_evidence",
+    "canonical_basename_error", "build_round_evidence", "build_findings", "build_review_evidence",
     "build_reviewer_verdicts", "entry_extras",
 ]
 
@@ -260,33 +262,38 @@ def build_reviewer_verdicts(
     return _verdicts_from_text(adapter, _read(payload_file))
 
 
-#: Reviewer review types whose reply the recorder can read, with the adapter that reads it.
-_NATIVE_REPLY_ADAPTERS = {"spec": "spec-reviewer", "code": "code-reviewer", "doubt": "doubt-reviewer"}
+def build_round_evidence(adapter: str, payload_file: str, verdict: str, reviewed_commit: str | None = None
+                         ) -> tuple[list[dict], dict[str, str], str | None, str]:
+    text = _read(payload_file)
+    return (*round_evidence_from_text(adapter, text, verdict, reviewed_commit), text)
 
 
-def unread_reply_warning(
-    review_type: str, status: str, adapter: str, payload_file: str | None
-) -> dict[str, str]:
-    """``{"warning": …}`` — why ``findings_count`` 0 may be wrong: a completed reviewer row with no reply handed over.
+def round_evidence_from_text(adapter: str, text: str, verdict: str, reviewed_commit: str | None
+                             ) -> tuple[list[dict], dict[str, str], str | None]:
+    payload = extract_pinned_json_payload(text)
+    findings = _NATIVE[adapter](payload)
+    declared = payload.get("verdict")
+    if adapter == "spec-reviewer" or "verdict" in payload:
+        if not isinstance(declared, str) or declared.lower() != verdict:
+            raise ReviewFindingsError(f"the reviewer reply does not say {verdict}")
+    if adapter == "spec-reviewer" and bool(findings) != (verdict == "reject"):
+        raise ReviewFindingsError("spec citations do not support the declared verdict")
+    if adapter == "code-reviewer":
+        blocking = any(item["severity"] == "high" for item in findings)
+        if verdict == "pass" and blocking or verdict == "reject" and not (blocking or declared):
+            raise ReviewFindingsError(f"code-reviewer findings do not support {verdict}")
+    evidence = {"payload_sha256": sha256(text.encode("utf-8")).hexdigest()}
+    if not reviewed_commit or payload.get("reviewed_commit") != reviewed_commit:
+        raise ReviewFindingsError("the payload reviewed_commit does not match --reviewed-commit")
+    evidence["payload_reviewed_commit"] = reviewed_commit
+    return findings, evidence, _bounded(text, MAX_RAW_EXCERPT) if verdict == "reject" else None
 
-    ``--recorded-by`` satisfies the evidence check while findings stay ``[]`` — "ran, found
-    nothing" whatever the reviewer said. Metadata-only stays legal (codex-transport rows carry
-    no reply), so this is a warning, not a refusal. ``--payload-file`` with adapter ``none`` is
-    warned too: ``build_review_evidence`` never reads a payload for ``none``.
-    """
-    native = _NATIVE_REPLY_ADAPTERS.get(review_type)
-    if status != "completed" or not native or adapter != "none":
-        return {}
-    ignored = " (the --payload-file given was NOT read: adapter none ignores it)" if payload_file else ""
-    return {"warning": (f"findings_count is 0 because no reply was read{ignored}; to record the "
-                        f"reviewer's findings pass --from {native} --payload-file <the canonical "
-                        "reply file> (re-record with --force)")}
 
-
-def entry_extras(args: Any) -> dict[str, Any]:
-    """The optional row fields a ``record`` call adds after ``make_entry``: the 3f-bis attestation, a spec pass's per-AC verdicts and a code pass's reviewer notes."""
+def entry_extras(args: Any, *, native_reply: str | None = None) -> dict[str, Any]:
+    """Read native extras from the same reply used for the findings and digest."""
+    payload = extract_pinned_json_payload(native_reply) if native_reply is not None else None
     extras = {k: v for k, v in (("verdict", args.verdict), ("reviewed_commit", args.reviewed_commit)) if v}
     legs = partial_legs_from_payload(args.review_from, args.payload_file) if args.status == "completed" else None
-    if legs is not None:  # a one-reviewer pass keeps its missing legs on the authoritative row (repair-markers reads them)
+    if legs is not None:
         extras["partial_legs"] = legs
-    return {**extras, **notes_fields(args), **verdict_fields(args.review_type, args.status, args.payload_file)}
+    return extras | notes_fields(args, payload=payload) | verdict_fields(args.review_type, args.status, args.payload_file, payload=payload)

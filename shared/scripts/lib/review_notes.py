@@ -18,13 +18,16 @@ __all__ = ["MAX_NOTES", "notes_fields"]
 MAX_NOTES = 1000
 
 
-def notes_fields(args: Any) -> dict[str, str]:
+def notes_fields(args: Any, *, payload: dict | None = None) -> dict[str, str]:
     """``{"reviewer_notes": ...}`` for a completed code-reviewer pass whose reply carries notes, else ``{}``."""
-    if args.review_type != "code" or args.review_from != "code-reviewer" or args.status != "completed" or not args.payload_file:
+    if args.review_type != "code" or args.review_from != "code-reviewer" or args.status != "completed":
         return {}
-    try:
-        payload = extract_json_payload(Path(args.payload_file).read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, ReviewFindingsError):
-        return {}
+    if payload is None:
+        if not args.payload_file:
+            return {}
+        try:
+            payload = extract_json_payload(Path(args.payload_file).read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, ReviewFindingsError):
+            return {}
     notes = coerce_text(payload.get("notes") if isinstance(payload, dict) else None, MAX_NOTES)
     return {"reviewer_notes": notes} if notes else {}

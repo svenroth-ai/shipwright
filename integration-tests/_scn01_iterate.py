@@ -171,30 +171,31 @@ class Run:
         run_dir.mkdir(parents=True, exist_ok=True)
         (run_dir / "self-review-payload.json").write_text(json.dumps(SELF_REVIEW_PAYLOAD), encoding="utf-8")
         script = TOOLS / "record_review_pass.py"
-        self.ok("review", self.tool(script, "init", "--project-root", str(self.wt), "--run-id", RUN_ID), status="init")
-        self.ok("review", self.tool(script, "record", "--project-root", str(self.wt), "--run-id", RUN_ID,
-                                    "--review-type", "self", "--status", "completed", "--from", "self-review",
-                                    "--payload-file", str(run_dir / "self-review-payload.json")), status="self recorded")
+        scope = ("--project-root", str(self.wt), "--run-id", RUN_ID)
+        self.ok("review", self.tool(script, "init", *scope), status="init")
+        self.ok("review", self.tool(script, "record", *scope, "--review-type", "self", "--status", "completed",
+                                    "--from", "self-review", "--payload-file", str(run_dir / "self-review-payload.json")),
+                status="self recorded")
         claims = self.tool(TOOLS / "ac_claims.py", "build", "--project-root", str(self.wt), "--run-id", RUN_ID, "--base-ref", "origin/main")
         rows = json.loads((self.wt / json.loads(claims.stdout)["path"]).read_text(encoding="utf-8"))["claims"]
-        if len(rows) != 1:  # one frozen criterion, one claim: an empty list would give a spec reply with no verdicts
+        if len(rows) != 1:
             raise AssertionError(f"SCN-01: expected one AC claim, got {rows}")
-        (run_dir / "spec_review_reply.json").write_text(json.dumps({
-            "stage": "spec-compliance", "verdict": "PASS", "spec_citations": [], "summary": "the diff matches the frozen criterion",
-            "ac_verdicts": [{"ac": c["ac"], "verdict": "matches"} for c in rows]}), encoding="utf-8")
-        self.ok("review", self.tool(script, "record", "--project-root", str(self.wt), "--run-id", RUN_ID,
-                                    "--review-type", "spec", "--status", "completed", "--from", "spec-reviewer",
-                                    "--payload-file", str(run_dir / "spec_review_reply.json")), status="spec recorded")
-        (run_dir / "code_review_reply.json").write_text(json.dumps({"section": RUN_ID, "review": [
-            {"severity": "low", "category": "readability", "file": "src/theme.py", "line": 2,
-             "finding": "the two literals could be constants", "suggestion": "name them if a third theme appears"}],
-            "disposition": "no high finding; the literals stay until a third theme exists"}), encoding="utf-8")
-        self.ok("review", self.tool(script, "record", "--project-root", str(self.wt), "--run-id", RUN_ID,
-                                    "--review-type", "code", "--status", "completed", "--from", "code-reviewer",
-                                    "--payload-file", str(run_dir / "code_review_reply.json")), status="code recorded")
-        self.ok("review", self.tool(script, "close-missing", "--project-root", str(self.wt), "--run-id", RUN_ID,
-                                    "--status", "not_applicable", "--reason-code", "complexity-below-threshold"),
-                status="rest closed")
+        reviewed = self.git("rev-parse", "HEAD")
+        for kind, reply in (
+            ("spec", {"stage": "spec-compliance", "verdict": "PASS", "spec_citations": [],
+                      "ac_verdicts": [{"ac": c["ac"], "verdict": "matches"} for c in rows]}),
+            ("code", {"section": RUN_ID, "review": [
+                {"severity": "low", "category": "readability", "file": "src/theme.py", "line": 2,
+                 "finding": "the two literals could be constants", "suggestion": "name them if a third theme appears"}],
+                "disposition": "no high finding; the literals stay until a third theme exists"}),
+        ):
+            path = run_dir / f"{kind}_review_reply.json"
+            path.write_text(json.dumps({**reply, "reviewed_commit": reviewed}), encoding="utf-8")
+            self.ok("review", self.tool(script, "record", *scope, "--review-type", kind, "--status", "completed",
+                                        "--verdict", "pass", "--from", f"{kind}-reviewer", "--reviewed-commit", reviewed,
+                                        "--payload-file", str(path)), status=f"{kind} recorded")
+        self.ok("review", self.tool(script, "close-missing", *scope, "--status", "not_applicable",
+                                    "--reason-code", "complexity-below-threshold"), status="rest closed")
 
     def finalize(self) -> None:
         results = self.wt / "shipwright_test_results.json"

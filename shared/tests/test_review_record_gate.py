@@ -7,6 +7,7 @@ Every branch below is a way that guarantee could be lost.
 import json
 import subprocess
 import sys
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
@@ -38,7 +39,7 @@ def _project(tmp_path, complexity="medium"):
     return tmp_path
 
 
-def _complete_record(project, **overrides):
+def _complete_record(project, *, reviewed=None, **overrides):
     record = new_record(RUN_ID)
     # Every recordable type, `spec` included: it is unanswered until closed like
     # any other pass, so a fixture that skipped it would make every test here
@@ -53,6 +54,16 @@ def _complete_record(project, **overrides):
                            # `recorded_by` is what a real `--from <adapter>`
                            # recording leaves behind.
                            recorded_by="code-reviewer" if status == "completed" else None)
+        if status == "completed" and review_type in {"spec", "code", "doubt"}:
+            entry.update(verdict="pass", payload_sha256="a" * 64)
+            if reviewed:
+                field = {"spec": "spec_citations", "code": "review", "doubt": "doubts"}[review_type]
+                text = json.dumps({"verdict": "PASS", "reviewed_commit": reviewed, field: []})
+                path = record_path(project, RUN_ID).with_name(f"{review_type}_review_reply.json")
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8")
+                entry.update(reviewed_commit=reviewed, payload_reviewed_commit=reviewed,
+                             payload_sha256=sha256(text.encode("utf-8")).hexdigest())
         if status != "completed":
             entry["reason_code"] = "diff-below-threshold"  # closed vocab, small+ (U3)
         record = upsert_review(record, entry, force=True)
@@ -176,6 +187,7 @@ def git_project(tmp_path):
     _git(project, "init", "-q")
     _git(project, "config", "user.email", "t@example.com")
     _git(project, "config", "user.name", "t")
+    _git(project, "commit", "--allow-empty", "-qm", "reviewed code")
     return project
 
 
@@ -197,8 +209,10 @@ def test_a_tracked_record_missing_from_the_commit_fails(git_project):
     assert "NOT in commit" in result.detail
 
 
+@pytest.mark.covers("FR-01.29/AC11")
 def test_a_committed_record_passes(git_project):
-    _complete_record(git_project)
+    reviewed = _git(git_project, "rev-parse", "HEAD").stdout.strip()
+    _complete_record(git_project, reviewed=reviewed)
     _git(git_project, "add", ".")
     _git(git_project, "commit", "-q", "-m", "with the record")
     head = _git(git_project, "rev-parse", "HEAD").stdout.strip()
@@ -208,14 +222,12 @@ def test_a_committed_record_passes(git_project):
     assert result.ok, result.detail
 
 
-def test_an_untracked_record_skips_the_committed_assertion(git_project):
-    """A project that gitignores the path has nothing to assert."""
+@pytest.mark.covers("FR-01.29/AC13")
+def test_an_untracked_record_cannot_be_delivered(git_project):
     _complete_record(git_project)
-    _git(git_project, "add", ".shipwright/agent_docs")
-    _git(git_project, "commit", "-q", "-m", "base")
     head = _git(git_project, "rev-parse", "HEAD").stdout.strip()
-
-    assert check_review_record(git_project, RUN_ID, head).ok
+    result = check_review_record(git_project, RUN_ID, head)
+    assert not result.ok and "reviews.json is NOT in commit" in result.detail
 
 
 def test_no_commit_supplied_skips_the_committed_assertion(tmp_path):

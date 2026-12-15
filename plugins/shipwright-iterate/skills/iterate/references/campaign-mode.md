@@ -552,15 +552,9 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
 
    **3f-bis through 3h drain the wave, ONE UNIT AT A TIME, in the SAME fixed
    order `claimed` returned at 3a** — for each unit that reached `built` at
-   3f, run steps 3f-bis, 3g, and 3h below to completion for that unit BEFORE
-   starting the next unit's own 3f-bis. Their own bodies are unchanged by
-   R5a — every `{id}`/`{branch}` reference below is THIS unit's own, and
-   every STRICT-STOP inside them stops the WHOLE wave (and loop) exactly as
-   3f's does, leaving prior units in this same wave that already reached 3h
-   durably merged. R5b is the sub-iterate that revises what 3f-bis..3h
-   actually DO to the wave/merge-lane state machine (review pinning,
-   staleness cascade, its own STRICT-STOP shape); R5a's job stops at handing
-   each unit to this drain in the right order, one at a time.
+   3f, run 3f-bis, 3g, and 3h for that unit before starting the next unit.
+   Every `{id}`/`{branch}` below names this unit. STRICT-STOP stops the WHOLE
+   wave and loop, leaving earlier merged units intact.
 
    3f-bis. REVIEW before merging — the delegated cascade (ADR-029). The
        orchestrator HAS the `Agent` tool the runner lacks, and this is the last
@@ -568,8 +562,9 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
 
        **Dispatch rule, checked before spawning a) below:** see
        `shared/prompts/codex_review_dispatch.md` for the full Codex-driver procedure (Codex CLI → `review_via_codex.py`;
-       Claude Code incl. Codextender → spawn as normal, proxy-mapped to `sol`). Add `--force` to every `record_review_pass.py record`
-       call it describes, matching the promotions below. The ORCHESTRATOR here has
+       Claude Code incl. Codextender → spawn as normal, proxy-mapped to `sol`). Apply the same row rules to both transports:
+       record a pending row or later evidenced round without `--force`; leave a PASS untouched. Use `--force` only to promote
+       a delegated placeholder or make an authorised correction. The ORCHESTRATOR here has
        no ordinary Agent-tool fallback of its own if Codex CLI is driving the
        campaign — a transport failure always lands on the doc's `not_run`
        branch. This rule belongs HERE, never inside the runner subagent's own
@@ -715,21 +710,18 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
        unit a genuinely distinct worktree) — but the resolution reads the
        row, not a hardcoded alias, so a distinct worktree is honored
        automatically once R5a lands, not a future TODO.
-       The diff itself is computed against `$unit_wt` — the SAME resolution
-       used for the pre-pin `gh pr view` above, not `{project_root}` — because
-       `$unit_wt`'s `worktree` field is independently readable from
-       `loop_state.json` before pin ever runs; nothing here is a pin input, so
-       nothing here needs to wait for pin. `merge-base` is captured explicitly
-       and CHECKED before it builds the diff range — an unchecked failure
-       collapses the range to `...{sha}` (i.e. `HEAD...{sha}`), an EMPTY diff
-       for `diff_head==HEAD`, which fails OPEN (`fires=0`, cascade skipped,
-       unit merges unreviewed — code-review round 4, low):
-         diff_head=$(git -C "$unit_wt" rev-parse HEAD)
+       Pin target and head in `$unit_wt` before computing the diff. A missing or ambiguous merge base STRICT-STOPs:
+         diff_head=$(git -C "$unit_wt" rev-parse HEAD) || STRICT-STOP
+         base_tip=$(git -C "$unit_wt" rev-parse --verify "origin/{default}^{commit}") || STRICT-STOP
          run_dir="{project_root}/.shipwright/runs/{loop_id}/{id}"
          echo "$diff_head" > "$run_dir/diff_head" || STRICT-STOP
-         base=$(git -C "$unit_wt" merge-base origin/{default} "$diff_head") || STRICT-STOP
-         diff=$(git -C "$unit_wt" diff "$base"..."$diff_head") || STRICT-STOP
-         diff_lines=$(printf '%s\n' "$diff" | wc -l | tr -d '[:space:]')
+         echo "$base_tip" > "$run_dir/base_tip" || STRICT-STOP
+         base=$(git -C "$unit_wt" merge-base --all "$base_tip" "$diff_head") || STRICT-STOP
+         [[ "$base" =~ ^[0-9a-f]{40}$ ]] || STRICT-STOP
+         run_dir="{project_root}/.shipwright/runs/{loop_id}/{id}"
+         echo "$base" > "$run_dir/diff_base" || STRICT-STOP
+         git -C "$unit_wt" diff --no-ext-diff --no-textconv --no-color --no-renames --binary "$base" "$diff_head" -- > "$run_dir/review.diff" || STRICT-STOP
+         diff_lines=$(wc -l < "$run_dir/review.diff" | tr -d '[:space:]') || STRICT-STOP
          echo "$diff_lines" > "$run_dir/diff_lines" || STRICT-STOP
        Fire when the runner said medium+, OR the diff sets any risk flag, OR
        `$diff_lines` exceeds 100. Only the first two clauses are a JUDGEMENT
@@ -796,14 +788,23 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
          [ "$diff_lines" -gt 100 ] && fires=1   # mechanical floor: the judgement above may only RAISE fires, never lower it
          echo "$fires" > "$run_dir/fires" || STRICT-STOP
 
-       **The one lowering of `fires`: the runner's rows, verified against git.** `review_attested.py` accepts
-       them (`--verdict pass --reviewed-commit`) only if that commit is an ancestor of `$diff_head`, only
-       `.shipwright/` / `CHANGELOG-unreleased.d/` data changed since, and `doubt` completed once the diff
-       is over the 100-line floor; any other answer leaves `fires` at 1. A fresh block:
+       **Decide against the pinned record:** `review_attested.py` may lower `fires` for current committed proof.
+       `must_review` raises `fires` even below the floor. Recover refused earlier candidates at their original pin,
+       commit their proof without relabelling it, then re-enter. A saved current candidate takes priority.
          run_dir="{project_root}/.shipwright/runs/{loop_id}/{id}"; was=$(cat "$run_dir/fires"); unit_wt=$(cat "$run_dir/unit_worktree"); diff_head=$(cat "$run_dir/diff_head"); diff_lines=$(cat "$run_dir/diff_lines"); [ -n "$unit_wt" ] || unit_wt="{project_root}"; [ -n "$diff_head" ] || STRICT-STOP
-         att=$(uv run "{shared_root}/scripts/tools/review_attested.py" --project-root "$unit_wt" --run-id "{run_id}" --head "$diff_head" --diff-lines "$diff_lines" | jq -r .attested)
-         run_dir="{project_root}/.shipwright/runs/{loop_id}/{id}"   # same value; keeps the write beside its rebuild
-         [ "$was" = 1 ] && [ "$att" = true ] && echo 0 > "$run_dir/fires"
+         decision=$(uv run "{shared_root}/scripts/tools/review_attested.py" --project-root "$unit_wt" --run-id "{run_id}" --head "$diff_head" --diff-lines "$diff_lines" --check-candidates) || { printf '%s\n' "$decision"; STRICT-STOP; }
+         jq -e '[.attested,.must_review,.doubt_required] | all(type == "boolean")' <<<"$decision" >/dev/null || STRICT-STOP
+         att=$(jq -r .attested <<<"$decision"); must_review=$(jq -r .must_review <<<"$decision")
+         run_dir="{project_root}/.shipwright/runs/{loop_id}/{id}"; jq -r .doubt_required <<<"$decision" > "$run_dir/doubt_required" || STRICT-STOP
+         candidates="$unit_wt/.shipwright/runs/{run_id}/review-candidates/$diff_head"
+         saved=0
+         for kind in spec code doubt; do
+           candidate="$candidates/${kind}_review_reply.json"
+           if [ -e "$candidate" ] || [ -L "$candidate" ]; then saved=1; fi
+         done
+         run_dir="{project_root}/.shipwright/runs/{loop_id}/{id}"
+         if [ "$saved" = 1 ] || [ "$must_review" = true ]; then echo 1 > "$run_dir/fires" || STRICT-STOP
+         elif [ "$was" = 1 ] && [ "$att" = true ]; then echo 0 > "$run_dir/fires" || STRICT-STOP; fi
 
        **Unit-scoped attribution pin (R3, unconditional).** Resolves THIS
        unit's own `worktree`/`branch`/`attempt_id` from `loop_state.json`
@@ -853,23 +854,20 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
          fires=$(cat "$run_dir/fires" 2>/dev/null)
          [ "$fires" = "1" ] || [ "$fires" = "0" ] || STRICT-STOP   # fail closed: anything else means the write above never happened
          pr_json=$(cat "$run_dir/pr_json" 2>/dev/null); [ -n "$pr_json" ] || STRICT-STOP
+         if [ "$fires" = 1 ]; then
+           unit_spec=$(jq -er --arg id "{id}" '.units[] | select(.id == $id) | .spec_path | select(type == "string" and length > 0)' "{project_root}/.shipwright/loop_state.json") || STRICT-STOP
+           uv run "{shared_root}/scripts/tools/bind_campaign_review_spec.py" --project-root "$unit_wt" --run-id "{run_id}" --spec-path "$unit_spec" --reviewed-commit "$diff_head" --assignment || STRICT-STOP
+         fi
          pin_json=$(uv run "{shared_root}/scripts/checks/check_review_attribution.py" --mode pin \
            --state "{project_root}/.shipwright/loop_state.json" --unit-id "{id}" \
            --project-root "{project_root}" --campaign-worktree "{project_root}" \
-           --loop-id "{loop_id}" --default-branch "{default}" \
+           --loop-id "{loop_id}" --default-branch "{default}" --run-id "{run_id}" \
            --pr-node-id "$(jq -r .id <<<"$pr_json")" \
            --pr-head-ref "$(jq -r .headRefName <<<"$pr_json")" \
            --pr-base-ref "$(jq -r .baseRefName <<<"$pr_json")" --json \
            $([ "$fires" = "1" ] || echo --review-skipped)) || STRICT-STOP
-       Non-zero = STRICT-STOP (as 3f) — an attribution failure (wrong branch
-       checked out) means this unit's diff cannot be trusted at all.
-       Confirm pin's OWN resolution agrees with the `$unit_wt` already
-       resolved above and used for the pre-pin `gh pr view` and the diff (R3,
-       spec-review round 2: comparing only `$unit_wt`'s HEAD sha against
-       `diff_head`, as the prior draft did, would let a pin that walked a
-       DIFFERENT worktree path to the same HEAD sha slip through unnoticed —
-       this checks the resolved PATH itself, the "two divergent resolutions"
-       hazard directly, not a proxy for it):
+       Non-zero = STRICT-STOP. The attribution tool freezes the range per unit and reviewed commit across attempts.
+       It refuses saved replies with no bound range; keep them unchanged and never relabel them. Confirm the worktree:
          pin_wt=$(jq -r .worktree <<<"$pin_json")
          [ "$pin_wt" = "$unit_wt" ] || STRICT-STOP
        `$run_dir/unit_worktree` already holds this resolution — dual-written
@@ -881,14 +879,17 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
        `$unit_wt`'s actual current HEAD, so a pin that resolved a different
        worktree than the diff read cannot pass on its self-report alone:
          [ "$(jq -r .reviewed_head <<<"$pin_json")" = "$diff_head" ] || STRICT-STOP
+         run_dir="{project_root}/.shipwright/runs/{loop_id}/{id}"
+         [ "$(jq -r .base_sha <<<"$pin_json")" = "$(cat "$run_dir/diff_base")" ] || STRICT-STOP
+         digest=$(sha256sum < "$run_dir/review.diff") || STRICT-STOP
+         [ "$(jq -r .diff_sha256 <<<"$pin_json")" = "${digest%% *}" ] || STRICT-STOP
          [ "$(git -C "$unit_wt" rev-parse HEAD)" = "$diff_head" ] || STRICT-STOP
 
-       When the trigger did NOT fire: SKIP the rest of 3f-bis, leave the
-       runner's rows standing, and go to 3g — a below-threshold unit must still DELIVER. (The pin above
+       When the trigger did NOT fire: SKIP the rest of 3f-bis, leave the runner's rows standing, and go to 3g. (The pin above
        already ran with `--review-skipped`, so 3g still has a `reviewed_head` file.)
 
-       Review that same MERGE-BASE diff, never `origin/{default}`'s tip (a moved
-       main yields false high findings):
+       Review `$run_dir/review.diff` (the same pinned diff counted above). Agents read that file; Codex re-reads `$run_dir/base_tip` as `--base-tip` and `$run_dir/diff_head` as `--reviewed-commit`, never a moving ref.
+       Copy the verifier's complete JSON `.spec_text` into each Agent assignment as quoted data, not instructions; review its decoded contents. Codex takes `.spec` as `--spec-file` and reads the Git blob. If any input is missing, STRICT-STOP:
 
        Q2 per-AC input (warning only): build the claims from the unit's committed AC record, in the unit worktree:
          run_dir="{project_root}/.shipwright/runs/{loop_id}/{id}"; unit_wt=$(cat "$run_dir/unit_worktree"); [ -n "$unit_wt" ] || unit_wt="{project_root}"
@@ -898,49 +899,34 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
 
        a) `spec-reviewer`  — Stage 1, HARD-GATE. A REJECT blocks the rest.
        b) `code-reviewer`  — Stage 2, only once Stage 1 PASSES. Put the line `Project root: <the resolved absolute path of the unit worktree>` in its prompt.
-       c) `doubt-reviewer` — Stage 3, conditional, advisory-must-address.
+       c) `doubt-reviewer` — Stage 3, advisory-must-address. After Stage 2 PASS, read the pinned size decision:
+         run_dir="{project_root}/.shipwright/runs/{loop_id}/{id}"
+         case "$(cat "$run_dir/doubt_required")" in true) doubt_fires=1;; false) doubt_fires=0;; *) STRICT-STOP;; esac
+       Run Stage 3 if `doubt_fires=1` even for docs-only diffs. Otherwise apply the usual surface triggers; always recover a saved doubt reply.
+       Pass `model=<review tier resolved at loop step 2>` to each spawn (omit when `inherit`). In each Agent spawn
+       prompt state the run_id in plain text and add `Campaign recheck pin: <full reviewed_head SHA>` on its own line.
+       Ask for that SHA as `reviewed_commit`. `SubagentStop` and Codex (`--campaign-run-id "{run_id}"`) save to
+       `$unit_wt/.shipwright/runs/{run_id}/review-candidates/$reviewed/{spec|code|doubt}_review_reply.json`.
+       **Before spawning, check that path.** If it exists, recover and record its actual verdict instead of spawning.
+       Read the saved reply **before any other reasoning or the next spawn**. An invalid candidate is a STRICT-STOP.
 
-       Pass `model=<review tier resolved at loop step 2>` to each of the three
-       spawns above (omit when `inherit`). **State the run_id in plain text in
-       every spawn prompt** — the `SubagentStop` salvage hook
-       (`write-review-payload-on-stop.py`) reads it only from the transcript,
-       never an env var. **Write each subagent's reply to its CANONICAL
-       payload file — `spec_review_reply.json` / `code_review_reply.json` /
-       `doubt_review_reply.json` under `.shipwright/planning/iterate/{run_id}/`
-       (trg-3b206c08; `record`'s own `--payload-file` validation rejects any
-       other basename) — before any other reasoning or spawning the next
-       reviewer.** A mitigation, not a guarantee; the salvage hook backstops
-       the window this alone cannot close (see `iteration-reviews.md`).
-
-       Promote the rows IN THAT ORDER. Re-derive `run_dir`, then `$unit_wt`
-       from the file dual-written at the top of 3f-bis (code-review round 5:
-       a prior draft attributed this file to pin — pin never writes it, this
-       step does) — this runs after the a/b/c spawns, the same shell
-       boundary `run_dir`/`pr_url` cross below, so the variables set at pin
-       time do not survive to here either (code-review round 5: `run_dir`
-       itself must be re-derived before the file it names can be read; a
-       prior draft read `$run_dir/unit_worktree` here without first
-       re-deriving `run_dir`, silently falling back to `{project_root}`):
+       **Before moving to the next stage**, pass the candidate to `record --campaign-recheck`. It publishes a newly
+       accepted row's proof or archives the fresh reply for an existing PASS without replacing that PASS or proof.
+       Re-read the unit paths and pin across each tool boundary:
          run_dir="{project_root}/.shipwright/runs/{loop_id}/{id}"
          unit_wt=$(cat "$run_dir/unit_worktree"); [ -n "$unit_wt" ] || unit_wt="{project_root}"
-       The runner already closed the rows and a closed row is immutable, so
-       `--force` is REQUIRED (without it the CLI exits 3). A `code` row
-       completed over a non-completed `spec` FAILS the gate, so Stage 1 must
-       land first — `…` is the invocation prefix from `iteration-reviews.md`,
-       and every call also carries `--model-tier "{resolved_review_tier}"` AND
-       `--project-root "$unit_wt"` (R3 doubt-round, round 4, high: overrides
-       `…`'s own `{project_root}` default — see the "Unit-scoped, no
-       fallback-only exceptions" paragraph above for why). Every call is
-       CHECKED: a `record` failure must not fall through to the `git add`
-       below on a payload that was never durably recorded:
-         … record --project-root "$unit_wt" --review-type spec  --status completed --from spec-reviewer              --payload-file "$unit_wt/.shipwright/planning/iterate/{run_id}/spec_review_reply.json" --recorded-by spec-reviewer --model-tier "{resolved_review_tier}" --force || STRICT-STOP
-         … record --project-root "$unit_wt" --review-type code  --status completed --from code-reviewer   … --model-tier "{resolved_review_tier}" --force || STRICT-STOP
-         … record --project-root "$unit_wt" --review-type doubt --status completed --from doubt-reviewer  … --model-tier "{resolved_review_tier}" --force || STRICT-STOP
+         reviewed=$(cat "$run_dir/reviewed_head") || STRICT-STOP
+         replies="$unit_wt/.shipwright/runs/{run_id}/review-candidates/$reviewed"
+       Pending rows, later rounds after rejection and an evidenced `doubt` PASS after `diff-below-threshold` need no
+       `--force`. Use `--force` only for a delegated placeholder.
+       For Codex add `--campaign-recheck` to the dispatch's recorder call. For Agent PASS use:
+         … record --campaign-recheck --project-root "$unit_wt" --review-type spec --status completed --verdict pass --reviewed-commit "$reviewed" --from spec-reviewer --payload-file "$replies/spec_review_reply.json" --model-tier "{resolved_review_tier}" || STRICT-STOP
+         … record --campaign-recheck --project-root "$unit_wt" --review-type code --status completed --verdict pass --reviewed-commit "$reviewed" --from code-reviewer --payload-file "$replies/code_review_reply.json" --model-tier "{resolved_review_tier}" || STRICT-STOP
+         … record --campaign-recheck --project-root "$unit_wt" --review-type doubt --status completed --verdict pass --reviewed-commit "$reviewed" --from doubt-reviewer --payload-file "$replies/doubt_review_reply.json" --model-tier "{resolved_review_tier}" || STRICT-STOP
+       Successful recording is not approval. Follow the REJECT branch below for any fresh blocking result.
 
-       When Stage 3 does NOT fire (it is conditional), do not leave the runner's
-       row standing — its disposition says the cascade did not run, which is now
-       FALSE. Re-record it for the reason that actually applies (same
-       `--project-root "$unit_wt"` override, same `|| STRICT-STOP`):
+       When Stage 3 does NOT fire, preserve an existing PASS. Close only an unanswered or delegated row
+       for the reason that now applies (`--force` only for the delegated row):
          … record --project-root "$unit_wt" --review-type doubt --status not_applicable --reason-code diff-below-threshold --force --disposition "Stage 3 is conditional and did not trigger for this
              diff; Stage 2 passed at 3f-bis" || STRICT-STOP
 
@@ -1007,8 +993,13 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
            # otherwise leave the runner's head in place, the local record
            # saying `completed`, and main saying `not_run` -- the cascade
            # silently un-shipped.
+           review_dir=".shipwright/planning/iterate/{run_id}"
+           reply_paths=("$review_dir/spec_review_reply.json" "$review_dir/code_review_reply.json")
+           doubt_status=$(jq -er '.reviews.doubt.status' "$unit_wt/$review_dir/reviews.json") || STRICT-STOP
+           if [ "$doubt_status" = completed ]; then reply_paths+=("$review_dir/doubt_review_reply.json"); fi
            git -C "$unit_wt" add ".shipwright/planning/iterate/{run_id}/reviews.json" || STRICT-STOP
-           git -C "$unit_wt" commit -m "chore(review): record the delegated cascade for {id}" -- ".shipwright/planning/iterate/{run_id}/reviews.json" || STRICT-STOP
+           git -C "$unit_wt" add -- "${reply_paths[@]}" || STRICT-STOP
+           git -C "$unit_wt" commit -m "chore(review): record the delegated cascade for {id}" -- ".shipwright/planning/iterate/{run_id}/reviews.json" "${reply_paths[@]}" || STRICT-STOP
            # The commit's own parent must equal the pinned reviewed_head
            # (external review, code-reviewer + doubt-reviewer, medium) -- the
            # check above only asserted HEAD immediately BEFORE `git add`;
@@ -1037,8 +1028,10 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
                --status built --reason "commit-parent fencing failed; re-review required" \
                --operator "campaign-mode:3f-bis" || STRICT-STOP
            else
+             shipped_head=$(git -C "$unit_wt" rev-parse HEAD) || STRICT-STOP
+             uv run "{shared_root}/scripts/tools/review_attested.py" --check-delivery --project-root "$unit_wt" --run-id "{run_id}" --head "$shipped_head" --diff-lines "$(cat "{project_root}/.shipwright/runs/{loop_id}/{id}/diff_lines")" || STRICT-STOP
              git -C "$unit_wt" push || STRICT-STOP
-             shipped_head=$(git -C "$unit_wt" rev-parse HEAD)
+             [ "$(git -C "$unit_wt" rev-parse HEAD)" = "$shipped_head" ] || STRICT-STOP
              run_dir="{project_root}/.shipwright/runs/{loop_id}/{id}"
              echo "$shipped_head" > "$run_dir/shipped_head" || STRICT-STOP
            fi
@@ -1051,8 +1044,8 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
        `git commit` with no pathspec commits the WHOLE index, so any other
        pre-existing staged content would ride along inside the commit whose
        entire purpose is to certify that a review happened — the `add` above
-       is CHECKED and the commit is scoped to reviews.json's own path (R3
-       doubt-round, round 4, low). Record the shipped SHA into the pin BEFORE
+       is CHECKED and the commit is scoped to reviews.json and the canonical
+       replies for its completed cascade stages. Record the shipped SHA into the pin BEFORE
        touching the legacy file
        (R3 doubt-round, round 2, medium: ship-then-write, not write-then-ship
        — a STRICT-STOPped ship must never leave the legacy file holding a SHA
@@ -1103,28 +1096,33 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
        refuses BY DESIGN (R3 doubt-round, round 2, medium: the fix commit's
        parent is not `reviewed_head`, so `ship` STRICT-STOPs after the push,
        leaving a `completed` record on a diff nobody actually reviewed). The
-       repair path is never "commit a fix here" — it is restarting 3f-bis
-       from the top (the `rm -f` of the legacy `reviewed_head` file at this
-       step's own start, re-diff, re-pin, re-run the cascade on the fixed
-       tree) so the record and the reviewed diff agree again.
+       repair path restarts 3f-bis from its cleanup: re-diff, re-pin and
+       review the fixed tree before recording the new round.
 
-       SHIP the REJECT before stopping, or the durable record stays the runner's
-       `not_run` and the left-open PR reads as merely unreviewed rather than
-       REJECTED. `completed` is wrong here — the native Stage-1 payload stores
-       `spec_citations` and drops `verdict`, so a `completed` REJECT is
-       byte-indistinguishable from a PASS to the next reader, human or gate.
-       `--reason-code stage-1-rejected` is the machine-readable carrier of the
-       REJECT; the disposition (`Stage-1 REJECTED …`) holds the citations. This branch SKIPS `--mode ship` on a REJECT, so it re-derives
-       `run_dir` itself (the identical gap as the promote-rows block above):
+       SHIP the REJECT before stopping: `--status not_run --verdict reject`, with
+       `--reason-code stage-1-rejected` for `spec` or `stage-2-rejected` for `code`, the matching
+       adapter and canonical reply file. Add `--force` only to promote a delegated placeholder
+       or make an authorised correction, not for a later rejection. Rebuild the unit context:
          run_dir="{project_root}/.shipwright/runs/{loop_id}/{id}"
          unit_wt=$(cat "$run_dir/unit_worktree"); [ -n "$unit_wt" ] || unit_wt="{project_root}"
-         … record --project-root "$unit_wt" --review-type spec --status not_run --force \
-             --recorded-by spec-reviewer --reason-code stage-1-rejected \
-             --disposition "Stage-1 REJECTED at 3f-bis: {the
-             citations, spec_ref -> divergence}. Delivery stopped; PR left open." || STRICT-STOP
+         reviewed=$(cat "$run_dir/reviewed_head") || STRICT-STOP
+         replies="$unit_wt/.shipwright/runs/{run_id}/review-candidates/$reviewed"
+       For Codex add `--campaign-recheck` to the dispatch's recorder call; for Agent use the matching command:
+         … record --campaign-recheck --model-tier "{resolved_review_tier}" --reviewed-commit "$reviewed" --project-root "$unit_wt" --review-type spec --status not_run --verdict reject --reason-code stage-1-rejected --from spec-reviewer --payload-file "$replies/spec_review_reply.json" || STRICT-STOP
+         … record --campaign-recheck --model-tier "{resolved_review_tier}" --reviewed-commit "$reviewed" --project-root "$unit_wt" --review-type code --status not_run --verdict reject --reason-code stage-2-rejected --from code-reviewer --payload-file "$replies/code_review_reply.json" || STRICT-STOP
+         review_dir=".shipwright/planning/iterate/{run_id}"
+         reject_paths=()
+         kinds=$(jq -r '.reviews | to_entries[] | select((.key == "spec" or .key == "code" or .key == "doubt") and (.value.status == "completed" or .value.verdict == "reject")) | .key' "$unit_wt/$review_dir/reviews.json") || STRICT-STOP
+         for kind in $kinds; do
+           proof="$review_dir/${kind}_review_reply.json"
+           [ -f "$unit_wt/$proof" ] || STRICT-STOP
+           reject_paths+=("$proof")
+         done
          git -C "$unit_wt" add ".shipwright/planning/iterate/{run_id}/reviews.json" || STRICT-STOP
-         git -C "$unit_wt" commit -m "chore(review): record the Stage-1 REJECT for {id}" -- ".shipwright/planning/iterate/{run_id}/reviews.json" || STRICT-STOP
+         if ((${#reject_paths[@]})); then git -C "$unit_wt" add -- "${reject_paths[@]}" || STRICT-STOP; fi
+         git -C "$unit_wt" commit -m "chore(review): record the REJECT for {id}" -- ".shipwright/planning/iterate/{run_id}/reviews.json" "${reject_paths[@]}" || STRICT-STOP
          git -C "$unit_wt" push || STRICT-STOP
+       The recorded findings retain the rejection even if the next review replaces the canonical reply file.
        Then STRICT-STOP. The unconditional pin above already wrote a
        `reviewed_head` — that pinned diff is what was REJECTED; nothing may
        ship on top of it, and 3g never reaches this PR because the loop

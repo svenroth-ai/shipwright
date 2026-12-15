@@ -2,11 +2,7 @@
 
     .shipwright/planning/iterate/<run_id>/reviews.json
 
-Every review pass of an iterate — Self-Review, the external plan/iterate review,
-the internal ``code-reviewer``, the ``doubt-reviewer``, and the external
-code-review cascade — closes its own row here. A row nobody closes stays
-``pending`` and F11 stops the run, so an empty Review row in the Mission view
-always means "genuinely not run", never "somebody forgot".
+Every review closes its own row. F11 stops the run while any row is ``pending``.
 
 Subcommands: ``init`` (create-if-absent) · ``record`` (close one type, handing
 over the reviewer's reply verbatim) · ``close-missing`` (close every still-open
@@ -31,6 +27,7 @@ _SCRIPTS_ROOT = Path(__file__).resolve().parent.parent
 if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
+from lib.atomic_write import durable_atomic_write  # noqa: E402
 from lib.file_lock import LockTimeout  # noqa: E402
 from lib.model_tier_config import TIERS  # noqa: E402
 from lib.review_companion import MARKER_TYPES, force_strands_marker, marker_reason, repair_markers, write_markers  # noqa: E402
@@ -38,7 +35,8 @@ from lib.review_entry_checks import REVIEW_FAMILY, default_disposition  # noqa: 
 from lib.review_findings import ProseOverflowError, ReviewFindingsError  # noqa: E402
 from lib.reason_codes import REASON_CODES  # noqa: E402
 from lib.review_marker import ALLOWED_STATUSES  # noqa: E402
-from lib.review_payloads import ADAPTERS, build_review_evidence, canonical_basename_error, entry_extras, unread_reply_warning  # noqa: E402
+from lib.review_payloads import ADAPTERS, build_review_evidence, build_round_evidence, canonical_basename_error, entry_extras  # noqa: E402
+from lib.review_rounds import REJECTION_CODES, native_review_pin_error, round_args_error  # noqa: E402
 from lib.review_capture_redact import redact_unavailable_stderr  # noqa: E402
 from lib.review_unavailable import write_time_error  # noqa: E402
 from lib.review_record import (  # noqa: E402
@@ -142,12 +140,7 @@ def _validate_record_args(args: argparse.Namespace) -> str | None:
     if args.transport_note and not args.transport:
         return "--transport-note requires --transport"
     if args.transport == "codex" and args.model_tier:
-        # A codex-answered row carries no legal Claude tier (code-review.md's
-        # dispatch rule) — accepting --model-tier here would let a driver
-        # that follows the unqualified "every record carries --model-tier"
-        # instruction silently misrepresent which model answered, which the
-        # tier verifier then skips checking for `transport: codex` rows
-        # (doubt-reviewer, MEDIUM, 2026-09-17).
+        # The tier verifier exempts Codex rows; they must not claim a Claude tier.
         return "--transport codex carries no legal Claude --model-tier; omit --model-tier"
     if (args.force and not args.marker_status and
             force_strands_marker(Path(args.project_root), args.run_id, args.review_type, args.status)):
@@ -157,7 +150,8 @@ def _validate_record_args(args: argparse.Namespace) -> str | None:
     if args.marker_status and args.marker_status not in ALLOWED_STATUSES:
         return (f"--marker-status must be one of {sorted(ALLOWED_STATUSES)}, "
                 f"got {args.marker_status!r}")
-    return ((canonical_basename_error(args.review_type, args.payload_file) if args.payload_file else None)
+    return (round_args_error(args)
+            or (canonical_basename_error(args.review_type, args.payload_file) if args.payload_file else None)
             or write_time_error(args.project_root, args.run_id, args.review_type, args.reason_code))
 
 
@@ -170,14 +164,22 @@ def _cmd_record(args: argparse.Namespace) -> int:
         masked = redact_unavailable_stderr(Path(args.project_root), args.run_id, args.review_type, args.reason_code)
     except OSError as exc:
         return _fail("redaction_failed", f"could not mask the stderr capture ({exc}); nothing was recorded")
+    evidence, reply = {}, None
     try:
-        findings, parse_status, raw, verdicts = build_review_evidence(
-            args.review_from, args.payload_file)
+        if args.verdict and args.review_from in ("spec-reviewer", "code-reviewer", "doubt-reviewer"):
+            findings, evidence, raw, reply = build_round_evidence(
+                args.review_from, args.payload_file, args.verdict, args.reviewed_commit)
+            parse_status, verdicts = "structured", None
+        elif args.status == STATUS_COMPLETED:
+            findings, parse_status, raw, verdicts = build_review_evidence(args.review_from, args.payload_file)
+        else:
+            findings, parse_status, raw, verdicts = [], None, None, None
     except (ReviewFindingsError, ProseOverflowError) as exc:
         return _fail("payload_unreadable", str(exc))
-
-    if args.status != STATUS_COMPLETED:  # a pass that did not run has no findings or reviewer verdicts
-        findings, parse_status, raw, verdicts = [], None, None, None
+    if args.campaign_recheck and not evidence:
+        return _fail("invalid_arguments", "--campaign-recheck requires a pinned native verdict and reply", EXIT_USAGE)
+    if evidence and (error := native_review_pin_error(args.project_root, args.reviewed_commit, args.run_id, campaign=args.campaign_recheck)):
+        return _fail("invalid_arguments", error, EXIT_USAGE)
 
     try:
         entry = make_entry(
@@ -191,17 +193,20 @@ def _cmd_record(args: argparse.Namespace) -> int:
         )
     except ReviewRecordError as exc:
         return _fail("invalid_entry", str(exc), EXIT_USAGE)
-    entry.update(entry_extras(args))
+    entry.update(entry_extras(args, native_reply=reply), **evidence)
 
     project_root = Path(args.project_root)
     markers: list[str] = []
 
-    # Set only after the record is durable so OSError reporting stays truthful.
     record_written = False
+    publish_reply = reply is not None
 
     def write_companion(_record: dict) -> None:
         nonlocal record_written
         record_written = True
+        if publish_reply:
+            path = record_path(project_root, args.run_id).with_name(Path(args.payload_file).name)
+            durable_atomic_write(path, reply)
         if args.marker_status:
             markers.extend(write_markers(
                 project_root, args.run_id, args.review_type,
@@ -215,7 +220,9 @@ def _cmd_record(args: argparse.Namespace) -> int:
 
     try:
         record = upsert_and_write(project_root, args.run_id, entry,
-                                  force=args.force, after_write=write_companion)
+                                  force=args.force, after_write=write_companion,
+                                  native_reply=reply,
+                                  campaign_reply=reply if args.campaign_recheck else None)
     except ImmutableReviewError as exc:
         return _repair_or_reject(project_root, args, exc)
     except ReviewRecordError as exc:
@@ -224,16 +231,16 @@ def _cmd_record(args: argparse.Namespace) -> int:
         if not record_written:
             return _fail("record_write_failed",
                          f"nothing was written ({exc}) — the record did not land")
+        if publish_reply:
+            return _fail("reply_write_failed", f"the record landed but the accepted reply was not published ({exc})")
         hint = (f" Repair it with `{Path(__file__).name} repair-markers --run-id "
                 f"{args.run_id} --review-type {args.review_type} --marker-status "
                 f"{args.marker_status}`." if args.marker_status else "")
-        return _fail("marker_write_failed",
-                     f"the record was written but the marker was not ({exc}).{hint}")
+        return _fail("marker_write_failed", f"the record was written but the marker was not ({exc}).{hint}")
 
     result = {"success": True, "review_type": args.review_type, "status": args.status,
               "findings_count": len(findings), "parse_status": parse_status,
               "markers": markers, "pending": pending_types(record)}
-    result.update(unread_reply_warning(args.review_type, args.status, args.review_from, args.payload_file))
     result.update({"redacted": masked} if masked else {})  # URLs/secrets masked in the shipped stderr capture
     print(json.dumps(result, indent=2))
     return EXIT_OK
@@ -242,17 +249,7 @@ def _cmd_record(args: argparse.Namespace) -> int:
 def _repair_or_reject(
     project_root: Path, args: argparse.Namespace, exc: ImmutableReviewError
 ) -> int:
-    """An immutable collision is an error — UNLESS this is genuinely a repair.
-
-    Re-running the original command is what an operator does after a marker
-    write fails, so that case repairs instead of dead-ending on exit 3. But it
-    is only a repair when the command RESTATES what is already recorded: the
-    requested status must equal the recorded one. Skipping that check let
-    `--status not_run --marker-status skipped_config_disabled` be answered with
-    exit 0 `"repaired": true` while the record still said `completed` with 17
-    findings — no `--force`, a rejected write reported as success, and the two
-    artifacts left contradicting each other.
-    """
+    """A marker retry may repair a matching recorded status, not restate it."""
     if not args.marker_status:
         return _fail("immutable", str(exc), EXIT_IMMUTABLE)
     try:
@@ -276,6 +273,8 @@ def _cmd_close_missing(args: argparse.Namespace) -> int:
         return _fail("invalid_status",
                      "--status must be not_run or not_applicable — "
                      "'completed' cannot be asserted in bulk", EXIT_USAGE)
+    if args.reason_code in REJECTION_CODES.values():
+        return _fail("invalid_arguments", "a rejection must be recorded with its reviewer reply", EXIT_USAGE)
     if not (args.disposition or args.reason_code):
         return _fail("invalid_arguments", "close-missing needs --disposition or --reason-code", EXIT_USAGE)
     project_root = Path(args.project_root)
@@ -363,6 +362,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     rec.add_argument("--contradiction-resolution", default=None)
     rec.add_argument("--verdict", choices=("pass", "reject"), default=None, help="the reviewer's verdict (3f-bis attestation)")
     rec.add_argument("--reviewed-commit", default=None, help="full SHA of HEAD when the reviewed diff was taken")
+    rec.add_argument("--campaign-recheck", action="store_true", help="record a pinned cascade reply without replacing an accepted PASS")
     rec.add_argument("--model-tier", default=None, choices=sorted(TIERS), help="resolved model tier this spawn used")
     rec.add_argument("--transport", default=None, choices=sorted(TRANSPORTS),
                      help="which harness answered this pass; omit for the default same-session agent spawn")

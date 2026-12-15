@@ -45,10 +45,7 @@ Unlike ``lib.unit_lease``'s warn-and-continue, a failure here is FATAL: an
 unpinned or misattributed review is exactly the bug this module prevents, so
 :class:`ReviewAttributionError` must propagate, never be swallowed.
 
-External plan/code review dispositions are recorded in
-``.shipwright/planning/adr/iterate-2026-09-22-r3-review-diff-fix-adr.md``;
-per-hardening rationale lives beside its code (``_safe_segment``,
-``resolve_unit_identity``, ``_run_git``), not restated here.
+Review dispositions: ``.shipwright/planning/adr/iterate-2026-09-22-r3-review-diff-fix-adr.md``.
 """
 
 from __future__ import annotations
@@ -66,11 +63,9 @@ if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
 from lib.atomic_write import durable_atomic_write, durable_read_text  # noqa: E402
+from lib.review_attribution_range import freeze_review_range  # noqa: E402
 
-#: Full-match hex-SHA check — `reviewed_head` flows into `git rev-list
-#: --parents -n 1 {sha}` argv below; a value git would parse as an option
-#: must never reach that call (same pattern as `lib.loop_state._SHA_RE`).
-_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+_SHA_RE = re.compile(r"^[0-9a-f]{40}$")  # Reject option-like Git arguments.
 
 class ReviewAttributionError(RuntimeError):
     """Raised for any pin/verify failure — always fatal to the caller."""
@@ -317,13 +312,9 @@ def pin(
     pr_head_ref: str | None = None,
     pr_base_ref: str | None = None,
     now: str | None = None,
+    run_id: str | None = None,
 ) -> dict:
-    """Pin the reviewed diff for ``unit_id``. See module docstring.
-
-    Raises :class:`ReviewAttributionError` if the unit is unknown, has no
-    recorded branch, or its resolved worktree does not have that branch
-    checked out (refusing to pin the wrong branch's diff is the whole point).
-    """
+    """Pin the correct unit and refuse unbound saved replies when given its run id."""
     identity = _resolve(state_path, unit_id, loop_id=loop_id, campaign_worktree=campaign_worktree)
     worktree, branch, attempt_id = identity["worktree"], identity["branch"], identity["attempt_id"]
     canonical_id = identity["unit_id"]
@@ -335,12 +326,19 @@ def pin(
             f"found {checked_out!r} — refusing to pin the wrong branch's diff")
 
     reviewed_head = _run_git(["rev-parse", "HEAD"], cwd=worktree)
-    base_sha = _run_git(["merge-base", f"origin/{default_branch}", "HEAD"], cwd=worktree)
-    # Hashed as raw bytes, not decoded text: the diff body is evidence, not
-    # data this call needs to interpret, and a byte hash is stable across
-    # platforms/locales where a decode/re-encode round trip would not be.
-    diff_bytes = _run_git(["diff", f"{base_sha}...{reviewed_head}"], cwd=worktree, raw=True)
+    base_sha = _run_git(["merge-base", "--all", f"origin/{default_branch}", reviewed_head], cwd=worktree)
+    if not _SHA_RE.fullmatch(base_sha):
+        raise ReviewAttributionError("review attribution requires one unambiguous merge base")
+    diff_bytes = _run_git(["diff", "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames",
+                           "--binary", base_sha, reviewed_head, "--"], cwd=worktree, raw=True)
     diff_sha256 = hashlib.sha256(diff_bytes).hexdigest()
+    pin_dir = _pin_dir(loop_id, canonical_id, attempt_id, project_root=project_root)
+    if not review_skipped:
+        try:
+            freeze_review_range(pin_dir.parent / "review-ranges", reviewed_head, base_sha, diff_sha256,
+                                worktree=Path(worktree), run_id=run_id)
+        except (OSError, ValueError) as exc:
+            raise ReviewAttributionError(f"cannot preserve review range: {exc}") from exc
     shipped_head = reviewed_head if review_skipped else None
     pinned_at = now if now is not None else datetime.now(timezone.utc).isoformat()
 
@@ -360,7 +358,6 @@ def pin(
         "pr_base_ref": pr_base_ref,
     }
 
-    pin_dir = _pin_dir(loop_id, canonical_id, attempt_id, project_root=project_root)
     pin_dir.mkdir(parents=True, exist_ok=True)
     durable_atomic_write(
         pin_dir / "review_pin.json", json.dumps(payload, indent=2, ensure_ascii=False) + "\n")

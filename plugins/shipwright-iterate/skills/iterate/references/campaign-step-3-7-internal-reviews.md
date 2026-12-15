@@ -48,6 +48,15 @@ Below medium: `not_applicable --reason-code complexity-below-threshold`.
 
 ## Step 3.7 — the cascade
 
+Before taking the first review pin, bind the assigned spec and commit only the binding unless it is already committed. On error, stop before spawning. Send the bound spec to each reviewer; never rebuild its path from the run ID.
+
+```bash
+scope_json=$(uv run "{shared_root}/scripts/tools/bind_campaign_review_spec.py" --project-root "{project_root}" --run-id "{run_id}" --spec-path "{sub_iterate_spec}") || exit 1
+scope=$(jq -er '.path' <<<"$scope_json") || exit 1
+git -C "{project_root}" add -- "$scope" || exit 1
+if ! git -C "{project_root}" diff --cached --quiet -- "$scope"; then git -C "{project_root}" commit --only -m "chore(review): bind campaign specification" -m "Run-ID: {run_id}" -- "$scope" || exit 1; fi
+```
+
 `spec-reviewer` (Stage 1, HARD-GATE) → `code-reviewer` (Stage 2) → `doubt-reviewer` (Stage 3,
 conditional) over the merge-base diff, as `SKILL.md` Step 8, the `code-reviewer` prompt carrying `Project root: {project_root}`. A Stage-1 REJECT blocks Stage 2: fix
 the diff and re-review. Record `spec`, `code` (`--from code-reviewer`) and `doubt` `completed`
@@ -66,21 +75,23 @@ Any output other than `{path, claims>0}` (`claims: 0`, `"status": "skipped"`, ex
 `spec-reviewer` prompt "Also read the AC claims file at `<path>`." and record the reply as usual (the
 `ac_verdicts` ride onto the `spec` row). Derived and regenerable: do not commit `ac-claims.json`.
 
-**Hand the reply over, or the findings are lost.** Each `completed` cascade row names its adapter AND the
-canonical reply file: `--from spec-reviewer|code-reviewer|doubt-reviewer --payload-file
-"{project_root}/.shipwright/planning/iterate/{run_id}/{spec|code|doubt}_review_reply.json"`. `--recorded-by`
-alone satisfies the evidence check but records `findings_count: 0` whatever the reviewer reported (a smoke
-campaign recorded one low finding as 0); the recorder now prints a `warning` for that shape.
+**Hand over every reply.** Use `--from spec-reviewer|code-reviewer|doubt-reviewer --payload-file
+"{project_root}/.shipwright/runs/{run_id}/review-candidates/$reviewed/{spec|code|doubt}_review_reply.json"`.
+Recover the saved candidate or save the handback verbatim there; never write the tracked reply directly.
+`--recorded-by` alone is not evidence.
 
 **Record the pair 3f-bis can verify.** Every `completed` `spec`/`code`/`doubt` call carries
 `--verdict pass --reviewed-commit "$reviewed"` -- the HEAD the reviewed diff was taken at, captured
-(`reviewed=$(git -C "{project_root}" rev-parse HEAD)`) BEFORE the spawn, never at record time (commit the code first, as Step 3.7's `git diff HEAD~1` already assumes). Code you change
-after a review is code that review never saw: re-review it, or accept that 3f-bis will.
+(`reviewed=$(git -C "{project_root}" rev-parse HEAD)`) BEFORE the spawn, never at record time (commit the code and binding first). Code you change
+after a review is code that review never saw: re-review it, or accept that 3f-bis will. State `Review pin: <full SHA>`
+on its own assignment line and ask for that `reviewed_commit` in the reply JSON.
 
-**A REJECT is never recorded `completed`** (the Stage-1 payload drops the verdict, so a `completed`
-REJECT reads as a PASS). Record `spec not_run --reason-code stage-1-rejected --disposition
-"Stage-1 REJECTED: {citations}"`, fix the diff, re-review, then re-record `completed` with `--force` once
-it PASSes (or leave the `not_run` row on cap exhaustion). A Stage-2 high finding must be fixed before F6.
+**Record the REJECT before fixing.** Use `--status not_run --verdict reject --reviewed-commit "$reviewed"`
+with `--reason-code stage-1-rejected` for spec or `stage-2-rejected` for blocking code findings, plus the
+reply arguments above. Commit the fix before re-reviewing. Record the new reply normally, without `--force`;
+`record_review_pass.py` checks the commit and keeps the replaced round under `superseded`. A PASS stays immutable.
+Leave the last rejection on record on cap exhaustion and STOP. The recorder has no round cap: the runner guard
+below allows three spawns per type, and the standalone cascade stops for the operator after three fix rounds.
 
 **Enforced, not just asked.** The `runner_spawn_guard.py` PreToolUse hook denies any `Agent` spawn from a
 runner (recognised by the payload's `agent_type`, not by env) outside the five types, and a 4th spawn of one

@@ -14,9 +14,7 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-from _review_cli_harness import RUN_ID, make_project, run_tool  # noqa: E402
+from _review_cli_harness import RUN_ID, make_project, pin_reply, run_tool
 
 TOOL = str(Path(__file__).resolve().parents[1] / "scripts" / "tools" / "review_attested.py")
 pytestmark = pytest.mark.covers("FR-01.11")
@@ -40,13 +38,17 @@ def _commit(repo: Path, rel: str, text: str) -> str:
 
 
 def _record(project: Path, review_type: str, reply: str, *flags: str) -> None:
+    from lib.review_record import record_dir
+
     payload = project.parent / "payloads" / f"{review_type}_review_reply.json"
     payload.parent.mkdir(exist_ok=True)
     payload.write_text(reply, encoding="utf-8")
+    commit = flags[flags.index("--reviewed-commit") + 1] if "--reviewed-commit" in flags else None
     rc, out = run_tool(project, "record", "--review-type", review_type, "--status", "completed",
-                       "--from", f"{review_type}-reviewer", "--payload-file", str(payload),
+                       "--from", f"{review_type}-reviewer", *pin_reply(project, payload, commit),
                        "--recorded-by", f"{review_type}-reviewer", *flags)
     assert rc == 0, out
+    (record_dir(project, RUN_ID) / payload.name).write_bytes(payload.read_bytes())
 
 
 def _seal(project: Path, head: str) -> str:
@@ -95,18 +97,23 @@ def test_attested_when_only_artifacts_changed_after_the_review(unit):
     assert _attested(project, head)["attested"] is True
 
 
-def test_not_attested_when_code_changed_after_the_review(unit):
+@pytest.mark.parametrize("path", ["src/app.py", ".shipwright/planning/01-core/spec.md", ".shipwright/planning/intent.md"])
+def test_changes_to_the_reviewed_subject_require_review_even_below_the_floor(unit, path):
     project, reviewed = unit
     _record_passing_cascade(project, reviewed)
-    head = _commit(project, "src/app.py", "x = 2\n")
+    head = _commit(project, path, "Changed reviewed content\n")
     result = _attested(project, head)
-    assert result["attested"] is False and "src/app.py" in result["reason"]
+    assert result["attested"] is False and path in result["reason"]
+    assert result["must_review"] is True
 
 
 def test_not_attested_for_a_legacy_row_without_the_pair(unit):
     project, reviewed = unit
-    _record(project, "spec", SPEC_REPLY)
-    _record(project, "code", CODE_REPLY)
+    from lib.review_record import make_entry, read_record, upsert_review, write_record
+    record = read_record(project, RUN_ID)
+    for kind in ("spec", "code"):
+        record = upsert_review(record, make_entry(kind, "completed", recorded_by=f"{kind}-reviewer"))
+    write_record(project, RUN_ID, record)
     result = _attested(project, "HEAD")
     assert result["attested"] is False and "not a completed pass" in result["reason"]
 
@@ -142,9 +149,11 @@ def test_3f_bis_and_the_runner_are_wired_to_the_attestation():
     ref = (iterate / "skills/iterate/references/campaign-step-3-7-internal-reviews.md"
            ).read_text(encoding="utf-8")
     # 3f-bis lowers `fires` in exactly one place, and only behind the verified answer ...
-    att = [ln for ln in mode.splitlines() if "review_attested.py" in ln and "jq -r .attested" in ln]
-    lowering = [ln for ln in mode.splitlines() if ln.strip().endswith('echo 0 > "$run_dir/fires"')]
-    assert len(att) == 1 and "--diff-lines" in att[0]
+    att = [ln for ln in mode.splitlines() if "review_attested.py" in ln and "--check-candidates" in ln]
+    delivery = [ln for ln in mode.splitlines() if "review_attested.py" in ln and "--check-delivery" in ln]
+    lowering = [ln for ln in mode.splitlines() if 'echo 0 > "$run_dir/fires"' in ln]
+    assert len(att) == 1 and '--head "$diff_head" --diff-lines "$diff_lines"' in att[0]
+    assert len(delivery) == 1 and '--head "$shipped_head" --diff-lines' in delivery[0] and '/diff_lines' in delivery[0]
     assert len(lowering) == 1 and '[ "$was" = 1 ]' in lowering[0] and '[ "$att" = true ]' in lowering[0]
     # ... after the mechanical 100-line floor and the fires write have had their say ...
     assert (mode.index('[ "$diff_lines" -gt 100 ] && fires=1')
@@ -211,7 +220,7 @@ def test_a_completed_doubt_recorded_by_someone_else_is_not_attested(unit):
     payload.write_text(json.dumps({"stage": "doubt", "gating": "advisory-must-address",
                                    "trigger": "io-boundary", "doubts": []}), encoding="utf-8")
     rc, out = run_tool(project, "record", "--review-type", "doubt", "--status", "completed",
-                       "--from", "doubt-reviewer", "--payload-file", str(payload),
+                       "--from", "doubt-reviewer", *pin_reply(project, payload, reviewed),
                        "--recorded-by", "someone-else", *flags)
     assert rc == 0, out
     assert "doubt was not recorded from doubt-reviewer" in _attested_at(project, "HEAD", 400)["reason"]
@@ -224,7 +233,7 @@ def test_a_row_recorded_by_someone_else_is_not_attested(unit):
     payload = project.parent / "payloads" / "code_review_reply.json"
     payload.write_text(CODE_REPLY, encoding="utf-8")
     rc, out = run_tool(project, "record", "--review-type", "code", "--status", "completed",
-                       "--from", "code-reviewer", "--payload-file", str(payload),
+                       "--from", "code-reviewer", *pin_reply(project, payload, reviewed),
                        "--recorded-by", "someone-else", *flags)
     assert rc == 0, out
     assert "was not recorded from code-reviewer" in _attested_at(project, "HEAD", 10)["reason"]
@@ -257,6 +266,26 @@ def test_a_pass_row_carrying_a_high_finding_is_not_attested(unit):
     _record(project, "spec", SPEC_REPLY, *flags)
     high = json.dumps({"section": "x", "review": [{"severity": "high", "category": "correctness",
                        "file": "a.py", "line": 1, "finding": "boom", "suggestion": "fix"}]})
-    _record(project, "code", high, *flags)
-    result = _attested(project, "HEAD")
-    assert result["attested"] is False and "high-severity" in result["reason"]
+    path = project.parent / "payloads" / "code_review_reply.json"
+    path.write_text(high, encoding="utf-8")
+    rc, out = run_tool(project, "record", "--review-type", "code", "--status", "completed",
+                       "--from", "code-reviewer", "--payload-file", str(path), *flags)
+    assert rc != 0 and "findings do not support pass" in out
+    assert _attested(project, "HEAD")["attested"] is False
+
+
+@pytest.mark.covers("FR-01.29/AC46")
+@pytest.mark.parametrize("kind", ["spec", "code", "doubt"])
+def test_current_pins_do_not_substitute_for_committed_reply(unit, kind):
+    from lib.review_record import record_dir
+
+    project, reviewed = unit
+    flags = ("--verdict", "pass", "--reviewed-commit", reviewed)
+    _record(project, "spec", SPEC_REPLY, *flags)
+    _record(project, "code", CODE_REPLY, *flags)
+    _record(project, "doubt", '{"doubts": []}', *flags)
+    assert _attested_at(project, "HEAD", 400)["attested"] is True
+    reply = record_dir(project, RUN_ID) / f"{kind}_review_reply.json"
+    reply.unlink()
+    missing = _attested_at(project, "HEAD", 400)
+    assert missing["attested"] is False and f"{reply.name} is NOT in commit" in missing["reason"]

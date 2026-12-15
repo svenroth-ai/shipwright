@@ -244,7 +244,8 @@ def stage_one_precedes_stage_two(record: dict, run_id: str = "") -> CheckResult 
     # `--run-id` is REQUIRED by the CLI, so a remediation that omits it exits 2
     # on usage — the "blocks with no way forward" trap, twice over.
     how = (f"`{_TOOL} record --run-id {run_id or '<run-id>'} --review-type spec "
-           "--status completed --from code-reviewer --payload-file <reply>`")
+           "--status completed --from spec-reviewer --payload-file <reply> "
+           "--reviewed-commit <full-pin-in-reply> --verdict pass`")
     if spec_status == "completed":
         if carries_evidence(spec_entry):
             return None

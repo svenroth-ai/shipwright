@@ -130,9 +130,12 @@ def test_three_codex_dispatched_passes_are_genuinely_distinct_in_reviews_json(
             result = transport.run_codex_review(role, project, f"prompt-for-{role}", out_dir)
         assert result["status"] == "completed", result
 
+        from _review_cli_harness import pin_reply
+        status, decision = ("not_run", "reject") if role == "spec" else ("completed", "pass")
+        reason = ("--reason-code", "stage-1-rejected") if role == "spec" else ()
         record_code, record_output = run_tool(
-            project, "record", "--review-type", role, "--status", "completed",
-            "--from", f"{role}-reviewer", "--payload-file", result["canonical_path"],
+            project, "record", "--review-type", role, "--status", status, "--verdict", decision,
+            "--from", f"{role}-reviewer", *pin_reply(project, result["canonical_path"]), *reason,
             "--transport", "codex", "--transport-note", result["transport_note"],
         )
         assert record_code == 0, record_output
@@ -158,7 +161,7 @@ def test_three_codex_dispatched_passes_are_genuinely_distinct_in_reviews_json(
         f"sandbox={transport.CODEX_REVIEW_SANDBOX_MODE}"
     )
     for role in ("spec", "code", "doubt"):
-        assert reviews[role]["status"] == "completed"
+        assert reviews[role]["status"] == ("not_run" if role == "spec" else "completed")
         assert reviews[role]["transport"] == "codex"
         assert reviews[role]["transport_note"] == expected_note
 
@@ -168,7 +171,8 @@ def test_three_codex_dispatched_passes_are_genuinely_distinct_in_reviews_json(
     # adapters carry no raw excerpt — only external-review-json/-prose do,
     # review_payloads._findings_from_text); the finding content itself, not
     # that field, is where distinctness has to show up here.
-    for role in ("spec", "code", "doubt"):
+    assert reviews["spec"]["raw_excerpt"] is not None
+    for role in ("code", "doubt"):
         assert reviews[role]["raw_excerpt"] is None
     # A whole-row JSON-set-of-3 check was tried here and dropped: each row
     # also carries its own `completed_at` from three sequential `record`
@@ -195,3 +199,102 @@ def test_three_codex_dispatched_passes_are_genuinely_distinct_in_reviews_json(
     assert any("spec-reviewer citation" in f for f in spec_findings)
     assert any("code-reviewer finding" in f for f in code_findings)
     assert any("doubt-reviewer claim" in f for f in doubt_findings)
+
+
+@pytest.mark.covers("FR-01.29/AC11", "FR-01.29/AC13")
+def test_codex_resume_keeps_spec_proof_and_publishes_only_the_accepted_code_reply(project, monkeypatch):
+    from _review_cli_harness import SELF_REVIEW_REPLY
+    from test_review_round_history import _commit, _git, _record, _reject, _reply
+    from tools.verifiers.review_record_check import check_review_record
+
+    _git(project, "init", "-q")
+    _git(project, "config", "user.name", "Test")
+    _git(project, "config", "user.email", "test@example.test")
+    first = _commit(project, "initial")
+    rc, out = _record(project, "spec", first, verdict="pass", extra=_reply(project, "spec", "pass"))
+    assert rc == 0, out
+    _reject(project, "code", first)
+    fixed = _commit(project, "Fixed")
+    out_dir = project / ".shipwright/planning/iterate" / RUN_ID
+    old_spec = (out_dir / "spec_review_reply.json").read_bytes()
+    monkeypatch.setattr(transport, "is_codex_available", lambda **kw: (True, ""))
+    monkeypatch.setattr(transport, "_resolve_codex_binary", lambda: "codex")
+    monkeypatch.setattr(transport, "resolve_codex_review_model", _stub_resolve)
+    spec_reply = {**_SPEC_PAYLOAD, "verdict": "PASS", "spec_citations": []}
+    for role, reply in (("spec", spec_reply), ("code", _CODE_PAYLOAD)):
+        def _run(argv, **kwargs):
+            Path(argv[argv.index("-o") + 1]).write_text(json.dumps(reply), encoding="utf-8")
+            return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
+
+        with monkeypatch.context() as m:
+            m.setattr(transport.subprocess, "run", _run)
+            result = transport.run_codex_review(role, project, "review the fix", out_dir, reviewed_commit=fixed, run_id=RUN_ID)
+        assert result["status"] == "completed", result
+        candidate = Path(result["canonical_path"])
+        assert candidate.parent != out_dir
+        args = ("--from", f"{role}-reviewer", "--payload-file", str(candidate),
+                "--transport", "codex", "--transport-note", result["transport_note"])
+        rc, out = _record(project, role, fixed, verdict="pass", extra=args)
+        assert rc == (3 if role == "spec" else 0), out
+        if role == "code":
+            canonical = out_dir / candidate.name
+            accepted = candidate.read_text(encoding="utf-8")
+            assert canonical.read_text(encoding="utf-8") == accepted
+            before = (out_dir / "reviews.json").read_bytes()
+            canonical.unlink()
+            candidate.write_text(accepted + "\n", encoding="utf-8")
+            rc, out = _record(project, role, fixed, verdict="pass", extra=args)
+            assert rc == 3 and not canonical.exists(), out
+            candidate.write_text(accepted, encoding="utf-8")
+            rc, out = _record(project, role, fixed, verdict="pass", extra=args)
+            assert rc == 0 and canonical.read_text(encoding="utf-8") == accepted, out
+            assert (out_dir / "reviews.json").read_bytes() == before
+            rc, out = _record(project, role, fixed, verdict="pass", extra=args)
+            assert rc == 3 and (out_dir / "reviews.json").read_bytes() == before, out
+    assert (out_dir / "spec_review_reply.json").read_bytes() == old_spec
+    entry_path = project / ".shipwright/agent_docs/iterates" / f"{RUN_ID}.json"
+    entry = json.loads(entry_path.read_text(encoding="utf-8"))
+    entry_path.write_text(json.dumps({**entry, "complexity": "trivial"}), encoding="utf-8")
+    self_reply = out_dir / "self-review-payload.json"
+    self_reply.write_text(SELF_REVIEW_REPLY, encoding="utf-8")
+    rc, out = run_tool(project, "record", "--review-type", "self", "--status", "completed",
+                       "--from", "self-review", "--payload-file", str(self_reply))
+    assert rc == 0, out
+    rc, out = run_tool(project, "close-missing", "--status", "not_applicable", "--reason-code", "trivial-auto")
+    assert rc == 0, out
+    _git(project, "add", *(str(out_dir / name) for name in ("reviews.json", "spec_review_reply.json", "code_review_reply.json")))
+    _git(project, "commit", "-qm", "Ship reviewed fix with its evidence")
+    result = check_review_record(project, RUN_ID, _git(project, "rev-parse", "HEAD"))
+    assert result.ok, result.detail
+
+
+@pytest.mark.covers("FR-01.29/AC11", "FR-01.29/AC13")
+@pytest.mark.parametrize("role", ["spec", "code"])
+def test_pinned_codex_rejection_dispatch_is_recordable(project, monkeypatch, role):
+    from test_review_round_history import _commit, _git
+    _git(project, "init", "-q")
+    _git(project, "config", "user.name", "Test")
+    _git(project, "config", "user.email", "test@example.test")
+    sha = _commit(project, "Rejected attempt")
+    payload = _SPEC_PAYLOAD if role == "spec" else {**_CODE_PAYLOAD, "review": [
+        {**_CODE_PAYLOAD["review"][0], "severity": "high"}]}
+    out_dir = project / ".shipwright/planning/iterate" / RUN_ID
+    monkeypatch.setattr(transport, "is_codex_available", lambda **kw: (True, ""))
+    monkeypatch.setattr(transport, "_resolve_codex_binary", lambda: "codex")
+    monkeypatch.setattr(transport, "resolve_codex_review_model", _stub_resolve)
+
+    def _run(argv, **kwargs):
+        Path(argv[argv.index("-o") + 1]).write_text(json.dumps(payload), encoding="utf-8")
+        return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
+
+    with monkeypatch.context() as m:
+        m.setattr(transport.subprocess, "run", _run)
+        result = transport.run_codex_review(role, project, "review the attempt", out_dir, reviewed_commit=sha, run_id=RUN_ID)
+    assert result["status"] == "completed" and result["verdict"] == "reject", result
+    rc, out = run_tool(project, "record", "--review-type", role, *result["record_outcome_args"],
+                       "--from", f"{role}-reviewer", "--reviewed-commit", sha,
+                       "--payload-file", result["canonical_path"], "--transport", "codex",
+                       "--transport-note", result["transport_note"])
+    assert rc == 0, out
+    row = json.loads((out_dir / "reviews.json").read_text(encoding="utf-8"))["reviews"][role]
+    assert row["verdict"] == "reject" and row["reviewed_commit"] == sha and row["findings"]

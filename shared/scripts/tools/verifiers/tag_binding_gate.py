@@ -105,7 +105,7 @@ def _records(project_root: Path, run_id: str, commit_hash: str, read):
         record = json.loads(text) if text.strip() else None
     except ValueError as exc:
         raise ReadError(f"the run's review record is not valid JSON ({exc})") from exc
-    return parse_records(record, lambda sha: _commit_is_current(project_root, sha, commit_hash))
+    return parse_records(record, lambda sha: _commit_is_current(project_root, sha, commit_hash, run_id))
 
 
 def _expected_frs(project_root: Path, run_id: str) -> set[str] | None:

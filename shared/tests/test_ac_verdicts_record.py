@@ -27,8 +27,10 @@ _REPLY = {"stage": "spec-compliance", "verdict": "PASS", "spec_citations": [], "
 def _record_spec(project, tmp_path, reply: dict, status: str = "completed", review_type: str = "spec"):
     adapter = {"spec": "spec-reviewer", "code": "code-reviewer"}[review_type]
     run_tool(project, "init")
+    from _review_cli_harness import pin_reply
+    reply_path = payload(tmp_path, CANONICAL_PAYLOAD_BASENAMES[review_type], json.dumps(reply))
     args = ["record", "--review-type", review_type, "--status", status, "--from", adapter,
-            "--payload-file", payload(tmp_path, CANONICAL_PAYLOAD_BASENAMES[review_type], json.dumps(reply)), "--model-tier", "opus"]
+            "--verdict", "pass", *pin_reply(project, reply_path), "--model-tier", "opus"]
     return run_tool(project, *args)
 
 
@@ -172,3 +174,30 @@ def test_the_code_reviewer_is_told_to_put_notes_in_the_field_the_adapter_reads(t
     reply.write_text(json.dumps({"section": "x", "review": [], key: "architecture check did not run"}), encoding="utf-8")
     args = SimpleNamespace(review_type="code", review_from="code-reviewer", status="completed", payload_file=str(reply))
     assert notes_fields(args) == {"reviewer_notes": "architecture check did not run"}
+
+
+@pytest.mark.covers("FR-01.29/AC11")
+@pytest.mark.parametrize(("kind", "field", "value", "row_field"), [
+    ("spec", "ac_verdicts", [_GOOD], "ac_verdicts"),
+    ("code", "notes", "Pinned notes", "reviewer_notes"),
+])
+def test_native_extras_cannot_come_from_a_second_file_read(project, tmp_path, monkeypatch, kind, field, value, row_field):
+    from _review_cli_harness import pin_reply
+    from test_review_round_history import _record
+    from tools import record_review_pass as recorder
+
+    data = {"verdict": "PASS", "spec_citations": []} if kind == "spec" else {"review": []}
+    reply = payload(tmp_path, CANONICAL_PAYLOAD_BASENAMES[kind], json.dumps({**data, field: value}))
+    _, pin, _, _ = pin_reply(project, reply)
+    read = recorder.build_round_evidence
+
+    def replace_after_read(*args, **kwargs):
+        snapshot = read(*args, **kwargs)
+        Path(reply).write_text(json.dumps({**data, "reviewed_commit": pin}), encoding="utf-8")
+        return snapshot
+
+    monkeypatch.setattr(recorder, "build_round_evidence", replace_after_read)
+    rc, out = _record(project, kind, pin, verdict="pass", extra=("--from", f"{kind}-reviewer", "--payload-file", str(reply)))
+    assert rc == 0, out
+    row = read_record(project, RUN_ID)["reviews"][kind]
+    assert row[row_field] == (av.clean(value) if kind == "spec" else value)

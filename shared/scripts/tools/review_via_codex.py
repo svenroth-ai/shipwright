@@ -9,8 +9,8 @@ Agent-tool subagent (Codex CLI itself — a Claude Code session redirected via
 Codextender keeps the Agent tool and spawns normally) runs this instead of `Task(...)` for one review
 role. Wraps `lib.codex_review_transport.run_codex_review` — reads the
 reviewer agent's `.md` file plus its review subject (`--spec-file` always;
-`--diff-file` for spec/code/doubt, `--plan-file` for plan_review — the same
-two file paths an Agent-tool spawn of that role receives), builds the
+Git diff from pinned commits for an iterate cascade, `--diff-file` for an
+unpinned review, `--plan-file` for plan_review), builds the
 transport prompt (frontmatter stripped, subject + addendum + injection
 boundary appended), runs `codex exec`, and prints the result as one JSON
 line on stdout. Every failure mode, including an unreadable input file,
@@ -54,6 +54,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -61,12 +62,16 @@ _SCRIPTS_ROOT = Path(__file__).resolve().parent.parent
 if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
+from lib.campaign_paths import relativize_spec_path  # noqa: E402
 from lib.codex_review_transport import (  # noqa: E402
     ROLE_SCHEMAS,
     CodexReviewTransportError,
     build_prompt,
     run_codex_review,
 )
+from lib.review_record_schema import is_safe_run_id  # noqa: E402
+from lib.review_rounds import commit_descends  # noqa: E402
+from lib.review_subject import campaign_review_spec_bytes, require_campaign_review_spec  # noqa: E402
 
 
 #: Sections the sanitized spec copy has stripped (prepare_architecture_internal_spec.py).
@@ -81,6 +86,21 @@ def _emit_error(reason: str) -> int:
     return 1
 
 
+def _pinned_diff(root: str, base_tip: str, reviewed: str) -> str:
+    """Use the common base of the pinned target tip and reviewed commit."""
+    if not all(commit_descends(root, sha, sha) for sha in (base_tip, reviewed)):
+        raise ValueError("--base-tip and --reviewed-commit must be full Git commit SHAs")
+
+    def git(*args: str) -> str:
+        return subprocess.run(["git", "-C", root, *args], check=True, capture_output=True,
+                              encoding="utf-8", errors="replace", timeout=30).stdout
+
+    bases = git("merge-base", "--all", base_tip, reviewed).splitlines()
+    if len(bases) != 1:
+        raise ValueError("the pinned target and review commits must have a unique merge base")
+    return git("diff", "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames", "--binary", bases[0], reviewed, "--")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--role", required=True, choices=sorted(ROLE_SCHEMAS))
@@ -89,7 +109,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="path to the reviewer agent's .md file (frontmatter stripped here)")
     parser.add_argument("--out-dir", required=True,
                         help="the run's own evidence directory, e.g. "
-                             ".shipwright/planning/iterate/<run_id>/")
+                             ".shipwright/planning/iterate/<run_id>/; ignored for pinned reviews")
+    run = parser.add_mutually_exclusive_group()
+    run.add_argument("--run-id", help="publish a pinned standalone reply to this run's recovery directory")
+    run.add_argument("--campaign-run-id", help="publish a pinned campaign reply and verify its bound spec")
     # The review subject: every agent .md this transport can drive (spec/code/
     # doubt-reviewer, opus-plan-reviewer, architecture-internal-reviewer —
     # the last takes brief + spec) documents receiving two file paths —
@@ -97,8 +120,9 @@ def main(argv: list[str] | None = None) -> int:
     # REJECT, 2026-09-17).
     parser.add_argument("--spec-file", required=True,
                         help="the spec/section-plan file path (all five roles take this)")
-    parser.add_argument("--diff-file", default=None,
-                        help="required for --role spec|code|doubt: the diff being reviewed")
+    parser.add_argument("--reviewed-commit", help="full SHA of the reviewed cascade commit")
+    parser.add_argument("--base-tip", help="full SHA of the target branch tip pinned for this review round")
+    parser.add_argument("--diff-file", help="review subject for an unpinned cascade only")
     parser.add_argument("--plan-file", default=None,
                         help="required for --role plan_review: the plan being reviewed")
     parser.add_argument("--brief-file", default=None,
@@ -122,6 +146,14 @@ def main(argv: list[str] | None = None) -> int:
                              "or SHIPWRIGHT_CODEX_PLAN_REVIEW_MODEL (plan_review, architecture_internal)")
     args = parser.parse_args(argv)
 
+    pinned = args.reviewed_commit is not None or args.base_tip is not None
+    if pinned and (args.role not in {"spec", "code", "doubt"} or not args.reviewed_commit or not args.base_tip):
+        return _emit_error("a pinned cascade requires --reviewed-commit and --base-tip")
+    if pinned and args.diff_file is not None:
+        return _emit_error("a pinned cascade generates its own diff; omit --diff-file")
+    run_id = args.campaign_run_id or args.run_id
+    if pinned != bool(run_id) or (run_id and not is_safe_run_id(run_id)):
+        return _emit_error("pinned native reviews require a safe --run-id or --campaign-run-id; unpinned reviews take neither")
     if args.claims_file and args.role != "spec":
         return _emit_error("--claims-file is only valid for --role spec")
     if args.role == "architecture_internal":
@@ -133,9 +165,11 @@ def main(argv: list[str] | None = None) -> int:
             return _emit_error("--plan-file is required for --role plan_review")
         context_paths = {"Plan file": args.plan_file, "Spec file": args.spec_file}
     else:
-        if not args.diff_file:
-            return _emit_error(f"--diff-file is required for --role {args.role}")
-        context_paths = {"Spec file": args.spec_file, "Diff file": args.diff_file}
+        if not pinned and not args.diff_file:
+            return _emit_error(f"--diff-file is required for unpinned --role {args.role}")
+        context_paths = {} if args.campaign_run_id else {"Spec file": args.spec_file}
+        if args.diff_file:
+            context_paths["Diff file"] = args.diff_file
         if args.claims_file:
             context_paths["AC claims file"] = args.claims_file
 
@@ -147,6 +181,20 @@ def main(argv: list[str] | None = None) -> int:
         }
     except OSError as exc:
         return _emit_error(f"could not read an input file: {exc}")
+    if pinned:
+        try:
+            context_sections["Diff from pinned Git commits"] = _pinned_diff(
+                args.worktree_root, args.base_tip, args.reviewed_commit)
+            if args.campaign_run_id:
+                spec = require_campaign_review_spec(args.worktree_root, args.reviewed_commit, args.campaign_run_id)
+                if spec != relativize_spec_path(args.spec_file):
+                    return _emit_error("--spec-file does not match the committed campaign review specification")
+                context_sections[f"Spec file ({spec}, pinned Git blob)"] = campaign_review_spec_bytes(
+                    args.worktree_root, args.reviewed_commit, spec).decode("utf-8")
+        except ValueError as exc:
+            return _emit_error(str(exc))
+        except (OSError, subprocess.SubprocessError):
+            return _emit_error("could not generate a diff from the pinned Git commits")
     if args.role == "spec" and not args.claims_file:
         context_sections["AC claims file"] = _NO_CLAIMS
     # An empty subject (e.g. `git diff HEAD` on an all-new-file change, per
@@ -169,7 +217,11 @@ def main(argv: list[str] | None = None) -> int:
             )
 
     prompt = build_prompt(agent_markdown, context_sections)
-    kwargs: dict[str, float | int] = {}
+    kwargs: dict[str, float | int | str] = {}
+    if args.reviewed_commit:
+        kwargs["reviewed_commit"] = args.reviewed_commit
+    if run_id:
+        kwargs["run_id"] = run_id
     # Clamped the same way as `codex_settings()` — an unclamped `--timeout 0`
     # fires TimeoutExpired instantly, and `--max-retries -1` makes `range()`
     # empty, returning the misleading "no attempt made" placeholder instead

@@ -37,7 +37,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _review_cli_harness import (  # noqa: E402
-    CODE_REVIEWER_REPLY,
+    NONBLOCKING_CODE_REPLY,
     DOUBT_REVIEWER_REPLY,
     EXTERNAL_REVIEW_OUTPUT,
     RUNNER_REASON_CODES,
@@ -122,13 +122,10 @@ def campaign_root(tmp_path: Path) -> Path:
 def _promote(root: Path, tmp_path: Path, review_type: str, source: str,
              reply: str, *, force: bool = True):
     """Promote one delegated row the way step 3f-bis prescribes."""
-    args = [
-        "record", "--review-type", review_type, "--status", "completed",
-        "--from", source,
-        "--payload-file", payload(
-            tmp_path, CANONICAL_PAYLOAD_BASENAMES[review_type], reply),
-        "--recorded-by", source,
-    ]
+    from _review_cli_harness import pin_reply
+    reply_file = payload(tmp_path, CANONICAL_PAYLOAD_BASENAMES[review_type], reply)
+    args = ["record", "--review-type", review_type, "--status", "completed",
+            "--from", source, "--verdict", "pass", *pin_reply(root, reply_file), "--recorded-by", source]
     if force:
         args.append("--force")
     return run_tool(root, *args)
@@ -137,6 +134,7 @@ def _promote(root: Path, tmp_path: Path, review_type: str, source: str,
 # --- the handover, end to end -----------------------------------------------
 
 
+@pytest.mark.covers("FR-01.29/AC11", "FR-01.29/AC13")
 def test_orchestrator_promotes_the_delegated_rows_and_the_gate_accepts_it(
     campaign_root: Path, tmp_path: Path,
 ):
@@ -144,7 +142,7 @@ def test_orchestrator_promotes_the_delegated_rows_and_the_gate_accepts_it(
     must ship a record saying so, under the actor that performed it."""
     for review_type, source, reply in (
         ("spec", "spec-reviewer", SPEC_REVIEWER_PASS),
-        ("code", "code-reviewer", CODE_REVIEWER_REPLY),
+        ("code", "code-reviewer", NONBLOCKING_CODE_REPLY),
         ("doubt", "doubt-reviewer", DOUBT_REVIEWER_REPLY),
     ):
         rc, out = _promote(campaign_root, tmp_path, review_type, source, reply)
@@ -187,7 +185,7 @@ def _promote_spec_and_code(root: Path, tmp_path: Path) -> None:
     """3f-bis's Stage-1 and Stage-2 promotions, which precede the doubt re-record."""
     for review_type, source, reply in (
         ("spec", "spec-reviewer", SPEC_REVIEWER_PASS),
-        ("code", "code-reviewer", CODE_REVIEWER_REPLY),
+        ("code", "code-reviewer", NONBLOCKING_CODE_REPLY),
     ):
         rc, out = _promote(root, tmp_path, review_type, source, reply)
         assert rc == 0, f"3f-bis could not promote {review_type}: {out}"
@@ -232,6 +230,7 @@ def test_promotion_is_refused_without_force(campaign_root: Path, tmp_path: Path)
     )
 
 
+@pytest.mark.covers("FR-01.29/AC13")
 def test_stage_2_cannot_be_promoted_ahead_of_stage_1(
     campaign_root: Path, tmp_path: Path,
 ):
@@ -244,7 +243,7 @@ def test_stage_2_cannot_be_promoted_ahead_of_stage_1(
     own sub-iterate at F11.
     """
     rc, out = _promote(campaign_root, tmp_path, "code", "code-reviewer",
-                       CODE_REVIEWER_REPLY)
+                       NONBLOCKING_CODE_REPLY)
     assert rc == 0, out
 
     result = check_review_record(campaign_root, RUN_ID)

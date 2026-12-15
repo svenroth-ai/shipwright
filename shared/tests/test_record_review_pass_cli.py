@@ -19,13 +19,15 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _review_cli_harness import (  # noqa: E402
-    CODE_REVIEWER_REPLY,
+    NONBLOCKING_CODE_REPLY,
+    SPEC_PASS_REPLY,
     DOUBT_REVIEWER_REPLY,
     EXTERNAL_REVIEW_OUTPUT,
     REASON,
     RUN_ID,
     SELF_REVIEW_REPLY,
     payload,
+    pin_reply,
     make_project,
     run_tool,
 )
@@ -65,6 +67,7 @@ def project(tmp_path):
 # --- AC8: the whole path, CLI → gate ----------------------------------------
 
 
+@pytest.mark.covers("FR-01.11/AC11")
 def test_recording_every_type_makes_the_gate_pass(project, tmp_path):
     assert check_review_record(project, RUN_ID).ok is False  # nothing recorded yet
 
@@ -76,14 +79,12 @@ def test_recording_every_type_makes_the_gate_pass(project, tmp_path):
          "--from", "self-review",
          "--payload-file", payload(
              tmp_path, CANONICAL_PAYLOAD_BASENAMES["self"], SELF_REVIEW_REPLY)],
-        ["record", "--review-type", "code", "--status", "completed",
+        ["record", "--review-type", "code", "--status", "completed", "--verdict", "pass",
          "--from", "code-reviewer",
-         "--payload-file", payload(
-             tmp_path, CANONICAL_PAYLOAD_BASENAMES["code"], CODE_REVIEWER_REPLY)],
-        ["record", "--review-type", "doubt", "--status", "completed",
+         *pin_reply(project, payload(tmp_path, CANONICAL_PAYLOAD_BASENAMES["code"], NONBLOCKING_CODE_REPLY))],
+        ["record", "--review-type", "doubt", "--status", "completed", "--verdict", "pass",
          "--from", "doubt-reviewer",
-         "--payload-file", payload(
-             tmp_path, CANONICAL_PAYLOAD_BASENAMES["doubt"], DOUBT_REVIEWER_REPLY)],
+         *pin_reply(project, payload(tmp_path, CANONICAL_PAYLOAD_BASENAMES["doubt"], DOUBT_REVIEWER_REPLY))],
         ["record", "--review-type", "plan", "--status", "completed",
          "--from", "external-review-json", "--provider", "openrouter",
          "--marker-status", "completed",
@@ -95,10 +96,9 @@ def test_recording_every_type_makes_the_gate_pass(project, tmp_path):
         # gate now requires the HARD-GATE that must precede it to have passed —
         # a completed Stage 2 with no completed Stage 1 describes a cascade that
         # skipped its own first gate.
-        ["record", "--review-type", "spec", "--status", "completed",
-         "--from", "code-reviewer",
-         "--payload-file", payload(
-             tmp_path, CANONICAL_PAYLOAD_BASENAMES["spec"], CODE_REVIEWER_REPLY)],
+        ["record", "--review-type", "spec", "--status", "completed", "--verdict", "pass",
+         "--from", "spec-reviewer",
+         *pin_reply(project, payload(tmp_path, CANONICAL_PAYLOAD_BASENAMES["spec"], SPEC_PASS_REPLY))],
         ["record", "--review-type", "plan_internal", "--status", "not_applicable",
          "--disposition", REASON, "--reason-code", "complexity-below-threshold"],
         ["record", "--review-type", "architecture_internal", "--status", "not_applicable",
@@ -116,7 +116,7 @@ def test_recording_every_type_makes_the_gate_pass(project, tmp_path):
     # seam is not written at all any more.
     assert reviews["spec"]["status"] == "completed"
     assert "gates" not in record
-    assert reviews["code"]["findings"][0]["severity"] == "high"
+    assert reviews["code"]["findings"][0]["severity"] == "low"
     assert reviews["code"]["findings"][0]["source"] == "code-reviewer"
     assert reviews["doubt"]["findings"][0]["category"] == "reversibility"
     assert reviews["self"]["findings_count"] == 1, "only the failed item is a finding"
@@ -154,12 +154,13 @@ def test_a_plan_record_dual_writes_the_legacy_marker(project, tmp_path):
     assert record["reviews"]["plan"]["verdicts"] == marker["verdicts"]
 
 
+@pytest.mark.covers("FR-01.11/AC11")
 def test_a_marker_is_not_written_for_an_internal_type(project, tmp_path):
     run_tool(project, "init")
     code, _ = run_tool(
-        project, "record", "--review-type", "code", "--status", "completed",
+        project, "record", "--review-type", "code", "--status", "completed", "--verdict", "pass",
         "--from", "code-reviewer", "--marker-status", "completed",
-        "--payload-file", payload(tmp_path, CANONICAL_PAYLOAD_BASENAMES["code"], CODE_REVIEWER_REPLY),
+        "--payload-file", payload(tmp_path, CANONICAL_PAYLOAD_BASENAMES["code"], NONBLOCKING_CODE_REPLY),
     )
     assert code == 2, "internal passes have no legacy marker — this is a usage error"
 
@@ -167,11 +168,12 @@ def test_a_marker_is_not_written_for_an_internal_type(project, tmp_path):
 # --- AC3: immutability ------------------------------------------------------
 
 
+@pytest.mark.covers("FR-01.11/AC13")
 def test_re_recording_a_terminal_type_exits_3(project, tmp_path):
     run_tool(project, "init")
-    run_tool(project, "record", "--review-type", "code", "--status", "completed",
+    run_tool(project, "record", "--review-type", "code", "--status", "completed", "--verdict", "pass",
              "--from", "code-reviewer",
-             "--payload-file", payload(tmp_path, CANONICAL_PAYLOAD_BASENAMES["code"], CODE_REVIEWER_REPLY))
+             *pin_reply(project, payload(tmp_path, CANONICAL_PAYLOAD_BASENAMES["code"], NONBLOCKING_CODE_REPLY)))
     before = record_path(project, RUN_ID).read_bytes()
 
     code, output = run_tool(project, "record", "--review-type", "code",
@@ -182,11 +184,12 @@ def test_re_recording_a_terminal_type_exits_3(project, tmp_path):
     assert record_path(project, RUN_ID).read_bytes() == before
 
 
+@pytest.mark.covers("FR-01.11/AC13")
 def test_force_overrides_immutability(project, tmp_path):
     run_tool(project, "init")
-    run_tool(project, "record", "--review-type", "code", "--status", "completed",
+    run_tool(project, "record", "--review-type", "code", "--status", "completed", "--verdict", "pass",
              "--from", "code-reviewer",
-             "--payload-file", payload(tmp_path, CANONICAL_PAYLOAD_BASENAMES["code"], CODE_REVIEWER_REPLY))
+             *pin_reply(project, payload(tmp_path, CANONICAL_PAYLOAD_BASENAMES["code"], NONBLOCKING_CODE_REPLY)))
 
     code, output = run_tool(project, "record", "--review-type", "code",
                             "--status", "not_run", "--disposition", REASON, "--force")
@@ -219,11 +222,12 @@ def test_close_missing_closes_every_outstanding_type(project):
     assert check_review_record(project, RUN_ID).detail.count("unanswered") == 0
 
 
+@pytest.mark.covers("FR-01.11/AC13")
 def test_close_missing_leaves_already_recorded_types_alone(project, tmp_path):
     run_tool(project, "init")
-    run_tool(project, "record", "--review-type", "code", "--status", "completed",
+    run_tool(project, "record", "--review-type", "code", "--status", "completed", "--verdict", "pass",
              "--from", "code-reviewer",
-             "--payload-file", payload(tmp_path, CANONICAL_PAYLOAD_BASENAMES["code"], CODE_REVIEWER_REPLY))
+             *pin_reply(project, payload(tmp_path, CANONICAL_PAYLOAD_BASENAMES["code"], NONBLOCKING_CODE_REPLY)))
 
     code, output = run_tool(project, "close-missing", "--status", "not_run",
                             "--disposition", "predates the per-run review record")

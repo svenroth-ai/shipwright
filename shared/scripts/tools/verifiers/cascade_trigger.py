@@ -195,7 +195,7 @@ def check_cascade_trigger(project_root: Path, run_id: str, commit_hash: str = ""
             f"triggered ({why}); `code` is recorded completed but carries no evidence "
             f"(no findings, provider, excerpt or adapter). {repair}Re-record it: `{_TOOL} record "
             f"--run-id {run_id} --review-type code --status completed --from code-reviewer "
-            "--payload-file <reply> --force`",
+            "--payload-file <reply> --reviewed-commit <full-pin-in-reply> --verdict pass --force`",
         )
     if status in ("not_run", "not_applicable"):
         code = row.get("reason_code")

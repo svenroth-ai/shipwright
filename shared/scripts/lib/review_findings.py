@@ -225,6 +225,28 @@ _FENCE_RE = re.compile(r"```(?:json)?[ \t]*\r?\n(.*?)```", re.DOTALL | re.IGNORE
 _LABELLED_FENCE_RE = re.compile(r"```json[ \t]*\r?\n(.*?)```", re.DOTALL | re.IGNORECASE)
 
 
+def _unique_fields(pairs: list[tuple[str, Any]]) -> dict:
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ReviewFindingsError("review payload repeats a JSON field")
+    return fields
+
+
+def extract_pinned_json_payload(text: str) -> Any:
+    """A pinned verdict has one complete JSON answer, not a search through drafts."""
+    try:
+        return json.loads(text, object_pairs_hook=_unique_fields)
+    except json.JSONDecodeError:
+        pass
+    match = _FENCE_RE.fullmatch(text.strip())
+    if not match or len(re.findall(r"(?m)^[ \t]*```", text)) != 2:
+        raise ReviewFindingsError("pinned review requires one complete JSON answer")
+    try:
+        return json.loads(match.group(1), object_pairs_hook=_unique_fields)
+    except json.JSONDecodeError as exc:
+        raise ReviewFindingsError("pinned review JSON is invalid") from exc
+
+
 def extract_json_payload(text: str) -> Any:
     """Read a reviewer payload that may arrive as raw JSON **or** as an agent
     reply with the JSON in a fenced block.

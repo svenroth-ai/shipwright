@@ -1,14 +1,14 @@
-"""Report which of spec / code / doubt reviews went stale at a head, and how to re-record them.
+"""Report stale or rejected spec / code / doubt reviews without overwriting a result.
 
     review_refresh.py refresh --project-root <worktree> --run-id <id> [--head <commit>] [--diff-lines N]
     review_refresh.py commit  --project-root <worktree> --run-id <id> [--diff-lines N] [--write]
 
 ``refresh`` prints one JSON object: per review ``state`` (``current | stale | missing``),
 the ``reason`` and, for a stale one, the ``files`` that changed and an ``evidence`` line
-when the head carries the reviewed code (a squash). Only a stale review whose reviewed code
-is unchanged at head (or only ``docs/`` moved) gets the exact ``record_review_pass.py`` line
-that re-binds its pass; changed code or a missing review gets ``next_step`` (re-run the
-reviewer) and no line. It decides nothing: whether to re-record is the orchestrator's call. The attestation rule is ``lib.review_attestation``'s.
+when the head carries the reviewed code. ``next_step`` explains what to do about a stale,
+missing or rejected result. No generated command rewrites a recorded PASS. An active
+rejection requires its own fix commit and a fresh reply. The attestation rule is
+``lib.review_attestation``'s.
 
 ``commit`` builds a temporary commit object (HEAD + the working-tree ``reviews.json``, in
 a temporary index; no ref moves, nothing is pushed) and prints the attestation result

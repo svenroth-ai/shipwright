@@ -62,6 +62,7 @@ from typing import Any
 # iterate-2026-09-19-codex-reviewer-session-override). Every real importer
 # already puts `shared/scripts` on sys.path (grepped: review_via_codex.py,
 # every test file importing `from lib import codex_review_transport`).
+from lib.campaign_review_candidates import publish_candidate
 from lib.codex_review_model_resolution import resolve_codex_review_model
 from lib.codex_review_prompt import (
     INJECTION_BOUNDARY,
@@ -76,9 +77,12 @@ from lib.codex_review_roles import (
     REASONING_EFFORT_ROLES,
     ROLE_CANONICAL_BASENAMES,
     ROLE_SCHEMAS,
+    record_outcome,
     transport_note_for,
 )
 from lib.external_review_default_legs import _resolve_codex_binary, is_codex_available
+from lib.review_findings import ReviewFindingsError, extract_pinned_json_payload
+from lib.review_rounds import NATIVE_REVIEWERS
 
 # The three REASONING_EFFORT_ROLES re-exports are listed below too -- both test modules read them off `transport.*` (code-reviewer, low, 2026-09-20).
 __all__ = [
@@ -146,6 +150,8 @@ def run_codex_review(
     model: str | None = None,
     timeout: float = CODEX_REVIEW_TIMEOUT_SECONDS,
     max_retries: int = CODEX_REVIEW_MAX_RETRIES,
+    reviewed_commit: str | None = None,
+    run_id: str | None = None,
 ) -> dict[str, Any]:
     """Answer one review role via ``codex exec``.
 
@@ -162,15 +168,8 @@ def run_codex_review(
     when it is ``None`` — never ambiguous, since there is no fallback
     substitution partway through a call.
 
-    The resolved value is validated against :data:`_CODEX_MODEL_SLUG_PATTERN`
-    and rejected BEFORE anything is launched — Codex's own model catalog is
-    not consulted; a syntactically valid but nonexistent slug surfaces
-    instead as this call's own ``codex exec`` launch failure.
-
-    ``out_dir`` must be the run's own evidence directory
-    (``.shipwright/planning/iterate/<run_id>/``) — the unique temp output
-    path lives there and is deleted after use; only a schema-valid result is
-    ever copied to the role's canonical basename.
+    The model slug is validated before launch, not looked up in a catalog.
+    ``out_dir`` is for unpinned evidence; pinned replies use the run's recovery path.
     """
     if role not in ROLE_SCHEMAS:
         raise CodexReviewTransportError(f"unknown review role: {role!r}")
@@ -214,30 +213,16 @@ def run_codex_review(
     if not codex_bin:
         return _error("codex CLI not found on PATH")
 
+    if bool(run_id) != bool(reviewed_commit) or (run_id and role not in NATIVE_REVIEWERS):
+        raise CodexReviewTransportError("pinned native reviews require their run id and reviewed commit")
     try:
-        out_dir.mkdir(parents=True, exist_ok=True)
+        if run_id is None:
+            out_dir.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
         return _error(f"could not create out_dir: {exc}")
 
     result: dict[str, Any] = _error("no attempt made")
-    # A FRESH temp dir per attempt (mirroring external_review_default_legs.
-    # review_codex, which opens its `TemporaryDirectory` inside its own
-    # `for _attempt` loop) — a single dir shared across attempts left a stale
-    # `-o` file behind after a failed attempt's harness wrote output before
-    # exiting nonzero; a later attempt that then produced no output of its
-    # own would read that stale file back as if it were the later attempt's
-    # answer (doubt-reviewer, HIGH, 2026-09-17).
-    #
-    # The intermediate `-o` output is written by the codex HARNESS process
-    # (not the read-only-sandboxed model — `--cd` governs what the model can
-    # read, not where this tool writes), so it needs no relation to `out_dir`
-    # at all. `out_dir` is `.shipwright/planning/iterate/<run_id>/`, a
-    # git-TRACKED evidence directory this repo policies for canonical payload
-    # basenames — a stray intermediate left behind by a killed backgrounded
-    # call (the dispatch doc tells callers to background this, since one role
-    # can take up to 600s) would get swept into the branch by the next `git
-    # add -A` (code-reviewer REJECT, 2026-09-17). System temp carries no such
-    # risk and is cleaned up unconditionally by the context manager.
+    # Isolate each attempt so a retry cannot accept a stale reply.
     for _attempt in range(max_retries + 1):
         with tempfile.TemporaryDirectory(prefix=f"{role}-review-", ignore_cleanup_errors=True) as tmp_dir:
             tmp_path = Path(tmp_dir) / "review.json"
@@ -275,8 +260,8 @@ def run_codex_review(
                 result = _error("codex exec produced no output")
                 continue
             try:
-                payload = json.loads(raw)
-            except json.JSONDecodeError as exc:
+                payload = extract_pinned_json_payload(raw) if reviewed_commit else json.loads(raw)
+            except (json.JSONDecodeError, ReviewFindingsError) as exc:
                 result = _error(f"codex output is not valid JSON: {exc}")
                 continue
             schema_error = validate_against_schema(payload, schema)
@@ -285,16 +270,30 @@ def run_codex_review(
                 continue
 
             canonical_path = out_dir / ROLE_CANONICAL_BASENAMES[role]
-            if canonical_path.is_symlink():
-                # write_text follows symlinks — a committed symlink at this
-                # path would write the validated payload through to wherever
-                # it points, escaping out_dir (doubt-reviewer, LOW, 2026-09-17).
+            if run_id is None and canonical_path.is_symlink():
                 return _error(f"refusing to write through a symlink at {canonical_path}")
+            outcome = {}
+            if reviewed_commit is not None:
+                pinned = {**payload, "reviewed_commit": reviewed_commit}
+                try:
+                    outcome = record_outcome(role, payload, json.dumps(pinned), reviewed_commit)
+                except ValueError:
+                    return _error("codex output did not substantiate its review verdict")
+                pinned["codex_transport"] = {"model": effective_model, "transport_note": transport_note, **outcome}
+                raw = json.dumps(pinned, ensure_ascii=False) + "\n"
             try:
-                canonical_path.write_text(raw, encoding="utf-8")
-            except OSError as exc:
-                return _error(f"could not write canonical output: {exc}")
+                if run_id is not None and reviewed_commit:
+                    canonical_path = publish_candidate(worktree_root, run_id, role, reviewed_commit, raw)
+                else:
+                    managed = out_dir.resolve().parent == (worktree_root / ".shipwright/planning/iterate").resolve()
+                    if role in NATIVE_REVIEWERS and (managed or reviewed_commit is not None):
+                        canonical_path = Path(tempfile.mkdtemp(prefix="shipwright-review-reply-")) / canonical_path.name
+                    canonical_path.write_text(raw, encoding="utf-8")
+            except FileExistsError:
+                return _error("a campaign candidate already exists; recover it without replacing it")
+            except (OSError, ValueError, RuntimeError) as exc:
+                return _error(f"could not publish review output: {exc}")
             result = {"status": "completed", "transport": "codex", "model": effective_model,
-                      "transport_note": transport_note, "canonical_path": str(canonical_path)}
+                      "transport_note": transport_note, "canonical_path": str(canonical_path), **outcome}
             break
     return result
