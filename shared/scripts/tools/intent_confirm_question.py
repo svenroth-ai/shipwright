@@ -1,6 +1,6 @@
 """Print the AskUserQuestion input for confirming ``intent.md`` elements (intent pyramid U2a2, brief section 4).
 
-    uv run shared/scripts/tools/intent_confirm_question.py all|intent|non_goals|capabilities|scenarios [--lang de|en|preview] [--de-json FILE] [--no-pick-list] [--call N --plan HEX]
+    uv run shared/scripts/tools/intent_confirm_question.py all|intent|non_goals|capabilities|scenarios [--lang de|en|preview] [--de-json FILE] [--no-pick-list] [--open-only] [--call N --plan HEX]
     uv run shared/scripts/tools/intent_confirm_question.py --diff CAP-01 [--diff SCN-02 ...] \
         (--old-file OLD_INTENT.md | --old-ref GIT_REF) [--info-json info.json]
 
@@ -30,7 +30,7 @@ if str(_SCRIPTS_ROOT) not in sys.path:
 
 from lib.intent_parser import INTENT_RELPATH, parse_intent  # noqa: E402
 from lib.intent_question import (GROUPS, OLD_NOTE_FILE, info_notes, PREVIEW_MAX_CHARS, diff_questions, group_questions, mark_oversize,  # noqa: E402
-                                 split_calls)
+                                 open_only, split_calls)
 from lib.intent_recompute import has_free_notes, notes_problem  # noqa: E402
 from lib.intent_question_visible import VISIBLE_MAX_CHARS, shown_length  # noqa: E402
 from lib.intent_visible_check import visible_problem  # noqa: E402
@@ -110,9 +110,12 @@ def build_calls(root: Path, args: argparse.Namespace) -> list[dict]:
         return split_calls(diff_questions(old, doc, stand, args.diff, info, old_note, *_lang(root, args)), alone=has_free_notes)
     if not args.group:
         raise ValueError("name a group (all, " + ", ".join(GROUPS) + ") or use --diff ID")
-    groups = [g for g in GROUPS if doc[GROUPS[g]]] if args.group == "all" else [args.group]
+    view = open_only(doc) if args.open_only else doc      # the Stand line above stays the digest of the whole file
+    groups = [g for g in GROUPS if view[GROUPS[g]]] if args.group == "all" else [args.group]
+    if args.open_only and not any(view[GROUPS[g]] for g in GROUPS):
+        raise ValueError("nothing is open: every element is already confirmed")
     lang, de = _lang(root, args)
-    return split_calls([q for g in groups for q in group_questions(doc, stand, g, False if args.no_pick_list else None, lang, de)])
+    return split_calls([q for g in groups for q in group_questions(view, stand, g, False if args.no_pick_list else None, lang, de)])
 
 
 def main(argv: list[str] | None = None, out=None) -> int:
@@ -122,6 +125,7 @@ def main(argv: list[str] | None = None, out=None) -> int:
     ap.add_argument("--plan", help="the plan id printed with call 1; refuses a later call when the file changed in between")
     ap.add_argument("--allow-oversize", action="store_true", help="only for --lang preview: send a preview over the limit anyway (it may be cut on screen); for de/en an oversize question is always refused")
     ap.add_argument("--no-pick-list", action="store_true", help="ask the non-goals as Accept / Reject instead of a pick-list")
+    ap.add_argument("--open-only", action="store_true", help="ask only the elements still marked assumption (a group with none is skipped)")
     ap.add_argument("--diff", action="append", metavar="ID")
     ap.add_argument("--old-file")
     ap.add_argument("--old-ref")

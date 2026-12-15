@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-15-intent-confirm-command",
+  "date": "2026-12-15",
+  "section": "Iterate - feature: confirm open intent elements from any session",
+  "title": "One command confirms open intent elements and delivers them",
+  "context": "An intent element was added as an assumption in one iterate and confirmed in a second, because the recorder writes into the worktree the run pointer names and intent.md sits on a protected main. The operator needed a new session per step.",
+  "decision": "A new command prepares its own worktree and pointer for the calling session, asks only the assumption elements (builder --open-only), lets the unchanged hook record the answer, runs the existing confirm step, and delivers a PR holding only intent.md and the records. The recorder's recompute accepts the open-only view next to the full group; nothing else in the recorder, chain or F11 rule changed.",
+  "consequences": "Confirming no longer needs an iterate or a particular session. The recompute now accepts one more builder view of the same file (judgement call for the operator: the alternative, one diff question per element, was rejected as clumsy). Refuses while the session sits inside another unfinished run.",
+  "rationale": "Keeps the recorder per the 2026-12-05 decision; changes only where it demanded a session or working copy.",
+  "rejected": "Filtering by diff questions (one dialog per element, assistant-supplied OLD file); letting the hook record into main (never delivered).",
+  "commit": "",
+  "architecture_impact": "convention",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

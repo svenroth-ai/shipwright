@@ -1,0 +1,263 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-15-intent-confirm-command",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-15T14:38:48.482762+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-15T14:51:47.021275+00:00",
+      "disposition": "small iterate: external and plan-level reviews start at medium; the spec, code and doubt cascade ran on opus",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 10,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "correctness",
+          "file": "shared/scripts/lib/intent_confirm_run.py",
+          "line": null,
+          "finding": "Prefix collision: any live pointer with slug starting intent-confirm- is resumed and deliver accepts any iterate/intent-confirm-* branch, so this iterate itself matches; prepare would not refuse and deliver could push another run's branch.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "high",
+          "category": "correctness",
+          "file": "shared/scripts/lib/intent_confirm_run.py",
+          "line": null,
+          "finding": "A second deliver after a failed push, PR or deliver_pr finds a clean tree, reports nothing_confirmed and tears down the worktree and branch holding the only copy of the committed records.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/lib/intent_confirm_run.py",
+          "line": null,
+          "finding": "teardown ignores git return codes and always unlinks the calling session's pointer; deliver never checks the pointer names this worktree.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/tools/intent_confirm_run.py",
+          "line": null,
+          "finding": "Only ValueError and OSError are caught; GitError, TimeoutExpired and KeyError end in a traceback without JSON.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/scripts/lib/intent_question.py",
+          "line": null,
+          "finding": "A confirmed element with no record is hidden from the open view yet is unresolved in confirm; the skill says ask again, which never shows it.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "architecture",
+          "file": "shared/scripts/lib/intent_confirm_run.py",
+          "line": null,
+          "finding": "lib imports private helpers from tools.intent_write and omits its changed-while-confirming guard.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/lib/intent_confirm_run.py",
+          "line": null,
+          "finding": "ALLOWED is dead code.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/intent_confirm_run.py",
+          "line": null,
+          "finding": "stray_paths mis-parses rename entries (fail-closed, wrong path shown).",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/intent_confirm_run.py",
+          "line": null,
+          "finding": "Slug has no date; same-second leftover branch collides.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/tests/test_intent_confirm_run.py",
+          "line": null,
+          "finding": "No tests for the failure paths, an unrelated iterate with the same prefix, or post-delivery cleanup.",
+          "suggestion": null,
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-15T14:44:26.471648+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "reviewer_notes": "Recorder integrity: no way found for an unshown open element to be confirmed; git safety: only intent.md and the record folder staged, plain push of an iterate branch."
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "high",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "resume is inferred from 'ahead of origin'",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "high",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "deliver enforces the F11 intent integrity",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "prepare never overwrites a live run's pointer",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "resume loses nothing",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "deliver acts only on the prepared worktree",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-15T14:51:38.929715+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-15T14:51:47.681524+00:00",
+      "disposition": "small iterate: external and plan-level reviews start at medium; the spec, code and doubt cascade ran on opus",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-15T14:40:49.518693+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "ac_verdicts": [
+        {
+          "ac": "item-1",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/tools/intent_confirm_question.py:113",
+          "reason": "--open-only builds the dialog only from assumption elements and keeps the Stand digest of the whole file; recompute rebuilds the same view, so the answer is verified and recorded through the unchanged recorder path. A subset that is not the open view stays unverified (tested).",
+          "weakens": false
+        },
+        {
+          "ac": "item-2",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/intent_confirm_run.py",
+          "reason": "deliver refuses any changed path other than intent.md and the record folder, stages only those, pushes its own iterate/intent-confirm-* branch, opens the PR and runs deliver_pr.py; prepare refuses when the session pointer names a live run that is not intent-confirm.",
+          "weakens": false
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-15T14:51:47.228889+00:00",
+      "disposition": "small iterate: external and plan-level reviews start at medium; the spec, code and doubt cascade ran on opus",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-15T14:51:47.459954+00:00",
+      "disposition": "small iterate: external and plan-level reviews start at medium; the spec, code and doubt cascade ran on opus",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

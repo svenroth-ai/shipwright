@@ -1,0 +1,12 @@
+{"section":"iterate-2026-12-15-intent-confirm-command","review":[
+{"severity":"high","category":"correctness","file":"shared/scripts/lib/intent_confirm_run.py","finding":"Prefix collision: any live pointer with slug starting intent-confirm- is resumed and deliver accepts any iterate/intent-confirm-* branch, so this iterate itself matches; prepare would not refuse and deliver could push another run's branch."},
+{"severity":"high","category":"correctness","file":"shared/scripts/lib/intent_confirm_run.py","finding":"A second deliver after a failed push, PR or deliver_pr finds a clean tree, reports nothing_confirmed and tears down the worktree and branch holding the only copy of the committed records."},
+{"severity":"medium","category":"correctness","file":"shared/scripts/lib/intent_confirm_run.py","finding":"teardown ignores git return codes and always unlinks the calling session's pointer; deliver never checks the pointer names this worktree."},
+{"severity":"medium","category":"correctness","file":"shared/scripts/tools/intent_confirm_run.py","finding":"Only ValueError and OSError are caught; GitError, TimeoutExpired and KeyError end in a traceback without JSON."},
+{"severity":"medium","category":"correctness","file":"shared/scripts/lib/intent_question.py","finding":"A confirmed element with no record is hidden from the open view yet is unresolved in confirm; the skill says ask again, which never shows it."},
+{"severity":"low","category":"architecture","file":"shared/scripts/lib/intent_confirm_run.py","finding":"lib imports private helpers from tools.intent_write and omits its changed-while-confirming guard."},
+{"severity":"low","category":"readability","file":"shared/scripts/lib/intent_confirm_run.py","finding":"ALLOWED is dead code."},
+{"severity":"low","category":"correctness","file":"shared/scripts/lib/intent_confirm_run.py","finding":"stray_paths mis-parses rename entries (fail-closed, wrong path shown)."},
+{"severity":"low","category":"correctness","file":"shared/scripts/lib/intent_confirm_run.py","finding":"Slug has no date; same-second leftover branch collides."},
+{"severity":"low","category":"correctness","file":"shared/tests/test_intent_confirm_run.py","finding":"No tests for the failure paths, an unrelated iterate with the same prefix, or post-delivery cleanup."}
+],"notes":"Recorder integrity: no way found for an unshown open element to be confirmed; git safety: only intent.md and the record folder staged, plain push of an iterate branch."}
