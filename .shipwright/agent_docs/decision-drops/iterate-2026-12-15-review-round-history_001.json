@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-15-review-round-history",
+  "date": "2026-12-15",
+  "section": "Iterate — fix: review round recovery",
+  "title": "Keep one current review and retain evidenced rejection rounds",
+  "context": "The review recorder conflated re-recording after a rejection with correcting a closed result. A completed internal review also needed a verifiable native verdict and reply.",
+  "decision": "Keep one active row per review type, append replaced rejections to a flat history, and publish accepted native replies under the record lock. Bind campaign recovery to its original review range.",
+  "consequences": "Content-distinct descendants advance normally with matching proof. Existing PASS records, explicit corrections and pipeline retry caps keep their roles. A standalone F11 checks ancestry only.",
+  "rationale": "Additive history preserves existing readers. Verifying the reply and Git subject independently stops an unrelated or stale verdict from reaching delivery.",
+  "rejected": "A list of active rows would break readers. Requiring every shipped file to be reviewed in a standalone run would fail runs that write E2E specs or docs after review.",
+  "commit": "",
+  "architecture_impact": "data-flow",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

@@ -1,0 +1,30 @@
+{
+ "stage": "spec-compliance",
+ "verdict": "PASS",
+ "reviewed_commit": "20e0c36e5bb91edff95985fd696a83e235589f81",
+ "spec_citations": [],
+ "summary": "The item rejected last round is fixed: a standalone F11 now checks ancestry only; subject coverage runs only for campaigns. The change still blocks every false result (no-evidence PASS, PASS on rejected commit, overwritten PASS, lost rejection, completed without verdict) and lets a new evidenced round through without --force; tests named by the reviewer cover each case.",
+ "ac_verdicts": [
+  {
+   "ac": "FR-01.29.AC11",
+   "verdict": "matches",
+   "diff_location": "shared/scripts/lib/review_rounds.py:123",
+   "reason": "Each round's findings, verdict, commit and full rejection reply stay readable in superseded.",
+   "weakens": false
+  },
+  {
+   "ac": "FR-01.29.AC13",
+   "verdict": "matches",
+   "diff_location": "shared/scripts/lib/review_record_core.py:110",
+   "reason": "A PASS cannot be restated without --force; only an evidenced successor of a rejection advances.",
+   "weakens": false
+  },
+  {
+   "ac": "FR-01.28.AC75",
+   "verdict": "matches",
+   "diff_location": "shared/scripts/lib/review_refresh.py:104",
+   "reason": "Refresh keeps current/stale/missing; no longer prints a re-record command.",
+   "weakens": true
+  }
+ ]
+}

@@ -1,0 +1,92 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-15-review-round-history",
+    "date": "2026-12-15",
+    "unit": {
+      "status": "passed",
+      "passed": 34049,
+      "skipped": 107,
+      "total": 34156
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "a later evidenced round after a rejection is recorded without --force and keeps every earlier rejection (reject then pass; reject, reject, pass; spec and code)",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_review_round_history.py::test_a_later_evidenced_round_retains_every_rejection PASSED",
+          "category": "integration"
+        },
+        {
+          "behavior": "a completed spec, code or doubt row without --verdict pass or without the matching reply is refused",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_review_round_history.py::test_completed_requires_verdict_and_reply PASSED; ::test_f11_requires_an_evidenced_verdict PASSED"
+        },
+        {
+          "behavior": "a recorded PASS is not overwritten without --force",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_review_round_history.py::test_pass_is_immutable_without_force PASSED"
+        },
+        {
+          "behavior": "a PASS on a rejected commit, an ancestor, an unrelated or missing commit, or with a stale reply is refused and the rejection stays untouched",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_review_round_history.py::test_invalid_supersession_leaves_rejection_untouched PASSED; shared/tests/test_review_round_subject.py::test_pass_after_rejection_requires_a_new_subject PASSED"
+        },
+        {
+          "behavior": "standalone F11 requires the latest PASS to be an ancestor of the delivery and does not require files written after the review to be reviewed",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_review_round_subject.py::test_first_pass_must_lie_on_the_shipped_history PASSED"
+        },
+        {
+          "behavior": "a fix made only in the run's own plan before F5c registration counts as a new subject",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_review_round_subject.py::test_a_fix_in_the_runs_own_plan_before_registration_is_a_new_subject PASSED"
+        },
+        {
+          "behavior": "a spec-only fix advances a rejected campaign review and a later spec edit stales the proof",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_review_iterate_spec.py::test_spec_only_fix_advances_and_later_spec_edit_stales_proof PASSED"
+        }
+      ],
+      "counts": {
+        "testable": 7,
+        "tested": 7,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 3,
+        "covered_acs": 3
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-15-review-round-history",
+    "commit": "b2d4ef7f0de86f9f6ffce2f64ebffa4dd3cbd3b7",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}
