@@ -18,7 +18,7 @@ from pathlib import Path
 from ._surface_detect import is_test_or_prose, split_patch
 from .git_helpers import _run_git
 
-__all__ = ["object_ids", "surface_texts"]
+__all__ = ["object_ids", "source_blobs", "surface_texts"]
 
 _T = 30.0
 _MAX_BYTES = 2_000_000  # a file larger than this is scanned by its changed lines only
@@ -76,8 +76,8 @@ def object_ids(project_root: Path, specs: list[str]) -> dict[str, str | None] | 
     return ids
 
 
-def _contents(project_root: Path, commit: str, paths: list[str]) -> dict[str, str] | None:
-    """``{path: text}`` at ``commit`` for the paths that exist there; ``None`` if git failed."""
+def source_blobs(project_root: Path, commit: str, paths: list[str]) -> dict[str, str | None] | None:
+    """Read complete blobs; missing paths are absent, oversized blobs are None."""
     if not paths:
         return {}
     specs = [f"{commit}:{p}" for p in paths]
@@ -95,8 +95,8 @@ def _contents(project_root: Path, commit: str, paths: list[str]) -> dict[str, st
         if len(fields) != 3 or not fields[2].isdigit():
             return None
         size = int(fields[2])
-        if fields[1] == b"blob" and size <= _MAX_BYTES:
-            texts[path] = out[pos:pos + size].decode("utf-8", errors="replace")
+        if fields[1] == b"blob":
+            texts[path] = out[pos:pos + size].decode("utf-8", errors="replace") if size <= _MAX_BYTES else None
         pos += size + 1
     return texts
 
@@ -107,7 +107,8 @@ def surface_texts(project_root: Path, base: str, commit: str, paths: list[str]) 
     if changed is None:
         return None
     scan = [p for p in paths if not is_test_or_prose(p)]
-    contents = _contents(project_root, commit, scan)
-    if contents is None:
+    blobs = source_blobs(project_root, commit, scan)
+    if blobs is None:
         return None
+    contents = {p: text for p, text in blobs.items() if text is not None}
     return {p: changed.get(p, "") + "\n" + contents.get(p, "") for p in set(changed) | set(contents)}
