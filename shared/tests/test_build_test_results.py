@@ -1,0 +1,131 @@
+"""build_test_results.py: the F5 record comes from report files, never typed counts."""
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+TOOL = Path(__file__).resolve().parents[1] / "scripts" / "tools" / "build_test_results.py"
+APPEND = Path(__file__).resolve().parents[1] / "scripts" / "tools" / "append_iterate_entry.py"
+RUN = "iterate-2026-12-15-demo"
+
+JUNIT = (
+    '<testsuite><testcase classname="shared.tests.test_a" name="test_one"/>'
+    '<testcase classname="shared.tests.test_a" name="test_two[x]"/>'
+    '<testcase classname="shared.tests.test_a" name="test_skip"><skipped/></testcase></testsuite>'
+)
+
+
+def run(root: Path, *args: str, tool: Path = TOOL):
+    return subprocess.run([sys.executable, str(tool), "--project-root", str(root), *args],
+                          capture_output=True, text=True)
+
+
+@pytest.fixture
+def project(tmp_path: Path) -> Path:
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    ev = tmp_path / ".shipwright" / "compliance" / "evidence"
+    ev.mkdir(parents=True)
+    (ev / "junit-01.xml").write_text(JUNIT, encoding="utf-8")
+    (ev / "_provenance.json").write_text(json.dumps(
+        {"run_id": RUN, "head_commit": "abc", "reports": {"junit": [{"name": "junit-01.xml", "base": ""}]}}))
+    return tmp_path
+
+
+def ledger(tmp: Path, evidence: str = "shared/tests/test_a.py::test_one PASSED") -> Path:
+    path = tmp / "ledger.json"
+    path.write_text(json.dumps({"behaviors": [
+        {"behavior": "x", "disposition": "tested", "evidence": evidence}]}))
+    return path
+
+
+def _file(root: Path) -> Path:
+    found = [p for p in root.rglob("shipwright_test_results.json")]
+    return found[0] if found else root / "shipwright_test_results.json"
+
+
+def results(root: Path) -> dict:
+    return json.loads(_file(root).read_text())
+
+
+@pytest.mark.covers("FR-01.10/AC31")
+def test_counts_come_from_the_report_and_the_record_is_stamped(project: Path):
+    r = run(project, "--run-id", RUN, "--complexity", "small", "--ledger", str(ledger(project)))
+    assert r.returncode == 0, r.stderr
+    latest = results(project)["iterate_latest"]
+    assert latest["unit"] == {"status": "passed", "passed": 2, "skipped": 1, "total": 3}
+    assert latest["test_completeness"]["counts"] == {
+        "testable": 1, "tested": 1, "untestable": 0, "untested_testable": 0}
+    assert results(project)["source_state"]["run_id"] == RUN
+
+
+@pytest.mark.covers("FR-01.10/AC31")
+def test_foreign_provenance_fails_closed_and_writes_nothing(project: Path):
+    r = run(project, "--run-id", "iterate-2026-12-15-other", "--complexity", "trivial")
+    assert r.returncode == 1 and "no staged evidence" in r.stderr
+    assert not _file(project).exists()
+
+
+@pytest.mark.covers("FR-01.10/AC31")
+def test_red_report_is_refused(project: Path):
+    junit = project / ".shipwright/compliance/evidence/junit-01.xml"
+    junit.write_text(JUNIT.replace('name="test_one"/>', 'name="test_one"><failure/></testcase>'))
+    r = run(project, "--run-id", RUN, "--complexity", "trivial")
+    assert r.returncode == 1 and "failing" in r.stderr
+
+
+@pytest.mark.covers("FR-01.10/AC31")
+def test_trivial_takes_the_default_row_but_small_needs_a_ledger(project: Path):
+    assert run(project, "--run-id", RUN, "--complexity", "trivial").returncode == 0
+    assert results(project)["iterate_latest"]["test_completeness"]["reason_code"] == "trivial-auto"
+    r = run(project, "--run-id", RUN, "--complexity", "small")
+    assert r.returncode == 1 and "--ledger" in r.stderr
+
+
+@pytest.mark.covers("FR-01.10/AC31")
+def test_cited_test_that_did_not_pass_is_refused(project: Path):
+    led = ledger(project, "shared/tests/test_a.py::test_skip PASSED")
+    r = run(project, "--run-id", RUN, "--complexity", "small", "--ledger", str(led))
+    assert r.returncode == 1 and "test_skip" in r.stderr
+
+
+@pytest.mark.covers("FR-01.10/AC31")
+def test_medium_needs_surface_evidence_and_embeds_it(project: Path):
+    led = ledger(project)
+    args = ("--run-id", RUN, "--complexity", "medium", "--ledger", str(led))
+    assert run(project, *args).returncode == 1
+    runs = project / ".shipwright" / "runs" / RUN
+    runs.mkdir(parents=True)
+    (runs / "surface_verification.json").write_text(json.dumps(
+        {"surface": "cli", "runner": "r", "exit_code": 0, "tests_run": 4}))
+    assert run(project, *args).returncode == 0
+    assert results(project)["iterate_latest"]["surface_verification"]["tests_run"] == 4
+    (runs / "surface_verification.json").write_text(json.dumps(
+        {"surface": "cli", "runner": "r", "exit_code": 0, "tests_run": 0}))
+    assert run(project, *args).returncode == 1
+
+
+@pytest.mark.covers("FR-01.10/AC31")
+def test_other_top_level_keys_survive(project: Path):
+    probe = run(project, "--run-id", RUN, "--complexity", "trivial")
+    assert probe.returncode == 0
+    target = _file(project)
+    target.write_text(json.dumps({"coverage": {"total": 91.0}, "iterate_latest": {}}))
+    assert run(project, "--run-id", RUN, "--complexity", "trivial").returncode == 0
+    assert results(project)["coverage"] == {"total": 91.0}
+
+
+@pytest.mark.covers("FR-01.10/AC31")
+def test_append_entry_takes_the_blocks_from_the_record_and_refuses_typed_ones(project: Path):
+    assert run(project, "--run-id", RUN, "--complexity", "trivial").returncode == 0
+    entry = json.dumps({"type": "change", "complexity": "trivial", "branch": "b", "tests_passed": True,
+                        "exemptions": {"count": 0, "items": []}, "risk_flags": []})
+    typed = json.dumps({**json.loads(entry), "test_completeness": {"status": "n/a"}})
+    bad = run(project, "--run-id", RUN, "--entry-json", typed, "--blocks-from-results", tool=APPEND)
+    assert bad.returncode == 1 and "must not carry" in bad.stderr
+    ok = run(project, "--run-id", RUN, "--entry-json", entry, "--blocks-from-results", tool=APPEND)
+    assert ok.returncode == 0, ok.stderr
+    assert json.loads(ok.stdout)["entry"]["test_completeness"]["reason_code"] == "trivial-auto"
