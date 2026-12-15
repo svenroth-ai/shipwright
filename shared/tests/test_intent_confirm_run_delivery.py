@@ -35,7 +35,7 @@ def test_prepare_with_nothing_open_removes_the_worktree_again(repo):
     _git(repo, "commit", "-q", "-am", "all confirmed")
     _git(repo, "push", "-q", "origin", "main")
     assert run.prepare(repo, "sess-b") == {"status": "nothing_open"}
-    assert "intent-confirm" not in _git(repo, "worktree", "list")
+    assert ".worktrees" not in _git(repo, "worktree", "list")      # the pytest folder name itself may contain the slug
     assert run.live_run(repo, "sess-b") is None
 
 
@@ -118,7 +118,7 @@ def test_a_second_deliver_after_a_failed_push_resumes_and_never_tears_the_commit
     monkeypatch.setattr(run, "commit_push_pr", lambda r, rid, br, rep, resume=False: (seen.update(resume=resume), {"status": "refused", "reason": "stop here"})[1])
     second = run.deliver(root, ready["run_id"], "sess-i")
     assert seen["resume"] is True and second["reason"] == "stop here"      # carried on from the commit, did not report nothing_confirmed
-    assert root.is_dir() and "intent-confirm" in _git(repo, "worktree", "list")
+    assert root.is_dir() and ".worktrees" in _git(repo, "worktree", "list")
 
 
 def test_teardown_keeps_the_pointer_when_the_worktree_cannot_be_removed(repo, monkeypatch):

@@ -2064,13 +2064,11 @@ Codex (elements stay `assumption`).
 - **Record (PostToolUse):** for each question whose header starts `Intent` or that carries a `Stand`
   digest line, re-parses `intent.md` and appends one chained record to
   `.shipwright/intent-confirmations.d/<session_id>.<worktree>.jsonl`, deduplicated by `tool_use_id`
-  under a lock (`lib/intent_confirm_lock.py`): a stale-lock takeover is serialized by a guard file,
-  re-checks the lock's inode and mtime token and releases only a lock that is still its own; a
-  crashed taker's guard is dropped after 2 s. Known limit: two branches with the same worktree
+  under a lock (`lib/intent_confirm_lock.py`, which holds the stale-lock rules). Known limit: two branches with the same worktree
   folder name and session would still collide at merge. A response without an answers dict records
   nothing, and the question builder CLI refuses a note the recorder would refuse. Fields:
   `ts, session_id, tool_use_id, question_index, group, doc_digest, verified, verify_note, mode, answer_label, other_text, action, dwell_s, elements[{id, sha256, draft_sha256, selected?}], question_sha256, writer, prev_record_sha256`.
-  `dwell_s` comes from the transcript and is never gated on. Writer `intent_confirmation_hook/2`;
+  Writer `intent_confirmation_hook/2`;
   older records read as unverified at F11.
 - **Payload:** read as bytes and decoded strictly as UTF-8; otherwise nothing is recorded, with a
   stderr note (also when built records were not appended).
@@ -2093,10 +2091,7 @@ Codex (elements stay `assumption`).
   main or to a finished run). No pointer means the cwd tree. In a campaign wave a sibling's pointer
   never redirects a unit's answer, and a wave caller that cannot prove which unit it is records
   nothing.
-- **Confirming from any session** (`/shipwright-intent-confirm`, `tools/intent_confirm_run.py`, `lib/intent_confirm_run.py`): `prepare` gives the calling session
-  its own worktree and run pointer (`setup_iterate_worktree.py`), so the recorder writes into that worktree; `deliver` runs the existing `confirm` logic, commits only
-  `intent.md` and `.shipwright/intent-confirmations.d/`, pushes `iterate/intent-confirm-*`, opens the PR and runs `deliver_pr.py` (it refuses on any other changed file,
-  and while the session sits inside another unfinished run). The recorder, its chain and the F11 rule are unchanged.
+- **Confirming from any session** (`/shipwright-intent-confirm`, `lib/intent_confirm_run.py`): `prepare` gives the session its own worktree and pointer; `deliver` confirms, commits `intent.md` and the records only, pushes and runs `deliver_pr.py`.
 
 #### Autonomous stop guard (`iterate_stop_guard.py`)
 
@@ -3402,7 +3397,7 @@ Prints exactly one AskUserQuestion input (`{"questions": [...]}`, at most four q
 - Stderr says `plan <hex6>; call N of M`; `--call N --plan <hex6>` prints the next dialog (`--plan` required from call 2, refused when `intent.md` changed since call 1).
 - `--no-pick-list` asks non-goals as Accept/Reject. A preview over the limit exits 1 unless `--allow-oversize`, and then the header ends in `!` (e.g. `Intent: CAP!`), and question and preview say `OVERSIZE`.
 - **Output satisfies the recorder** (`shared/scripts/lib/intent_confirmation.py`): element lines verbatim, one `Stand vN <hex6>` line, labels from the fixed registry `shared/scripts/lib/intent_labels.py` (`Accept`/`Reject`, `Take the new version`/`Keep the old one`, German `Annehmen`/`Ablehnen`, `Neue Fassung übernehmen`/`Alte Fassung behalten`, ...), a reject always offered, NO recommended option, order fixed by code. No "Don't understand" label: free-text Other is an edit, which the recorder never treats as confirmation.
-- `--open-only` asks only the `assumption` elements (a group with none is skipped; nothing open exits 1). The Stand line stays the digest of the whole file, and the recorder's recompute accepts this view next to the full group (`intent_recompute._candidates`, `intent_question.open_only`), so it is bound like any group.
+- `--open-only` asks only `assumption` elements; the recompute accepts that view, the Stand line stays the whole file's digest.
 - Only non-goals are a pick-list (F11 reds an unticked candidate left in the file; 2 to 4 candidates per question, balanced, each readable in full in its description, else Accept/Reject). A group over `PREVIEW_MAX_CHARS` (3000, not measured live) is split, never cut.
 - **Visible text.** `--lang de|en` (default `de` when `.shipwright/planning/intent.de.json` exists, else `en`) puts the `Stand` line and the verbatim element lines in the QUESTION TEXT (no previews, since a panel may not render them), split at 1980 characters (`shared/scripts/lib/intent_question_visible.py`; the terminal panel shows the first 2000). `de` adds a German reading line above each verbatim line (`--de-json`): information only, never bound or stored. `--lang preview` is the older preview shape; it never verifies, and its non-goal pick-list falls back to Accept / Reject when a candidate cannot be read in full. The visible-text shape has no such fallback, because the full text is in the question.
 - **What the recorder counts as shown:** only the question text, only element lines at column 0. Unverified (and refused by the tool): an element or `Stand` line seen only in a preview or indented; a multi-select candidate the text does not show; a character markup can use to hide or reword text (`\ < > &`, backtick, square bracket other than the final `[status]`); an invisible character (control, format, bidi, zero-width, variation selector, filler, combining overlay; allowlist in `shared/scripts/lib/intent_markup.py`, also a P0); a lone carriage return; more than 1980 characters. A forged line, wrong digest or missing text leaves the record unverified.
