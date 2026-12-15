@@ -1,15 +1,19 @@
 """Bind the actual campaign spec before review, not at final registration."""
 
 import json
+import sys
+from pathlib import Path
 
 import pytest
 
-from _review_cli_harness import RUN_ID
-from lib.review_attestation import campaign_delivery_problem
-from lib.review_subject import subject_changes
-from test_campaign_review_reentry import _deliver, _run_campaign_record
-from test_review_iterate_spec import _bind, _contracts
-from test_review_round_history import _git, _record, _reject, _reply
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # this file can be collected first
+
+from _review_cli_harness import RUN_ID  # noqa: E402
+from lib.review_attestation import campaign_delivery_problem  # noqa: E402
+from lib.review_subject import subject_changes  # noqa: E402
+from test_campaign_review_reentry import _deliver, _run_campaign_record  # noqa: E402
+from test_review_iterate_spec import _bind, _contracts  # noqa: E402
+from test_review_round_history import _git, _record, _reject, _reply  # noqa: E402
 from test_review_round_history import project as project  # noqa: F401
 from tools.bind_campaign_review_spec import main
 from tools.verifiers.review_record_check import check_review_record
