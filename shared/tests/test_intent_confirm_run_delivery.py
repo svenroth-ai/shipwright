@@ -19,7 +19,10 @@ pytestmark = pytest.mark.covers("FR-01.11/AC164", "FR-01.11/AC165")
 
 
 @pytest.fixture
-def repo(tmp_path):
+def repo(tmp_path, monkeypatch):
+    for who in ("AUTHOR", "COMMITTER"):      # CI has no global git identity; the command commits in the worktree
+        monkeypatch.setenv(f"GIT_{who}_NAME", "t")
+        monkeypatch.setenv(f"GIT_{who}_EMAIL", "t@example.invalid")
     return make_repo(tmp_path)
 
 
