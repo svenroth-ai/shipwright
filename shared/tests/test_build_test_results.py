@@ -129,3 +129,62 @@ def test_append_entry_takes_the_blocks_from_the_record_and_refuses_typed_ones(pr
     ok = run(project, "--run-id", RUN, "--entry-json", entry, "--blocks-from-results", tool=APPEND)
     assert ok.returncode == 0, ok.stderr
     assert json.loads(ok.stdout)["entry"]["test_completeness"]["reason_code"] == "trivial-auto"
+
+
+@pytest.mark.covers("FR-01.10/AC31")
+def test_mixed_case_disposition_cannot_skip_the_cited_test_check(project: Path):
+    path = project / "ledger.json"
+    path.write_text(json.dumps({"behaviors": [{"behavior": "x", "disposition": "Tested",
+                                               "evidence": "shared/tests/test_a.py::test_skip PASSED"}]}))
+    r = run(project, "--run-id", RUN, "--complexity", "small", "--ledger", str(path))
+    assert r.returncode == 1 and "test_skip" in r.stderr
+    ok = ledger(project)
+    ok.write_text(ok.read_text().replace('"tested"', '"TESTED"'))
+    assert run(project, "--run-id", RUN, "--complexity", "small", "--ledger", str(ok)).returncode == 0
+    assert results(project)["iterate_latest"]["test_completeness"]["counts"]["tested"] == 1
+
+
+@pytest.mark.covers("FR-01.10/AC31")
+def test_vitest_and_playwright_reports_are_counted_and_malformed_counts_refused(project: Path):
+    ev = project / ".shipwright/compliance/evidence"
+    (ev / "vitest.json").write_text(json.dumps(
+        {"numPassedTests": 5, "numFailedTests": 0, "numPendingTests": 1, "numTodoTests": 0}))
+    (ev / "playwright.json").write_text(json.dumps(
+        {"stats": {"expected": 3, "unexpected": 0, "skipped": 1, "flaky": 0}}))
+    assert run(project, "--run-id", RUN, "--complexity", "trivial").returncode == 0
+    latest = results(project)["iterate_latest"]
+    assert latest["unit"] == {"status": "passed", "passed": 7, "skipped": 2, "total": 9}
+    assert latest["e2e"]["status"] == "partial"
+    (ev / "vitest.json").write_text(json.dumps({"numPassedTests": "five"}))
+    r = run(project, "--run-id", RUN, "--complexity", "trivial")
+    assert r.returncode == 1 and "non-negative integer" in r.stderr
+
+
+@pytest.mark.covers("FR-01.10/AC31")
+def test_an_unreadable_existing_record_is_never_replaced(project: Path):
+    assert run(project, "--run-id", RUN, "--complexity", "trivial").returncode == 0
+    target = _file(project)
+    target.write_text("{not json")
+    r = run(project, "--run-id", RUN, "--complexity", "trivial")
+    assert r.returncode == 1 and "not replacing" in r.stderr
+    assert target.read_text() == "{not json"
+
+
+@pytest.mark.covers("FR-01.10/AC31")
+def test_a_failing_stamp_rolls_the_record_back(project: Path, monkeypatch: pytest.MonkeyPatch):
+    sys.path.insert(0, str(TOOL.parent.parent))
+    sys.path.insert(0, str(TOOL.parent.parent / "lib"))
+    sys.path.insert(0, str(TOOL.parent))
+    try:
+        import build_test_results as btr
+    finally:
+        pass
+
+    def boom(argv):
+        raise RuntimeError("git unavailable")
+
+    monkeypatch.setattr(btr.stamp_test_results, "main", boom)
+    with pytest.raises(btr.BuildError, match="rolled back"):
+        btr.write_record(project, RUN, {"run_id": RUN})
+    assert not _file(project).exists()
+

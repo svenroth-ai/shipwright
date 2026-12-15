@@ -64,7 +64,7 @@ def _counts(passed: int, skipped: int, failed: int) -> dict[str, int]:
 def read_junit(path: Path) -> tuple[dict[str, int], set[str]]:
     """``(counts, names of PASSED cases)`` of one JUnit file; unreadable -> BuildError."""
     try:
-        root = ET.fromstring(path.read_text(encoding="utf-8"))
+        root = ET.fromstring(path.read_bytes())
     except (OSError, ET.ParseError) as exc:
         raise BuildError(f"{path}: unreadable JUnit report ({exc})") from exc
     passed = skipped = failed = 0
@@ -78,6 +78,12 @@ def read_junit(path: Path) -> tuple[dict[str, int], set[str]]:
             passed += 1
             names.add(_PARAM.sub("", tc.get("name") or ""))
     return {"passed": passed, "skipped": skipped, "failed": failed}, names
+
+
+def _int(value: Any, label: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise BuildError(f"{label}: {value!r} is not a non-negative integer")
+    return value
 
 
 def _load_json(path: Path) -> dict[str, Any]:
@@ -117,9 +123,10 @@ def collect_layers(root: Path, run_id: str) -> tuple[dict[str, Any], set[str]]:
     vitest = d / "vitest.json"
     if vitest.is_file():
         v = _load_json(vitest)
-        unit["passed"] += int(v.get("numPassedTests", 0))
-        unit["failed"] += int(v.get("numFailedTests", 0))
-        unit["skipped"] += int(v.get("numPendingTests", 0)) + int(v.get("numTodoTests", 0))
+        unit["passed"] += _int(v.get("numPassedTests", 0), "vitest numPassedTests")
+        unit["failed"] += _int(v.get("numFailedTests", 0), "vitest numFailedTests")
+        unit["skipped"] += (_int(v.get("numPendingTests", 0), "vitest numPendingTests")
+                            + _int(v.get("numTodoTests", 0), "vitest numTodoTests"))
     if sum(unit.values()):
         layers["unit"] = _layer("unit", unit)
     pw = d / "playwright.json"
@@ -128,8 +135,9 @@ def collect_layers(root: Path, run_id: str) -> tuple[dict[str, Any], set[str]]:
         if not isinstance(s, dict):
             raise BuildError(f"{pw}: no stats block")
         layers["e2e"] = _layer("e2e", {
-            "passed": int(s.get("expected", 0)) + int(s.get("flaky", 0)),
-            "skipped": int(s.get("skipped", 0)), "failed": int(s.get("unexpected", 0))}, partial_ok=True)
+            "passed": _int(s.get("expected", 0), "playwright expected") + _int(s.get("flaky", 0), "playwright flaky"),
+            "skipped": _int(s.get("skipped", 0), "playwright skipped"),
+            "failed": _int(s.get("unexpected", 0), "playwright unexpected")}, partial_ok=True)
     if "unit" not in layers:
         raise BuildError("the staged evidence holds no unit report (junit-NN.xml or vitest.json)")
     return layers, names
@@ -148,14 +156,16 @@ def build_ledger(spec_path: Path | None, complexity: str, passed_names: set[str]
         rows = spec.get("behaviors")
         if not isinstance(rows, list):
             raise BuildError("ledger: behaviors must be a list")
-        tested = sum(1 for r in rows if isinstance(r, dict) and r.get("disposition") == "tested")
-        untestable = sum(1 for r in rows if isinstance(r, dict) and r.get("disposition") == "untestable")
+        def disp(r: Any) -> str:
+            return str(r.get("disposition", "")).strip().lower() if isinstance(r, dict) else ""
+        tested = sum(1 for r in rows if disp(r) == "tested")
+        untestable = sum(1 for r in rows if disp(r) == "untestable")
         block = {"status": "complete", "behaviors": rows,
                  "counts": {"testable": tested, "tested": tested, "untestable": untestable, "untested_testable": 0}}
         if isinstance(spec.get("enumeration_basis"), dict):
             block["enumeration_basis"] = spec["enumeration_basis"]
         res = _complete(block)
-        missing = sorted({n for r in rows if isinstance(r, dict) and r.get("disposition") == "tested"
+        missing = sorted({n for r in rows if disp(r) == "tested"
                           for n in _CITED.findall(str(r.get("evidence", ""))) if n not in passed_names})
         if res.ok and missing:
             raise BuildError(f"ledger: cited test(s) not among the PASSED cases of the staged reports: {missing}")
@@ -193,6 +203,35 @@ def build(root: Path, run_id: str, complexity: str, ledger: Path | None, degrade
     return latest
 
 
+def write_record(root: Path, run_id: str, latest: dict[str, Any]) -> Path:
+    """Write ``iterate_latest`` keeping every other key, stamp it, roll back if anything fails."""
+    target = _sp.path_for_write("test_results", root)
+    before = target.read_bytes() if target.is_file() else None
+    record: dict[str, Any] = {}
+    if before is not None:
+        try:
+            loaded = json.loads(before.decode("utf-8-sig"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise BuildError(f"{target}: existing record is unreadable ({exc}); not replacing it") from exc
+        if not isinstance(loaded, dict):
+            raise BuildError(f"{target}: existing record is not a JSON object; not replacing it")
+        record = loaded
+    record["iterate_latest"] = latest
+    try:
+        durable_atomic_write(target, json.dumps(record, indent=2) + "\n")
+        rc = stamp_test_results.main(["--project-root", str(root), "--run-id", run_id])
+        failure = None if rc == 0 else f"stamping exited {rc}"
+    except Exception as exc:  # noqa: BLE001 - any failure must leave no unstamped record behind
+        failure = f"stamping raised {exc!r}"
+    if failure:
+        if before is None:
+            target.unlink(missing_ok=True)
+        else:
+            durable_atomic_write(target, before.decode("utf-8"))
+        raise BuildError(f"{failure}; record rolled back")
+    return target
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Build iterate_latest from report files (F5).")
     ap.add_argument("--project-root", default=".")
@@ -208,28 +247,13 @@ def main(argv: list[str] | None = None) -> int:
     except BuildError as exc:
         print(f"build_test_results: FAIL - {exc}", file=sys.stderr)
         return 1
-    target = _sp.path_for_write("test_results", root)
-    before = target.read_bytes() if target.is_file() else None
-    record: dict[str, Any] = {}
-    if target.is_file():
-        try:
-            loaded = json.loads(target.read_text(encoding="utf-8-sig"))
-        except (OSError, json.JSONDecodeError):
-            loaded = None
-        if isinstance(loaded, dict):
-            record = loaded
-    record["iterate_latest"] = latest
-    durable_atomic_write(target, json.dumps(record, indent=2) + "\n")
-    rc = stamp_test_results.main(["--project-root", str(root), "--run-id", args.run_id])
-    if rc != 0:  # an unstamped record must not stay behind
-        if before is None:
-            target.unlink(missing_ok=True)
-        else:
-            target.write_bytes(before)
-        print("build_test_results: FAIL - stamping failed, record rolled back", file=sys.stderr)
+    try:
+        target = write_record(root, args.run_id, latest)
+    except BuildError as exc:
+        print(f"build_test_results: FAIL - {exc}", file=sys.stderr)
         return 1
     print(json.dumps({"written": str(target), "unit": latest["unit"], "e2e": latest["e2e"]}))
-    return rc
+    return 0
 
 
 if __name__ == "__main__":

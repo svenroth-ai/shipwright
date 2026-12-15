@@ -21,11 +21,11 @@ def merge_results_blocks(project_root: Path, run_id: str, extra: dict[str, Any])
     clash = [k for k in keys if k in extra]
     if clash:
         return f"--blocks-from-results: --entry-json must not carry {', '.join(clash)}"
-    path = _sp.path("test_results", project_root)
     try:
-        latest = json.loads(path.read_text(encoding="utf-8")).get("iterate_latest")
-    except (OSError, json.JSONDecodeError, AttributeError):
-        return f"--blocks-from-results: {path} is missing or unreadable (run build_test_results.py)"
+        path = _sp.path("test_results", project_root)
+        latest = json.loads(path.read_text(encoding="utf-8-sig")).get("iterate_latest")
+    except Exception as exc:  # noqa: BLE001 - LayoutError, OSError and JSON errors alike
+        return f"--blocks-from-results: the test-results record is missing or unreadable ({exc}); run build_test_results.py"
     if not isinstance(latest, dict) or latest.get("run_id") != run_id:
         return f"--blocks-from-results: iterate_latest does not name {run_id}"
     if not isinstance(latest.get("test_completeness"), dict):
