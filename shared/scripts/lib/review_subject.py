@@ -204,6 +204,7 @@ def subject_changes(root: Path | str, before: str, after: str, *, run_id: str = 
         if old_spec and old_spec != new_spec:
             changed.add(entry)
     conventional = {_ITERATE_PLAN + stem + ".md" for stem in (run_id, run_id.removeprefix("iterate-"))}
+    conventional.add(f"{_ITERATE_PLAN}{run_id}/plan.md")  # the run's own plan, before F5c registers a spec
     for header, path in zip(fields[::2], paths, strict=True):
         if path == entry:
             continue  # Other iterate-entry fields are bookkeeping.

@@ -26,7 +26,7 @@ Cost: up to five reviewer runs per unit (two arms + three cascade stages).
   **One more type, only in the conversion panel unit `Tq` (dfp-binding G12): `panel-voice`**, once per candidate test with the prompt text pasted inline as its whole input
   (a fixed prompt, the test source as data, no tools, a strict reply schema). It is not a review pass: nothing is recorded in `reviews.json` for it, and the
   guard gives it its own cap (`MAX_SPAWNS` in `runner_spawn_guard.py`) instead of the three review rounds.
-  Cap re-review at 2 rounds per stage; on exhaustion record `not_run --reason-code delegated-to-orchestrator`.
+  Cap re-review at 2 rounds per stage; on exhaustion leave the last rejection on record and STOP (see the rejection rounds below); never replace it with a delegated placeholder.
 - **Never `completed` for a pass whose subagent did not return.** "Completed by substitution"
   claims a pass that did not run.
 
@@ -120,9 +120,9 @@ The `Agent` tool unavailable at runtime, erroring, or denied. Do not stop the un
 - `spec` / `code` / `doubt`: `not_run --reason-code delegated-to-orchestrator` (commands:
   `iteration-reviews.md` → *Campaign sub-iterate rows*), `reviews.code.status:
   "delegated_to_orchestrator"`. The orchestrator's `campaign-mode.md` **3f-bis** runs the cascade
-  before the merge and promotes those rows with `--force`. 3f-bis ALSO
+  before the merge and promotes those placeholder rows with `--force` (a placeholder is not a PASS). 3f-bis ALSO
   runs for a unit whose runner spawned the cascade whenever its own trigger fires: the runner's rows are
-  its own attestation, so they never replace that gate (it re-promotes them with `--force`). Below
+  its own attestation, so they never replace that gate (it records `--campaign-recheck` receipts and never overwrites an accepted PASS). Below
   3f-bis's trigger the runner's rows stand, as `not_run` rows always did. Above it, `3f-bis` skips its
   re-review only when `review_attested.py` confirms the pair above (verdict `pass`, a `reviewed_commit`
   that is an ancestor of the head it merges, and nothing but `.shipwright/` / `CHANGELOG-unreleased.d/`

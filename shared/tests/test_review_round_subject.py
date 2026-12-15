@@ -170,3 +170,10 @@ def test_codex_retry_repairs_exact_accepted_reply_after_write_failure(project, m
     rc, out = _record(project, "code", sha, **{**row, "extra": (*row["extra"], *force)})
     assert rc == (0 if force else 3), out
     assert record.read_bytes() == before
+
+
+def test_a_fix_in_the_runs_own_plan_before_registration_is_a_new_subject(project):
+    run = "iterate-2026-01-01-unregistered"
+    before = _git(project, "rev-parse", "HEAD")
+    after = _change(project, f".shipwright/planning/iterate/{run}/plan.md", "A corrected plan.\n")
+    assert subject_changes(project, before, after, run_id=run) == {f".shipwright/planning/iterate/{run}/plan.md"}
