@@ -179,7 +179,7 @@ Cascade".
    RUN_ID='{run_id}'
    DIFF_FILE="$(uv run "{shared_root}/scripts/tools/review_scratch.py" resolve --run-id "$RUN_ID" --name shipwright-review-diff.txt)"
    trap 'ec=$?; uv run "{shared_root}/scripts/tools/review_scratch.py" cleanup --run-id "$RUN_ID"; exit "$ec"' EXIT
-   git -C "{project_root}" diff HEAD~1 > "$DIFF_FILE"
+   git -C "{project_root}" diff --no-ext-diff --no-textconv "{base_branch}...HEAD" -- > "$DIFF_FILE" || exit 1
    uv run --project "{plan_plugin_root}" "{shared_root}/scripts/tools/external_review.py" \
      --mode code --diff-file "$DIFF_FILE" \
      --spec-file "{sub_iterate_spec}" --plugin-root "{plugin_root}" --project-root "{project_root}" --run-id "$RUN_ID" --driver "$([ -n "${CODEXTENDER_ACTIVE:-}" ] && echo codex || echo claude)" > "{project_root}/.shipwright/planning/iterate/$RUN_ID/external-code-review-raw.json" 2> "{project_root}/.shipwright/planning/iterate/$RUN_ID/external-code-review-raw.stderr.txt"

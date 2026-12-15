@@ -44,6 +44,9 @@ Here is my review.
 ```
 """
 
+NONBLOCKING_CODE_REPLY = CODE_REVIEWER_REPLY.replace('"high"', '"low"')
+SPEC_PASS_REPLY = json.dumps({"stage": "spec-compliance", "verdict": "PASS", "spec_citations": []})
+
 DOUBT_REVIEWER_REPLY = json.dumps({
     "stage": "doubt", "gating": "advisory-must-address", "trigger": "io-boundary",
     "doubts": [{"severity": "medium", "lens": "reversibility",
@@ -103,3 +106,30 @@ def payload(tmp_path, name, text):
     path = tmp_path / name
     path.write_text(text, encoding="utf-8")
     return str(path)
+
+
+def pin_reply(root: Path, reply: str | Path, commit: str | None = None) -> tuple[str, ...]:
+    """Bind a controlled reviewer fixture to its real test commit."""
+    from lib.review_findings import extract_json_payload
+
+    git = ["git", "-C", str(root)]
+    if commit is None:
+        head = subprocess.run([*git, "rev-parse", "--verify", "HEAD"], capture_output=True, text=True)
+        if head.returncode != 0:
+            subprocess.run([*git, "init", "-q"], check=True)
+            subprocess.run([*git, "-c", "user.name=Test", "-c", "user.email=test@example.test",
+                            "commit", "-qm", "Review fixture", "--allow-empty"], check=True)
+            head = subprocess.run([*git, "rev-parse", "HEAD"], capture_output=True, text=True, check=True)
+        commit = head.stdout.strip()
+    path = Path(reply)
+    data = extract_json_payload(path.read_text(encoding="utf-8"))
+    path.write_text(json.dumps({**data, "reviewed_commit": commit}), encoding="utf-8")
+    return ("--reviewed-commit", commit, "--payload-file", str(path))
+
+
+def native_pass_args(root: Path, kind: str) -> tuple[str, ...]:
+    """Minimal valid CLI arguments for tests about unrelated options."""
+    replies = {"spec": SPEC_PASS_REPLY, "code": '{"review": []}', "doubt": '{"doubts": []}'}
+    reply = payload(root, f"{kind}_review_reply.json", replies[kind])
+    return ("--review-type", kind, "--status", "completed", "--verdict", "pass",
+            "--from", f"{kind}-reviewer", *pin_reply(root, reply))

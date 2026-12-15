@@ -26,7 +26,7 @@ Cost: up to five reviewer runs per unit (two arms + three cascade stages).
   **One more type, only in the conversion panel unit `Tq` (dfp-binding G12): `panel-voice`**, once per candidate test with the prompt text pasted inline as its whole input
   (a fixed prompt, the test source as data, no tools, a strict reply schema). It is not a review pass: nothing is recorded in `reviews.json` for it, and the
   guard gives it its own cap (`MAX_SPAWNS` in `runner_spawn_guard.py`) instead of the three review rounds.
-  Cap re-review at 2 rounds per stage; on exhaustion record `not_run --reason-code delegated-to-orchestrator`.
+  Cap re-review at 2 rounds per stage; on exhaustion leave the last rejection on record and STOP (see the rejection rounds below); never replace it with a delegated placeholder.
 - **Never `completed` for a pass whose subagent did not return.** "Completed by substitution"
   claims a pass that did not run.
 
@@ -48,6 +48,15 @@ Below medium: `not_applicable --reason-code complexity-below-threshold`.
 
 ## Step 3.7 — the cascade
 
+Before taking the first review pin, bind the assigned spec and commit only the binding unless it is already committed. On error, stop before spawning. Send the bound spec to each reviewer; never rebuild its path from the run ID.
+
+```bash
+scope_json=$(uv run "{shared_root}/scripts/tools/bind_campaign_review_spec.py" --project-root "{project_root}" --run-id "{run_id}" --spec-path "{sub_iterate_spec}") || exit 1
+scope=$(jq -er '.path' <<<"$scope_json") || exit 1
+git -C "{project_root}" add -- "$scope" || exit 1
+if ! git -C "{project_root}" diff --cached --quiet -- "$scope"; then git -C "{project_root}" commit --only -m "chore(review): bind campaign specification" -m "Run-ID: {run_id}" -- "$scope" || exit 1; fi
+```
+
 `spec-reviewer` (Stage 1, HARD-GATE) → `code-reviewer` (Stage 2) → `doubt-reviewer` (Stage 3,
 conditional) over the merge-base diff, as `SKILL.md` Step 8, the `code-reviewer` prompt carrying `Project root: {project_root}`. A Stage-1 REJECT blocks Stage 2: fix
 the diff and re-review. Record `spec`, `code` (`--from code-reviewer`) and `doubt` `completed`
@@ -66,21 +75,23 @@ Any output other than `{path, claims>0}` (`claims: 0`, `"status": "skipped"`, ex
 `spec-reviewer` prompt "Also read the AC claims file at `<path>`." and record the reply as usual (the
 `ac_verdicts` ride onto the `spec` row). Derived and regenerable: do not commit `ac-claims.json`.
 
-**Hand the reply over, or the findings are lost.** Each `completed` cascade row names its adapter AND the
-canonical reply file: `--from spec-reviewer|code-reviewer|doubt-reviewer --payload-file
-"{project_root}/.shipwright/planning/iterate/{run_id}/{spec|code|doubt}_review_reply.json"`. `--recorded-by`
-alone satisfies the evidence check but records `findings_count: 0` whatever the reviewer reported (a smoke
-campaign recorded one low finding as 0); the recorder now prints a `warning` for that shape.
+**Hand over every reply.** Use `--from spec-reviewer|code-reviewer|doubt-reviewer --payload-file
+"{project_root}/.shipwright/runs/{run_id}/review-candidates/$reviewed/{spec|code|doubt}_review_reply.json"`.
+Recover the saved candidate or save the handback verbatim there; never write the tracked reply directly.
+`--recorded-by` alone is not evidence.
 
 **Record the pair 3f-bis can verify.** Every `completed` `spec`/`code`/`doubt` call carries
 `--verdict pass --reviewed-commit "$reviewed"` -- the HEAD the reviewed diff was taken at, captured
-(`reviewed=$(git -C "{project_root}" rev-parse HEAD)`) BEFORE the spawn, never at record time (commit the code first, as Step 3.7's `git diff HEAD~1` already assumes). Code you change
-after a review is code that review never saw: re-review it, or accept that 3f-bis will.
+(`reviewed=$(git -C "{project_root}" rev-parse HEAD)`) BEFORE the spawn, never at record time (commit the code and binding first). Code you change
+after a review is code that review never saw: re-review it, or accept that 3f-bis will. State `Review pin: <full SHA>`
+on its own assignment line and ask for that `reviewed_commit` in the reply JSON.
 
-**A REJECT is never recorded `completed`** (the Stage-1 payload drops the verdict, so a `completed`
-REJECT reads as a PASS). Record `spec not_run --reason-code stage-1-rejected --disposition
-"Stage-1 REJECTED: {citations}"`, fix the diff, re-review, then re-record `completed` with `--force` once
-it PASSes (or leave the `not_run` row on cap exhaustion). A Stage-2 high finding must be fixed before F6.
+**Record the REJECT before fixing.** Use `--status not_run --verdict reject --reviewed-commit "$reviewed"`
+with `--reason-code stage-1-rejected` for spec or `stage-2-rejected` for blocking code findings, plus the
+reply arguments above. Commit the fix before re-reviewing. Record the new reply normally, without `--force`;
+`record_review_pass.py` checks the commit and keeps the replaced round under `superseded`. A PASS stays immutable.
+Leave the last rejection on record on cap exhaustion and STOP. The recorder has no round cap: the runner guard
+below allows three spawns per type, and the standalone cascade stops for the operator after three fix rounds.
 
 **Enforced, not just asked.** The `runner_spawn_guard.py` PreToolUse hook denies any `Agent` spawn from a
 runner (recognised by the payload's `agent_type`, not by env) outside the five types, and a 4th spawn of one
@@ -109,9 +120,9 @@ The `Agent` tool unavailable at runtime, erroring, or denied. Do not stop the un
 - `spec` / `code` / `doubt`: `not_run --reason-code delegated-to-orchestrator` (commands:
   `iteration-reviews.md` → *Campaign sub-iterate rows*), `reviews.code.status:
   "delegated_to_orchestrator"`. The orchestrator's `campaign-mode.md` **3f-bis** runs the cascade
-  before the merge and promotes those rows with `--force`. 3f-bis ALSO
+  before the merge and promotes those placeholder rows with `--force` (a placeholder is not a PASS). 3f-bis ALSO
   runs for a unit whose runner spawned the cascade whenever its own trigger fires: the runner's rows are
-  its own attestation, so they never replace that gate (it re-promotes them with `--force`). Below
+  its own attestation, so they never replace that gate (it records `--campaign-recheck` receipts and never overwrites an accepted PASS). Below
   3f-bis's trigger the runner's rows stand, as `not_run` rows always did. Above it, `3f-bis` skips its
   re-review only when `review_attested.py` confirms the pair above (verdict `pass`, a `reviewed_commit`
   that is an ancestor of the head it merges, and nothing but `.shipwright/` / `CHANGELOG-unreleased.d/`

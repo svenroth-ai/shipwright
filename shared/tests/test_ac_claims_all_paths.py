@@ -110,9 +110,11 @@ def test_a_claims_file_is_refused_for_every_other_role_and_when_unreadable(tmp_p
 
 def _record(tmp_path, reply):
     project = make_project(tmp_path)
+    from _review_cli_harness import pin_reply
     run_tool(project, "init")
-    code, out = run_tool(project, "record", "--review-type", "spec", "--status", "completed", "--from", "spec-reviewer",
-                         "--payload-file", payload(tmp_path, CANONICAL_PAYLOAD_BASENAMES["spec"], json.dumps(reply)),
+    reply_file = payload(tmp_path, CANONICAL_PAYLOAD_BASENAMES["spec"], json.dumps(reply))
+    code, out = run_tool(project, "record", "--review-type", "spec", "--status", "completed", "--verdict", "pass", "--from", "spec-reviewer",
+                         *pin_reply(project, reply_file),
                          "--transport", "codex", "--transport-note", "gpt effort=high sandbox=read-only")
     assert code == 0, out
     return read_record(project, RUN_ID)["reviews"]["spec"]

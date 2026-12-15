@@ -6,9 +6,10 @@
 """Best-effort SubagentStop backstop for the three build review agents.
 
 The orchestrator owns validation and review recording (SKILL.md Step 8).
-This hook recovers only the raw reply, under the same canonical filename,
-while the run has a review record and that pass is not terminal. The spawn
-prompt names the run ID; hook subprocesses cannot rely on a shell export.
+This hook recovers only the raw reply. Pinned assignments use a separate
+candidate even beside a terminal PASS. Legacy unpinned assignments only
+fill an absent canonical payload while the row is pending.
+The spawn prompt names the run ID; hooks cannot rely on a shell export.
 The local imports avoid the shared/plugin ``lib`` collision (ADR-044).
 """
 from __future__ import annotations
@@ -27,8 +28,9 @@ from review_transcript import entry_text, last_assistant_reply, read_transcript_
 from review_unit_root import resolve_run_root  # noqa: E402
 
 RUN_ID_RE = re.compile(r"iterate-\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]*")
+_ASSIGNMENT_PIN_RE = re.compile(r"^(?:Review pin|Campaign recheck pin): ([0-9a-f]{40})\r?$", re.MULTILINE)
 TERMINAL_STATUSES = {"completed", "not_run", "not_applicable"}
-_FENCE_RE = re.compile(r"```(?:json)?\s*\n(.*?)```", re.DOTALL)
+_FENCE_RE = re.compile(r"```(?:json)?[ \t]*\r?\n(.*?)```", re.DOTALL | re.IGNORECASE)
 
 # Mirrors lib.review_payloads.CANONICAL_PAYLOAD_BASENAMES without importing lib.
 CANONICAL_BASENAME = {
@@ -86,6 +88,13 @@ def salvage_path(project_root: Path, run_id: str, review_type: str) -> Path:
     return reviews_json_path(project_root, run_id).with_name(CANONICAL_BASENAME[review_type])
 
 
+def assignment_pin(entries: list[dict], run_id: str) -> str | None:
+    """Route only from the assignment, never from the reviewer's answer or a tool result."""
+    pins = {pin for entry in entries if entry.get("role") == "user"
+            if run_id in (text := entry_text(entry)) for pin in _ASSIGNMENT_PIN_RE.findall(text)}
+    return next(iter(pins)) if len(pins) == 1 else None
+
+
 def resolve_project_root() -> Path:
     env = os.environ.get("SHIPWRIGHT_PROJECT_ROOT", "").strip()
     return Path(env) if env else Path.cwd()
@@ -119,17 +128,28 @@ def main(argv: list[str] | None = None) -> int:
     if not reviews_json_path(project_root, run_id).exists():
         _diag("no reviews.json for this run under the resolved project root — refusing to salvage", run_id=run_id)
         return 0
-    if already_recorded(project_root, run_id, args.review_type):
+    pin = assignment_pin(entries, run_id)
+    if pin is None and already_recorded(project_root, run_id, args.review_type):
         _diag(f"{args.review_type} already recorded in reviews.json — hook is a no-op", run_id=run_id)
         return 0
 
-    reply = last_assistant_reply(entries, looks_like_review_payload)
-    if not reply:
-        _diag("no salvageable review payload found in transcript", run_id=run_id)
+    # A supplied final response is authoritative, even when it is not recordable.
+    final_text = payload.get("last_assistant_message")
+    reply = final_text if isinstance(final_text, str) and final_text.strip() else None
+    if reply is None and pin is None:
+        reply = last_assistant_reply(entries, looks_like_review_payload)  # legacy, unpinned only
+    # A pinned review must see an unrecordable final answer rather than reuse an older PASS.
+    if not reply or (pin is None and not looks_like_review_payload(reply)):
+        _diag("no salvageable review payload in the final reply", run_id=run_id)
         return 0
 
     out_path = salvage_path(project_root, run_id, args.review_type)
+    if pin is not None:
+        out_path = project_root / ".shipwright" / "runs" / run_id / "review-candidates" / pin / out_path.name
     try:
+        if not out_path.parent.resolve().is_relative_to(project_root.resolve()):
+            _diag("reply directory escapes the review worktree — refusing to salvage", run_id=run_id)
+            return 0
         out_path.parent.mkdir(parents=True, exist_ok=True)
         # Link only after the complete write: atomic publication without replacing a reply.
         with tempfile.TemporaryDirectory(prefix=".review-", dir=out_path.parent, ignore_cleanup_errors=True) as scratch:
@@ -152,7 +172,7 @@ def main(argv: list[str] | None = None) -> int:
     except FileExistsError:
         _diag("canonical reply already exists — hook is a no-op", run_id=run_id)
         return 0
-    except (OSError, UnicodeError):
+    except (OSError, RuntimeError, UnicodeError):
         _diag("could not write salvage file — hook must not block on it", run_id=run_id)
         return 0
     _diag(f"salvaged {args.review_type} reviewer reply: {out_path}", run_id=run_id)

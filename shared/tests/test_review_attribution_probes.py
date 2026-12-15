@@ -84,6 +84,41 @@ def test_re_pin_the_same_attempt_after_a_new_commit_overwrites_cleanly(git_origi
     assert result["pin"]["reviewed_head"] == second["reviewed_head"]
 
 
+@pytest.mark.covers("FR-01.11")
+def test_reentry_cannot_move_a_saved_review_range_at_the_same_head(git_origin_repo):
+    work, _ = git_origin_repo
+    state_path = work / ".shipwright" / "loop_state.json"
+    unit = {"id": "range", "branch": "main", "attempt": 0}
+    _write_loop_state(state_path, [unit])
+    new_base = _commit_file(work, "upstream.txt", "new base\n")
+    head = _commit_file(work, "feature.txt", "under review\n")
+    opts = {"project_root": str(work), "campaign_worktree": str(work), "loop_id": "r3-test"}
+    first = pin(state_path, "range", **opts)
+    assert first["reviewed_head"] == head and first["base_sha"] != new_base
+    unit["attempt"] = 1
+    _write_loop_state(state_path, [unit])
+    assert pin(state_path, "range", **opts)["diff_sha256"] == first["diff_sha256"]
+
+    subprocess.run(["git", "-C", str(work), "update-ref", "refs/remotes/origin/main", new_base], check=True)
+    with pytest.raises(ReviewAttributionError, match="review range changed"):
+        pin(state_path, "range", **opts)
+    result = verify(state_path, "range", against="reviewed_head", **opts)
+    assert result["pin"]["base_sha"] == first["base_sha"]
+    new_head = _commit_file(work, "feature.txt", "new review subject\n")
+    assert pin(state_path, "range", **opts)["reviewed_head"] == new_head
+
+    legacy_head = _commit_file(work, "feature.txt", "legacy review\n")
+    run_id = "iterate-2026-12-11-range"
+    reply = work / ".shipwright" / "runs" / run_id / "review-candidates" / legacy_head / "code_review_reply.json"
+    reply.parent.mkdir(parents=True)
+    reply.write_text('{"old_reply": true}\n', encoding="utf-8")
+    with pytest.raises(ReviewAttributionError, match="has no bound review range"):
+        pin(state_path, "range", run_id=run_id, **opts)
+    assert reply.read_text(encoding="utf-8") == '{"old_reply": true}\n'
+    ranges = work / ".shipwright" / "runs" / "r3-test" / "range" / "review-ranges"
+    assert not (ranges / f"{legacy_head}.json").exists()
+
+
 def test_verify_refuses_a_pin_file_belonging_to_a_different_unit_id(git_origin_repo):
     """Defense in depth (external plan review, openai, medium): even though
     `attempt_id` is already encoded in the pin's directory path, `verify`

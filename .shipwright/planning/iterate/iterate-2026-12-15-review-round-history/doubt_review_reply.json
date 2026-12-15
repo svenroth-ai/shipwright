@@ -1,0 +1,33 @@
+{
+ "stage": "doubt",
+ "gating": "advisory-must-address",
+ "trigger": "irreversible operations (immutable review record, history rewrite rules), git-backed concurrency under the record lock, cross-plugin edge (shipwright-build hook writing candidates read by shared recorder)",
+ "reviewed_commit": "20e0c36e5bb91edff95985fd696a83e235589f81",
+ "doubts": [
+  {
+   "severity": "high",
+   "lens": "boundary & contract",
+   "claim_under_doubt": "a new evidenced round after a rejection passes without --force in every normal standalone path",
+   "disproof_attempt": "Standalone run, spec at .shipwright/planning/iterate/<run_id>/plan.md or a date-mismatched spec such as 2026-12-11-review-round-history.md. A Stage-1 reject fixed only in the iterate spec is invisible to review_subject.subject_changes before F5c registers the spec, so approved_fix raises 'the PASS has unchanged reviewed content', the recorder exits 3, and --force does not get out either (F11 runs the same comparison). The tests miss it because the fixture pre-creates agent_docs/iterates/<RUN_ID>.json.",
+   "file": "shared/scripts/lib/review_subject.py (subject_changes: conventional names and the old_spec is None branch), shared/scripts/lib/review_rounds.py (approved_fix)",
+   "what_would_resolve_it": "Treat the run's own iterate plan as subject before F5c registration; add <run_id>/plan.md to the conventional set; add a regression test without a pre-created iterates/<run_id>.json."
+  },
+  {
+   "severity": "medium",
+   "lens": "hidden coupling & blast radius",
+   "claim_under_doubt": "the campaign skill text no longer routes a normal path through --force",
+   "disproof_attempt": "campaign-step-3-7-internal-reviews.md:29 still says to record not_run delegated-to-orchestrator on cap exhaustion, and lines 120-125 still say 3f-bis promotes and re-promotes rows with --force, which would overwrite an accepted PASS. Promoting a delegated placeholder to an evidenced PASS is still documented as --force (campaign-mode.md:921, :929-930, :1104).",
+   "file": "plugins/shipwright-iterate/skills/iterate/references/campaign-step-3-7-internal-reviews.md:29, :120-125; campaign-mode.md:921, :929-930, :1104-1105",
+   "what_would_resolve_it": "Rewrite :29 and :120-125; decide explicitly whether replacing a delegated placeholder with an evidenced PASS should also advance without --force, or record it as a known --force path the goal does not cover."
+  },
+  {
+   "severity": "low",
+   "lens": "concurrency & ordering",
+   "claim_under_doubt": "work under the record lock stays short enough for concurrent writers",
+   "disproof_attempt": "upsert_and_write holds file_lock (10 s default) while it runs git ancestry and tree diffs; on Windows with Defender a record after 2-3 rejected rounds may hold the lock several seconds, and a second writer fails with LockTimeout. No correctness loss.",
+   "file": "shared/scripts/lib/review_record_ops.py (upsert_and_write)",
+   "what_would_resolve_it": "Do the git checks before taking the lock, raise the timeout, or rebut by measuring."
+  }
+ ],
+ "summary": "The false-result blocks hold: PASS needs adapter, payload and pinned reviewed_commit; PASS on a rejected commit is refused; a PASS stays immutable without --force; a rejection is preserved in superseded even under --force; completed requires --verdict pass. One HIGH (spec-only fix before F5c registration), one MEDIUM (stale campaign skill text), one LOW (git work under the lock). Implementer must fix or rebut each."
+}

@@ -35,11 +35,10 @@ from __future__ import annotations
 import re
 from pathlib import PurePosixPath
 
-from lib.fr_classification import (
-    SPEC_IMPACT_VALUES,
-    is_behavior_affecting,
-    is_valid_none_reason,
-)
+if __package__:
+    from .fr_classification import SPEC_IMPACT_VALUES, is_behavior_affecting, is_valid_none_reason
+else:  # shared/scripts/lib on sys.path in plugin compatibility readers
+    from fr_classification import SPEC_IMPACT_VALUES, is_behavior_affecting, is_valid_none_reason
 
 #: Canonical planning root, kept as one full literal rather than assembled from
 #: segments: the artifact-path-canon lint matches the canonical string, and a

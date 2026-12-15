@@ -24,6 +24,7 @@ present as a clean review history.
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -35,14 +36,19 @@ from lib.iterate_entry import find_entry_by_run_id  # noqa: E402
 from lib.review_record import (  # noqa: E402
     RECORDABLE_TYPES,
     ReviewRecordError,
+    entry_for,
     is_safe_run_id,
     pending_types,
     read_record,
     record_path,
 )
 
+from lib.review_proof import native_delivery_problem  # noqa: E402
+from lib.review_rounds import NATIVE_REVIEWERS, is_evidenced_pass, is_rejection  # noqa: E402
+
 from .common import CheckResult, Severity  # noqa: E402
-from .git_helpers import _run_git  # noqa: E402
+from .git_blob_read import GitReadError, committed_bytes_reader  # noqa: E402
+from .git_helpers import _run_git, git_context  # noqa: E402
 # The substance predicates — "does this answer mean what it says" — live next door.
 from .review_record_floor import (  # noqa: E402
     CHECK_NAME,
@@ -165,7 +171,14 @@ def check_review_record(project_root: Path, run_id: str, commit_hash: str = "") 
     if stage1 is not None:
         return stage1
 
-    committed = _committed_check(project_root, run_id, commit_hash)
+    for review_type in NATIVE_REVIEWERS:
+        row = entry_for(record, review_type)
+        if is_rejection(row):
+            return CheckResult(CHECK_NAME, False, f"`{review_type}` rejected the change; record a new evidenced round on the fix.")
+        if row.get("status") == "completed" and not is_evidenced_pass(row):
+            return CheckResult(CHECK_NAME, False, f"`{review_type}` is completed without an evidenced PASS; record the reviewer's reply and verdict.")
+
+    committed = _committed_check(project_root, run_id, commit_hash, record)
     if committed is not None:
         return committed
 
@@ -176,30 +189,21 @@ def check_review_record(project_root: Path, run_id: str, commit_hash: str = "") 
     )
 
 
-def _committed_check(project_root: Path, run_id: str, commit_hash: str) -> CheckResult | None:
-    """The record must be IN THE COMMIT, not merely in the working tree.
-
-    Without this the gate is satisfiable by a file that never ships: F6 stages an
-    explicit per-path list, the run dir is easy to omit, and the worktree is
-    removed after the PR merges — so a green F11 would be compatible with the
-    artifact vanishing, which is precisely the "nobody wrote it down" outcome the
-    record exists to abolish. Mirrors ``check_events_has_commit``'s AC4 layer.
-
-    Skipped when the path is untracked/gitignored in this project (nothing to
-    assert) or when no commit is supplied.
-    """
-    if not commit_hash:
-        return None
+def _committed_check(project_root: Path, run_id: str, commit_hash: str, record: dict) -> CheckResult | None:
+    """Verify the review record and the active PASS replies that actually ship."""
+    if not commit_hash or git_context(project_root) == "not_git":
+        return None  # no Git delivery to attest
     rel = f".shipwright/planning/iterate/{run_id}/reviews.json"
-    rc, _, _ = _run_git(project_root, "ls-files", "--error-unmatch", rel)
-    if rc != 0:
-        return None  # untracked here by policy — working-copy presence is all there is
-    rc, _, _ = _run_git(project_root, "cat-file", "-e", f"{commit_hash}:{rel}")
-    if rc == 0:
-        return None
-    return CheckResult(
-        CHECK_NAME, False,
-        f"the review record is tracked but is NOT in commit {commit_hash[:8]} — "
-        "F6 did not stage it, so it would never reach the PR and would be lost "
-        f"when the worktree is removed. Run `git add {rel}` and amend/commit.",
-    )
+    read = committed_bytes_reader(project_root, commit_hash)
+    try:
+        content = read(rel)
+        if content is None and _run_git(project_root, "check-ignore", "-q", rel)[0] == 0:
+            return None  # the project git-ignores its review records: the working copy is all there is
+        if content is None:
+            return CheckResult(CHECK_NAME, False, f"{rel} is NOT in commit {commit_hash[:8]}. Stage and commit it.")
+        if json.loads(content) != record:
+            return CheckResult(CHECK_NAME, False, f"{rel} in commit {commit_hash[:8]} differs from the verified record.")
+    except (GitReadError, ValueError) as exc:
+        return CheckResult(CHECK_NAME, False, f"Cannot verify the committed review record: {exc}")
+    problem = native_delivery_problem(project_root, rel, commit_hash, record, read)
+    return CheckResult(CHECK_NAME, False, problem) if problem else None

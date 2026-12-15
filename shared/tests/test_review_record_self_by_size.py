@@ -50,6 +50,8 @@ def _write(root: Path, *, reviewed: tuple[str, ...] = ("spec", "code"),
             entry = _skipped("self", CODE)
         elif review_type in reviewed:
             entry = make_entry(review_type, "completed", recorded_by="code-reviewer")
+            if review_type in {"spec", "code", "doubt"}:
+                entry.update(verdict="pass", payload_sha256="a" * 64)
         else:
             entry = _skipped(review_type, "diff-below-threshold")
         record = upsert_review(record, entry, force=True)

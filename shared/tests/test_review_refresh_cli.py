@@ -10,7 +10,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _review_cli_harness import RUN_ID  # noqa: E402
-from test_review_refresh import REFRESH, _args, _call, _cascade, _git  # noqa: E402
+from test_review_refresh import REFRESH, _args, _call, _cascade, _commit_proofs, _git  # noqa: E402
 from test_review_states import _identity, _seal, unit  # noqa: E402,F401
 
 pytestmark = pytest.mark.covers("FR-01.28/AC75")
@@ -45,7 +45,7 @@ def test_a_newer_uncommitted_result_is_never_overwritten_by_a_rebind_line(unit):
     _git(project, "checkout", "-q", "--orphan", "squashed")
     _git(project, "commit", "-qm", "squash")
     head = _git(project, "rev-parse", "HEAD")
-    assert "record_command" in _call_refresh(project, head)["spec"]
+    assert "record_command" not in _call_refresh(project, head)["spec"]
     record = next(project.rglob("reviews.json"))
     data = json.loads(record.read_text(encoding="utf-8"))
     data["reviews"]["spec"]["verdict"] = "reject"  # a newer result, not committed
@@ -63,6 +63,7 @@ def _call_refresh(project, head):
 def test_commit_works_from_a_relative_project_root(unit, monkeypatch):  # noqa: F811
     project, reviewed = unit
     _cascade(project, reviewed)
+    _commit_proofs(project)
     monkeypatch.chdir(project.parent)
     rc, out = _call(REFRESH, "commit", "--project-root", project.name, "--run-id", RUN_ID, "--diff-lines", "40")
     assert rc == 0 and json.loads(out)["attested"] is True
@@ -83,7 +84,7 @@ def test_a_newer_unrecorded_reply_stops_the_rebind_line(unit):  # noqa: F811
     _git(project, "checkout", "-q", "--orphan", "squashed")
     _git(project, "commit", "-qm", "squash")
     head = _git(project, "rev-parse", "HEAD")
-    assert "record_command" in _call_refresh(project, head)["spec"]
+    assert "record_command" not in _call_refresh(project, head)["spec"]
     reply = record_dir(project, RUN_ID) / "spec_review_reply.json"
     reply.write_text(json.dumps({"stage": "spec", "verdict": "REJECT"}), encoding="utf-8")
     spec = _call_refresh(project, head)["spec"]
@@ -156,5 +157,6 @@ def test_a_stale_doubt_with_unchanged_code_is_rebound_through_the_report(unit): 
     (record_dir(project, RUN_ID) / "doubt_review_reply.json").write_text(
         '{"doubts": [], "summary": "none"}', encoding="utf-8")
     doubt = _refresh_at(project, _squashed(project))["reviews"]["doubt"]
-    assert doubt["state"] == "stale" and "--review-type doubt" in doubt["record_command"]
+    assert doubt["state"] == "stale" and "record_command" not in doubt
+    assert "keep the original PASS" in doubt["next_step"]
 

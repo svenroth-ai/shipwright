@@ -10,7 +10,6 @@ import contextlib
 import importlib.util
 import io
 import json
-import subprocess
 import sys
 from pathlib import Path
 
@@ -100,16 +99,14 @@ def _agrees(project: Path, head: str) -> dict:
     return report
 
 
-def _write_replies(project: Path) -> None:
-    """The reviewers' reply files the printed line rebuilds each row from (committed by the tests)."""
-    from lib.review_record_core import record_dir
-    folder = record_dir(project, RUN_ID)
-    (folder / "spec_review_reply.json").write_text(SPEC_REPLY, encoding="utf-8")
-    (folder / "code_review_reply.json").write_text(CODE_REPLY, encoding="utf-8")
-
-
 def _cascade(project: Path, reviewed: str) -> None:
     _tiered_cascade(project, reviewed)
+
+
+def _commit_proofs(project: Path) -> None:
+    paths = [str(p) for p in project.rglob("*_review_reply.json")]
+    _git(project, "add", *paths)
+    _git(project, "commit", "-qm", "Commit reviewer proofs", "--", *paths)
 
 
 def test_all_current_when_only_artifacts_changed(unit):
@@ -148,8 +145,8 @@ def test_a_merge_of_main_touching_docs_only_is_stale_for_docs(unit):
     report = _agrees(project, _seal(project))
     assert report["reviews"]["spec"]["state"] == "stale"
     assert report["reviews"]["spec"]["files"] == ["docs/guide.md"]
-    assert "re-bind only if this docs change" in report["reviews"]["spec"]["action"]
-    assert "record_review_pass.py" in report["reviews"]["spec"]["conditional_record_command"]
+    assert "conditional_record_command" not in report["reviews"]["spec"]
+    assert "keep the original PASS" in report["reviews"]["spec"]["next_step"]
     assert "evidence" not in report["reviews"]["spec"], "a merge descends from the reviewed commit: no squash line"
     assert report["reviews"]["code"]["state"] == "stale"
 
@@ -166,7 +163,7 @@ def test_a_squash_is_stale_with_an_evidence_line_for_the_orchestrator(unit):
     assert report["attested"] is False and spec["state"] == "stale"
     assert "not an ancestor" in spec["reason"] and spec["files"] == []
     assert "no code file differs" in spec["evidence"] and "non-code path" in spec["evidence"] and spec["reviewed_commit"] == reviewed
-    assert "record_command" in spec
+    assert "record_command" not in spec and "keep the original PASS" in spec["next_step"]
 
 
 def test_a_missing_row_is_missing_with_a_next_step(unit):
@@ -190,6 +187,7 @@ def test_no_record_at_all_is_missing_for_all_three(unit):
 def test_commit_previews_a_temporary_object_without_moving_anything(unit):
     project, reviewed = unit
     _cascade(project, reviewed)
+    _commit_proofs(project)
     head_before = _git(project, "rev-parse", "HEAD")
     (project / "src" / "stray.py").write_text("y = 1\n", encoding="utf-8")
     _git(project, "add", "src/stray.py")
@@ -208,6 +206,7 @@ def test_commit_previews_a_temporary_object_without_moving_anything(unit):
 def test_commit_write_commits_only_the_review_record(unit):
     project, reviewed = unit
     _cascade(project, reviewed)
+    _commit_proofs(project)
     (project / "src" / "stray.py").write_text("y = 1\n", encoding="utf-8")
     _git(project, "add", "src/stray.py")
     rc, out = _call(REFRESH, "commit", *_args(project, "--diff-lines", LINES, "--write"))
@@ -249,25 +248,21 @@ def _tiered_cascade(project: Path, reviewed: str) -> None:
     rc, out = run_tool(project, "record", "--review-type", "doubt", "--status", "not_applicable",
                        "--reason-code", "diff-below-threshold", "--disposition", "Stage 3 did not trigger")
     assert rc == 0, out
-    _write_replies(project)
 
 
 def test_the_printed_line_runs_and_rebinds_the_row_at_head(unit):
-    import shlex
+    """Refresh now diagnoses currency rather than issuing an overwrite command."""
     project, reviewed = unit
     _tiered_cascade(project, reviewed)
     _git(project, "add", "-A")
     _git(project, "checkout", "-q", "--orphan", "squashed")
     _git(project, "commit", "-qm", "squash")
-    head = _git(project, "rev-parse", "HEAD")
-    spec = _refresh(project, head)["reviews"]["spec"]
-    # the reviewer's reply file must exist for the line to run
-    reply = project / ".shipwright" / "planning" / "iterate" / RUN_ID / "spec_review_reply.json"
-    reply.write_text(SPEC_REPLY, encoding="utf-8")
-    done = subprocess.run(shlex.split(spec["record_command"]), capture_output=True, text=True)
-    assert done.returncode == 0, done.stdout + done.stderr
-    rows = json.loads(next(project.rglob("reviews.json")).read_text(encoding="utf-8"))["reviews"]
-    assert rows["spec"]["reviewed_commit"] == head
+    record = next(project.rglob("reviews.json"))
+    before = record.read_bytes()
+    spec = _refresh(project, _git(project, "rev-parse", "HEAD"))["reviews"]["spec"]
+    assert spec["state"] == "stale" and spec["reviewed_commit"] == reviewed
+    assert "record_command" not in spec and "keep the original PASS" in spec["next_step"]
+    assert record.read_bytes() == before
 
 
 @pytest.mark.parametrize("diff_lines,expect", [(40, "current"), (400, "missing"), (None, "missing")])

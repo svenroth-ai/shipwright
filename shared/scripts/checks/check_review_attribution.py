@@ -151,7 +151,7 @@ def invalidate(state_path, unit_id: str, *, project_root: str, campaign_worktree
 # does nothing there; validated explicitly below so a mis-typed invocation
 # fails loudly instead of silently no-op'ing (code-review round 2, low).
 _MODE_ONLY_FLAGS = {
-    "pin": {"default_branch", "review_skipped", "pr_node_id", "pr_head_ref", "pr_base_ref"},
+    "pin": {"default_branch", "review_skipped", "pr_node_id", "pr_head_ref", "pr_base_ref", "run_id"},
     "ship": {"shipped_head"},
     "verify": {"against", "expect_file"},
     "invalidate": {"reason"},
@@ -160,7 +160,7 @@ _FLAG_CLI_NAMES = {
     "default_branch": "--default-branch", "review_skipped": "--review-skipped",
     "pr_node_id": "--pr-node-id", "pr_head_ref": "--pr-head-ref",
     "pr_base_ref": "--pr-base-ref", "shipped_head": "--shipped-head",
-    "against": "--against", "expect_file": "--expect-file", "reason": "--reason",
+    "against": "--against", "expect_file": "--expect-file", "reason": "--reason", "run_id": "--run-id",
 }
 
 
@@ -184,6 +184,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--pr-node-id", default=None)
     parser.add_argument("--pr-head-ref", default=None)
     parser.add_argument("--pr-base-ref", default=None)
+    parser.add_argument("--run-id", help="Iterate run whose saved replies must have a bound review range")
 
     # --mode ship only
     parser.add_argument("--shipped-head", default=None)
@@ -223,7 +224,7 @@ def main(argv: list[str] | None = None) -> int:
                 project_root=args.project_root, campaign_worktree=args.campaign_worktree,
                 loop_id=args.loop_id, default_branch=args.default_branch,
                 review_skipped=args.review_skipped, pr_node_id=args.pr_node_id,
-                pr_head_ref=args.pr_head_ref, pr_base_ref=args.pr_base_ref,
+                pr_head_ref=args.pr_head_ref, pr_base_ref=args.pr_base_ref, run_id=args.run_id,
             )
             if args.json:
                 print(json.dumps(result, indent=2, ensure_ascii=False))

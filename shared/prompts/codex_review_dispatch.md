@@ -44,9 +44,11 @@ has (brief + spec only). Only a **real Codex CLI driver** runs it through
 `shipwright-plan:architecture-internal-reviewer` through the Agent tool like
 the other reviewers. Either way the pass shows `Ran: yes`.
 
-Only when **Codex CLI itself is driving** — for role `spec` in an iterate, first build the AC claims
-(one line; `{base_ref}` is the merge-base ref the reviewed diff used, never `HEAD~1`):
-`uv run "{shared_root}/scripts/tools/ac_claims.py" build --project-root "{project_root}" --run-id "{run_id}" --base-ref "{base_ref}"`.
+Only when **Codex CLI itself is driving** — for a cascade, pin the full Git SHA of the intended
+review target branch tip (`{base_tip}`) and of the reviewed commit (`{reviewed}`). Use the campaign's
+pinned diff target or the standalone change's actual base branch, never an arbitrary ancestor or a
+moving branch name. For role `spec` in an iterate, build the optional AC claims using that same target:
+`uv run "{shared_root}/scripts/tools/ac_claims.py" build --project-root "{project_root}" --run-id "{run_id}" --base-ref "{base_tip}"`.
 Any output other than `{path, claims>0}` (`claims: 0`, `"status": "skipped"`, exit 2, an error) = no
 claims file: omit `--claims-file`. Then run:
 
@@ -60,7 +62,9 @@ uv run "{shared_root}/scripts/tools/review_via_codex.py" \
     plugins/shipwright-plan/agents/architecture-internal-reviewer.md}" \
   --spec-file "{the spec/section-plan file — all five roles take this; for
     architecture_internal the SANITIZED spec copy, never the real spec}" \
-  --diff-file "{the diff file — required for role spec|code|doubt, omit for plan_review}" \
+  --base-tip "{base_tip — full target branch tip SHA; cascade roles only}" \
+  --reviewed-commit "{reviewed — full reviewed commit SHA; cascade roles only}" \
+  --run-id "{run_id — pinned standalone cascade only; use --campaign-run-id at 3f-bis}" \
   --plan-file "{the plan file — required for role plan_review only}" \
   --brief-file "{architecture_brief.md — required for role architecture_internal only}" \
   --out-dir "{project_root}/.shipwright/planning/iterate/{run_id}/" \
@@ -79,19 +83,24 @@ Ambient env reaches this call for free — Codex CLI's own
 `shell_environment_policy.inherit=all` already carries it through — so no
 change to this doc's fixed per-role commands is needed to use it.
 
-Unlike the project-config key, an env-var override leaves no durable trace
-anywhere (no git history, no `reviews.json` entry) — only the resolved model
-in this call's own stdout. Set it per-invocation
+Set a model override per-invocation
 (`SHIPWRIGHT_CODEX_REVIEW_MODEL=... uv run ...`), not `export`ed into a
 standing shell, so a forgotten value cannot silently steer every later
 review in that shell.
 
-`--spec-file` is always required. `--diff-file` is required for `spec`/`code`/
-`doubt` (omit `--plan-file`); `--plan-file` is required for `plan_review`
-(omit `--diff-file`); `--brief-file` is required for `architecture_internal`
-(omit `--diff-file` and `--plan-file` — this pass never sees a plan) — the same two paths each agent `.md` already documents
-receiving from an Agent-tool spawn (code-reviewer REJECT, 2026-09-17: without
-these the transport has no channel for the review subject at all).
+`--spec-file` is always required. A pinned `spec`/`code`/`doubt` review takes both
+commit flags, its run ID and no `--diff-file`. Git finds the unique common base and generates the
+reviewed diff from that base to `{reviewed}`. Unpinned `--diff-file` reviews do not
+produce commit-bound evidence. `--plan-file` is required for `plan_review` and
+`--brief-file` for `architecture_internal`; neither uses commit flags or a diff.
+At campaign 3f-bis, replace `--run-id` with `--campaign-run-id "{run_id}"` and pass the verifier's `.spec` as `--spec-file`.
+The dispatcher checks that path against the committed binding and reads its Git blob.
+Every pinned dispatch saves the reply in the run's pin-addressed `review-candidates` directory before reporting
+`completed`, without replacing an existing reply. Hand that path directly to the recorder; add `--campaign-recheck`
+only at 3f-bis. Recover an existing candidate before redispatch; a collision is not a new verdict.
+If stdout was lost, use the candidate's `codex_transport` object in place of the stdout result:
+its `verdict`, `record_outcome_args`, and `transport_note` are saved together. Pass arguments as
+argv tokens, never shell code. Do not resolve the model again or guess missing legacy metadata.
 
 One role's worst case is up to 600s; the three review-cascade roles run
 **sequentially**, never in parallel (a flat-fee Codex subscription's own
@@ -101,13 +110,17 @@ short-lived foreground timeout.
 
 Parse the printed JSON line:
 
-- **`status: "completed"`** — `canonical_path` is the already
-  schema-validated payload file. `model` is the EFFECTIVE Codex model that
+- **`status: "completed"`** — `canonical_path` is the schema-validated reply. For iterate
+  cascade roles it is a separate candidate with the canonical basename. Pass it directly to
+  the recorder; do not copy it over a recorded reply. The recorder publishes it in the run
+  directory only after accepting the round. `model` is the EFFECTIVE Codex model that
   actually ran (config/override resolved, or the hardcoded default).
-  - **`role` is `spec`/`code`/`doubt`:** record it with
-    `record_review_pass.py record --run-id "{run_id}" --review-type
-    {spec|code|doubt} --status completed --from {spec|code|doubt}-reviewer
-    --payload-file "{canonical_path}" --transport codex --transport-note
+  - **`role` is `spec`/`code`/`doubt`:** `completed` describes transport, not approval.
+    A pinned reply returns `verdict` and `record_outcome_args` (one argv token per item).
+    If those fields are absent, stop: the reply is not recordable. Record the returned result with
+    `record_review_pass.py record --project-root "{worktree_root}" --run-id "{run_id}" --review-type
+    {spec|code|doubt} {record_outcome_args} --reviewed-commit "{reviewed}"
+    --from {spec|code|doubt}-reviewer --payload-file "{canonical_path}" --transport codex --transport-note
     "{transport_note}"` (no `--model-tier` — the row carries no legal Claude
     tier; the floor verifier already exempts a `codex`-transport row rather
     than reading one). `{transport_note}` is the JSON result's own

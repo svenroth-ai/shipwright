@@ -24,7 +24,7 @@ sys.path.insert(0, str(_SHARED / "scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _review_cli_harness import (  # noqa: E402
-    CODE_REVIEWER_REPLY, RUN_ID, RUNNER_REASON_CODES, SELF_REVIEW_REPLY, make_project, payload, run_tool,
+    NONBLOCKING_CODE_REPLY, RUN_ID, RUNNER_REASON_CODES, SELF_REVIEW_REPLY, make_project, payload, run_tool,
 )
 from lib.review_unavailable import artifact_paths  # noqa: E402
 from tools.verifiers.review_record_check import check_review_record  # noqa: E402
@@ -76,12 +76,11 @@ def test_campaign_runner_with_an_unavailable_external_review_finishes_loudly(tmp
     assert card["status"] == "triage" and RUN_ID in card["title"]
 
     # 3f-bis: the orchestrator runs Stage 1 + 2 and promotes the rows.
-    _ok(run_tool(project, "record", "--review-type", "spec", "--status", "completed",
-                 "--from", "spec-reviewer", "--payload-file",
-                 payload(raw.parent, "spec_review_reply.json", SPEC_PASS), "--force"))
-    _ok(run_tool(project, "record", "--review-type", "code", "--status", "completed",
-                 "--from", "code-reviewer", "--payload-file",
-                 payload(raw.parent, "code_review_reply.json", CODE_REVIEWER_REPLY), "--force"))
+    from _review_cli_harness import pin_reply
+    for kind, reply in (("spec", SPEC_PASS), ("code", NONBLOCKING_CODE_REPLY)):
+        reply_file = payload(raw.parent, f"{kind}_review_reply.json", reply)
+        _ok(run_tool(project, "record", "--review-type", kind, "--status", "completed", "--verdict", "pass",
+                     "--from", f"{kind}-reviewer", *pin_reply(project, reply_file), "--force"))
     merged_view = check_review_record(project, RUN_ID)
     assert merged_view.ok is True, merged_view.detail
     assert "did NOT run (unavailable): external_code" in merged_view.detail

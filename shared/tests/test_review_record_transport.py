@@ -64,12 +64,11 @@ def _record_with_transport(root: Path, transport: str | None) -> None:
     for review_type in REVIEW_TYPES:
         if review_type not in ("code", "spec"):
             record = upsert_review(record, background_row(review_type, WHY), force=True)
-    record = upsert_review(record, make_entry(
-        "spec", STATUS_COMPLETED, recorded_by="spec-reviewer", model_tier="opus"))
-    code_kwargs = {"recorded_by": "code-reviewer"}
-    if transport is not None:
-        code_kwargs["transport"] = transport
-    record = upsert_review(record, make_entry("code", STATUS_COMPLETED, **code_kwargs))
+    evidence = {"verdict": "pass", "payload_sha256": "a" * 64}
+    spec = make_entry("spec", STATUS_COMPLETED, recorded_by="spec-reviewer", model_tier="opus")
+    record = upsert_review(record, {**spec, **evidence})
+    code = make_entry("code", STATUS_COMPLETED, recorded_by="code-reviewer", transport=transport)
+    record = upsert_review(record, {**code, **evidence})
     write_record(root, RUN, record)
 
 

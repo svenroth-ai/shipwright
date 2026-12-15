@@ -43,8 +43,16 @@ if args and args[0] == "exec":
         payload = {
             "reviewer": "opus-plan-reviewer", "severity": "low", "findings": [], "summary": "ok",
         }
+    elif "spec" in Path(schema_path).name:
+        payload = {"stage": "spec-compliance", "verdict": "PASS", "spec_citations": [],
+                   "summary": "ambiguous result", "ac_verdicts": None}
+        out_path.write_text('{"verdict":"REJECT",' + json.dumps(payload)[1:], encoding="utf-8")
+        sys.exit(0)
     else:
         payload = {"section": "e2e-fixture", "review": [], "notes": None}
+        if "Fixture: reject this change" in sys.stdin.read():
+            payload["review"] = [{"severity": "high", "category": "correctness", "file": "change.txt",
+                                  "line": 1, "finding": "Fixture rejection", "suggestion": None, "source": None}]
     out_path.write_text(json.dumps(payload), encoding="utf-8")
     sys.exit(0)
 sys.exit(1)
@@ -146,3 +154,117 @@ def test_real_subprocess_launch_plan_review_role_with_configured_model(
     assert payload["model"] == "gpt-6-astra"
     canonical = out_dir / "plan_review_reply.json"
     assert canonical.exists()
+
+
+@pytest.mark.covers("FR-01.29/AC11", "FR-01.29/AC31")
+def test_pinned_review_ignores_worktree_and_refuses_a_supplied_diff(tmp_path, monkeypatch, capsys):
+    from _review_cli_harness import RUN_ID
+    from test_review_round_history import _commit, _git
+    from tools import review_via_codex
+
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "config", "user.name", "Test")
+    _git(tmp_path, "config", "user.email", "test@example.test")
+    base = _commit(tmp_path, "base")
+    reviewed = _commit(tmp_path, "the pinned subject")
+    _git(tmp_path, "checkout", "-q", "--detach", base)
+    tip = _commit(tmp_path, "target branch only")
+    (tmp_path / "change.txt").write_text("working-tree drift", encoding="utf-8")
+    spec = tmp_path / "spec.md"
+    spec.write_text("review contract", encoding="utf-8")
+    stale = tmp_path / "stale.diff"
+    stale.write_text("+ stale change", encoding="utf-8")
+    sent = []
+
+    def capture(_role, _root, prompt, _out_dir, **kwargs):
+        sent.append((prompt, kwargs["reviewed_commit"]))
+        return {"status": "completed"}
+
+    monkeypatch.setattr(review_via_codex, "run_codex_review", capture)
+    args = ["--role", "code", "--worktree-root", str(tmp_path), "--agent-md", str(spec),
+            "--out-dir", str(tmp_path / "reviews"), "--spec-file", str(spec), "--base-tip", tip, "--run-id", RUN_ID]
+    assert review_via_codex.main(args) == 1 and not sent
+    assert "requires --reviewed-commit and --base-tip" in capsys.readouterr().out
+    assert review_via_codex.main([*args, "--reviewed-commit", reviewed, "--diff-file", str(stale)]) == 1
+    assert "generates its own diff" in capsys.readouterr().out and not sent
+    assert review_via_codex.main([*args, "--reviewed-commit", "HEAD"]) == 1 and not sent
+    assert "full Git commit SHAs" in capsys.readouterr().out
+    assert review_via_codex.main([*args, "--reviewed-commit", reviewed]) == 0
+    [(prompt, pinned)] = sent
+    assert pinned == reviewed and "+the pinned subject" in prompt and "-base" in prompt
+    assert "target branch only" not in prompt and "working-tree drift" not in prompt
+
+
+@pytest.mark.covers("FR-01.29/AC11", "FR-01.29/AC31")
+@pytest.mark.parametrize("campaign", [False, True])
+def test_codex_reply_needs_no_driver_write_to_survive_reentry(tmp_path, monkeypatch, capsys, campaign):
+    from _review_cli_harness import RUN_ID
+    from lib.review_attestation import campaign_candidate_problem
+    from lib.review_record_core import record_path
+    from test_review_round_history import _commit, _git
+    from tools import record_review_pass, review_via_codex
+
+    _install_fake_codex(tmp_path)
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ.get('PATH', '')}")
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "config", "user.name", "Test")
+    _git(tmp_path, "config", "user.email", "test@example.test")
+    base = _commit(tmp_path, "base")
+    spec_rel = ".shipwright/planning/iterate/campaigns/test/sub-iterates/C1-review.md"
+    spec = tmp_path / spec_rel
+    spec.parent.mkdir(parents=True)
+    spec.write_text("Fixture: reject this change", encoding="utf-8")
+    entry = tmp_path / ".shipwright/agent_docs/iterates" / f"{RUN_ID}.json"
+    entry.parent.mkdir(parents=True)
+    entry.write_text(json.dumps({"run_id": RUN_ID, "spec": spec_rel}), encoding="utf-8")
+    if campaign:
+        _git(tmp_path, "add", spec_rel, str(entry))
+    reviewed = _commit(tmp_path, "reviewed subject")
+    agent = tmp_path / "agent.md"
+    agent.write_text("Review the pinned change.", encoding="utf-8")
+    out_dir = tmp_path / "unused"
+    args = ["--role", "code", "--worktree-root", str(tmp_path), "--agent-md", str(agent),
+            "--out-dir", str(out_dir), "--spec-file", str(spec), "--base-tip", base,
+            "--campaign-run-id" if campaign else "--run-id", RUN_ID, "--reviewed-commit", reviewed]
+    done = subprocess.run([sys.executable, str(_REVIEW_VIA_CODEX), *args],
+                          capture_output=True, encoding="utf-8", timeout=30, check=True)
+    result = json.loads(done.stdout)
+    saved = tmp_path / ".shipwright" / "runs" / RUN_ID / "review-candidates" / reviewed / "code_review_reply.json"
+    assert result["verdict"] == "reject" and Path(result["canonical_path"]) == saved
+    assert not out_dir.exists()
+    before = saved.read_bytes()
+    reply = json.loads(before)
+    assert reply["reviewed_commit"] == reviewed
+    assert reply["codex_transport"] == {key: result[key] for key in
+                                         ("model", "transport_note", "verdict", "record_outcome_args")}
+    _git(tmp_path, "commit", "--allow-empty", "-qm", "Later bookkeeping")
+    later = _git(tmp_path, "rev-parse", "HEAD")
+    problem = campaign_candidate_problem(tmp_path, RUN_ID, later)
+    assert problem and f"original review pin {reviewed}" in problem
+
+    spec.write_text("Fixture: approve this change", encoding="utf-8")
+    if campaign:
+        wrong = [str(agent) if i == args.index("--spec-file") + 1 else arg for i, arg in enumerate(args)]
+        assert review_via_codex.main([*wrong[:-1], later]) == 1
+        assert "does not match" in json.loads(capsys.readouterr().out)["reason"]
+        assert not (saved.parent.parent / later).exists()
+    assert review_via_codex.main(args) == 1
+    assert "candidate already exists" in json.loads(capsys.readouterr().out)["reason"]
+    assert saved.read_bytes() == before
+    provenance = json.loads(saved.read_bytes())["codex_transport"]
+    assert record_review_pass.main([
+        "record", "--project-root", str(tmp_path), "--run-id", RUN_ID, "--review-type", "code",
+        "--reviewed-commit", reviewed, "--from", "code-reviewer", "--payload-file", str(saved),
+        "--transport", "codex", "--transport-note", provenance["transport_note"],
+        *provenance["record_outcome_args"], *(["--campaign-recheck"] if campaign else []),
+    ]) == 0
+    row = json.loads(record_path(tmp_path, RUN_ID).read_text(encoding="utf-8"))["reviews"]["code"]
+    assert row["verdict"] == "reject" and row["transport_note"] == provenance["transport_note"]
+    capsys.readouterr()
+    assert review_via_codex.main(["--role", "spec", *args[2:]]) == 1
+    assert "repeats a JSON field" in json.loads(capsys.readouterr().out)["reason"]
+    assert not (saved.parent / "spec_review_reply.json").exists()
+    assert review_via_codex.main([*args[:-1], later]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["verdict"] == ("reject" if campaign else "pass")
+    assert Path(result["canonical_path"]).parent.name == later

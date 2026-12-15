@@ -117,6 +117,8 @@ def _seed(
             "findings": [], "provider": None, "completed_at": "2026-05-06T07:00:00Z",
             "disposition": None, "recorded_by": "code-reviewer",
             "parse_status": None, "raw_excerpt": None,
+            **({"verdict": "pass", "payload_sha256": "a" * 64}
+               if review_type in {"spec", "code", "doubt"} else {}),
         }
 
     review_dir = proj / ".shipwright" / "planning" / "iterate" / run_id

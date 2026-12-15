@@ -8,9 +8,13 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
+pytestmark = pytest.mark.covers("FR-01.11")
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from _review_cli_harness import RUN_ID, make_project, run_tool  # noqa: E402
+from _review_cli_harness import RUN_ID, make_project, native_pass_args, run_tool  # noqa: E402
 
 _SHARED = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_SHARED / "scripts"))
@@ -25,7 +29,7 @@ def _reviews(project: Path) -> dict:
 def test_transport_codex_round_trips_into_the_entry(tmp_path: Path) -> None:
     project = make_project(tmp_path)
     rc, out = run_tool(
-        project, "record", "--review-type", "code", "--status", "completed",
+        project, "record", *native_pass_args(project, "code"),
         "--recorded-by", "code-reviewer", "--transport", "codex",
     )
     assert rc == 0, out
@@ -35,7 +39,7 @@ def test_transport_codex_round_trips_into_the_entry(tmp_path: Path) -> None:
 def test_omitted_transport_leaves_no_stray_key(tmp_path: Path) -> None:
     project = make_project(tmp_path)
     rc, out = run_tool(
-        project, "record", "--review-type", "code", "--status", "completed",
+        project, "record", *native_pass_args(project, "code"),
         "--recorded-by", "code-reviewer",
     )
     assert rc == 0, out
@@ -45,7 +49,7 @@ def test_omitted_transport_leaves_no_stray_key(tmp_path: Path) -> None:
 def test_transport_note_round_trips_with_transport(tmp_path: Path) -> None:
     project = make_project(tmp_path)
     rc, out = run_tool(
-        project, "record", "--review-type", "code", "--status", "completed",
+        project, "record", *native_pass_args(project, "code"),
         "--recorded-by", "code-reviewer", "--transport", "codex",
         "--transport-note", "mid-run timeout, fell back to inherit",
     )
@@ -56,7 +60,7 @@ def test_transport_note_round_trips_with_transport(tmp_path: Path) -> None:
 def test_invalid_transport_value_rejected_at_the_cli(tmp_path: Path) -> None:
     project = make_project(tmp_path)
     rc, out = run_tool(
-        project, "record", "--review-type", "code", "--status", "completed",
+        project, "record", *native_pass_args(project, "code"),
         "--recorded-by", "code-reviewer", "--transport", "carrier-pigeon",
     )
     assert rc != 0
@@ -66,7 +70,7 @@ def test_invalid_transport_value_rejected_at_the_cli(tmp_path: Path) -> None:
 def test_transport_note_without_transport_rejected(tmp_path: Path) -> None:
     project = make_project(tmp_path)
     rc, out = run_tool(
-        project, "record", "--review-type", "code", "--status", "completed",
+        project, "record", *native_pass_args(project, "code"),
         "--recorded-by", "code-reviewer", "--transport-note", "orphaned note",
     )
     assert rc != 0
@@ -79,7 +83,7 @@ def test_transport_codex_with_model_tier_rejected(tmp_path: Path) -> None:
     than silently asserting a Claude tier the row was never answered by."""
     project = make_project(tmp_path)
     rc, out = run_tool(
-        project, "record", "--review-type", "code", "--status", "completed",
+        project, "record", *native_pass_args(project, "code"),
         "--recorded-by", "code-reviewer", "--transport", "codex", "--model-tier", "opus",
     )
     assert rc != 0

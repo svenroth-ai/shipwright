@@ -28,12 +28,6 @@ def project(tmp_path):
     return make_project(tmp_path)
 
 
-def _show(project: Path) -> dict:
-    code, out = run_tool(project, "show")
-    assert code == 0, out
-    return json.loads(out)["reviews"]
-
-
 @pytest.mark.covers("FR-01.11")
 def test_make_entry_carries_reason_code_and_omits_it_when_absent():
     assert make_entry("doubt", "not_run", disposition="closed by rule", reason_code="user-opt-out")["reason_code"] == "user-opt-out"
@@ -65,11 +59,12 @@ def test_a_bare_reason_code_rerun_repairs_the_marker_with_the_default_reason(pro
 
 @pytest.mark.covers("FR-01.11")
 def test_a_stage_1_reject_is_recorded_under_its_own_reason_code(project):
+    """The rejection code is reserved for an evidenced verdict, not a skip."""
     code, out = run_tool(project, "record", "--review-type", "spec", "--status", "not_run",
                          "--reason-code", "stage-1-rejected",
                          "--disposition", "Stage-1 REJECTED: AC2 is not implemented")
-    assert code == 0, out
-    assert _show(project)["spec"]["reason_code"] == "stage-1-rejected"
+    assert code == 2 and "--verdict reject" in out
+    assert run_tool(project, "show")[0] != 0
 
 
 @pytest.mark.covers("FR-01.11")
@@ -85,7 +80,9 @@ def test_a_skipped_marker_bound_row_can_be_corrected_with_force_and_no_marker(pr
     code, out = run_tool(project, "record", "--review-type", "plan", "--status", "not_run",
                          "--reason-code", "config-disabled", "--force")
     assert code == 0, out
-    assert _show(project)["plan"]["reason_code"] == "config-disabled"
+    rc, out = run_tool(project, "show")
+    assert rc == 0, out
+    assert json.loads(out)["reviews"]["plan"]["reason_code"] == "config-disabled"
 
 
 @pytest.mark.covers("FR-01.11")

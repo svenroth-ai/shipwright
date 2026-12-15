@@ -72,6 +72,8 @@ def _write_run(
             # real records carry at least one of the four traces.
             recorded_by=("code-reviewer" if status == "completed" else None),
         )
+        if status == "completed" and review_type in {"spec", "code", "doubt"}:
+            entry.update(verdict="pass", payload_sha256="a" * 64)
         if status != "completed":
             # The closed-vocabulary code every skipped pass now carries (U3).
             entry["reason_code"] = "trivial-auto" if complexity == "trivial" else "diff-below-threshold"

@@ -1,0 +1,6 @@
+{
+ "section": "iterate-2026-12-15-review-round-history",
+ "reviewed_commit": "20e0c36e5bb91edff95985fd696a83e235589f81",
+ "review": [],
+ "notes": "No blocking findings. The change blocks every false result (PASS without evidence, PASS on a rejected commit, overwritten PASS, lost rejection, completed without verdict) and lets reject->pass and reject->reject->pass through without --force; negative and positive tests cover each case. By design: a PASS followed by a later round still needs --force in a standalone run; --force can still replace a rejection and it stays readable under superseded; doubt has no rejection code (unchanged scope)."
+}

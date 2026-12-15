@@ -53,8 +53,8 @@ def _record(root: Path, **overrides):
     # No `force`: after the loop skip above this row is still `pending`, so the
     # normal path applies. Dropping it deliberately — a `force` that is not
     # needed hides the day it becomes needed.
-    record = upsert_review(record, make_entry("spec", STATUS_COMPLETED,
-                                              recorded_by="spec-reviewer"))
+    spec = make_entry("spec", STATUS_COMPLETED, recorded_by="spec-reviewer")
+    record = upsert_review(record, {**spec, "verdict": "pass", "payload_sha256": "a" * 64})
     for review_type, entry in overrides.items():
         record = upsert_review(record, entry, force=True)
     write_record(root, RUN, record)
@@ -93,23 +93,25 @@ def test_a_provider_is_evidence(tmp_path):
     assert check_review_record(tmp_path, RUN).ok is True
 
 
+@pytest.mark.covers("FR-01.29/AC11")
 def test_a_clean_internal_review_with_zero_findings_still_passes(tmp_path):
-    """The commonest honest case: the reviewer ran and found nothing. It carries
-    no findings and no provider — the adapter name is what proves it happened."""
+    """A validated reply with an empty findings array is still evidence."""
     _entry(tmp_path)
-    _record(tmp_path, code=make_entry(
-        "code", STATUS_COMPLETED, findings=[], recorded_by="code-reviewer"))
+    row = make_entry("code", STATUS_COMPLETED, findings=[], recorded_by="code-reviewer")
+    _record(tmp_path, code={**row, "verdict": "pass", "payload_sha256": "a" * 64})
 
     assert check_review_record(tmp_path, RUN).ok is True
 
 
-def test_findings_alone_are_evidence(tmp_path):
+@pytest.mark.covers("FR-01.29/AC11")
+def test_findings_alone_are_not_an_internal_pass(tmp_path):
     _entry(tmp_path)
     _record(tmp_path, code=make_entry(
         "code", STATUS_COMPLETED, recorded_by="none",
         findings=[{"finding": "a real one", "severity": "low"}]))
 
-    assert check_review_record(tmp_path, RUN).ok is True
+    outcome = check_review_record(tmp_path, RUN)
+    assert not outcome.ok and "without an evidenced PASS" in outcome.detail
 
 
 def test_small_complexity_has_no_floor(tmp_path):

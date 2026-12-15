@@ -171,7 +171,7 @@ never as quiet. A missing complexity in the F5c entry is in scope, not a skip.
 
 ### Invocation
 The code-reviewer subagent from `shipwright-build` is reused. Provide:
-- The diff (`git diff HEAD~1`) and the line `Project root: {project_root}`
+- The diff from the pinned merge base to the pinned reviewed commit, and the line `Project root: {project_root}`
 - The iterate spec or affected FR section
 - The self-review results
 
@@ -192,6 +192,10 @@ when a spawn cannot happen does it hand the cascade to the orchestrator's
 rule — that misreading is what let standalone runs finish with no internal
 review at all.
 
+Before each spawn, pin the target branch tip and the reviewed commit as full SHAs. Generate the diff from
+`git merge-base <pinned target tip> <reviewed commit>` to the reviewed commit. Give the reviewer that diff and
+put `Review pin: <full SHA>` on its own assignment line. Ask for that `reviewed_commit` in its JSON. Record immediately; commit fixes before re-review.
+
 All three stages run in this fixed order:
 
 1. **`spec-reviewer` (Stage 1, HARD-GATE).** Spec-compliance only: does the diff
@@ -200,7 +204,7 @@ All three stages run in this fixed order:
    returns PASS. Re-review the fixed diff until PASS. When the run froze AC items, Stage 1
    also gets the claims file and answers per AC (**Per-AC review** below).
 2. **`code-reviewer` (Stage 2, quality).** The existing 5-axis review, run only
-   behind a Stage-1 PASS.
+   behind a Stage-1 PASS. A blocking finding is a Stage-2 rejection.
 3. **`doubt-reviewer` (Stage 3, conditional, advisory).** After Stage 2 passes,
    and **only** when the diff touches a non-trivial surface — migrations,
    async/concurrency, cross-plugin imports, or irreversible ops — a fresh-context,
@@ -615,33 +619,23 @@ canonical path in the same command (e.g.
 `... > .shipwright/planning/iterate/{run_id}/external-plan-review-raw.json`)
 so the write lands before the agent ever reasons about the result. **This is a
 mitigation, not a guarantee** — it is agent-followed prose, not code-enforced,
-and a compaction landing in the instant between a subagent returning and this
-write happening can still lose the finding. For the Step 8 cascade specifically
-(`spec-reviewer`/`code-reviewer`/`doubt-reviewer`), the `SubagentStop` hook
-`write-review-payload-on-stop.py` (`plugins/shipwright-build/hooks/hooks.json`)
-is the code-level backstop for exactly that window: it fires synchronously as
-part of the subagent's own lifecycle, independent of the orchestrator's
-remaining context, and salvages the raw reply directly to the SAME canonical
-basename Step 8's own write targets (the table below — `spec_review_reply.json`
-/ `code_review_reply.json` / `doubt_review_reply.json`) if `reviews.json`
-doesn't already show the type terminal by the time the subagent stops, so a
-resuming session records straight from that path with no extra copy step
-(trg-3b206c08). It requires the spawn prompt to state the run_id in plain text
-(SKILL.md Step 8) — the hook can only read it from the subagent's own
-transcript, never from an env var (`SHIPWRIGHT_RUN_ID` is documented, in this
-same repo, as unreliable for a Claude-Code-launched hook subprocess). No
-equivalent hook exists for `external_review.py` (a plain CLI call, not a
-Task-tool subagent) — the stdout-redirect instruction above is what closes
-that window instead.
+and compaction can interrupt the handoff. For the native cascade, give the Agent the plain run ID
+and `Review pin:` assignment line. `write-review-payload-on-stop.py` saves the reply under
+`.shipwright/runs/{run_id}/review-candidates/{reviewed_commit}/` with its canonical basename.
+Use that candidate if saved; otherwise save the handback there verbatim, without replacing an
+existing candidate. Never write a native handback to the tracked review directory yourself.
+The recorder publishes accepted replies there under its lock; a refused round leaves that file alone.
+The hook reads the run ID from the assignment transcript, not `SHIPWRIGHT_RUN_ID`.
 
-**A pass that RAN** — write the reviewer's reply to a file verbatim (raw JSON,
-or the whole message with its ```json block; both are accepted) and hand it over:
+**A pass that RAN** — pass the saved reply. For a native cascade use the candidate path above with
+`--verdict pass --reviewed-commit <pin>` and exactly one JSON object, raw or fenced without prose.
+For other reply formats, use the tracked directory and adapter below:
 
 ```bash
 uv run "{shared_root}/scripts/tools/record_review_pass.py" record \
   --project-root "{project_root}" --run-id "{run_id}" \
-  --review-type {self|plan|spec|code|doubt|external_code|plan_internal|architecture_internal} --status completed \
-  --from {self-review|spec-reviewer|code-reviewer|doubt-reviewer|external-review-json|external-prose} \
+  --review-type {self|plan|external_code} --status completed \
+  --from {self-review|external-review-json|external-prose} \
   --payload-file "{project_root}/.shipwright/planning/iterate/{run_id}/{canonical basename for this --review-type — table below}" \
   [--model-tier {resolved review tier}] [--provider openrouter] [--marker-status completed]
 ```
@@ -675,11 +669,9 @@ a completed marker, while a skipped marker cannot carry reviewer evidence.
 is the single source of truth `record_review_pass.py record` validates
 `--payload-file` against (exit 2 on a mismatch); this table must always
 restate that dict's values verbatim, never invent its own (trg-3b206c08).
-**One name per kind, not per round:** when a pass loops (a Stage 1 REJECT
-re-run, an external `revise` verdict), the canonical file holds only the
-LATEST round — it is overwritten, never suffixed (`-round2`, …); the
-recorded row is what persists the outcome, an earlier round's raw file is
-disposable scratch once superseded.
+**One name per kind, not per round:** the canonical file holds the latest reply. Record each REJECT
+before replacing that file; its findings, verdict, commit and bounded reply excerpt survive under
+`superseded` when the next round is recorded. Never suffix the payload filename with the round number.
 
 **A pass that did NOT run** must say so with its closed-vocabulary code (and may
 name the rule in a disposition — a bare "skipped" is rejected):
@@ -721,7 +713,13 @@ written before this rule carries codeless legacy rows and would fail if it were 
   `diff-below-threshold` (`code`/`spec`/`doubt`/`external_code` with no risk flag and a small diff),
   `user-opt-out` / `config-disabled` / `missing-keys` (an external pass the operator, config or keys
   ruled out), `delegated-to-orchestrator` / `no-spawn-site` (campaign runner, below),
-  `stage-1-rejected` (a `spec` row after a Stage-1 REJECT — never `completed`, the payload drops the verdict).
+  `stage-1-rejected` (`spec`) and `stage-2-rejected` (`code`) record a blocking verdict, not a skipped review.
+  Use `--status not_run --verdict reject --reviewed-commit <reviewed SHA>` with the matching reason code, adapter
+  and reply file. Commit the fix before the next review and record its own reply and verdict without `--force`.
+  `record_review_pass.py` checks the commit and preserves the replaced row in `superseded`, oldest first.
+  A PASS and its canonical reply stay intact. Include that reply and `reviews.json` in the delivery commit;
+  F11 verifies both. Round limits belong to the pipeline: three fix rounds before asking the operator in
+  the standalone cascade, three reviewer spawns per type (first plus two retries) for campaign runners.
 
 **`tag-misfit` verdicts.** When the tag gate (F11 `check_test_tag_binding`) lists every lost link, uncut (`<file>::<test>::FR-xx.yy`:
 a tag dropped, swapped or a tagged test deleted), put exactly those lines in the `code-reviewer` prompt and ask for one `accept` or
@@ -770,7 +768,7 @@ prefix, i.e. `uv run "{shared_root}/scripts/tools/record_review_pass.py" record
 # a SHA taken at record time would credit a fix the reviewer never saw.
 # (`spec_review_reply.json` / `code_review_reply.json` / `doubt_review_reply.json`):
 … --review-type spec --status completed --from spec-reviewer \
-  --payload-file "{project_root}/.shipwright/planning/iterate/{run_id}/spec_review_reply.json" \
+  --payload-file "{project_root}/.shipwright/runs/{run_id}/review-candidates/$reviewed/spec_review_reply.json" \
   --recorded-by spec-reviewer --model-tier {review_tier} \
   --verdict pass --reviewed-commit "$reviewed"
 # (`code`: --from code-reviewer; `doubt`: --from doubt-reviewer, or

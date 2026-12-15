@@ -1,0 +1,339 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-15-review-round-history",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-15T13:40:54.298688+00:00",
+      "disposition": "closed by reason_code independent-review-follows",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "independent-review-follows"
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "AC2 requires \"the matching reviewer reply,\" but the plan never says what matching means. The plan itself notes that reply files get reused. If matching only checks that a reply exists and contains a pass verdict, an old pass reply could be replayed to record a pass on a new commit. The same applies to a reply from the other stage.",
+          "suggestion": "Bind each reply to the stage and the commit SHA, either through fields in the structured payload or a hash recorded with the round. Reject a reply whose commit or stage differs from the row being recorded. Add a test case to `test_review_round_history.py` that tries to replay a stale pass reply against a later commit.  2. Category: edge-case | Severity: medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The ancestry check (\"later descendant commit\") will behave unexpectedly after a rebase, amend or force-push. A rejected commit that is no longer an ancestor of the new candidate leaves the round with no permitted path except force. That pushes routine workflow into the correction path the change is meant to avoid. Shallow clones and pruned objects also make `merge-base --is-ancestor` fail in a way that can look like \"not a descendant.\"",
+          "suggestion": "Decide explicitly whether a non-descendant candidate is rejected or needs force, and state which in the recording instructions. - Treat a missing or unknown commit object as a distinct error, not as \"not an ancestor.\" - The plan's probe for an \"unrelated commit\" covers part of this. Add a rebased-history case as well.  3. Category: approach | Severity: medium",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "AC3 says force remains an explicit correction, but the plan doesn't say whether force appends to the flat history or overwrites it. If force overwrites, a single forced write still erases rejection history, which defeats the stated goal.",
+          "suggestion": "Have force append a round marked as a correction, including the reason. Never truncate prior rounds. Test that a forced write leaves the earlier rejection rounds readable.  4. Category: risk | Severity: low",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Under the new rules, the F11 check must decide that the current row is the active result. It also must not treat a superseded rejection in the history as blocking, or a superseded pass as satisfying the check. The plan says F11 \"checks active results\" but doesn't say that F11 ignores the history entries.",
+          "suggestion": "Add an F11 test with a record whose history contains [reject, reject, pass]. F11 should pass on the current row only. Add the reverse case, where the current row is a rejection and an earlier round in the history passed. F11 must fail.  5. Category: edge-case | Severity: low",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The plan doesn't address how the history is stored structurally: - Legacy rows have no history field. - A history entry could accidentally contain its own history if the whole current row is copied in. - Stage-1 and Stage-2 rounds may interleave within one row.",
+          "suggestion": "When pushing the current row into history, strip its history key so entries stay flat. - Default a missing history field to an empty list on read. - Add one legacy-fixture test that round-trips through the CLI unchanged. - Clarify whether a new Stage-1 round after a Stage-2 rejection resets Stage-2 or leaves it pending.  6. Category: risk | Severity: low",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "Git subprocess calls now run while the record lock is held. A hung or slow git call, such as a credential prompt or a large repository, could block other recorders for a long time.",
+          "suggestion": "Run the git calls with a timeout. Where possible, resolve SHAs before taking the lock and perform only the comparison and write while holding it.  7. Category: dependency | Severity: low",
+          "source": "external-review"
+        },
+        {
+          "severity": null,
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "The plan says to \"update recording instructions\" but doesn't name the file or files. The content block's AC items are `confirmed: false`, `decided_by: code`, so nothing upstream confirms that the AC11 and AC13 wording matches these semantics.",
+          "suggestion": "Name the instruction files that change. Quote the restored AC11 and AC13 text in the PR so a reviewer can check that the code matches the spec.",
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-15T13:40:40.158934+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- **approach / medium**: The decision \"flat history inside the current row\" vs \"list of active rows\" is stated but the migration story is missing. Existing on-disk review records presumably have the old shape (single result, no rounds array). The plan should state explicitly whether the new field (e.g., `rounds` or `history`) is additive, and whether old records are read as a single-round history. Otherwise \"existing review histories remain readable\" (AC check 3) is unverified. Suggestion: define a read-time normalization for legacy records and add a fixture test with an old-format record.\n\n- **edge-case / medium**: \"Check evidence, ancestry and immutability under the existing record lock\" — ancestry check ordering matters: if a new commit is not a descendant of the rejected commit, what happens? The spec mentions \"unrelated\" commit candidates in probes, but the mini-plan doesn't state the intended behavior (reject the round? accept as unrelated review?). Suggestion: pin down the rule — presumably reject a new round whose commit is not a descendant of the previously rejected commit — and cover it in `test_review_round_history.py`.\n\n- **edge-case / medium**: \"A pass cannot be replaced through the normal recording path\" needs an exact definition of \"same commit\" and whether a pass on commit X blocks rounds on later descendants of X. The acceptance checks imply rejections don't block descendants, but it's ambiguous whether a pass blocks all future rounds or only the same commit. Suggestion: state it explicitly (likely: pass on same commit is immutable; new commits after a pass — is a new review even expected?). Also handle the case where the pass verdict exists but reviewer reply evidence is missing/stale (reused raw reply files).\n\n- **risk / low**: F11 validation changes mean any reader that assumed \"the row is either rejected or passed, one result\" now must interpret a history. The plan correctly rejected the list-of-rows alternative, but co […truncated]\n\n[opus] # Review: Evidenced review rounds preserve the rejection history\n\n## Findings\n\n**1. Category: security | Severity: medium**\n- **Finding:** AC2 requires \"the matching reviewer reply,\" but the plan never says what *matching* means. The plan itself notes that reply files get reused. If matching only checks that a reply exists and contains a pass verdict, an old pass reply could be replayed to record a pass on a new commit. The same applies to a reply from the other stage.\n- **Suggestion:** Bind each reply to the stage and the commit SHA, either through fields in the structured payload or a hash recorded with the round. Reject a reply whose commit or stage differs from the row being recorded. Add a test case to `test_review_round_history.py` that tries to replay a stale pass reply against a later commit.\n\n**2. Category: edge-case | Severity: medium**\n- **Finding:** The ancestry check (\"later descendant commit\") will behave unexpectedly after a rebase, amend or force-push. A rejected commit that is no longer an ancestor of the new candidate leaves the round with no permitted path except force. That pushes routine workflow into the correction path the change is meant to avoid. Shallow clones and pruned objects also make `merge-base --is-ancestor` fail in a way that can look like \"not a descendant.\"\n- **Suggestion:**\n  - Decide explicitly whether a non-descendant candidate is rejected or needs force, and state which in the recording instructions.\n  - Treat a missing or unknown commit object as a distinct error, not as \"not an ancestor.\"\n  - The plan's probe for an \"unrelated commit\" covers part of this. Add a rebased-history case as well.\n\n**3. Category: approach | Severity: medium**\n- **Finding:** AC3 says force remains an explicit correction, but the plan doesn't say whether force appends to the flat history or overwrites it. If force overwrites, a single forced write still erases rejection history, which defeats the stated goal.\n- **Suggestion:** Have force […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "opus": "approve"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-15T13:48:48.706140+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "20e0c36e5bb91edff95985fd696a83e235589f81",
+      "reviewer_notes": "No blocking findings. The change blocks every false result (PASS without evidence, PASS on a rejected commit, overwritten PASS, lost rejection, completed without verdict) and lets reject->pass and reject->reject->pass through without --force; negative and positive tests cover each case. By design: a PASS followed by a later round still needs --force in a standalone run; --force can still replace a rejection and it stays readable under superseded; doubt has no rejection code (unchanged scope).",
+      "payload_sha256": "a2bd1ef6ce1639454adf53eddff978d7089eb0e2e46f442e7d83c9f2b1d84814",
+      "payload_reviewed_commit": "20e0c36e5bb91edff95985fd696a83e235589f81"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/review_subject.py (subject_changes: conventional names and the old_spec is None branch), shared/scripts/lib/review_rounds.py (approved_fix)",
+          "line": null,
+          "finding": "Claim under doubt: a new evidenced round after a rejection passes without --force in every normal standalone path — Standalone run, spec at .shipwright/planning/iterate/<run_id>/plan.md or a date-mismatched spec such as 2026-12-11-review-round-history.md. A Stage-1 reject fixed only in the iterate spec is invisible to review_subject.subject_changes before F5c registers the spec, so approved_fix raises 'the PASS has unchanged reviewed content', the recorder exits 3, and --force does not get out either (F11 runs the same comparison). The tests miss it because the fixture pre-creates agent_docs/iterates/<RUN_ID>.json.",
+          "suggestion": "Treat the run's own iterate plan as subject before F5c registration; add <run_id>/plan.md to the conventional set; add a regression test without a pre-created iterates/<run_id>.json.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "hidden coupling & blast radius",
+          "file": "plugins/shipwright-iterate/skills/iterate/references/campaign-step-3-7-internal-reviews.md:29, :120-125; campaign-mode.md:921, :929-930, :1104-1105",
+          "line": null,
+          "finding": "Claim under doubt: the campaign skill text no longer routes a normal path through --force — campaign-step-3-7-internal-reviews.md:29 still says to record not_run delegated-to-orchestrator on cap exhaustion, and lines 120-125 still say 3f-bis promotes and re-promotes rows with --force, which would overwrite an accepted PASS. Promoting a delegated placeholder to an evidenced PASS is still documented as --force (campaign-mode.md:921, :929-930, :1104).",
+          "suggestion": "Rewrite :29 and :120-125; decide explicitly whether replacing a delegated placeholder with an evidenced PASS should also advance without --force, or record it as a known --force path the goal does not cover.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "concurrency & ordering",
+          "file": "shared/scripts/lib/review_record_ops.py (upsert_and_write)",
+          "line": null,
+          "finding": "Claim under doubt: work under the record lock stays short enough for concurrent writers — upsert_and_write holds file_lock (10 s default) while it runs git ancestry and tree diffs; on Windows with Defender a record after 2-3 rejected rounds may hold the lock several seconds, and a second writer fails with LockTimeout. No correctness loss.",
+          "suggestion": "Do the git checks before taking the lock, raise the timeout, or rebut by measuring.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-15T13:53:36.502710+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "20e0c36e5bb91edff95985fd696a83e235589f81",
+      "payload_sha256": "8955c4790abc115b75db661052d2b861dcb87cf8a70cb4fe0c534ee7f3705a5e",
+      "payload_reviewed_commit": "20e0c36e5bb91edff95985fd696a83e235589f81"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "test",
+          "file": "diff (Test Completeness Ledger claims `shared/tests/test_review_round_history.py`)",
+          "line": null,
+          "finding": "The ledger advertises a dedicated test module exercising permitted rounds, retained rejections, missing evidence, ancestral ordering and immutable passes, but no such test file appears in this diff. The only test change is `_scn01_iterate.py`, which covers the happy path (one spec PASS + one code PASS) and none of the new rejection/superseded/campaign-recheck logic — the core of the fix is untested here.",
+          "suggestion": "Include the round-history test module in this change (or point to the commit that carries it); SCN-01 alone would pass even if `round_can_advance`, `with_history`, and the immutability rules were completely broken.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "regression",
+          "file": "shared/scripts/tools/verifiers/review_record_check.py (`_committed_check` rewrite)",
+          "line": null,
+          "finding": "The old check explicitly exempted projects where `reviews.json` is untracked/gitignored (`git ls-files --error-unmatch` → \"nothing to assert\"). The rewrite removed that exemption: whenever a commit hash is supplied in a git repo, a missing committed record now FAILs F11. Projects whose policy keeps the record out of git will hard-fail every run.",
+          "suggestion": "Restore the untracked/ignored exemption before asserting the record must be in the commit.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/campaign_review_rechecks.py (`evaluate`, the `commit_descends(root, pin, head)` assertion)",
+          "line": null,
+          "finding": "Every recheck receipt must be an ancestor of `head`, else `evaluate` raises ValueError and the whole record is treated as unreadable by `_load_reviews`/`native_delivery_problem`. The existing refresh flow explicitly supports squashes/merges of main (\"a squash rewrote the commits, not the content\"); after such a rewrite, previously valid receipt pins are no longer ancestors and the record becomes permanently unattestable with no repair path (the recorder refuses to rewrite history rows).",
+          "suggestion": "Either tolerate content-identical but non-ancestral pins (compare trees, as the squash path already does elsewhere) or document and provide an explicit correction path for squashed campaign units.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": "plugins/.../campaign-mode.md (the \"saved=1 → fires=1\" block)",
+          "line": null,
+          "finding": "saved=1` is set whenever any candidate file exists under `review-candidates/$diff_head`, even after that reply has been recovered and recorded. On 3f-bis re-entry after a STRICT-STOP recovery, the recorded candidate still forces `fires=1`, re-running the whole pin/dispatch machinery on every subsequent attempt instead of letting `review_attested` lower it; combined with \"a collision is not a new verdict\" the unit can never converge to `fires=0` via evidence.",
+          "suggestion": "Distinguish recorded candidates from unrecorded ones (e.g. consult the `--check-candidates` decision that already runs) before forcing `fires=1`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/lib/review_record_ops.py (`upsert_and_write`, the replay short-circuit `if force or campaign_reply is not None: return record`)",
+          "line": null,
+          "finding": "When a same-reply replay is detected and the canonical file already matches, the function returns without invoking `after_write`, so a call carrying `--marker-status` silently drops its marker write while the CLI still prints success. Callers retrying a marker command get \"repaired: nothing\" instead of the marker.",
+          "suggestion": "In the no-op replay branch, still run the marker-writing portion of `after_write` (or report an explicit \"no-op\" result) so marker state can't diverge silently.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": "shared/scripts/tools/record_review_pass.py (`write_companion` publishing via `durable_atomic_write`)",
+          "line": null,
+          "finding": "The codex transport refuses to write through a symlink at the canonical reply path, but the recorder's new publish step writes the accepted reply to `record_path(...).with_name(...)` with no symlink guard. If `durable_atomic_write` opens the destination directly (rather than temp+rename), a committed symlink at the canonical reply path would redirect the write outside the run directory.",
+          "suggestion": "Add the same symlink refusal (or verify `durable_atomic_write` replaces rather than follows) before publishing the accepted reply.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/lib/review_rounds.py (`approved_fix`)",
+          "line": null,
+          "finding": "for before, after in zip(rejected, [rejected[1:], reviewed])` computes `after` but then calls `subject_changes(root, before, reviewed, ...)` — the zip's `after` is only used for the ancestry check. The function raises on any rejected commit whose content equals the PASS, which is the stated intent, but the returned `paths` silently reflect only the last iteration; with multiple rejections the \"fix\" set for `protected_paths` comparisons is derived from the last rejected commit only, which may under- or over-protect earlier rounds' fix paths.",
+          "suggestion": "Union the per-round deltas (or document that only the final round's delta is the protected fix) so `preserve_approved_fix` doesn't mis-classify later changes to earlier fix paths.  Overall: the core recorder/history machinery is coherent and matches the acceptance criteria on paper, but the advertised round-history tests are absent from the diff and the F11 committed-record rewrite plus the squash-hostile recheck evaluation are concrete regressions for existing projects — ship-with-fixes.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-15T16:29:42.056563+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] Findings:\n\n- Category: test — Severity: high\n  File: diff (Test Completeness Ledger claims `shared/tests/test_review_round_history.py`)\n  Finding: The ledger advertises a dedicated test module exercising permitted rounds, retained rejections, missing evidence, ancestral ordering and immutable passes, but no such test file appears in this diff. The only test change is `_scn01_iterate.py`, which covers the happy path (one spec PASS + one code PASS) and none of the new rejection/superseded/campaign-recheck logic — the core of the fix is untested here.\n  Suggestion: Include the round-history test module in this change (or point to the commit that carries it); SCN-01 alone would pass even if `round_can_advance`, `with_history`, and the immutability rules were completely broken.\n\n- Category: regression — Severity: medium\n  File: shared/scripts/tools/verifiers/review_record_check.py (`_committed_check` rewrite)\n  Finding: The old check explicitly exempted projects where `reviews.json` is untracked/gitignored (`git ls-files --error-unmatch` → \"nothing to assert\"). The rewrite removed that exemption: whenever a commit hash is supplied in a git repo, a missing committed record now FAILs F11. Projects whose policy keeps the record out of git will hard-fail every run.\n  Suggestion: Restore the untracked/ignored exemption before asserting the record must be in the commit.\n\n- Category: edge-case — Severity: medium\n  File: shared/scripts/lib/campaign_review_rechecks.py (`evaluate`, the `commit_descends(root, pin, head)` assertion)\n  Finding: Every recheck receipt must be an ancestor of `head`, else `evaluate` raises ValueError and the whole record is treated as unreadable by `_load_reviews`/`native_delivery_problem`. The existing refresh flow explicitly supports squashes/merges of main (\"a squash rewrote the commits, not the content\"); after such a rewrite, previously valid receipt pins are no longer ancestors and the record becomes permanently unattestable with no re […truncated]\n\n[openai] - **Category** spec · **Severity** high · `shared/scripts/lib/review_rounds.py:115`\n  **Finding** AC1 allows an evidenced PASS on a later descendant commit. `round_can_advance` also requires a change in the filtered review subject against every rejected commit. A fresh PASS on a distinct descendant with identical subject content is refused, even when the reply names that descendant and satisfies the evidence checks.\n  **Suggestion** Use strict ancestry and matching reviewer evidence as the recorder’s advancement criteria. Add a CLI test that records a fresh PASS on a distinct descendant with identical subject content.\n\n- **Category** regression · **Severity** high · `shared/scripts/lib/review_rounds.py:103`\n  **Finding** A legacy rejection without `reviewed_commit` can be read and explicitly corrected with `--force`, but F11 then rejects the corrected PASS. The recorder keeps the legacy row in `superseded`, and `preserve_approved_fix` sends its missing pin to the ancestry check. Repeating the correction retains the same row and fails again.\n  **Suggestion** Keep unpinned legacy rejections readable in `superseded` and exclude them from Git ancestry and fix-preservation checks. Add a regression test that forces a correction of a legacy rejection, commits the reply and record, and runs F11.\n\n- **Category** regression · **Severity** medium · `shared/scripts/tools/verifiers/review_record_check.py:198`\n  **Finding** F11 previously supported projects that deliberately keep review records untracked or gitignored. It now requires `reviews.json` in every Git delivery commit, so a project following its existing local-artifact policy fails even with a valid record and reply.\n  **Suggestion** Preserve the local-artifact path for projects that deliberately exclude the record and validate the reply from the worktree there. Continue requiring committed evidence when the project tracks review records.\n\n**Ship-with-fixes.** The single current row and flat history fit the […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-15T13:47:10.899375+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "20e0c36e5bb91edff95985fd696a83e235589f81",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.29.AC11",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/review_rounds.py:123",
+          "reason": "Each round's findings, verdict, commit and full rejection reply stay readable in superseded.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.29.AC13",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/review_record_core.py:110",
+          "reason": "A PASS cannot be restated without --force; only an evidenced successor of a rejection advances.",
+          "weakens": false
+        },
+        {
+          "ac": "FR-01.28.AC75",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/review_refresh.py:104",
+          "reason": "Refresh keeps current/stale/missing; no longer prints a re-record command.",
+          "weakens": true
+        }
+      ],
+      "payload_sha256": "6c010e7b811ee33ff845ec50764c312960fa2f9c68aee2a0736c58d85b52bd95",
+      "payload_reviewed_commit": "20e0c36e5bb91edff95985fd696a83e235589f81",
+      "superseded": [
+        {
+          "review_type": "spec",
+          "status": "not_run",
+          "findings_count": 1,
+          "findings": [
+            {
+              "severity": null,
+              "category": "out-of-scope",
+              "file": "shared/scripts/lib/review_proof.py:85-93 (hard_passes / subject_changes(latest, head))",
+              "line": null,
+              "finding": "Out of scope, and it changes a contract: on every Git delivery F11 also fails a standalone iterate whose delivered subject differs from its latest spec/code PASS pin, even on round one; files written after review (Step 11a E2E specs, docs) would fail F11. — spec: goal.md:L3 (the FIX paragraph scopes the change to upsert_review, the superseded round chain, a required --verdict, the skill lines, review_refresh.py:69 and tests; F11 only stops counting 'completed plus evidence' as a pass). Mini-plan L15 'Check active results at F11'",
+              "suggestion": "goal.md:L3 (the FIX paragraph scopes the change to upsert_review, the superseded round chain, a required --verdict, the skill lines, review_refresh.py:69 and tests; F11 only stops counting 'completed plus evidence' as a pass). Mini-plan L15 'Check active results at F11'",
+              "source": "spec-reviewer"
+            }
+          ],
+          "provider": null,
+          "completed_at": "2026-12-15T13:45:36.761861+00:00",
+          "disposition": "closed by reason_code stage-1-rejected",
+          "recorded_by": "spec-reviewer",
+          "parse_status": "structured",
+          "raw_excerpt": "{\n \"stage\": \"spec-compliance\",\n \"reviewed_commit\": \"982392dd371aa656d94e8d54364c09aedae8b431\",\n \"verdict\": \"REJECT\",\n \"spec_citations\": [\n  {\n   \"spec_ref\": \"goal.md:L3 (the FIX paragraph scopes the change to upsert_review, the superseded round chain, a required --verdict, the skill lines, review_refresh.py:69 and tests; F11 only stops counting 'completed plus evidence' as a pass). Mini-plan L15 'Check active results at F11'\",\n   \"divergence\": \"Out of scope, and it changes a contract: on every Git delivery F11 also fails a standalone iterate whose delivered subject differs from its latest spec/code PASS pin, even on round one; files written after review (Step 11a E2E specs, docs) would fail F11.\",\n   \"diff_location\": \"shared/scripts/lib/review_proof.py:85-93 (hard_passes / subject_changes(latest, head))\",\n   \"kind\": \"out-of-scope\"\n  }\n ],\n \"summary\": \"On the single question the change is sound: false results stay blocked and a new evidenced round passes without --force. REJECT only for one scope item: the new standalone F11 currency rule.\",\n \"ac_verdicts\": [\n  {\n   \"ac\": \"FR-01.29.AC11\",\n   \"verdict\": \"matches\",\n   \"diff_location\": \"shared/scripts/lib/review_rounds.py:with_history\",\n   \"reason\": \"Each rejected round is kept in superseded oldest-first.\",\n   \"weakens\": false\n  },\n  {\n   \"ac\": \"FR-01.29.AC13\",\n   \"verdict\": \"matches\",\n   \"diff_location\": \"shared/scripts/lib/review_record_core.py:upsert_review\",\n   \"reason\": \"A PASS stays immutable without --force.\",\n   \"weakens\": false\n  },\n  {\n   \"ac\": \"FR-01.28.AC75\",\n   \"verdict\": \"matches\",\n   \"diff_location\": \"shared/scripts/lib/review_refresh.py:refresh_report\",\n   \"reason\": \"Refresh keeps current/stale/missing and no longer prints a re-record command.\",\n   \"weakens\": true\n  }\n ]\n}",
+          "model_tier": "opus",
+          "reason_code": "stage-1-rejected",
+          "verdict": "reject",
+          "reviewed_commit": "982392dd371aa656d94e8d54364c09aedae8b431",
+          "payload_sha256": "861665a8b078f73ce826d79a7481175d41e378f0a1eee0768dedcc2142255872",
+          "payload_reviewed_commit": "982392dd371aa656d94e8d54364c09aedae8b431",
+          "rejection_reply": "{\n \"stage\": \"spec-compliance\",\n \"reviewed_commit\": \"982392dd371aa656d94e8d54364c09aedae8b431\",\n \"verdict\": \"REJECT\",\n \"spec_citations\": [\n  {\n   \"spec_ref\": \"goal.md:L3 (the FIX paragraph scopes the change to upsert_review, the superseded round chain, a required --verdict, the skill lines, review_refresh.py:69 and tests; F11 only stops counting 'completed plus evidence' as a pass). Mini-plan L15 'Check active results at F11'\",\n   \"divergence\": \"Out of scope, and it changes a contract: on every Git delivery F11 also fails a standalone iterate whose delivered subject differs from its latest spec/code PASS pin, even on round one; files written after review (Step 11a E2E specs, docs) would fail F11.\",\n   \"diff_location\": \"shared/scripts/lib/review_proof.py:85-93 (hard_passes / subject_changes(latest, head))\",\n   \"kind\": \"out-of-scope\"\n  }\n ],\n \"summary\": \"On the single question the change is sound: false results stay blocked and a new evidenced round passes without --force. REJECT only for one scope item: the new standalone F11 currency rule.\",\n \"ac_verdicts\": [\n  {\n   \"ac\": \"FR-01.29.AC11\",\n   \"verdict\": \"matches\",\n   \"diff_location\": \"shared/scripts/lib/review_rounds.py:with_history\",\n   \"reason\": \"Each rejected round is kept in superseded oldest-first.\",\n   \"weakens\": false\n  },\n  {\n   \"ac\": \"FR-01.29.AC13\",\n   \"verdict\": \"matches\",\n   \"diff_location\": \"shared/scripts/lib/review_record_core.py:upsert_review\",\n   \"reason\": \"A PASS stays immutable without --force.\",\n   \"weakens\": false\n  },\n  {\n   \"ac\": \"FR-01.28.AC75\",\n   \"verdict\": \"matches\",\n   \"diff_location\": \"shared/scripts/lib/review_refresh.py:refresh_report\",\n   \"reason\": \"Refresh keeps current/stale/missing and no longer prints a re-record command.\",\n   \"weakens\": true\n  }\n ]\n}"
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-15T13:40:53.494872+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-15T13:40:53.901676+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

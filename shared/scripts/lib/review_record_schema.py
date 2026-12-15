@@ -16,6 +16,7 @@ present itself as a clean review history.
 from __future__ import annotations
 
 import re
+from hashlib import sha256
 from typing import Any
 
 try:
@@ -27,6 +28,7 @@ try:
         VERDICTS,
     )
     from .review_entry_checks import SEVERITIES, reason_code_entry_error, validate_finding
+    from .review_rounds import has_payload, is_evidenced_pass, is_rejection
 except ImportError:
     from review_verdict import (  # type: ignore[no-redef]
         CURRENT_REVIEWER_ROSTERS,
@@ -36,6 +38,7 @@ except ImportError:
         VERDICTS,
     )
     from review_entry_checks import SEVERITIES, reason_code_entry_error, validate_finding  # type: ignore[no-redef]
+    from review_rounds import has_payload, is_evidenced_pass, is_rejection  # type: ignore[no-redef]
 
 __all__ = [
     "ALL_STATUSES",
@@ -57,21 +60,7 @@ __all__ = [
     "validate_record",
 ]
 
-#: Deliberately NOT bumped when ``gates`` was added, and NOT bumped when ``spec``
-#: was promoted out of it. The reason changed shape but not direction.
-#:
-#: It used to be that the ONE external consumer compared this number with a
-#: strict ``!==``, so a bump made the only reader stop understanding a file it
-#: understood fine. That reader now treats the number as a FLOOR (``>=``), which
-#: removes the old harm and adds no benefit: a bump would buy the consumer
-#: nothing, while ``validate_record`` below still refuses a version NEWER than
-#: it knows — so every plugin cache not yet updated becomes a casualty — and the
-#: consumer appends a user-visible "written by a newer Shipwright, so a pass may
-#: be missing" caveat to a record where nothing is missing.
-#:
-#: Bump when a reader must be STOPPED from misreading a reshaped entry. Adding a
-#: key to :data:`REVIEW_TYPES` is not that: it is additive, and the consumer
-#: renders what it does not recognise.
+#: Additive fields leave each review slot readable; bump only for incompatible shapes.
 SCHEMA_VERSION = 1
 
 #: Contract order — plan · code · doubt · external_code are the four types the
@@ -93,15 +82,8 @@ SCHEMA_VERSION = 1
 #: still requires the five it knows to be present, so growth is additive only.
 REVIEW_TYPES = ("self", "plan", "code", "doubt", "external_code", "spec", "plan_internal", "architecture_internal")
 
-#: Types a record may carry under the retired ``gates`` sibling — a READ
-#: vocabulary, never a write destination.
-#:
-#: The seam existed for exactly one reason, stated in its own source: to hold
-#: passes "the pinned ``reviews`` contract has no slot for". That pin is gone,
-#: so a future gate stage goes straight into :data:`REVIEW_TYPES` and the seam
-#: comes down rather than lingering as an empty tuple pretending to be an
-#: extension point. What must survive is READING it: 12 git-tracked,
-#: never-evicted records carry ``gates.spec`` and are immutable by design.
+#: The retired ``gates.spec`` slot remains readable for historical records.
+#: All new types belong in :data:`REVIEW_TYPES`, never under ``gates``.
 LEGACY_GATE_TYPES = ("spec",)
 OPTIONAL_PRESENCE_TYPES = frozenset({"plan_internal", "architecture_internal"})  # tolerated absent: history predates them (unlike LEGACY_GATE_TYPES's retired seam); pending_types still counts each unanswered.
 
@@ -169,8 +151,26 @@ def disposition_ok(value: Any) -> bool:
 
 
 def validate_entry(review_type: str, entry: Any, *, where: str | None = None) -> str | None:
-    """Return an error string, or ``None`` when ``entry`` is well-formed."""
+    """Read legacy rows and validate any additive, flat round history."""
     where = where or f"reviews.{review_type}"
+    if err := _validate_row(review_type, entry, where):
+        return err
+    history = entry.get("superseded", [])
+    if not isinstance(history, list):
+        return f"{where}.superseded must be a list"
+    for index, row in enumerate(history):
+        location = f"{where}.superseded[{index}]"
+        if err := _validate_row(review_type, row, location):
+            return err
+        if "superseded" in row or row["status"] not in TERMINAL_STATUSES:
+            return f"{location} must be a terminal row without nested history"
+        if (is_evidenced_pass(entry) and is_rejection(row) and row.get("reviewed_commit")
+                and row["reviewed_commit"] == entry.get("reviewed_commit")):
+            return f"{where} cannot pass on a commit that {location} rejected"
+    return None
+
+
+def _validate_row(review_type: str, entry: Any, where: str) -> str | None:
     if not isinstance(entry, dict):
         return f"{where} is not an object"
     if entry.get("review_type") != review_type:
@@ -204,6 +204,16 @@ def validate_entry(review_type: str, entry: Any, *, where: str | None = None) ->
             return f"{where}.{key} must be a string or null"
     if (err := reason_code_entry_error(entry, where)):
         return err
+    if "payload_sha256" in entry and not has_payload(entry):
+        return f"{where}.payload_sha256 must be a 64-hex digest"
+    if "payload_reviewed_commit" in entry and (not entry.get("reviewed_commit") or
+            entry["payload_reviewed_commit"] != entry["reviewed_commit"] or not has_payload(entry)):
+        return f"{where}.payload_reviewed_commit must match its reviewed_commit and carry a payload digest"
+    if "rejection_reply" in entry:
+        reply = entry["rejection_reply"]
+        if (not is_rejection(entry) or entry.get("verdict") != "reject" or not isinstance(reply, str)
+                or sha256(reply.encode("utf-8", errors="surrogatepass")).hexdigest() != entry.get("payload_sha256")):
+            return f"{where}.rejection_reply must match the recorded rejection digest"
     if (entry.get("verdict") not in (None, "pass", "reject")
             or (entry.get("verdict") == "reject" and entry.get("status") == "completed")):
         return f"{where}.verdict must be 'pass', or 'reject' on a row that is not completed"

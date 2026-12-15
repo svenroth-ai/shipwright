@@ -1854,7 +1854,7 @@ not driven and detects its mode from the presence of `shipwright_project_config.
 | SessionStart | — | `capture_session_id.py` (shared) | See Shared Hook section above |
 | SessionStart | — | `check_drift.py` | CLAUDE.md content drift (Structure block vs filesystem, Development `npm run` vs package.json) |
 | PreToolUse | `Bash\|PowerShell` | `validate_command.sh` | Blocks forced pushes to main/master, `DROP DATABASE`, `git reset --hard` and `--no-verify` (see below) |
-| SubagentStop | `shipwright-build:spec-reviewer` | `write-review-payload-on-stop.py --review-type spec` | Review-findings backstop: salvages the canonical reply file without recording the review (see below) |
+| SubagentStop | `shipwright-build:spec-reviewer` | `write-review-payload-on-stop.py --review-type spec` | Salvages the canonical reply or pinned campaign candidate without recording it |
 | SubagentStop | `shipwright-build:code-reviewer` | `write-review-payload-on-stop.py --review-type code` | Same backstop, for the code-reviewer pass. |
 | SubagentStop | `shipwright-build:code-reviewer` | `cleanup-review-scratch-on-code-reviewer-failure.py` | Deletes the review diff scratch file when the reviewer returned no parseable review (see below) |
 | SubagentStop | `shipwright-build:doubt-reviewer` | `write-review-payload-on-stop.py --review-type doubt` | Same backstop, for the doubt-reviewer pass. |
@@ -1889,11 +1889,9 @@ not driven and detects its mode from the presence of `shipwright_project_config.
 
 #### Review backstops (`write-review-payload-on-stop.py`, scratch cleanup)
 
-Both hooks are non-blocking. They read a handback or plain reply from the agent transcript, never
-from the parent on current events. The payload hook leaves terminal records and existing replies alone.
-It writes only the canonical reply file; the orchestrator records it. `review_unit_root.py` resolves the
-checkout, the session's registered iterate worktree, or its unique campaign unit with `reviews.json`.
-Scratch cleanup runs on an unusable code review; otherwise Step 6c owns cleanup.
+Both hooks are non-blocking. Pinned reviews salvage only the final stop reply; an unusable final reply stops reuse. The hook never writes a verdict.
+Pinned salvage writes only a scratch candidate; the recorder publishes accepted replies. Unpinned salvage fills missing proof for a pending row.
+`review_unit_root.py` finds the run's checkout. Step 6c owns scratch cleanup except after unusable code reviews.
 
 #### Bloat marker and gate (`check_file_size.py`, `bloat_gate_on_stop.py`)
 
@@ -3342,8 +3340,8 @@ orchestrator spawns a review subagent with the run_id in plain text in the
 review subagent (no Write tool)
   → returns findings (JSON) in its assistant handback or final text
   → SubagentStop write-review-payload-on-stop.py: salvages the raw reply into
-    the canonical payload file if not present and the pass is not terminal
-orchestrator: writes or reuses the payload file and calls record_review_pass.py
+    a pinned candidate or a missing legacy payload
+orchestrator: submits the saved reply to record_review_pass.py
   BEFORE any other reasoning or the next spawn
 ```
 
@@ -4254,17 +4252,18 @@ Under Codextender (`CODEXTENDER_ACTIVE`) `external_review.py` and `llm_review.ru
 
 #### Review refresh (campaign, after a squash or a merge of main)
 
-`review_attested.py` answers yes/no (a squash or a `docs/` change reads stale). `tools/review_refresh.py refresh` reports `spec`, `code`, `doubt` as `current | stale | missing` (`lib/review_attestation.py`) with the files that made each stale and an evidence line when the head carries the reviewed code. Only where the reviewed code is unchanged and the working-tree record and reply files equal the committed ones does it print the re-binding `record_review_pass.py` line (`record_command`; where only `docs/*.md` moved, `conditional_record_command`). Changed code or a missing row prints `next_step` (re-run the reviewer). Lines are POSIX shell. `review_refresh.py commit` prints the attestation against a temporary commit object (no ref moves); `--write` commits only `reviews.json` (`git commit --only`, hooks run). The orchestrator decides whether to re-record.
+`review_attested.py` checks each campaign hard stage; `doubt_required` drives Stage 3 dispatch, `--check-candidates` verifies earlier replies. `tools/review_refresh.py refresh` reports `current | stale | missing` per stage. `review_refresh.py commit` previews attestation on a temporary commit; `--write` commits `reviews.json` only.
 
 #### Review-record gate
 
 Every review pass closes its row in `.shipwright/planning/iterate/<run_id>/reviews.json`. `check_review_record` (`verifiers/review_record_check.py`, predicates `review_record_floor.py`, closure `review_record_closure.py`) STOPs at EVERY complexity while a row is `pending`; while `self` is neither `completed` with evidence nor, at medium+, closed `independent-review-follows` beside an evidenced code review; or while a `not_run`/`not_applicable` row lacks a closed `reason_code` (`trivial-auto` at trivial only; per-type codes from small up).
 
 - **`unavailable` on an external pass needs the captured error.** `plan`/`external_code` closed `unavailable` need in the run dir the adapter's failure envelope (its `review_schema`, `success: false` or `degraded: true`, non-empty `error`/`degraded_reason`, the pass's `mode`, and the `capture` stamp `external_review.py --run-id` writes naming THIS run), or, with no JSON, a non-empty `<raw stem>.stderr.txt`. Symlinks, successful and all-legs-`skipped` replies are refused. `record`/`close-missing` mask URLs and key shapes (`lib/review_capture_redact.py`, best-effort); the stamp binds a run, it is not provenance. Read from the commit when committed (`lib/review_unavailable.py`, `review_record_unavailable.py`). A passing line names every `unavailable` pass; `shared/scripts/tools/review_unavailable_note.py` prints the PR-body/F12 line (warns on a stray `.stderr.txt`) and with `--file-triage` files one re-run card (`iterate` source) per run. At medium+ a CAMPAIGN entry (branch `iterate/campaign-*--U<n>` or a `sub-iterates/` spec) passes with `external_code` `unavailable` + `code` `not_run delegated-to-orchestrator` (3f-bis promotes `code` before merge).
-- **Evidence, not a status** (medium+): a `completed` `code`/`external_code` row needs a non-empty `findings`, `provider`, `raw_excerpt`, or `recorded_by` naming an adapter other than `none`.
+- **Evidence, not a status:** `record_review_pass.py` requires the matching structured reply and `--verdict pass` for completed `spec`, `code` and `doubt`. F11 rejects a completed cascade row without that verdict and digest, and a current Stage-1/2 rejection. A pinned reply is one JSON object.
+- **Review rounds:** record a `spec`/`code` rejection as `not_run` with `stage-1-rejected`/`stage-2-rejected` and a commit-pinned reply. An evidenced reply on a later commit replaces it without `--force`; earlier rows stay in `superseded`. A PASS must differ from each rejection and stays immutable. A standalone F11 checks the latest PASS is an ancestor of the delivery. Campaign delivery checks each hard stage; `3f-bis` uses `--campaign-recheck`.
 - **Order:** `spec` is the sixth `reviews` key (`schema_version` stays 1; older records keep it under `gates`, still read). A `completed` `code` row with `spec` not `completed` FAILS (exempt only a record with no `spec` row in either section; `external_code` is outside).
 - **A missing F5c entry fails** (complexity comes from it).
-- **Transport:** optional `transport` (`agent`|`codex`) and `transport_note`. `codex` only when the harness has no Agent tool (Codex CLI, never Claude Code or Codextender) and ran `review_via_codex.py` (`shared/prompts/codex_review_dispatch.md`); `record_review_pass.py record --transport`. The model-tier verifier (`review_record_model_tier.py`) exempts `codex` rows. A codex failure followed by an agent run is `--transport agent --transport-note "codex transport failed: ..."`.
+- **Transport:** optional `transport` (`agent`|`codex`) and `transport_note`. `codex` only when the harness has no Agent tool (Codex CLI, never Claude Code or Codextender) and ran `review_via_codex.py` (`shared/prompts/codex_review_dispatch.md`); `record_review_pass.py record --transport`. Pinned Codex dispatch saves reply, outcome, and transport metadata; use `--run-id` or `--campaign-run-id`. At 3f-bis, `check_review_attribution.py` freezes the review range across attempts and refuses saved replies without a bound range. The model-tier verifier (`review_record_model_tier.py`) exempts `codex` rows. A codex failure followed by an agent run is `--transport agent --transport-note "codex transport failed: ..."`.
 
 #### Spec-impact gate
 

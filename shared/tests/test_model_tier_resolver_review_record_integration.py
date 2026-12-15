@@ -17,9 +17,13 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
+pytestmark = pytest.mark.covers("FR-01.11")
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from _review_cli_harness import RUN_ID, make_project, run_tool  # noqa: E402
+from _review_cli_harness import RUN_ID, make_project, native_pass_args, run_tool  # noqa: E402
 
 _SHARED = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_SHARED / "scripts"))
@@ -49,7 +53,7 @@ def test_project_config_resolved_tier_composes_into_the_review_record(tmp_path: 
     assert resolved["review"] == {"resolved": "opus", "source": "project_config", "agent_param": "opus"}
 
     rc, out = run_tool(
-        project, "record", "--review-type", "code", "--status", "completed",
+        project, "record", *native_pass_args(project, "code"),
         "--recorded-by", "code-reviewer", "--model-tier", resolved["review"]["resolved"],
     )
     assert rc == 0, out
@@ -68,7 +72,7 @@ def test_flag_overrides_project_config_end_to_end(tmp_path: Path) -> None:
     assert resolved["review"] == {"resolved": "sonnet", "source": "flag", "agent_param": "sonnet"}
 
     rc, out = run_tool(
-        project, "record", "--review-type", "spec", "--status", "completed",
+        project, "record", *native_pass_args(project, "spec"),
         "--recorded-by", "spec-reviewer", "--model-tier", resolved["review"]["resolved"],
     )
     assert rc == 0, out
@@ -86,7 +90,7 @@ def test_unset_role_resolves_to_inherit_and_is_never_recorded(tmp_path: Path) ->
     assert resolved["finalization"] == {"resolved": "inherit", "source": "unset", "agent_param": None}
 
     rc, out = run_tool(
-        project, "record", "--review-type", "doubt", "--status", "completed",
+        project, "record", *native_pass_args(project, "doubt"),
         "--recorded-by", "doubt-reviewer",
     )
     assert rc == 0, out
