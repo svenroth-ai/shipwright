@@ -98,7 +98,7 @@ def test_attested_when_only_artifacts_changed_after_the_review(unit):
 
 
 @pytest.mark.parametrize("path", ["src/app.py", ".shipwright/planning/01-core/spec.md", ".shipwright/planning/intent.md"])
-def test_changes_to_the_reviewed_subject_require_review_even_below_the_floor(unit, path):
+def test_not_attested_when_code_changed_after_the_review(unit, path):
     project, reviewed = unit
     _record_passing_cascade(project, reviewed)
     head = _commit(project, path, "Changed reviewed content\n")

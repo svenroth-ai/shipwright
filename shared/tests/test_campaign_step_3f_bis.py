@@ -981,6 +981,7 @@ def test_step_3f_bis_dual_writes_and_rereads_shipped_head():
     )
 
 
+@pytest.mark.covers("FR-01.11")
 def test_step_3f_bis_fires_line_count_is_computed_not_judged():
     """R3 doubt-round, round 4, medium: the fires trigger's line-count clause
     was left entirely to model judgement despite being exactly computable,
