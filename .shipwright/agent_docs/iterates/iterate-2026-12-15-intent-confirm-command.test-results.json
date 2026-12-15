@@ -1,0 +1,90 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-15-intent-confirm-command",
+    "date": "2026-12-15",
+    "degraded": [],
+    "unit": {
+      "status": "passed",
+      "passed": 33255,
+      "skipped": 106,
+      "total": 33361
+    },
+    "integration": {
+      "status": "passed",
+      "passed": 717,
+      "skipped": 1,
+      "total": 718
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "The recorder verifies a question built from only the open elements, and a non-open subset stays unverified.",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_intent_confirm_run.py passed in WSL F0 at 12fba86a8"
+        },
+        {
+          "behavior": "prepare gives a session its own worktree and pointer, resumes or refuses, and removes the worktree when nothing is open.",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_intent_confirm_run_delivery.py against a real local bare origin passed in WSL F0 at 12fba86a8"
+        },
+        {
+          "behavior": "deliver confirms only recorded accepts, commits intent.md and records only, runs the F11 intent check, pushes, opens the PR and tears down; refuses foreign commits, dirty resumes and pointer-less sessions.",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_intent_confirm_run_delivery.py passed in WSL F0 at 12fba86a8"
+        },
+        {
+          "behavior": "Delivery through GitHub auto-merge on the real remote.",
+          "disposition": "untestable",
+          "reason_code": "requires-external-nondeterministic-service",
+          "reason": "needs the live GitHub merge queue; the ladder itself is covered by existing deliver_pr tests"
+        }
+      ],
+      "counts": {
+        "testable": 3,
+        "tested": 3,
+        "untestable": 1,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 2,
+        "covered_acs": 2
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run pytest shared/tests/test_intent_confirm_run.py shared/tests/test_intent_confirm_run_delivery.py -q",
+      "exit_code": 0,
+      "tests_run": 24,
+      "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\intent-confirm-command\\.shipwright\\runs\\iterate-2026-12-15-intent-confirm-command\\surface_verification.log",
+      "timestamp": "2026-12-15T16:30:53.663Z",
+      "attempts": 1
+    },
+    "declared_removals": []
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-15-intent-confirm-command",
+    "commit": "12fba86a8462699c619f69471384c2aa23f5a176",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}
