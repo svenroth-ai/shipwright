@@ -1,0 +1,80 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-14-visual-python-html",
+    "date": "2026-12-15",
+    "unit": {
+      "status": "passed",
+      "total": 32989,
+      "skipped": 106,
+      "passed": 32883
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "Docstrings, comments, command placeholders and revision placeholders in Python source do not make a change visual.",
+          "disposition": "tested",
+          "evidence": "test_visual_review_python.py::test_python_prose_does_not_require_evidence (7 sources x 3 change kinds) PASSED"
+        },
+        {
+          "behavior": "Real inline HTML in Python (tags in strings, f-strings, placeholder lists like '<input> <p>', br/hr, revspec-lookalike '<br>:<b>') still requires review in local and host checks.",
+          "disposition": "tested",
+          "evidence": "test_visual_review_python.py::test_python_renderer_requires_evidence_even_with_prose (11 cases) PASSED"
+        },
+        {
+          "behavior": "Unparsable or oversized Python source fails closed (review required).",
+          "disposition": "tested",
+          "evidence": "test_visual_review_python.py::test_unclassifiable_python_markup_still_requires_review PASSED"
+        }
+      ],
+      "counts": {
+        "testable": 3,
+        "tested": 3,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run --python 3.11 --extra dev python -m pytest shared/tests/test_visual_review_python.py -q",
+      "exit_code": 0,
+      "tests_run": 34,
+      "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\visual-python-html\\.shipwright\\runs\\iterate-2026-12-14-visual-python-html\\surface_verification.log",
+      "timestamp": "2026-12-15T14:06:58.440Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-09-24-r5b-merge-lane",
+    "commit": "032d1ebbf0ef9c99eb98f240c8f1110e981a32a5",
+    "dirty": true,
+    "base": null,
+    "release": null
+  }
+}

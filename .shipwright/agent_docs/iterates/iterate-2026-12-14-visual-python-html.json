@@ -1,0 +1,63 @@
+{
+  "run_id": "iterate-2026-12-14-visual-python-html",
+  "date": "2026-12-15T14:08:34.138413Z",
+  "event_at": "2026-12-15T14:07:13.828752+00:00",
+  "type": "bug",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/visual-python-html",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-14-visual-python-html",
+  "risk_flags": [],
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "Docstrings, comments, command placeholders and revision placeholders in Python source do not make a change visual.",
+        "disposition": "tested",
+        "evidence": "test_visual_review_python.py::test_python_prose_does_not_require_evidence (7 sources x 3 change kinds) PASSED"
+      },
+      {
+        "behavior": "Real inline HTML in Python (tags in strings, f-strings, placeholder lists like '<input> <p>', br/hr, revspec-lookalike '<br>:<b>') still requires review in local and host checks.",
+        "disposition": "tested",
+        "evidence": "test_visual_review_python.py::test_python_renderer_requires_evidence_even_with_prose (11 cases) PASSED"
+      },
+      {
+        "behavior": "Unparsable or oversized Python source fails closed (review required).",
+        "disposition": "tested",
+        "evidence": "test_visual_review_python.py::test_unclassifiable_python_markup_still_requires_review PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 3,
+      "tested": 3,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run --python 3.11 --extra dev python -m pytest shared/tests/test_visual_review_python.py -q",
+    "exit_code": 0,
+    "tests_run": 34,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\visual-python-html\\.shipwright\\runs\\iterate-2026-12-14-visual-python-html\\surface_verification.log",
+    "timestamp": "2026-12-15T14:06:58.440Z",
+    "attempts": 1
+  },
+  "unit": {
+    "status": "passed",
+    "total": 32989,
+    "skipped": 106,
+    "passed": 32883
+  }
+}

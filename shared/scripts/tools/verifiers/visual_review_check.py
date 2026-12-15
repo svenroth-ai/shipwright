@@ -13,8 +13,9 @@ from lib.review_record_schema import is_safe_run_id
 from lib.review_diff_threshold import is_counted_path
 
 from ._cascade_trigger_inputs import _branch_base_commit, _greenfield_base, measure_diff
+from ._inline_html import INLINE_HTML, has_inline_html
 from ._surface_detect import detect_surfaces, is_test_or_prose, is_test_path
-from ._surface_git import surface_texts
+from ._surface_git import source_blobs, surface_texts
 from ._surface_native import native_packages
 from .common import CheckResult, Severity
 from .git_helpers import _run_git, git_context
@@ -64,12 +65,6 @@ def _web_source(path: str) -> bool:
 
 
 _PLAN = re.compile(r"\.shipwright/planning/iterate/([^/]+)/visual-scope\.json\Z")
-# Closing tags detect fragments and custom elements without treating ordinary type arguments
-# or comparison operators as markup. Recognise void elements and the document header as well.
-_INLINE_HTML = re.compile(
-    r"</[a-z][a-z0-9-]*\s*>|<!doctype\s+html\b|"
-    r"<(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?:\s|/?>)", re.I,
-)
 _SERVER_SOURCE = (".py", ".rb", ".php", ".js", ".ts", ".go", ".rs", ".cs", ".java", ".kt")
 # These Shipwright generators write documents or CLI output, not live responses.
 # Exact paths only: a real server renderer may also live under scripts/lib.
@@ -117,13 +112,39 @@ def _without_offline_reports(root: Path, paths: list[str]) -> list[str]:
 def _has_inline_ui(root: Path, revision: str) -> bool:
     # Search Git blobs directly on translation-only diffs; the app's renderer may
     # not itself have changed and reading the entire source tree is unnecessary.
-    pattern = _INLINE_HTML.pattern.replace(r"\s", "[[:space:]]").replace("(?:", "(")
+    pattern = INLINE_HTML.pattern.replace(r"\s", "[[:space:]]").replace("(?:", "(")
     rc, out, _ = _run_git(root, "grep", "-ilzIE", "-e", pattern, revision, "--",
                           *(f"*{suffix}" for suffix in _SERVER_SOURCE), timeout=30)
     if rc not in (0, 1):
         raise ValueError("git could not determine whether localization affects an inline web surface")
     paths = [name.removeprefix(f"{revision}:") for name in out.split("\0") if name]
-    return any(_web_source(path) and not is_test_or_prose(path) for path in _without_offline_reports(root, paths))
+    sources = [p for p in _without_offline_reports(root, paths) if _web_source(p) and not is_test_or_prose(p)]
+    if any(not p.lower().endswith(".py") for p in sources):
+        return True
+    blobs = source_blobs(root, revision, sources)
+    if blobs is None:
+        raise ValueError("git could not read inline web surface candidates")
+    return any(text is None or has_inline_html(path, text) for path, text in blobs.items())
+
+
+def _changed_inline_ui(root: Path, base: str, candidate: str, paths: list[str]) -> bool:
+    oversized = set()
+    for revision in (candidate, base):
+        blobs = source_blobs(root, revision, paths)
+        if blobs is None:
+            raise ValueError("git could not read changed server-rendered source")
+        for path, text in blobs.items():
+            if text is None:
+                oversized.add(path)
+            elif has_inline_html(path, text):
+                return True
+    if not oversized:
+        return False
+    # Keep the existing changed-lines fallback for blobs beyond the size cap.
+    changed = surface_texts(root, base, candidate, sorted(oversized))
+    if changed is None:
+        raise ValueError("git could not read changed server-rendered source")
+    return any(INLINE_HTML.search(changed.get(path, "")) for path in oversized)
 
 
 def changed_paths(root: Path, base: str, candidate: str) -> list[str]:
@@ -140,13 +161,8 @@ def visual_scope(root: Path, base: str, candidate: str, paths: list[str]) -> tup
     if ui and native_packages(root, candidate, base, ui)[0] is None:
         return True, True
     server = _without_offline_reports(root, [p for p in sources if p.lower().endswith(_SERVER_SOURCE)])
-    if server:
-        after = surface_texts(root, base, candidate, server)
-        before = surface_texts(root, candidate, base, server)
-        if after is None or before is None:
-            raise ValueError("git could not read changed server-rendered source")
-        if any(_INLINE_HTML.search(seen.get(path, "")) for path in server for seen in (before, after)):
-            return True, True
+    if server and _changed_inline_ui(root, base, candidate, server):
+        return True, True
     if any(_published_content(p) for p in paths) or any(
             p.lower().endswith(_TRANSLATION_DATA) and _TRANSLATION_DIRS.intersection(p.lower().split("/")[:-1])
             for p in sources):
