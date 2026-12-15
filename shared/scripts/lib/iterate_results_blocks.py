@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from lib import shipwright_paths as _sp
+from lib.shipwright_layout import LayoutError
 
 __all__ = ["merge_results_blocks"]
 
@@ -24,7 +25,7 @@ def merge_results_blocks(project_root: Path, run_id: str, extra: dict[str, Any])
     try:
         path = _sp.path("test_results", project_root)
         latest = json.loads(path.read_text(encoding="utf-8-sig")).get("iterate_latest")
-    except Exception as exc:  # noqa: BLE001 - LayoutError, OSError and JSON errors alike
+    except (LayoutError, OSError, ValueError, AttributeError) as exc:
         return f"--blocks-from-results: the test-results record is missing or unreadable ({exc}); run build_test_results.py"
     if not isinstance(latest, dict) or latest.get("run_id") != run_id:
         return f"--blocks-from-results: iterate_latest does not name {run_id}"

@@ -44,6 +44,7 @@ for _p in (str(_SCRIPTS.parent), str(_SCRIPTS), str(_SCRIPTS / "lib")):
 
 from lib.atomic_write import durable_atomic_write  # noqa: E402
 from lib.reason_codes import TRIVIAL_AUTO  # noqa: E402
+from lib.shipwright_layout import LayoutError  # noqa: E402
 from evidence_drop import evidence_dir, evidence_is_fresh, read_provenance  # noqa: E402
 from tools import stamp_test_results  # noqa: E402
 from tools.verifiers._ledger_completeness import _complete, _not_applicable  # noqa: E402
@@ -209,7 +210,10 @@ def build(root: Path, run_id: str, complexity: str, ledger: Path | None, degrade
 
 def write_record(root: Path, run_id: str, latest: dict[str, Any]) -> Path:
     """Write ``iterate_latest`` keeping every other key, stamp it, roll back if anything fails."""
-    target = _sp.path_for_write("test_results", root)
+    try:
+        target = _sp.path_for_write("test_results", root)
+    except LayoutError as exc:
+        raise BuildError(f"the test-results record cannot be located: {exc}") from exc
     before = target.read_bytes() if target.is_file() else None
     record: dict[str, Any] = {}
     if before is not None:
