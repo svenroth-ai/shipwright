@@ -32,3 +32,13 @@ Ran: yes. The reviewer asked to separate archival readability from current F11 a
 - **Empirical probes:** real CLI round trips with distinct commits, including rejected, unrelated and missing commit candidates; then F11 reads the same record.
 - **Test Completeness Ledger:** `shared/tests/test_review_round_history.py` exercises permitted new rounds, retained rejections, missing evidence or verdict, ancestral ordering and immutable passes.
 - **Confidence-pattern check:** exercise the producer and consumer of the recorded JSON, not only an in-memory return value. Existing consumer tests continue to exercise single-object access.
+
+## Doubt Review Dispositions
+
+- **High (spec-only fix before F5c registration): fixed.** `subject_changes` counts `<run_id>/plan.md`; regression test `test_a_fix_in_the_runs_own_plan_before_registration_is_a_new_subject`.
+- **Medium (stale campaign skill text): fixed** in `campaign-step-3-7-internal-reviews.md`. Promoting a delegated placeholder to a PASS keeps `--force` by design; the goal does not cover it.
+- **Low (git work under the 10 s record lock): rebutted.** A timeout fails closed and is retried; moving the checks out of the lock would reopen a race between check and write.
+
+## Carry-over
+
+The plan, architecture and external plan reviews ran in the earlier run `iterate-2026-12-11-review-round-history` on this same plan and are carried over unchanged. That run's branch carried a local machine path in its history, so the code was re-based into one clean commit and re-reviewed here: spec round 1 rejected, round 2 passed, then code and doubt.
