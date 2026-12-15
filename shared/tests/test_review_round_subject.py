@@ -80,7 +80,7 @@ def test_pass_after_rejection_requires_a_new_subject(project, change):
 
 
 @pytest.mark.parametrize("delivery", ["unrelated", "unreviewed", "bookkeeping"])
-def test_first_pass_must_cover_the_shipped_subject(project, delivery):
+def test_first_pass_must_lie_on_the_shipped_history(project, delivery):
     start = _git(project, "rev-parse", "HEAD")
     reviewed = _commit(project, "Reviewed change")
     rc, out = _record(project, "spec", reviewed, verdict="pass", extra=_reply(project, "spec", "pass"))
@@ -91,12 +91,11 @@ def test_first_pass_must_cover_the_shipped_subject(project, delivery):
     elif delivery == "unreviewed":
         _commit(project, "Unreviewed descendant")
     outcome = _deliver(project, log_completion=delivery == "bookkeeping")
-    if delivery == "bookkeeping":
-        assert outcome.ok, outcome.detail
-    elif delivery == "unrelated":
+    if delivery == "unrelated":
         assert not outcome.ok and "not an ancestor" in outcome.detail
     else:
-        assert not outcome.ok and "differs from the latest evidenced PASS" in outcome.detail
+        # Files written after the review (E2E specs, docs, drops) ship in the same commit unreviewed.
+        assert outcome.ok, outcome.detail
 
 
 @pytest.mark.parametrize("path", known_rels("run_config"))

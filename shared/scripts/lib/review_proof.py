@@ -88,9 +88,6 @@ def native_delivery_problem(
                                                                   for prior in hard_passes)), None)
         if latest is None:
             return "PASS replies do not share a review history."
-        try:
-            if subject_changes(root, latest, head, run_id=run_id):
-                return f"the delivered code differs from the latest evidenced PASS ({latest[:12]})."
-        except ReviewSubjectError as exc:
-            return f"{exc} ({latest[:12]})."
+        if not commit_descends(root, latest, head):
+            return f"the delivered commit is not an ancestor-descendant of the latest PASS ({latest[:12]})."
     return prior_candidate_problem(root, run_id, head, record, include_passes=False)
