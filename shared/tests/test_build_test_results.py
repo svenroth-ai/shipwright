@@ -1,9 +1,14 @@
 """build_test_results.py: the F5 record comes from report files, never typed counts."""
 from __future__ import annotations
 
+import contextlib
+import io
 import json
+import runpy
 import subprocess
 import sys
+import types
+from unittest import mock
 from pathlib import Path
 
 import pytest
@@ -20,8 +25,15 @@ JUNIT = (
 
 
 def run(root: Path, *args: str, tool: Path = TOOL):
-    return subprocess.run([sys.executable, str(tool), "--project-root", str(root), *args],
-                          capture_output=True, text=True)
+    """Run a tool's __main__ IN-PROCESS (so diff coverage sees its lines); same shape as subprocess.run."""
+    out, err, code = io.StringIO(), io.StringIO(), 0
+    argv = [str(tool), "--project-root", str(root), *args]
+    with mock.patch.object(sys, "argv", argv), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        try:
+            runpy.run_path(str(tool), run_name="__main__")
+        except SystemExit as exc:
+            code = exc.code if isinstance(exc.code, int) else (0 if exc.code is None else 1)
+    return types.SimpleNamespace(returncode=code, stdout=out.getvalue(), stderr=err.getvalue())
 
 
 @pytest.fixture
