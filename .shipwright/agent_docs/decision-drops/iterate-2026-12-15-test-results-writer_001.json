@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-15-test-results-writer",
+  "date": "2026-12-15",
+  "section": "Iterate - change: build the F5 test results from report files",
+  "title": "F5 test results come from a script, not from typed numbers",
+  "context": "F5 told the agent to write the test-results record by hand. An auto-mode classifier read the hand-built ledger as fabricated results and blocked unattended runs twice.",
+  "decision": "build_test_results.py derives iterate_latest from the staged report files (provenance must name the run), the F0.5 block and the agent's ledger judgement rows; counts are computed, rows are checked with the F11 rules, cited tests must have passed. append_iterate_entry --blocks-from-results (and the bundle flag) copies the blocks into the F5c entry.",
+  "consequences": "No count is typed by the agent any more; a missing, foreign or red report stops F5 with exit 1 and writes nothing. The ledger rows stay the agent's judgement. Parts 1 and 2 of the brief (review verdicts, campaign status commands) follow as separate iterates.",
+  "rationale": "Code checks what code can check; only the judgement of which behaviors are tested or untestable stays with the agent.",
+  "rejected": "Teaching the classifier to allow hand-written results (weakens the control); a second hand-written record with a checksum (still typed numbers).",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

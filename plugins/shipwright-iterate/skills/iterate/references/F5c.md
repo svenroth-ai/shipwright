@@ -25,6 +25,11 @@ uv run "{shared_root}/scripts/tools/append_iterate_entry.py" \
   }'
 ```
 
+**Add `--blocks-from-results`** and leave `test_completeness` and `surface_verification` OUT of `--entry-json`:
+the tool copies both from this run's `iterate_latest` (written by `build_test_results.py` at F5, the run id must
+match) and refuses an `--entry-json` that also carries them. The three-block carry described below then happens
+in code, not by retyping.
+
 **`risk_flags` (always write it; `[]` means "recorded: none").** The durable copy of the run's
 self-reported risk flags, so the small-run code-review trigger (`check_cascade_trigger`) does not depend
 on `plan.json` / `risk_recheck.json` still being there. A run with none of the three (this list, the

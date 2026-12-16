@@ -48,6 +48,7 @@ if str(_SCRIPTS_ROOT) not in sys.path:
 from lib import shipwright_paths as _sp; from lib.atomic_write import durable_atomic_write  # noqa: E402
 from lib.events_log import latest_event_dt  # noqa: E402
 from lib.file_lock import LockTimeout, file_lock  # noqa: E402
+from lib.iterate_results_blocks import merge_results_blocks  # noqa: E402
 from lib.iterate_entry import (  # noqa: E402
     MIGRATION_QUARANTINE_REPORT_KEY,
     MIGRATION_QUARANTINED_COUNT_KEY,
@@ -387,6 +388,8 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             "optional spec, optional adr"
         ),
     )
+    p.add_argument("--blocks-from-results", action="store_true",
+                   help="take test_completeness and surface_verification from iterate_latest")
     p.add_argument(
         "--retention",
         type=int,
@@ -414,13 +417,10 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     project_root = Path(args.project_root)
-    # Read BEFORE the append, so the anchor is settled before migration or any
-    # ledger mutation can run. `latest_event_dt` never raises — missing, empty
-    # and unparseable logs all answer None — and the key is then OMITTED rather
-    # than nulled: an absent key is a stated unknown that sends C3 back to the
-    # run id alone, which is how every entry written before the anchor existed
-    # must keep being read. `at` is not stamped here; `date` is this ledger's
-    # full-instant wall clock, unlike `phase_history`'s day-precision one.
+    if args.blocks_from_results and (err := merge_results_blocks(project_root, args.run_id, extra)):
+        print(f"ERROR: {err}", file=sys.stderr)
+        return 1
+    # Read BEFORE the append: an absent key (no log) is a stated unknown, never null.
     event_dt = latest_event_dt(project_root)
     entry: dict[str, Any] = {
         "run_id": args.run_id,
