@@ -4,9 +4,9 @@
     "date": "2026-12-16",
     "unit": {
       "status": "passed",
-      "passed": 34145,
+      "passed": 34147,
       "skipped": 107,
-      "total": 34252
+      "total": 34254
     },
     "integration": {
       "status": "not_run"
@@ -77,11 +77,16 @@
           "behavior": "a revoked unit is reassigned outside a drain, never during one",
           "disposition": "tested",
           "evidence": "shared/tests/test_runner_contract_fix_rounds.py::test_reference_ends_a_revoked_runner_without_reassigning_during_a_drain PASSED"
+        },
+        {
+          "behavior": "a failed entry write restores the previous evidence; entry blocks that differ from the installed evidence are refused",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_iterate_evidence_replace.py::test_failed_entry_write_puts_the_previous_evidence_back PASSED; ::test_entry_blocks_that_differ_from_the_installed_evidence_are_refused PASSED"
         }
       ],
       "counts": {
-        "testable": 10,
-        "tested": 10,
+        "testable": 11,
+        "tested": 11,
         "untestable": 0,
         "untested_testable": 0
       },
@@ -108,8 +113,8 @@
   },
   "source_state": {
     "run_id": "iterate-2026-12-16-runner-contract-gaps",
-    "commit": "62516ec9b9dbd04fb73e6d14eb8de3dec4f4b871",
-    "dirty": true,
+    "commit": "daca9add43fd172973a9da989ec2a0a9827cf4e4",
+    "dirty": false,
     "base": null,
     "release": null
   }
