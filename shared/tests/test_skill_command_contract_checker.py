@@ -234,3 +234,24 @@ def test_missing_script_and_unknown_root_are_reported(tree):
 
 def test_an_abbreviated_line_is_skipped(tree):
     assert _check(tree, f"{T} --state s mark ...") == []
+
+
+GROUPS = '''
+import argparse
+async def build():
+    ap: argparse.ArgumentParser = argparse.ArgumentParser()
+    g = ap.add_argument_group("in")
+    g.add_argument("--needed", required=True)
+'''
+
+
+def test_annotated_assignment_argument_group_and_async_scope_are_read(tree):
+    root, roots = tree
+    (root / "shared" / "scripts" / "lib" / "grp.py").write_text(GROUPS, encoding="utf-8")
+    md = root / "doc.md"
+    md.write_text('```bash\nuv run "{shared_root}/scripts/lib/grp.py" --other x\n```\n', encoding="utf-8")
+    assert any("requires --needed" in str(p) for p in scc.check_files([md], roots, root))
+
+
+def test_a_misspelt_subcommand_is_not_rescued_by_a_later_word_that_is_one(tree):
+    assert any(o.startswith("subcommand-unknown") for o in _check(tree, f"{T} --state s shw mark --unit u --status x"))

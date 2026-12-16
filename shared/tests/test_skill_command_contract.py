@@ -2,9 +2,8 @@
 
 A session copies the command lines it reads. A wrong location, a missing required flag or a sub-command the
 script lacks surfaces only as an error the session then guesses a correction for. ``lib/skill_command_contract``
-reads the lines and the scripts' argparse declarations statically; this file holds the text to it, pins the
-parser on synthetic scripts (so a silent loosening of the check fails here), and keeps the item field names and
-the script-location table in line with the tools.
+reads the lines and the scripts' argparse declarations statically; this file holds the text to it and keeps the item field names and the script-location table in line with the
+tools. The checker's own rules are pinned on synthetic scripts in ``test_skill_command_contract_checker``.
 """
 
 from __future__ import annotations

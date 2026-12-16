@@ -16,6 +16,7 @@ Checked per command: the script exists under a known root; the sub-command token
 option of the root parser and of the chosen sub-command appears. Not checked: positional
 arguments, option values, mutually exclusive groups (static reading cannot see them).
 A script that builds several root parsers (modes picked by hand, e.g. ``ac_decision.py``) passes a line that satisfies at least one of them.
+Two roots that declare the same sub-command name share one required-flag set (merged).
 A command that contains a bare ``...`` is an abbreviation and is skipped. A mention in running text that names no
 ``--flag`` at all is a name, not a command line: script and sub-command are checked, flags are not.
 """
@@ -118,7 +119,7 @@ def read_parser(script: Path) -> ParserInfo:
             act = next((_literal(k.value) for k in c.keywords if k.arg == "action"), None)
             if act in ("store_true", "store_false", "count", "help", "version", "store_const", "append_const"):
                 info.valueless.update(n for n in (_literal(a) for a in c.args) if isinstance(n, str) and n.startswith("-"))
-    for scope in [tree] + [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]:
+    for scope in [tree] + [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]:
         names: dict[str, list[set[str]]] = {}  # variable -> the required-flag sets of the parser(s) it holds now
 
         def holders(arg: ast.AST) -> list[set[str]]:
@@ -136,8 +137,11 @@ def read_parser(script: Path) -> ParserInfo:
             return out
 
         for n in _scope_nodes(scope):
-            if isinstance(n, ast.Assign):
+            if isinstance(n, (ast.Assign, ast.AnnAssign)):
                 v = n.value
+                targets = n.targets if isinstance(n, ast.Assign) else [n.target]
+                if v is None:
+                    continue
                 subs = _sub_names(v, loops)
                 is_root = isinstance(v, ast.Call) and getattr(v.func, "attr", getattr(v.func, "id", "")) == "ArgumentParser"
                 if subs:
@@ -149,9 +153,11 @@ def read_parser(script: Path) -> ParserInfo:
                     if not any(k.arg == "add_help" and _literal(k.value) is False for k in v.keywords):
                         info.roots.append(root)
                     held = [root]
+                elif isinstance(v, ast.Call) and isinstance(v.func, ast.Attribute) and v.func.attr == "add_argument_group":
+                    held = holders(v.func.value)  # a group's arguments belong to its parser
                 else:
                     held = []
-                for tgt in n.targets:
+                for tgt in targets:
                     if isinstance(tgt, ast.Name):
                         if held:
                             names[tgt.id] = held
@@ -205,7 +211,10 @@ def check_command(cmd: Command, roots: dict[str, Path], repo: Path) -> list[Prob
     if info.subs:
         bare = _bare_tokens(args, info.valueless)
         first = bare[0] if bare else None
-        known = next((t for t in bare if t in info.subs), None)  # a root positional may come before it
+        # the sub-command is bare[0], or bare[1] when bare[0] is a placeholder or path, not a sub-command name
+        known = first if first in info.subs else None
+        if known is None and len(bare) > 1 and bare[1] in info.subs and not re.fullmatch(r"[a-z][a-z0-9-]*", first or ""):
+            known = bare[1]
         if known is None and first is not None and re.fullmatch(r"[a-z][a-z0-9-]*", first):
             problems.append(Problem(cmd.file, cmd.line, "subcommand-unknown", f"{script.name}: '{first}' is not one of {sorted(info.subs)}"))
         if known is not None:

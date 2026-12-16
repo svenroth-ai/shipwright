@@ -29,68 +29,125 @@
     },
     "code": {
       "review_type": "code",
-      "status": "not_run",
-      "findings_count": 5,
+      "status": "completed",
+      "findings_count": 4,
       "findings": [
         {
-          "severity": "high",
+          "severity": "low",
           "category": "correctness",
           "file": "shared/scripts/lib/skill_command_contract.py",
-          "line": 195,
-          "finding": "The per-scope read does not follow the order of the code: names is built from every Assign first (last one wins), then add_argument calls are attributed. A reassigned variable (p = sub.add_parser('a'); p.add_argument(...); p = sub.add_parser('b')) sends every required flag to the LAST sub-command. shared/scripts/tools/reminder_cli.py:150-183 reuses p for add/list/show/done/snooze/due; the checker reads due as requiring --due, --why and --until while add and snooze require nothing, so 'reminder_cli.py add t' passes silently and a correct 'due --json' line fails. The module scope is ast.walk(tree), which includes every function body, so the same variable name in two functions cross-attributes flags into the shared subs. No iterate line names an affected script today, so the suite is green by luck, not by construction.",
-          "suggestion": "Make the binding flow-sensitive: go through Assign and add_argument/helper Call nodes of a scope sorted by (lineno, col_offset) and update names[tgt] at each Assign before attributing later calls. Limit the module scope to module-level statements (do not descend into FunctionDef bodies). Add synthetic tests with a reused p (two sub-commands, distinct required flags) and the same variable name in two functions.",
+          "line": 139,
+          "finding": "A variable only follows an `ast.Assign` whose value is `ArgumentParser(...)` or `add_parser(...)`. Three other shapes lose required flags without any warning, so a missing flag goes unreported. (1) `g = p.add_argument_group(...)`: `g` is popped, so `g.add_argument(..., required=True)` reaches no parser. (2) `p: argparse.ArgumentParser = ...` is an AnnAssign: the root is never registered and its flags are lost. (3) `async def` bodies: `_scope_nodes` skips them as nested scopes, but the scope list at line 121 collects only `ast.FunctionDef`, so they are never read. None of these shapes carries a required flag in the scripts the iterate text names today. The only group, in record_requirement_impact.py:107, has no required member.",
+          "suggestion": "Let an Assign whose value is `<held>.add_argument_group(...)` inherit the holders of its receiver. Handle `ast.AnnAssign` like Assign (single target, value may be None). Include `ast.AsyncFunctionDef` in the scope list at line 121. Pin each with a synthetic test, or name these limits in the module docstring next to 'mutually exclusive groups'.",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "correctness",
           "file": "shared/scripts/lib/skill_command_contract.py",
-          "line": 64,
-          "finding": "')' in _STOP_TOKENS never fires as intended: the closing ')' of $(uv run x.py ... last) is glued onto the last token. $(uv run x.py show) yields the sub-command 'show)', which fails the sub-command regex, so nothing is checked (silent pass).",
-          "suggestion": "Strip one trailing unbalanced ')' from the last token, or treat an unmatched ')' at depth 0 as a token boundary.",
+          "line": 208,
+          "finding": "`known` is now the first bare token that is any known sub-command anywhere in the line. If the real sub-command is misspelt and a later positional happens to equal another sub-command (`reminder_cli.py shw list`), the misspelling is not reported. The line is then checked against the wrong sub-command's flags. This came in with the round-1 root-positional fix.",
+          "suggestion": "Accept only a known sub-command at bare[0], or at bare[1] when bare[0] does not look like a sub-command name (i.e. does not match `[a-z][a-z0-9-]*`). Otherwise report bare[0] as unknown.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/skill_command_contract.py",
+          "line": 116,
+          "finding": "All `add_parser` calls in a file share one set per sub-command name (`info.subs` is keyed by name only). When two root parsers in different functions both declare the same sub-command name, their required flags merge, which gives a false 'flag-missing' for both. No current script does this.",
+          "suggestion": "Name this limit in the docstring, or key subs by (scope, name) and take the alternative with the fewest missing flags, as is already done for roots.",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "readability",
           "file": "shared/tests/test_skill_command_contract.py",
-          "line": 87,
-          "finding": "The tokenizer's stop and quote rules have no synthetic test: ||, &&, |, a # comment, 2> or > redirection, $(...) as one token, a command inside $(...).",
-          "suggestion": "Add one parametrised synthetic test, e.g. 'T --state s mark --unit u || echo --status' must report requires --status; 'X=$(T --state s show)' must report requires --run-id.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/scripts/lib/skill_command_contract.py",
-          "line": 193,
-          "finding": "A helper function that builds a separate parser (for example a parents=[...] common parser) becomes its own root alternative, so a line satisfying only that fragment is accepted: a false negative.",
-          "suggestion": "Treat an ArgumentParser created with add_help=False, or passed via parents=, as a fragment and fold it into the parsers that use it.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/scripts/lib/skill_command_contract.py",
-          "line": 260,
-          "finding": "A root positional before the sub-command is taken as the sub-command token and reported as subcommand-unknown (a false positive).",
-          "suggestion": "Optional: when the first bare token is not a known sub-command but a later one is, use that later token.",
+          "line": 5,
+          "finding": "The module docstring still says this file 'pins the parser on synthetic scripts'. Those tests moved to test_skill_command_contract_checker.py.",
+          "suggestion": "Drop that clause, or point it at test_skill_command_contract_checker.py.",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-16T07:02:22.126105+00:00",
-      "disposition": "closed by reason_code stage-2-rejected",
+      "completed_at": "2026-12-16T07:05:27.146508+00:00",
+      "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": "structured",
-      "raw_excerpt": "{\n \"section\": \"iterate-2026-12-15-skill-command-contract-test\",\n \"reviewed_commit\": \"23964792275d0e41e968912780cd70de36169831\",\n \"verdict\": \"REJECT\",\n \"review\": [\n  {\"severity\": \"high\", \"category\": \"correctness\", \"file\": \"shared/scripts/lib/skill_command_contract.py\", \"line\": 195,\n   \"finding\": \"The per-scope read does not follow the order of the code: names is built from every Assign first (last one wins), then add_argument calls are attributed. A reassigned variable (p = sub.add_parser('a'); p.add_argument(...); p = sub.add_parser('b')) sends every required flag to the LAST sub-command. shared/scripts/tools/reminder_cli.py:150-183 reuses p for add/list/show/done/snooze/due; the checker reads due as requiring --due, --why and --until while add and snooze require nothing, so 'reminder_cli.py add t' passes silently and a correct 'due --json' line fails. The module scope is ast.walk(tree), which includes every function body, so the same variable name in two functions cross-attributes flags into the shared subs. No iterate line names an affected script today, so the suite is green by luck, not by construction.\",\n   \"suggestion\": \"Make the binding flow-sensitive: go through Assign and add_argument/helper Call nodes of a scope sorted by (lineno, col_offset) and update names[tgt] at each Assign before attributing later calls. Limit the module scope to module-level statements (do not descend into FunctionDef bodies). Add synthetic tests with a reused p (two sub-commands, distinct required flags) and the same variable name in two functions.\"},\n  {\"severity\": \"low\", \"category\": \"correctness\", \"file\": \"shared/scripts/lib/skill_command_contract.py\", \"line\": 64,\n   \"finding\": \"')' in _STOP_TOKENS never fires as intended: the closing ')' of $(uv run x.py ... last) is glued onto the last token. $(uv run x.py show) yields the sub-command 'show)', which fails the sub-command regex, so nothing is checked (silent pass).\",\n   \"suggestion\": \"Strip one trailing unbalanced ')' from the last token, or treat an unmatched ')' at depth 0 as a token boundary.\"},\n  {\"severity\": \"low\", \"category\": \"readability\", \"file\": \"shared/tests/test_skill_command_contract.py\", \"line\": 87,\n   \"finding\": \"The tokenizer's stop and quote rules have no synthetic test: ||, &&, |, a # comment, 2> or > redirection, $(...) as one token, a command inside $(...).\",\n   \"suggestion\": \"Add one parametrised synthetic test, e.g. 'T --state s mark --unit u || echo --status' must report requires --status; 'X=$(T --state s show)' must report requires --run-id.\"},\n  {\"severity\": \"low\", \"category\": \"correctness\", \"file\": \"shared/scripts/lib/skill_command_contract.py\", \"line\": 193,\n   \"finding\": \"A helper function that builds a separate parser (for example a parents=[...] common parser) becomes its own root alternative, so a line satisfying only that fragment is accepted: a false negative.\",\n   \"suggestion\": \"Treat an ArgumentParser created with add_help=False, or passed via parents=, as a fragment and fold it into the parsers that use it.\"},\n  {\"severity\": \"low\", \"category\": \"correctness\", \"file\": \"shared/scripts/lib/skill_command_contract.py\", \"line\": 260,\n   \"finding\": \"A root positional before the sub-command is taken as the sub-command token and reported as subcommand-unknown (a false positive).\",\n   \"suggestion\": \"Optional: when the first bare token is not a known sub-command but a later one is, use that later token.\"}\n ]\n}\n",
+      "raw_excerpt": null,
       "model_tier": "opus",
-      "reason_code": "stage-2-rejected",
-      "verdict": "reject",
-      "reviewed_commit": "23964792275d0e41e968912780cd70de36169831",
-      "payload_sha256": "3ba3ebdfc7157eb2dd4a12b5b7d9a1fec19b17e447ce9bd5a33f50fa28cef86e",
-      "payload_reviewed_commit": "23964792275d0e41e968912780cd70de36169831",
-      "rejection_reply": "{\n \"section\": \"iterate-2026-12-15-skill-command-contract-test\",\n \"reviewed_commit\": \"23964792275d0e41e968912780cd70de36169831\",\n \"verdict\": \"REJECT\",\n \"review\": [\n  {\"severity\": \"high\", \"category\": \"correctness\", \"file\": \"shared/scripts/lib/skill_command_contract.py\", \"line\": 195,\n   \"finding\": \"The per-scope read does not follow the order of the code: names is built from every Assign first (last one wins), then add_argument calls are attributed. A reassigned variable (p = sub.add_parser('a'); p.add_argument(...); p = sub.add_parser('b')) sends every required flag to the LAST sub-command. shared/scripts/tools/reminder_cli.py:150-183 reuses p for add/list/show/done/snooze/due; the checker reads due as requiring --due, --why and --until while add and snooze require nothing, so 'reminder_cli.py add t' passes silently and a correct 'due --json' line fails. The module scope is ast.walk(tree), which includes every function body, so the same variable name in two functions cross-attributes flags into the shared subs. No iterate line names an affected script today, so the suite is green by luck, not by construction.\",\n   \"suggestion\": \"Make the binding flow-sensitive: go through Assign and add_argument/helper Call nodes of a scope sorted by (lineno, col_offset) and update names[tgt] at each Assign before attributing later calls. Limit the module scope to module-level statements (do not descend into FunctionDef bodies). Add synthetic tests with a reused p (two sub-commands, distinct required flags) and the same variable name in two functions.\"},\n  {\"severity\": \"low\", \"category\": \"correctness\", \"file\": \"shared/scripts/lib/skill_command_contract.py\", \"line\": 64,\n   \"finding\": \"')' in _STOP_TOKENS never fires as intended: the closing ')' of $(uv run x.py ... last) is glued onto the last token. $(uv run x.py show) yields the sub-command 'show)', which fails the sub-command regex, so nothing is checked (silent pass).\",\n   \"suggestion\": \"Strip one trailing unbalanced ')' from the last token, or treat an unmatched ')' at depth 0 as a token boundary.\"},\n  {\"severity\": \"low\", \"category\": \"readability\", \"file\": \"shared/tests/test_skill_command_contract.py\", \"line\": 87,\n   \"finding\": \"The tokenizer's stop and quote rules have no synthetic test: ||, &&, |, a # comment, 2> or > redirection, $(...) as one token, a command inside $(...).\",\n   \"suggestion\": \"Add one parametrised synthetic test, e.g. 'T --state s mark --unit u || echo --status' must report requires --status; 'X=$(T --state s show)' must report requires --run-id.\"},\n  {\"severity\": \"low\", \"category\": \"correctness\", \"file\": \"shared/scripts/lib/skill_command_contract.py\", \"line\": 193,\n   \"finding\": \"A helper function that builds a separate parser (for example a parents=[...] common parser) becomes its own root alternative, so a line satisfying only that fragment is accepted: a false negative.\",\n   \"suggestion\": \"Treat an ArgumentParser created with add_help=False, or passed via parents=, as a fragment and fold it into the parsers that use it.\"},\n  {\"severity\": \"low\", \"category\": \"correctness\", \"file\": \"shared/scripts/lib/skill_command_contract.py\", \"line\": 260,\n   \"finding\": \"A root positional before the sub-command is taken as the sub-command token and reported as subcommand-unknown (a false positive).\",\n   \"suggestion\": \"Optional: when the first bare token is not a known sub-command but a later one is, use that later token.\"}\n ]\n}\n"
+      "verdict": "pass",
+      "reviewed_commit": "7b948ed5262744e6045e3c521b0a1774c3573703",
+      "reviewer_notes": "APPROVE. The HIGH is closed. Each scope is now walked in source order, so in reminder_cli.py `--due`/`--why` bind to `add` and `--until` binds to `snooze` (lines 150-177). ac_decision.py's three function-scoped `ap` parsers become three separate roots. The REUSED synthetic test pins this. Areas checked with no new defect found: (a) Source order: an Assign sorts before the Calls on its own right-hand side (lower col_offset), so `parents_of(v)` reads the old binding before the target is rebound. (b) `held` aliasing: `held` aliases are the intended live sets; aliases share the main name's set by design, and root sets are fresh per ArgumentParser. (c) Module scope versus function scopes: `_scope_nodes` skips function bodies, so a parser is never registered twice. A helper's own body finds no binding for its parameter, so no flags are counted twice. (d) lru_cache: check_command copies before it mutates (`need = set(alt)`), and every test writes to its own tmp_path, so the cache […truncated]",
+      "payload_sha256": "7dd616faffb9ae5ae0d715822818d92f45c3a044cb650196649446811579104a",
+      "payload_reviewed_commit": "7b948ed5262744e6045e3c521b0a1774c3573703",
+      "superseded": [
+        {
+          "review_type": "code",
+          "status": "not_run",
+          "findings_count": 5,
+          "findings": [
+            {
+              "severity": "high",
+              "category": "correctness",
+              "file": "shared/scripts/lib/skill_command_contract.py",
+              "line": 195,
+              "finding": "The per-scope read does not follow the order of the code: names is built from every Assign first (last one wins), then add_argument calls are attributed. A reassigned variable (p = sub.add_parser('a'); p.add_argument(...); p = sub.add_parser('b')) sends every required flag to the LAST sub-command. shared/scripts/tools/reminder_cli.py:150-183 reuses p for add/list/show/done/snooze/due; the checker reads due as requiring --due, --why and --until while add and snooze require nothing, so 'reminder_cli.py add t' passes silently and a correct 'due --json' line fails. The module scope is ast.walk(tree), which includes every function body, so the same variable name in two functions cross-attributes flags into the shared subs. No iterate line names an affected script today, so the suite is green by luck, not by construction.",
+              "suggestion": "Make the binding flow-sensitive: go through Assign and add_argument/helper Call nodes of a scope sorted by (lineno, col_offset) and update names[tgt] at each Assign before attributing later calls. Limit the module scope to module-level statements (do not descend into FunctionDef bodies). Add synthetic tests with a reused p (two sub-commands, distinct required flags) and the same variable name in two functions.",
+              "source": "code-reviewer"
+            },
+            {
+              "severity": "low",
+              "category": "correctness",
+              "file": "shared/scripts/lib/skill_command_contract.py",
+              "line": 64,
+              "finding": "')' in _STOP_TOKENS never fires as intended: the closing ')' of $(uv run x.py ... last) is glued onto the last token. $(uv run x.py show) yields the sub-command 'show)', which fails the sub-command regex, so nothing is checked (silent pass).",
+              "suggestion": "Strip one trailing unbalanced ')' from the last token, or treat an unmatched ')' at depth 0 as a token boundary.",
+              "source": "code-reviewer"
+            },
+            {
+              "severity": "low",
+              "category": "readability",
+              "file": "shared/tests/test_skill_command_contract.py",
+              "line": 87,
+              "finding": "The tokenizer's stop and quote rules have no synthetic test: ||, &&, |, a # comment, 2> or > redirection, $(...) as one token, a command inside $(...).",
+              "suggestion": "Add one parametrised synthetic test, e.g. 'T --state s mark --unit u || echo --status' must report requires --status; 'X=$(T --state s show)' must report requires --run-id.",
+              "source": "code-reviewer"
+            },
+            {
+              "severity": "low",
+              "category": "correctness",
+              "file": "shared/scripts/lib/skill_command_contract.py",
+              "line": 193,
+              "finding": "A helper function that builds a separate parser (for example a parents=[...] common parser) becomes its own root alternative, so a line satisfying only that fragment is accepted: a false negative.",
+              "suggestion": "Treat an ArgumentParser created with add_help=False, or passed via parents=, as a fragment and fold it into the parsers that use it.",
+              "source": "code-reviewer"
+            },
+            {
+              "severity": "low",
+              "category": "correctness",
+              "file": "shared/scripts/lib/skill_command_contract.py",
+              "line": 260,
+              "finding": "A root positional before the sub-command is taken as the sub-command token and reported as subcommand-unknown (a false positive).",
+              "suggestion": "Optional: when the first bare token is not a known sub-command but a later one is, use that later token.",
+              "source": "code-reviewer"
+            }
+          ],
+          "provider": null,
+          "completed_at": "2026-12-16T07:02:22.126105+00:00",
+          "disposition": "closed by reason_code stage-2-rejected",
+          "recorded_by": "code-reviewer",
+          "parse_status": "structured",
+          "raw_excerpt": "{\n \"section\": \"iterate-2026-12-15-skill-command-contract-test\",\n \"reviewed_commit\": \"23964792275d0e41e968912780cd70de36169831\",\n \"verdict\": \"REJECT\",\n \"review\": [\n  {\"severity\": \"high\", \"category\": \"correctness\", \"file\": \"shared/scripts/lib/skill_command_contract.py\", \"line\": 195,\n   \"finding\": \"The per-scope read does not follow the order of the code: names is built from every Assign first (last one wins), then add_argument calls are attributed. A reassigned variable (p = sub.add_parser('a'); p.add_argument(...); p = sub.add_parser('b')) sends every required flag to the LAST sub-command. shared/scripts/tools/reminder_cli.py:150-183 reuses p for add/list/show/done/snooze/due; the checker reads due as requiring --due, --why and --until while add and snooze require nothing, so 'reminder_cli.py add t' passes silently and a correct 'due --json' line fails. The module scope is ast.walk(tree), which includes every function body, so the same variable name in two functions cross-attributes flags into the shared subs. No iterate line names an affected script today, so the suite is green by luck, not by construction.\",\n   \"suggestion\": \"Make the binding flow-sensitive: go through Assign and add_argument/helper Call nodes of a scope sorted by (lineno, col_offset) and update names[tgt] at each Assign before attributing later calls. Limit the module scope to module-level statements (do not descend into FunctionDef bodies). Add synthetic tests with a reused p (two sub-commands, distinct required flags) and the same variable name in two functions.\"},\n  {\"severity\": \"low\", \"category\": \"correctness\", \"file\": \"shared/scripts/lib/skill_command_contract.py\", \"line\": 64,\n   \"finding\": \"')' in _STOP_TOKENS never fires as intended: the closing ')' of $(uv run x.py ... last) is glued onto the last token. $(uv run x.py show) yields the sub-command 'show)', which fails the sub-command regex, so nothing is checked (silent pass).\",\n   \"suggestion\": \"Strip one trailing unbalanced ')' from the last token, or treat an unmatched ')' at depth 0 as a token boundary.\"},\n  {\"severity\": \"low\", \"category\": \"readability\", \"file\": \"shared/tests/test_skill_command_contract.py\", \"line\": 87,\n   \"finding\": \"The tokenizer's stop and quote rules have no synthetic test: ||, &&, |, a # comment, 2> or > redirection, $(...) as one token, a command inside $(...).\",\n   \"suggestion\": \"Add one parametrised synthetic test, e.g. 'T --state s mark --unit u || echo --status' must report requires --status; 'X=$(T --state s show)' must report requires --run-id.\"},\n  {\"severity\": \"low\", \"category\": \"correctness\", \"file\": \"shared/scripts/lib/skill_command_contract.py\", \"line\": 193,\n   \"finding\": \"A helper function that builds a separate parser (for example a parents=[...] common parser) becomes its own root alternative, so a line satisfying only that fragment is accepted: a false negative.\",\n   \"suggestion\": \"Treat an ArgumentParser created with add_help=False, or passed via parents=, as a fragment and fold it into the parsers that use it.\"},\n  {\"severity\": \"low\", \"category\": \"correctness\", \"file\": \"shared/scripts/lib/skill_command_contract.py\", \"line\": 260,\n   \"finding\": \"A root positional before the sub-command is taken as the sub-command token and reported as subcommand-unknown (a false positive).\",\n   \"suggestion\": \"Optional: when the first bare token is not a known sub-command but a later one is, use that later token.\"}\n ]\n}\n",
+          "model_tier": "opus",
+          "reason_code": "stage-2-rejected",
+          "verdict": "reject",
+          "reviewed_commit": "23964792275d0e41e968912780cd70de36169831",
+          "payload_sha256": "3ba3ebdfc7157eb2dd4a12b5b7d9a1fec19b17e447ce9bd5a33f50fa28cef86e",
+          "payload_reviewed_commit": "23964792275d0e41e968912780cd70de36169831",
+          "rejection_reply": "{\n \"section\": \"iterate-2026-12-15-skill-command-contract-test\",\n \"reviewed_commit\": \"23964792275d0e41e968912780cd70de36169831\",\n \"verdict\": \"REJECT\",\n \"review\": [\n  {\"severity\": \"high\", \"category\": \"correctness\", \"file\": \"shared/scripts/lib/skill_command_contract.py\", \"line\": 195,\n   \"finding\": \"The per-scope read does not follow the order of the code: names is built from every Assign first (last one wins), then add_argument calls are attributed. A reassigned variable (p = sub.add_parser('a'); p.add_argument(...); p = sub.add_parser('b')) sends every required flag to the LAST sub-command. shared/scripts/tools/reminder_cli.py:150-183 reuses p for add/list/show/done/snooze/due; the checker reads due as requiring --due, --why and --until while add and snooze require nothing, so 'reminder_cli.py add t' passes silently and a correct 'due --json' line fails. The module scope is ast.walk(tree), which includes every function body, so the same variable name in two functions cross-attributes flags into the shared subs. No iterate line names an affected script today, so the suite is green by luck, not by construction.\",\n   \"suggestion\": \"Make the binding flow-sensitive: go through Assign and add_argument/helper Call nodes of a scope sorted by (lineno, col_offset) and update names[tgt] at each Assign before attributing later calls. Limit the module scope to module-level statements (do not descend into FunctionDef bodies). Add synthetic tests with a reused p (two sub-commands, distinct required flags) and the same variable name in two functions.\"},\n  {\"severity\": \"low\", \"category\": \"correctness\", \"file\": \"shared/scripts/lib/skill_command_contract.py\", \"line\": 64,\n   \"finding\": \"')' in _STOP_TOKENS never fires as intended: the closing ')' of $(uv run x.py ... last) is glued onto the last token. $(uv run x.py show) yields the sub-command 'show)', which fails the sub-command regex, so nothing is checked (silent pass).\",\n   \"suggestion\": \"Strip one trailing unbalanced ')' from the last token, or treat an unmatched ')' at depth 0 as a token boundary.\"},\n  {\"severity\": \"low\", \"category\": \"readability\", \"file\": \"shared/tests/test_skill_command_contract.py\", \"line\": 87,\n   \"finding\": \"The tokenizer's stop and quote rules have no synthetic test: ||, &&, |, a # comment, 2> or > redirection, $(...) as one token, a command inside $(...).\",\n   \"suggestion\": \"Add one parametrised synthetic test, e.g. 'T --state s mark --unit u || echo --status' must report requires --status; 'X=$(T --state s show)' must report requires --run-id.\"},\n  {\"severity\": \"low\", \"category\": \"correctness\", \"file\": \"shared/scripts/lib/skill_command_contract.py\", \"line\": 193,\n   \"finding\": \"A helper function that builds a separate parser (for example a parents=[...] common parser) becomes its own root alternative, so a line satisfying only that fragment is accepted: a false negative.\",\n   \"suggestion\": \"Treat an ArgumentParser created with add_help=False, or passed via parents=, as a fragment and fold it into the parsers that use it.\"},\n  {\"severity\": \"low\", \"category\": \"correctness\", \"file\": \"shared/scripts/lib/skill_command_contract.py\", \"line\": 260,\n   \"finding\": \"A root positional before the sub-command is taken as the sub-command token and reported as subcommand-unknown (a false positive).\",\n   \"suggestion\": \"Optional: when the first bare token is not a known sub-command but a later one is, use that later token.\"}\n ]\n}\n"
+        }
+      ]
     },
     "doubt": {
       "review_type": "doubt",
