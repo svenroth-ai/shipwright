@@ -55,3 +55,9 @@ Both reviewers (GLM via OpenRouter, GPT via Codex CLI) answered `revise`. Reconc
 
 ## External Code Review
 GLM `approve`, GPT `revise`. Adopted: the published-branch check now runs for EVERY `--replace` before either artifact is written (also when the local evidence file is missing or identical); `relative_to` failure raises the fail-closed error type; the gate contract is unconditional for the gate a runner runs (a unit that changes a gate edits the repository source while its attempt runs against the installed copy); step 4 says "after the amend"; the verifier-red case is split from claim/lease gates; the integration test now changes a summary block between rounds. Accepted as residual: the CLI reads the snapshot twice (blocks outside, evidence inside the lock) - predates this change; library callers of `replace=True` own the `--blocks-from-results` rule the CLI enforces.
+
+## Final Doubt Round (reviewed commit ac145a28)
+Spec and code reviewers passed at the final commit; the doubt reviewer raised one high, one medium and one low doubt. All three are fixed in the follow-up commit (not re-reviewed by the cascade; covered by the two new tests and the F0 run on the final tree):
+- **High, entry and evidence from different rounds after a failed write:** `append_iterate_entry` keeps the previous evidence bytes and puts them back when anything after the swap fails; an OSError from the entry write becomes a clear error. A kill during the write itself stays possible and is stated in `F5c.md` (repeat any `--replace` call that did not exit 0).
+- **Medium, snapshot read twice:** under `--replace` the entry's `test_completeness` and `surface_verification` must equal the blocks of the evidence being installed, else the call refuses and restores.
+- **Low, stale remote ref:** `runner-fix-rounds-and-gates.md` step 3 now runs `git fetch origin` first.

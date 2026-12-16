@@ -66,7 +66,7 @@ summary write under the existing F5c lock. A crash can therefore leave only an
 attributable evidence file; the next identical retry completes the summary. A
 legacy summary-only state can likewise be repaired from a valid current-run
 snapshot. The reverse ordering is forbidden because a summary without its
-required evidence would look finalized.
+required evidence would look finalized. Under `--replace` a failed entry write puts the previous evidence bytes back and entry blocks that differ from the evidence being installed are refused; only a kill during the write itself can leave the two out of step, so a `--replace` call that did not exit 0 is repeated before anything else.
 
 **`prior_source` records WHERE this run's Stage-1 estimate came from** —
 verbatim from `classify_complexity`'s `signals.prior_source` (`keyword` = a

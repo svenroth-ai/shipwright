@@ -34,129 +34,65 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 5,
-      "findings": [
-        {
-          "severity": "medium",
-          "category": "architecture",
-          "file": "docs/hooks-and-pipeline.md",
-          "line": 3554,
-          "finding": "The artifact-write matrix still says append_iterate_entry.py 'atomically installs the exact bytes of shipwright_test_results.json once'. With --replace the producer can now swap those bytes while they are unmerged. This breaks the conventions rule 'A changed rule, term or behaviour is changed in every place that states it, in the same diff' and the CLAUDE.md rule that a change to what a plugin writes updates hooks-and-pipeline.md in the same diff. The module docstring of append_iterate_entry.py (CLI section, lines 28-32) also does not mention --replace.",
-          "suggestion": "Change the row to read: 'installs once; an identical retry is a no-op; `--replace` swaps this run's own evidence while it is not yet on origin's default branch'. Add the flag to the CLI block of the module docstring.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/scripts/lib/iterate_evidence_replace.py",
-          "line": 40,
-          "finding": "The fail-closed promise has a hole. If `git remote` exits non-zero inside a work tree (corrupt config, safe.directory refusal under another user), its stdout is empty, so 'origin' is not found and the function returns False ('not published'). The swap then goes ahead. The same holds for rev-parse --is-inside-work-tree failing for a reason other than 'not a repo', for example a safe.directory ownership refusal, which is plausible for WSL/Windows-mixed checkouts. The docstring says only a non-repo or a repo without origin is answered False.",
-          "suggestion": "Check the returncode of the `remote` call and raise `error` when it is non-zero. For the work-tree probe, treat only the 'not a git repository' stderr as False and raise on any other failure.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/scripts/lib/iterate_evidence_replace.py",
-          "line": 49,
-          "finding": "The error message 'fetch origin before --replace' does not help when the repo's default branch is neither main nor master and origin/HEAD is unset. That happens when the remote was added by `git remote add`, not by clone. `git fetch` does not create refs/remotes/origin/HEAD, so the operator follows the advice and still fails.",
-          "suggestion": "Name the actual fix in the message: `git fetch origin && git remote set-head origin --auto`.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/tests/test_runner_fix_round_integration.py",
-          "line": 48,
-          "finding": "The integration test runs its successful `--replace` before any origin remote exists, so published_on_default_branch returns False at the 'no origin' early exit. No test covers the realistic runner case: origin exists, the default branch resolves, the blob is absent, and the replace is allowed. The unit test test_published_check_sees_a_committed_default_branch_blob checks False only before the remote is added too. A regression in the cat-file path that wrongly answers True (for example a broken `./rel` resolution) would make every real --replace fail, and these tests would stay green.",
-          "suggestion": "Add origin and point origin/main at a commit that does not contain the evidence before the `--replace` call. Alternatively, add a unit test asserting False when origin/main resolves but lacks the blob.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/tests/test_iterate_evidence_replace.py",
-          "line": 83,
-          "finding": "test_replace_cannot_touch_another_runs_evidence passes for a reason unrelated to the flag. validate_evidence_bytes rejects the run_id mismatch ('belongs to') before replace is ever consulted, and no evidence for the other run exists. The test would pass identically with replace=False and proves nothing about --replace.",
-          "suggestion": "Seed evidence for run A, then attempt `--replace` from a snapshot naming run A under run B's id (and the reverse). Assert run A's evidence bytes are unchanged. Alternatively, rename the test to state that it checks the pre-existing attribution guard.",
-          "source": "code-reviewer"
-        }
-      ],
+      "findings_count": 0,
+      "findings": [],
       "provider": null,
-      "completed_at": "2026-12-16T09:30:42.856758+00:00",
+      "completed_at": "2026-12-16T10:32:49.603564+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": "structured",
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "5d40ca401b7ee5a0dd8e04c3744fd980be697216",
-      "reviewer_notes": "Architecture rules block read from .shipwright/agent_docs/conventions.md (profile shipwright-monorepo). I did not check whether .shipwright/profiles/shipwright-monorepo.json exists or compare rule ids. The diff does not edit the block or the profile. Defects the caller asked me to hunt for that I checked and that are not defects: (1) Subfolder project: `git -C <project> cat-file -e ref:./<rel>` resolves `./` against the -C cwd. This is correct and covered by test_published_check_resolves_a_project_in_a_repo_subfolder. (2) A dangling origin/HEAD falls through to origin/main and origin/master via rev-parse --verify. A detached local HEAD is irrelevant because only remote-tracking refs are read. (3) Windows: mkstemp runs in the same directory. os.replace failing on a held-open target raises PermissionError, which becomes EvidenceError. The finally unlink is a suppressed no-op after a successful replace. A link or reparse target is rejected earlier by _existing_evidence_matche […truncated]",
-      "payload_sha256": "cc4d54a2f2681bcb546e738d1f79014c356d55f3df65d265a5f04eb40ff06853",
-      "payload_reviewed_commit": "5d40ca401b7ee5a0dd8e04c3744fd980be697216"
+      "reviewed_commit": "ac145a28ac3f9bb4dde48b4a58846fb2a7e38f48",
+      "reviewer_notes": "I found no real defects at ac145a28. I read the changed files directly; I ran no shell, so I did not run tests, ruff or the git diff.\n\nCode (shared/scripts/lib/iterate_evidence_replace.py, shared/scripts/lib/iterate_test_results.py, shared/scripts/tools/append_iterate_entry.py):\n- Pins and config are validated before the evidence swap.\n- The published-branch check runs on every --replace, also when the local evidence file is missing or has identical bytes.\n- The check is fail-closed: no origin, or no resolvable default branch, raises an error. It also handles a project in a repo subfolder (`git -C <project>` plus a `./rel` path).\n- A swap from a symlink or non-regular file is refused (EvidenceError, not EvidenceCollision). The temp file is cleaned up when the swap fails.\n- The CLI refuses --replace without --blocks-from-results.\n- The F11 check (test_results_evidence_check.py) compares committed bytes with working bytes, so it stays consistent after the amend in step 4.\n-  […truncated]",
+      "payload_sha256": "86526c4a369e2472068446b1cae3aa0921d942012eb9a9fc512316ef3e80a149",
+      "payload_reviewed_commit": "ac145a28ac3f9bb4dde48b4a58846fb2a7e38f48"
     },
     "doubt": {
       "review_type": "doubt",
       "status": "completed",
-      "findings_count": 5,
+      "findings_count": 3,
       "findings": [
         {
-          "severity": "medium",
-          "category": "concurrency & ordering",
+          "severity": "high",
+          "category": "reversibility",
           "file": "shared/scripts/tools/append_iterate_entry.py",
           "line": null,
-          "finding": "Claim under doubt: a crash between evidence swap and entry write cannot leave a state F11 reads as finalized — append_iterate_entry() swaps the evidence first (install_current_evidence, replace=True) and only then loads the config, runs the migration, validates iterate_retention_pins and writes the entry. On --replace an OLD entry already exists. A crash, or a deterministic raise after the swap (malformed run config -> IterateAppendError at _load_config; invalid or duplicate iterate_retention_pins at lines 337-341; a migration I/O error), leaves round-2 evidence next to the round-1 entry. Both files are valid on their own. test_results_evidence_check only checks attribution and that the committed bytes match the working bytes. _ledger_completeness PREFERS the entry's test_completeness block. So F11 goes green with a stale ledger if the runner overlooks the nonzero exit. F5c.md:64-69 still argues that 'a crash can only leave an attributable evidence file ... a summary without its evidence would look finalized'. That argument holds for the create path but not for --replace, where the summary already exists.",
-          "suggestion": "Run the pins and config validation before install_current_evidence. Then either have F11 compare the entry's test_completeness/surface_verification against the evidence's iterate_latest blocks, or invalidate the old entry (tombstone or delete under the lock) before the swap. Also correct the crash paragraph in F5c.md for the replace case.",
+          "finding": "Claim under doubt: a failed --replace cannot leave an entry and evidence from different rounds that F11 reads as finalized — append_iterate_entry() (shared/scripts/tools/append_iterate_entry.py:328) swaps the evidence through install_current_evidence(replace=True) BEFORE the migration branch (334-342) and _write_entry_file (345). Under --replace a round-N entry file already exists. If anything after the swap raises (the entry write's os.replace hits a Windows PermissionError from AV or an indexer holding <run_id>.json, a disk error, or a crash or kill), the tree holds round-N+1 evidence next to the round-N entry. Nothing restores the old bytes: replace_evidence() overwrote them in place. F11 does not detect this. test_results_evidence_check.py only checks that the evidence names the run and that the committed copy equals the working copy, and _ledger_completeness.py:86 reads test_completeness from the ENTRY first. So the stale round-N ledger is judged and passes, while the evidence is round N+1. Nothing in code compares the entry's blocks with the evidence's iterate_latest. The only safeguard is prose ('a failed call must be repeated, never ignored'). F5c.md:65-69 still says 'A crash can therefore leave only an attributable evidence file; the next identical retry completes the summary'. That holds for the first install but is false for --replace, where a crash leaves the old summary, which already looks finalized. That is the hazard F5c.md:68-69 calls forbidden, in mirror image. Also, an OSError from _write_entry_file is not wrapped in IterateAppendError, so the CLI exits with a raw traceback, not a clear ERROR line.",
+          "suggestion": "Make the mismatch impossible or detectable in code. Either (a) keep the previous evidence bytes in memory under the lock and restore them if the entry write raises, wrapping OSError in IterateAppendError, or (b) add an F11 check that the entry's test_completeness and surface_verification equal the evidence file's iterate_latest blocks. (b) also covers kill -9, which (a) cannot. Then correct the crash sentence in F5c.md:65-67 for the replace case.",
           "source": "doubt-reviewer"
         },
         {
           "severity": "medium",
-          "category": "boundary & contract",
+          "category": "concurrency",
           "file": "shared/scripts/tools/append_iterate_entry.py",
           "line": null,
-          "finding": "Claim under doubt: --replace cannot yield an entry whose test data does not belong to the evidence — The rule 'use --blocks-from-results with --replace' lives only in prose (runner-fix-rounds-and-gates.md step 3). Code does not enforce it. Calling `append_iterate_entry.py --replace --entry-json '<round-1 JSON incl. test_completeness>'` without --blocks-from-results passes validation, swaps in the round-2 evidence and writes the round-1 test_completeness block into the entry. F11's ledger check reads the entry block first and never cross-checks it against the evidence. Second, smaller gap: even with the flag, merge_results_blocks reads shipwright_test_results.json in main() OUTSIDE the lock, and install_current_evidence reads it again INSIDE the lock. A rewrite of the snapshot in between (an F0/F5 rerun in the same worktree) gives blocks and evidence from different snapshots. That second gap predates this change, but --replace is now the sanctioned way to run against a snapshot that changes.",
-          "suggestion": "Make --replace imply or require --blocks-from-results. Better: take the blocks from the exact evidence bytes that were installed (parse `raw` inside the lock) rather than from a second read, or add an F11 equality check between the entry blocks and the evidence blocks.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "medium",
-          "category": "hidden coupling & blast radius",
-          "file": "plugins/shipwright-iterate/skills/iterate/references/runner-fix-rounds-and-gates.md",
-          "line": null,
-          "finding": "Claim under doubt: a round that changes only text under .shipwright/ needs no F0 rerun or F5c renewal — .shipwright/ does not hold only prose. .shipwright/config/shipwright_test_config.json (suite.selection, ci_groups), shipwright_test_classes.json, shipwright_classed_tests_baseline.json, the bloat baseline and .shipwright/profiles/ all change which tests F0 runs or how gates judge them. A fix round that edits suite selection (for example to quiet a red CI group) is exempted by runner-fix-rounds-and-gates.md:14. Its F5 evidence still reports the old round's run, and the runner is told this is fine.",
-          "suggestion": "Narrow the exemption to planning and agent-doc text (for example .shipwright/planning/ and .shipwright/agent_docs/ minus iterates/), and state that .shipwright/config/ and .shipwright/profiles/ count as code for this rule.",
+          "finding": "Claim under doubt: the entry's blocks come from the evidence being installed (the stated reason --replace requires --blocks-from-results) — main() calls merge_results_blocks() (append_iterate_entry.py:416), which reads shipwright_test_results.json OUTSIDE the file lock. install_current_evidence() then reads the same file a second time INSIDE the lock (iterate_test_results.py:282). The two reads are never compared. If build_test_results.py rewrites the file between them, the entry gets blocks from snapshot A and the evidence gets bytes of snapshot B. Both name the run id, the call exits 0, and F11 cannot tell (see doubt 1). A concrete trigger in this contract: a lease is revoked while the old runner is still live ('revoked means only a live lease taken away'), and a new attempt is assigned in the same worktree under the same run id. The old runner stops only when it next checks its lease. The rule that ends a revoked runner is prose only.",
+          "suggestion": "Read the snapshot once, under the lock, and take the blocks from the same raw bytes that get installed: parse the validated doc returned by validate_evidence_bytes and pass it in, so --blocks-from-results is applied inside append_iterate_entry. Alternatively, the F11 cross-check from doubt 1 closes this as well.",
           "source": "doubt-reviewer"
         },
         {
           "severity": "low",
-          "category": "reversibility",
+          "category": "boundary",
           "file": "shared/scripts/lib/iterate_evidence_replace.py",
           "line": null,
-          "finding": "Claim under doubt: merged evidence can never be replaced — published_on_default_branch() answers False ('nothing can be published') whenever no remote is named exactly 'origin'. Fork setups (origin = fork, upstream = canonical repo) and adopted projects with another remote name therefore always allow --replace. It also reads local remote-tracking refs. In campaign mode the orchestrator merges through `gh pr merge` without a fetch, so origin/main can lag a merge that has already happened. The docstring admits the lag. The impact is bounded: the overwrite is local and the PR diff would show it, but no CI guard was found that rejects a later diff modifying merged *.test-results.json, and .gitattributes marks that pattern for union merge.",
-          "suggestion": "Run `git fetch origin <default>` (fail closed on error) before the published check, and fail closed when remotes exist but none is named origin. Alternatively, add a CI check that refuses any diff modifying an evidence file already present on the base branch.",
-          "source": "doubt-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "boundary & contract",
-          "file": "plugins/shipwright-iterate/skills/iterate/references/runner-fix-rounds-and-gates.md",
-          "line": null,
-          "finding": "Claim under doubt: the revoked-lease contract matches the existing campaign-mode rules — runner-fix-rounds-and-gates.md:22 counts a forced `loop_claim.py mark` as a revocation and says that outside a drain the orchestrator marks the unit `held`. campaign-mode.md:509-513 demotes a `running` unit with no result.json to `failed` (terminal). The new text, read literally, would turn that into held -> pending. The text does not say which rule wins when the revocation is the orchestrator's response to a dead or overrun Task. Also, campaign-mode.md:1530 maps an operator `mark` to `held` with campaign status `failed`. Under the new text such a unit is later reassigned through held -> pending, so the WebUI shows 'failed' for a unit still in play until the next projection. The transition table itself (loop_state.TRANSITIONS: held -> pending only; failed terminal) is consistent with the new text.",
-          "suggestion": "Add one sentence saying the existing `running, no result.json -> failed` path stays as it is and that 'revoked' means only a live lease taken away. Alternatively, cite the campaign-mode.md line that decides between held and failed.",
+          "finding": "Claim under doubt: merged evidence cannot be replaced — published_on_default_branch() checks only local remote-tracking refs (origin/HEAD, origin/main, origin/master) and never fetches. Its docstring says so, but runner-fix-rounds-and-gates.md step 3 tells the runner neither to fetch first nor that the check can be stale. A worktree whose origin/main predates the merge of this run's PR (squash-merged by the orchestrator while the runner was still in a fix loop, or a fix round attempted after merge) gets False and swaps evidence that is already final on main. The change only becomes visible when someone later tries to push or open a PR from that branch. The claim holds against the local view of the remote, not against the remote itself.",
+          "suggestion": "Run `git fetch origin <default>` (fail closed on error) before the cat-file check, or add 'fetch origin first' to runner-fix-rounds-and-gates.md step 3 and soften the claim to 'merged as of the last fetch'.",
           "source": "doubt-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-16T09:31:18.339065+00:00",
+      "completed_at": "2026-12-16T10:32:49.806279+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": "structured",
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "5d40ca401b7ee5a0dd8e04c3744fd980be697216",
-      "payload_sha256": "9e8228c8d72ecbaee22982b582b83d554c063fbe67b6e111f177d04650bf62e8",
-      "payload_reviewed_commit": "5d40ca401b7ee5a0dd8e04c3744fd980be697216"
+      "reviewed_commit": "ac145a28ac3f9bb4dde48b4a58846fb2a7e38f48",
+      "payload_sha256": "8f0ac395bcc780f9787468c27ebf7f418d67e70a589931acfd2c01b1c1822c9a",
+      "payload_reviewed_commit": "ac145a28ac3f9bb4dde48b4a58846fb2a7e38f48"
     },
     "external_code": {
       "review_type": "external_code",
@@ -262,16 +198,39 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-16T09:29:00.759007+00:00",
+      "completed_at": "2026-12-16T10:31:53.500127+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": "structured",
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "5d40ca401b7ee5a0dd8e04c3744fd980be697216",
-      "payload_sha256": "4c1a835902bfeccfbb7f7be23b6ed782e77304a9b8e5f94cba057111ac35ca26",
-      "payload_reviewed_commit": "5d40ca401b7ee5a0dd8e04c3744fd980be697216"
+      "reviewed_commit": "ac145a28ac3f9bb4dde48b4a58846fb2a7e38f48",
+      "ac_verdicts": [
+        {
+          "ac": "item-1",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-iterate/skills/iterate/references/runner-fix-rounds-and-gates.md:7",
+          "reason": "The runner's fix-round steps (re-run F0, rebuild F5, call append_iterate_entry.py --replace --blocks-from-results before the commit) are bound at sub-iterate-runner.md:284, and the CLI renews both this run's entry and its evidence with no operator script (iterate_test_results.py:244-252, append_iterate_entry.py:328,345).",
+          "weakens": false
+        },
+        {
+          "ac": "item-2",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-iterate/skills/iterate/references/runner-fix-rounds-and-gates.md:18",
+          "reason": "The contract forbids editing, copying-and-editing, wrapping, stubbing or skipping a gate, and has a blocking gate end the unit with status failed and the gate's own reason code. This is a contract obligation, not a code check, which is what the spec scopes (Out of Scope, line 22).",
+          "weakens": false
+        },
+        {
+          "ac": "item-3",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-iterate/skills/iterate/references/campaign-mode.md:317",
+          "reason": "Outside a drain, the orchestrator contract marks a revoked unit held and reassigns it as a new attempt with a new attempt_id, never continued by the same runner (runner-fix-rounds-and-gates.md:22); a runner asked to continue refuses with lease_revoked. This is contract text, as the spec scopes it.",
+          "weakens": false
+        }
+      ],
+      "payload_sha256": "f6472c3b3ba691c80bcf911bb00707ada7f3f20fab7ab5f09fe7ecd921b0353e",
+      "payload_reviewed_commit": "ac145a28ac3f9bb4dde48b4a58846fb2a7e38f48"
     },
     "plan_internal": {
       "review_type": "plan_internal",

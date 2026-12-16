@@ -1,20 +1,14 @@
 """Append an iterate entry to ``.shipwright/agent_docs/iterates/<run_id>.json``.
 
-Replaces the manual ``iterate_history`` array-append in
-``shipwright_run_config.json`` (historic F5c in the iterate SKILL). The
-move to file-per-iterate eliminates the merge-conflict hotspot that made
-parallel iterates on adopted target projects unworkable.
+Replaces the manual ``iterate_history`` array-append (historic F5c); file-per-iterate
+removes the merge-conflict hotspot of parallel iterates.
 
 Behavior:
 
-* On first call against a project that still carries a legacy
-  ``iterate_history`` array, the tool runs a one-shot migration under the same
-  lock as the append. Invalid legacy rows and duplicate ``run_id`` values are
-  diverted to ``.shipwright/agent_docs/iterates/_quarantine/`` and the count is
-  recorded on the run config as ``_iterate_migration_quarantined_count``.
-* The append itself is atomic per file; migration + append + retention all
-  happen inside a single ``file_lock`` held on the run-config lock file so
-  concurrent same-worktree finalize calls are serialized.
+* A legacy ``iterate_history`` array is migrated once under the same lock; invalid or
+  duplicate rows go to ``.shipwright/agent_docs/iterates/_quarantine/`` and the count to
+  ``_iterate_migration_quarantined_count`` on the run config.
+* Migration + append + retention run inside one ``file_lock`` on the run-config lock file.
 * Retention drops the oldest unpinned entries beyond ``ITERATE_RETENTION``
   (~200, not exactly -- see the constant), sweeping each victim's entry file
   AND its ``.test-results.json`` evidence sibling. Full history:
@@ -66,6 +60,7 @@ from lib.iterate_entry import (  # noqa: E402
     validate_iterate_entry,
 )
 from lib.exemption_record import entry_exemptions_error  # noqa: E402
+from lib import iterate_evidence_replace as _replace  # noqa: E402
 from lib.iterate_test_results import (  # noqa: E402
     EvidenceError,
     evidence_file_for,
@@ -324,28 +319,33 @@ def append_iterate_entry(
             raise IterateAppendError("iterate_retention_pins must be an array of non-empty strings")
         if len(set(raw_pins)) != len(raw_pins):
             raise IterateAppendError("iterate_retention_pins must not contain duplicates")
+        old = None
         try:
+            if replace:
+                old = _replace.snapshot(evidence_file_for(project_root, entry["run_id"]))
             evidence_path, evidence_created = install_current_evidence(project_root, entry["run_id"], replace=replace)
         except EvidenceError as exc:
             raise IterateAppendError(str(exc)) from exc
-
-        state = config.get(MIGRATION_STATE_KEY)
-
-        if state == "in_progress":
-            config = _recover_migration(project_root, config)
+        try:
+            if bad := _replace.blocks_mismatch(entry, evidence_path, replace):
+                raise IterateAppendError(bad)
             state = config.get(MIGRATION_STATE_KEY)
-            migrated = True
-        elif state != "complete":
-            # Either never migrated OR legacy installation from before the
-            # refactor. Both paths go through the migration routine.
-            config = _migrate_legacy_array_to_dir(project_root, config)
-            migrated = True
-        quarantined_count = int(config.get(MIGRATION_QUARANTINED_COUNT_KEY, 0))
-        pins = set(raw_pins)
-        entry_path = _write_entry_file(project_root, entry, overwrite=True)
-        retention_deleted = _apply_retention(
-            project_root, keep_last=retention, pinned_run_ids=pins
-        )
+            if state == "in_progress":
+                config = _recover_migration(project_root, config)
+                state = config.get(MIGRATION_STATE_KEY)
+                migrated = True
+            elif state != "complete":  # never migrated, or a pre-refactor installation
+                config = _migrate_legacy_array_to_dir(project_root, config)
+                migrated = True
+            quarantined_count = int(config.get(MIGRATION_QUARANTINED_COUNT_KEY, 0))
+            try:
+                entry_path = _write_entry_file(project_root, entry, overwrite=True)
+            except OSError as exc:
+                raise IterateAppendError(f"cannot write the iterate entry: {exc}") from exc
+            retention_deleted = _apply_retention(project_root, keep_last=retention, pinned_run_ids=set(raw_pins))
+        except BaseException:
+            _replace.undo(old, evidence_path, entry["run_id"], EvidenceError)  # entry and evidence never differ in round
+            raise
 
     return {
         "entry_path": str(entry_path.relative_to(project_root)),

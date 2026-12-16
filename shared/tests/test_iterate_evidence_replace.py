@@ -206,3 +206,31 @@ def test_replace_refuses_when_the_local_evidence_file_is_missing_but_published(t
     with pytest.raises(IterateAppendError, match="default branch"):
         append_iterate_entry(tmp_path, _entry(7), replace=True)
     assert not evidence_file_for(tmp_path, RUN_ID).exists()
+
+
+@pytest.mark.covers("FR-01.28/AC167")
+def test_failed_entry_write_puts_the_previous_evidence_back(tmp_path, monkeypatch):
+    import tools.append_iterate_entry as tool
+    _seed(tmp_path, 7)
+    append_iterate_entry(tmp_path, _entry(7))
+    _seed(tmp_path, 9)
+
+    def boom(*a, **k):
+        raise PermissionError("entry file held open")
+
+    monkeypatch.setattr(tool, "_write_entry_file", boom)
+    with pytest.raises(IterateAppendError, match="cannot write the iterate entry"):
+        append_iterate_entry(tmp_path, _entry(9), replace=True)
+    assert evidence_file_for(tmp_path, RUN_ID).read_bytes() == _raw(7)
+
+
+@pytest.mark.covers("FR-01.28/AC167")
+def test_entry_blocks_that_differ_from_the_installed_evidence_are_refused(tmp_path):
+    _seed(tmp_path, 7)
+    append_iterate_entry(tmp_path, _entry(7))
+    _seed(tmp_path, 9)  # evidence carries no test_completeness block
+    entry = _entry(9)
+    entry["test_completeness"] = {"status": "n/a", "reason_code": "trivial-auto"}
+    with pytest.raises(IterateAppendError, match="differ from the evidence"):
+        append_iterate_entry(tmp_path, entry, replace=True)
+    assert evidence_file_for(tmp_path, RUN_ID).read_bytes() == _raw(7)

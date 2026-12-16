@@ -8,6 +8,7 @@ the evidence is not yet on the default branch.
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import tempfile
@@ -84,3 +85,26 @@ def replace_evidence(
             with suppress(OSError):
                 os.unlink(temporary)
     _fsync_parent_dir(target.parent)
+
+
+def snapshot(evidence_path: Path) -> bytes | None:
+    """The current evidence bytes of a renewal (to restore on failure), else None."""
+    return evidence_path.read_bytes() if evidence_path.is_file() else None
+
+
+def blocks_mismatch(entry: dict, evidence_path: Path, replace: bool) -> str | None:
+    """Error text when the entry's test blocks differ from the installed evidence's ``iterate_latest``."""
+    if not replace:
+        return None
+    try:
+        latest = json.loads(evidence_path.read_text(encoding="utf-8")).get("iterate_latest", {})
+    except (OSError, ValueError, AttributeError) as exc:
+        return f"cannot read the installed evidence: {exc}"
+    bad = [k for k in ("test_completeness", "surface_verification") if k in entry and entry[k] != latest.get(k)]
+    return f"entry blocks {bad} differ from the evidence being installed (snapshot changed mid-call?); nothing was changed" if bad else None
+
+
+def undo(old: bytes | None, evidence_path: Path, run_id: str, error: type[Exception]) -> None:
+    """Put the previous evidence bytes back after a failed renewal (no-op when nothing was replaced)."""
+    if old is not None and evidence_path.read_bytes() != old:
+        replace_evidence(evidence_path.parent, evidence_path, old, run_id, error)
