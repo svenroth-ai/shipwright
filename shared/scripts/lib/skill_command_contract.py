@@ -12,8 +12,11 @@ test can hold the text and the tool together.
 Checked per command: the script exists under a known root; the sub-command token (exact match,
 ``mark`` never matches ``mark-merged``) is one the script declares; every ``required=True``
 option of the root parser and of the chosen sub-command appears. Not checked: positional
-arguments, option values, mutually exclusive groups (static reading cannot see them).
-A command that contains a bare ``...`` is an abbreviation and is skipped.
+arguments, option values, mutually exclusive groups (static reading cannot see them), and a sub-command that is
+not the first argument. A script that builds several root parsers (modes picked by hand, e.g. ``ac_decision.py``) passes
+a line that satisfies at least one of them.
+A command that contains a bare ``...`` is an abbreviation and is skipped. A mention in running text that names no
+``--flag`` at all is a name, not a command line: script and sub-command are checked, flags are not.
 """
 
 from __future__ import annotations
@@ -45,7 +48,7 @@ class Command:
     line: int
     script: str  # raw path token as written, quotes removed
     args: tuple[str, ...]
-    fenced: bool = True  # False: named in running text, so only script and sub-command are checked
+    fenced: bool = True  # in a code fence; running-text mentions without any flag are checked for script and sub-command only
 
 
 def _tokens(text: str) -> list[str]:
@@ -89,9 +92,12 @@ def extract_commands(path: Path, rel: str) -> list[Command]:
         for m in re.finditer(r"\buv run\b", line):
             frag = line[m.end():]
             tick = line.count("`", 0, m.start()) % 2 == 1  # inside inline code: ends at the next backtick
+            j = i
+            while tick and "`" not in frag and j + 1 < len(lines) and j - i < 3:  # inline code wrapped over lines
+                j += 1
+                frag += " " + re.sub(r"^[\s>]+", "", lines[j])
             if tick and "`" in frag:
                 frag = frag.split("`", 1)[0]
-            j = i
             while frag.rstrip().endswith("\\") and j + 1 < len(lines):
                 frag = frag.rstrip()[:-1] + " " + re.sub(r"^[\s>]+", "", lines[j + 1])
                 j += 1
@@ -124,7 +130,7 @@ def _parse(toks: list[str], rel: str, line: int, fenced: bool) -> Command | None
 
 @dataclass
 class ParserInfo:
-    required: set[str]
+    roots: list[set[str]]  # one required-flag set per root parser (a script may build several: modes)
     subs: dict[str, set[str]]  # sub-command -> required flags
 
 
@@ -153,16 +159,15 @@ def _sub_names(node: ast.AST, loops: dict[str, list[str]]) -> list[str]:
 
 @lru_cache(maxsize=None)
 def read_parser(script: Path) -> ParserInfo:
-    """Static read: root options, sub-commands (also aliases) and the required options of each."""
+    """Static read per scope (module and each function): root parsers, sub-commands (also aliases), required options."""
     tree = ast.parse(script.read_text(encoding="utf-8"))
-    info = ParserInfo(set(), {})
+    info = ParserInfo([], {})
     loops: dict[str, list[str]] = {}
     for f in (n for n in ast.walk(tree) if isinstance(n, ast.For)):
         if isinstance(f.target, ast.Name) and isinstance(f.iter, (ast.Tuple, ast.List)):
             vals = [_literal(e) for e in f.iter.elts]
             if all(isinstance(v, str) for v in vals):
                 loops[f.target.id] = vals
-    names: dict[str, list[str | None]] = {}  # variable -> sub-commands it holds (None = root parser)
     helpers: dict[str, set[str]] = {}  # local function -> required flags it adds to its first parameter
     for fn in [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.args.args]:
         param = fn.args.args[0].arg
@@ -172,37 +177,45 @@ def read_parser(script: Path) -> ParserInfo:
                     flag, required = _flag_of(c)
                     if flag and required:
                         helpers.setdefault(fn.name, set()).add(flag)
-    calls = sorted((n for n in ast.walk(tree) if isinstance(n, ast.Call)), key=lambda n: (n.lineno, n.col_offset))
-    for c in calls:
-        subs = _sub_names(c, loops)
-        for sub in subs:
+    for c in (n for n in ast.walk(tree) if isinstance(n, ast.Call)):
+        for sub in _sub_names(c, loops):
             info.subs.setdefault(sub, set())
             for kw in c.keywords:
                 if kw.arg == "aliases" and isinstance(kw.value, (ast.List, ast.Tuple)):
-                    for a in kw.value.elts:
-                        if isinstance(_literal(a), str):
-                            info.subs[_literal(a)] = info.subs[sub]
-    for n in (n for n in ast.walk(tree) if isinstance(n, ast.Assign)):
-        subs = _sub_names(n.value, loops)
-        is_root = isinstance(n.value, ast.Call) and getattr(n.value.func, "attr", getattr(n.value.func, "id", "")) == "ArgumentParser"
-        for tgt in n.targets:
-            if isinstance(tgt, ast.Name) and (subs or is_root):
-                names[tgt.id] = subs or [None]
+                    for al in kw.value.elts:
+                        if isinstance(_literal(al), str):
+                            info.subs[_literal(al)] = info.subs[sub]
+    scopes = [tree] + [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]
+    for scope in scopes:
+        names: dict[str, list[str | None]] = {}  # variable -> sub-commands it holds (None = root parser)
+        root: set[str] | None = None
+        nodes = [n for n in ast.walk(scope)]
+        for n in (n for n in nodes if isinstance(n, ast.Assign)):
+            subs = _sub_names(n.value, loops)
+            is_root = isinstance(n.value, ast.Call) and getattr(n.value.func, "attr", getattr(n.value.func, "id", "")) == "ArgumentParser"
+            if is_root:
+                root = set() if root is None else root
+            for tgt in n.targets:
+                if isinstance(tgt, ast.Name) and (subs or is_root):
+                    names[tgt.id] = subs or [None]
+        if root is None:
+            continue
 
-    def _targets(arg: ast.AST) -> list[str | None]:
-        return list(names.get(arg.id, [])) if isinstance(arg, ast.Name) else list(_sub_names(arg, loops))
+        def targets(arg: ast.AST) -> list[str | None]:
+            return list(names.get(arg.id, [])) if isinstance(arg, ast.Name) else list(_sub_names(arg, loops))
 
-    def _add(flags: set[str], owners: list[str | None]) -> None:
-        for o in owners:
-            (info.required if o is None else info.subs[o]).update(flags)
+        def add(flags: set[str], owners: list[str | None]) -> None:
+            for o in owners:
+                (root if o is None else info.subs.setdefault(o, set())).update(flags)
 
-    for c in calls:
-        if isinstance(c.func, ast.Attribute) and c.func.attr == "add_argument":
-            flag, required = _flag_of(c)
-            if flag and required:
-                _add({flag}, _targets(c.func.value))
-        elif isinstance(c.func, ast.Name) and c.func.id in helpers and c.args:
-            _add(helpers[c.func.id], _targets(c.args[0]))
+        for c in sorted((n for n in nodes if isinstance(n, ast.Call)), key=lambda n: (n.lineno, n.col_offset)):
+            if isinstance(c.func, ast.Attribute) and c.func.attr == "add_argument":
+                flag, required = _flag_of(c)
+                if flag and required:
+                    add({flag}, targets(c.func.value))
+            elif isinstance(c.func, ast.Name) and c.func.id in helpers and c.args:
+                add(helpers[c.func.id], targets(c.args[0]))
+        info.roots.append(root)
     return info
 
 
@@ -221,7 +234,10 @@ def check_command(cmd: Command, roots: dict[str, Path], repo: Path) -> list[Prob
     args = list(cmd.args)
     flags = {a.split("=", 1)[0] for a in args if a.startswith("--")}
     problems: list[Problem] = []
-    need = set(info.required)
+    # a script may build several root parsers (modes chosen by hand): the line must satisfy at least one
+    alt = min(info.roots, key=lambda r: len(r - flags), default=set())
+    need = set(alt)
+    known = None
     if info.subs:
         first = next((a for a in args if not a.startswith("-")), None)
         known = next((a for a in args if a in info.subs), None)
@@ -229,8 +245,10 @@ def check_command(cmd: Command, roots: dict[str, Path], repo: Path) -> list[Prob
             problems.append(Problem(cmd.file, cmd.line, "subcommand-unknown", f"{script.name}: '{first}' is not one of {sorted(info.subs)}"))
         if known is not None:
             need |= info.subs[known]
-    for flag in sorted(need - flags if cmd.fenced else set()):
-        problems.append(Problem(cmd.file, cmd.line, "flag-missing", f"{script.name}{' ' + known if info.subs and known else ''} requires {flag}"))
+    # a prose mention that names no flag at all ("... record" as a prefix) is a name, not a command line
+    if cmd.fenced or any(a.startswith("--") for a in args):
+        for flag in sorted(need - flags):
+            problems.append(Problem(cmd.file, cmd.line, "flag-missing", f"{script.name}{' ' + known if known else ''} requires {flag}"))
     return problems
 
 

@@ -1,8 +1,9 @@
 # Where the scripts live
 
 Every command in this skill is written `uv run "<root>/<path>.py" ...`. Copy the line as written: the root
-placeholder and the directory (`lib/`, `tools/`, `checks/`) are part of the name, and the same file name never
-exists in two places. Do not search the plugin cache or another directory for a script; do not guess a flag - the
+placeholder and the directory (`lib/`, `tools/`, `checks/`) are part of the name, and a file name can appear under two directories
+(`ac_decision.py` is the command in `shared/scripts/tools/` and a library of the same name in `shared/scripts/lib/`), so
+the full path below is the only reliable name. Do not search the plugin cache or another directory for a script; do not guess a flag - the
 runnable line, with every flag the script requires, is in the phase file that uses it. A test
 (`shared/tests/test_skill_command_contract.py`) reads each of these lines and fails when the script is missing, the
 sub-command does not exist or a required flag is absent.

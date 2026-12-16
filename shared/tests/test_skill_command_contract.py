@@ -122,9 +122,55 @@ def test_continuation_lines_and_quoted_blocks_are_joined(tree):
     assert scc.check_files([md], roots, root) == []
 
 
-def test_prose_mention_checks_script_and_subcommand_but_not_flags(tree):
+def test_prose_mention_without_flags_is_a_name_and_checks_script_and_subcommand(tree):
     assert _check(tree, f"{T} mark", fence=False) == []
     assert any(o.startswith("subcommand-unknown") for o in _check(tree, f"{T} bogus", fence=False))
+
+
+def test_prose_command_line_with_flags_is_checked_like_a_fenced_one(tree):
+    out = _check(tree, f"{T} --state s mark --unit u", fence=False)
+    assert len(out) == 1 and "requires --status" in out[0]
+    assert _check(tree, f"{T} --state s mark --unit u --status x", fence=False) == []
+
+
+def test_inline_code_wrapped_over_lines_is_one_command(tree):
+    root, roots = tree
+    md = root / "doc.md"
+    md.write_text(f"Run `{T} --state s mark\n--unit u --status x` now.\n", encoding="utf-8")
+    assert scc.check_files([md], roots, root) == []
+    md.write_text(f"Run `{T} --state s mark\n--unit u` now.\n", encoding="utf-8")
+    assert any("requires --status" in str(p) for p in scc.check_files([md], roots, root))
+
+
+def test_ellipsis_marks_a_prefix_that_is_continued_elsewhere(tree):
+    assert _check(tree, f"{T} --state s mark --unit u \u2026", fence=False) == []
+
+
+MODES = '''
+import argparse
+def run_answer(argv):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--decided", required=True)
+    ap.add_argument("--item", required=True)
+    return ap.parse_args(argv)
+def run_decide(argv):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--from-json", required=True)
+    ap.add_argument("--base-ref", required=True)
+    return ap.parse_args(argv)
+'''
+
+
+def test_a_script_with_several_parsers_needs_one_of_them_satisfied(tree):
+    root, roots = tree
+    (root / "shared" / "scripts" / "lib" / "modes.py").write_text(MODES, encoding="utf-8")
+    line = 'uv run "{shared_root}/scripts/lib/modes.py"'
+    for ok in ("--from-json a --base-ref b", "answer --decided d --item 0"):
+        md = root / "doc.md"
+        md.write_text(f"```bash\n{line} {ok}\n```\n", encoding="utf-8")
+        assert scc.check_files([md], roots, root) == [], ok
+    md.write_text(f"```bash\n{line} --from-json a\n```\n", encoding="utf-8")
+    assert scc.check_files([md], roots, root), "one flag short of every mode must fail"
 
 
 def test_missing_script_and_unknown_root_are_reported(tree):
