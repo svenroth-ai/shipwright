@@ -4,9 +4,9 @@
     "date": "2026-12-16",
     "unit": {
       "status": "passed",
-      "passed": 34093,
+      "passed": 34114,
       "skipped": 107,
-      "total": 34200
+      "total": 34221
     },
     "integration": {
       "status": "not_run"
@@ -73,7 +73,7 @@
   },
   "source_state": {
     "run_id": "iterate-2026-12-15-skill-command-contract-test",
-    "commit": "5577bc02200331cc28b996cdefc25136e97f62a9",
+    "commit": "e420b2c3b4b19af1f725e212b31972a04218208c",
     "dirty": false,
     "base": null,
     "release": null
