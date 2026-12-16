@@ -1,20 +1,14 @@
 """Append an iterate entry to ``.shipwright/agent_docs/iterates/<run_id>.json``.
 
-Replaces the manual ``iterate_history`` array-append in
-``shipwright_run_config.json`` (historic F5c in the iterate SKILL). The
-move to file-per-iterate eliminates the merge-conflict hotspot that made
-parallel iterates on adopted target projects unworkable.
+Replaces the manual ``iterate_history`` array-append (historic F5c); file-per-iterate
+removes the merge-conflict hotspot of parallel iterates.
 
 Behavior:
 
-* On first call against a project that still carries a legacy
-  ``iterate_history`` array, the tool runs a one-shot migration under the same
-  lock as the append. Invalid legacy rows and duplicate ``run_id`` values are
-  diverted to ``.shipwright/agent_docs/iterates/_quarantine/`` and the count is
-  recorded on the run config as ``_iterate_migration_quarantined_count``.
-* The append itself is atomic per file; migration + append + retention all
-  happen inside a single ``file_lock`` held on the run-config lock file so
-  concurrent same-worktree finalize calls are serialized.
+* A legacy ``iterate_history`` array is migrated once under the same lock; invalid or
+  duplicate rows go to ``.shipwright/agent_docs/iterates/_quarantine/`` and the count to
+  ``_iterate_migration_quarantined_count`` on the run config.
+* Migration + append + retention run inside one ``file_lock`` on the run-config lock file.
 * Retention drops the oldest unpinned entries beyond ``ITERATE_RETENTION``
   (~200, not exactly -- see the constant), sweeping each victim's entry file
   AND its ``.test-results.json`` evidence sibling. Full history:
@@ -30,6 +24,8 @@ CLI:
     uv run shared/scripts/tools/append_iterate_entry.py \\
         --project-root . --run-id iterate-2026-04-23-feat-x \\
         --entry-json '{"type":"feature","complexity":"medium", ...}'
+
+A fix round renews its own unmerged entry with ``--replace --blocks-from-results``.
 """
 
 from __future__ import annotations
@@ -64,6 +60,7 @@ from lib.iterate_entry import (  # noqa: E402
     validate_iterate_entry,
 )
 from lib.exemption_record import entry_exemptions_error  # noqa: E402
+from lib import iterate_evidence_replace as _replace  # noqa: E402
 from lib.iterate_test_results import (  # noqa: E402
     EvidenceError,
     evidence_file_for,
@@ -83,9 +80,7 @@ class IterateAppendError(RuntimeError):
 
 
 def _atomic_write_json(target: Path, data: Any) -> None:
-    """Durable atomic JSON write (tmp + fsync + os.replace via the shared
-    :func:`durable_atomic_write`) so readers never see a half-file and a crash
-    never drops it."""
+    """Durable atomic JSON write (tmp + fsync + os.replace) via ``durable_atomic_write``."""
     durable_atomic_write(target, json.dumps(data, indent=2) + "\n")
 
 
@@ -123,12 +118,7 @@ def _save_config(
 def _write_entry_file(
     project_root: Path, entry: dict[str, Any], *, overwrite: bool = True
 ) -> Path:
-    """Write one iterate entry as its own JSON file.
-
-    Atomic via tempfile + ``os.replace``. ``overwrite=False`` is used during
-    migration so a crash-recovery pass can skip files that the previous
-    attempt already produced.
-    """
+    """Write one iterate entry atomically; ``overwrite=False`` lets migration recovery skip done files."""
     path = entry_file_for(project_root, entry["run_id"])
     if path.exists() and not overwrite:
         return path
@@ -255,13 +245,7 @@ def _migrate_legacy_array_to_dir(
 def _recover_migration(
     project_root: Path, config: dict[str, Any]
 ) -> dict[str, Any]:
-    """Idempotent recovery for a crash during ``_migrate_legacy_array_to_dir``.
-
-    Re-runs the migration. ``_write_entry_file(..., overwrite=False)`` and
-    ``_write_quarantine_report`` are both safe under repetition: the former
-    skips files that already exist, the latter writes a fresh timestamped
-    report alongside any prior one.
-    """
+    """Idempotent crash recovery: re-run the migration (both writers are repeat-safe)."""
     return _migrate_legacy_array_to_dir(project_root, config)
 
 
@@ -315,8 +299,9 @@ def append_iterate_entry(
     *,
     lock_timeout_seconds: float = 10.0,
     retention: int = ITERATE_RETENTION,
+    replace: bool = False,
 ) -> dict[str, Any]:
-    """Append ``entry`` and its mandatory current-run test-result evidence."""
+    """Append ``entry`` + its current-run evidence; ``replace`` renews this run's own unmerged one."""
     _, err = validate_iterate_entry(entry, strict=True)
     if err := err or entry_exemptions_error(entry):
         raise IterateAppendError(f"invalid entry: {err}")
@@ -328,34 +313,39 @@ def append_iterate_entry(
     quarantined_count = 0
 
     with file_lock(lock_path, timeout_seconds=lock_timeout_seconds):
-        try:
-            evidence_path, evidence_created = install_current_evidence(project_root, entry["run_id"])
-        except EvidenceError as exc:
-            raise IterateAppendError(str(exc)) from exc
-
         config = _load_config(project_root)
-        state = config.get(MIGRATION_STATE_KEY)
-
-        if state == "in_progress":
-            config = _recover_migration(project_root, config)
-            state = config.get(MIGRATION_STATE_KEY)
-            migrated = True
-        elif state != "complete":
-            # Either never migrated OR legacy installation from before the
-            # refactor. Both paths go through the migration routine.
-            config = _migrate_legacy_array_to_dir(project_root, config)
-            migrated = True
-        quarantined_count = int(config.get(MIGRATION_QUARANTINED_COUNT_KEY, 0))
-        raw_pins = config.get("iterate_retention_pins", [])
+        raw_pins = config.get("iterate_retention_pins", [])  # validated BEFORE any evidence swap
         if not isinstance(raw_pins, list) or not all(isinstance(pin, str) and pin for pin in raw_pins):
             raise IterateAppendError("iterate_retention_pins must be an array of non-empty strings")
         if len(set(raw_pins)) != len(raw_pins):
             raise IterateAppendError("iterate_retention_pins must not contain duplicates")
-        pins = set(raw_pins)
-        entry_path = _write_entry_file(project_root, entry, overwrite=True)
-        retention_deleted = _apply_retention(
-            project_root, keep_last=retention, pinned_run_ids=pins
-        )
+        old = None
+        try:
+            if replace:
+                old = _replace.snapshot(evidence_file_for(project_root, entry["run_id"]))
+            evidence_path, evidence_created = install_current_evidence(project_root, entry["run_id"], replace=replace)
+        except EvidenceError as exc:
+            raise IterateAppendError(str(exc)) from exc
+        try:
+            if bad := _replace.blocks_mismatch(entry, evidence_path, replace):
+                raise IterateAppendError(bad)
+            state = config.get(MIGRATION_STATE_KEY)
+            if state == "in_progress":
+                config = _recover_migration(project_root, config)
+                state = config.get(MIGRATION_STATE_KEY)
+                migrated = True
+            elif state != "complete":  # never migrated, or a pre-refactor installation
+                config = _migrate_legacy_array_to_dir(project_root, config)
+                migrated = True
+            quarantined_count = int(config.get(MIGRATION_QUARANTINED_COUNT_KEY, 0))
+            try:
+                entry_path = _write_entry_file(project_root, entry, overwrite=True)
+            except OSError as exc:
+                raise IterateAppendError(f"cannot write the iterate entry: {exc}") from exc
+            retention_deleted = _apply_retention(project_root, keep_last=retention, pinned_run_ids=set(raw_pins))
+        except BaseException:
+            _replace.undo(old, evidence_path, entry["run_id"], EvidenceError)  # entry and evidence never differ in round
+            raise
 
     return {
         "entry_path": str(entry_path.relative_to(project_root)),
@@ -390,6 +380,8 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     p.add_argument("--blocks-from-results", action="store_true",
                    help="take test_completeness and surface_verification from iterate_latest")
+    p.add_argument("--replace", action="store_true",
+                   help="replace THIS run's earlier entry and unmerged evidence after a fix round")
     p.add_argument(
         "--retention",
         type=int,
@@ -409,6 +401,10 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     if not isinstance(extra, dict):
         print("ERROR: --entry-json must be a JSON object", file=sys.stderr)
+        return 1
+    if args.replace and not args.blocks_from_results:
+        print("ERROR: --replace requires --blocks-from-results (the entry's test blocks must come "
+              "from the evidence being installed)", file=sys.stderr)
         return 1
     collided = {"run_id", "date", "event_at"} & set(extra)
     if collided:
@@ -435,6 +431,7 @@ def main(argv: list[str] | None = None) -> int:
             entry,
             lock_timeout_seconds=args.lock_timeout,
             retention=args.retention,
+            replace=args.replace,
         )
     except LockTimeout as exc:
         print(f"ERROR: {exc}", file=sys.stderr)

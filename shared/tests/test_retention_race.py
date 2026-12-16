@@ -42,7 +42,7 @@ ITERATE_RETENTION = tool.ITERATE_RETENTION
 
 @pytest.fixture(autouse=True)
 def _generated_current_evidence(monkeypatch):
-    def install(project: Path, run_id: str):
+    def install(project: Path, run_id: str, **_kw):
         raw = json.dumps({"iterate_latest": {"run_id": run_id}}).encode()
         return install_immutable_evidence(project, run_id, raw)
 

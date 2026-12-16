@@ -1,0 +1,39 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "reviewed_commit": "ac145a28ac3f9bb4dde48b4a58846fb2a7e38f48",
+  "trigger": "irreversible operations (replacing immutable evidence), concurrency (lock and ordering), cross-doc contract",
+  "doubts": [
+    {
+      "severity": "high",
+      "lens": "reversibility",
+      "claim_under_doubt": "a failed --replace cannot leave an entry and evidence from different rounds that F11 reads as finalized",
+      "disproof_attempt": "append_iterate_entry() (shared/scripts/tools/append_iterate_entry.py:328) swaps the evidence through install_current_evidence(replace=True) BEFORE the migration branch (334-342) and _write_entry_file (345). Under --replace a round-N entry file already exists. If anything after the swap raises (the entry write's os.replace hits a Windows PermissionError from AV or an indexer holding <run_id>.json, a disk error, or a crash or kill), the tree holds round-N+1 evidence next to the round-N entry. Nothing restores the old bytes: replace_evidence() overwrote them in place. F11 does not detect this. test_results_evidence_check.py only checks that the evidence names the run and that the committed copy equals the working copy, and _ledger_completeness.py:86 reads test_completeness from the ENTRY first. So the stale round-N ledger is judged and passes, while the evidence is round N+1. Nothing in code compares the entry's blocks with the evidence's iterate_latest. The only safeguard is prose ('a failed call must be repeated, never ignored'). F5c.md:65-69 still says 'A crash can therefore leave only an attributable evidence file; the next identical retry completes the summary'. That holds for the first install but is false for --replace, where a crash leaves the old summary, which already looks finalized. That is the hazard F5c.md:68-69 calls forbidden, in mirror image. Also, an OSError from _write_entry_file is not wrapped in IterateAppendError, so the CLI exits with a raw traceback, not a clear ERROR line.",
+      "file": "shared/scripts/tools/append_iterate_entry.py",
+      "what_would_resolve_it": "Make the mismatch impossible or detectable in code. Either (a) keep the previous evidence bytes in memory under the lock and restore them if the entry write raises, wrapping OSError in IterateAppendError, or (b) add an F11 check that the entry's test_completeness and surface_verification equal the evidence file's iterate_latest blocks. (b) also covers kill -9, which (a) cannot. Then correct the crash sentence in F5c.md:65-67 for the replace case."
+    },
+    {
+      "severity": "medium",
+      "lens": "concurrency",
+      "claim_under_doubt": "the entry's blocks come from the evidence being installed (the stated reason --replace requires --blocks-from-results)",
+      "disproof_attempt": "main() calls merge_results_blocks() (append_iterate_entry.py:416), which reads shipwright_test_results.json OUTSIDE the file lock. install_current_evidence() then reads the same file a second time INSIDE the lock (iterate_test_results.py:282). The two reads are never compared. If build_test_results.py rewrites the file between them, the entry gets blocks from snapshot A and the evidence gets bytes of snapshot B. Both name the run id, the call exits 0, and F11 cannot tell (see doubt 1). A concrete trigger in this contract: a lease is revoked while the old runner is still live ('revoked means only a live lease taken away'), and a new attempt is assigned in the same worktree under the same run id. The old runner stops only when it next checks its lease. The rule that ends a revoked runner is prose only.",
+      "file": "shared/scripts/tools/append_iterate_entry.py",
+      "what_would_resolve_it": "Read the snapshot once, under the lock, and take the blocks from the same raw bytes that get installed: parse the validated doc returned by validate_evidence_bytes and pass it in, so --blocks-from-results is applied inside append_iterate_entry. Alternatively, the F11 cross-check from doubt 1 closes this as well."
+    },
+    {
+      "severity": "low",
+      "lens": "boundary",
+      "claim_under_doubt": "merged evidence cannot be replaced",
+      "disproof_attempt": "published_on_default_branch() checks only local remote-tracking refs (origin/HEAD, origin/main, origin/master) and never fetches. Its docstring says so, but runner-fix-rounds-and-gates.md step 3 tells the runner neither to fetch first nor that the check can be stale. A worktree whose origin/main predates the merge of this run's PR (squash-merged by the orchestrator while the runner was still in a fix loop, or a fix round attempted after merge) gets False and swaps evidence that is already final on main. The change only becomes visible when someone later tries to push or open a PR from that branch. The claim holds against the local view of the remote, not against the remote itself.",
+      "file": "shared/scripts/lib/iterate_evidence_replace.py",
+      "what_would_resolve_it": "Run `git fetch origin <default>` (fail closed on error) before the cat-file check, or add 'fetch origin first' to runner-fix-rounds-and-gates.md step 3 and soften the claim to 'merged as of the last fetch'."
+    }
+  ],
+  "checked_and_not_disproved": [
+    "Pins and config are validated before the swap (append_iterate_entry.py:321-326). Malformed run config raises before install.",
+    "--replace without --blocks-from-results is refused at the CLI (405-408). The published check runs before both the identical branch and the missing branch (iterate_test_results.py:244). It fails closed on an unresolvable default branch and on remotes without origin.",
+    "The exemption is narrowed to .shipwright/planning and .shipwright/agent_docs, excluding iterates/ (runner-fix-rounds-and-gates.md:14).",
+    "The revoked-lease text agrees with campaign-mode.md:303-317 (drain: never reclaimed, lease_expired_during_drain to failed) and with loop_state.py:351 (held -> pending is the only exit from held, so 'reassigned the regular way' is a real transition). No contradiction found at campaign-mode.md:505-517 ('running, no result.json -> failed' is left unchanged, as stated)."
+  ],
+  "summary": "1 high, 1 medium, 1 low. I attacked reversibility, concurrency, the git boundary, and agreement between the docs. The doc agreement holds and the merge guard works as designed against the local refs. The claim 'a failed --replace cannot leave an entry and evidence from different rounds that F11 reads as finalized' is disproved: the evidence is swapped in place before the entry write, nothing restores it, and F11 never compares the entry's blocks with the evidence. A second read of the snapshot outside the lock opens the same gap without any failure. The implementer must fix or rebut both before commit; the low doubt needs a doc line or a fetch."
+}

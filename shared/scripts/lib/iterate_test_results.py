@@ -12,6 +12,7 @@ from typing import Any
 
 from .atomic_write import _fsync_parent_dir, durable_read_bytes
 from .iterate_entry import RUN_ID_STRICT, iterates_dir
+from . import iterate_evidence_replace as _replace
 import sys as _sys, pathlib as _pl; _p = str(_pl.Path(__file__).resolve().parent); _a = _p not in _sys.path; _a and _sys.path.append(_p); import shipwright_paths as _sp; _a and _sys.path.remove(_p)  # noqa: E402
 
 
@@ -21,6 +22,10 @@ EVIDENCE_SUFFIX = ".test-results.json"
 
 class EvidenceError(RuntimeError):
     """The current snapshot cannot safely become immutable evidence."""
+
+
+class EvidenceCollision(EvidenceError):
+    """Existing evidence for this run holds different bytes."""
 
 
 def _is_link_or_reparse(path: Path, metadata: Any | None = None) -> bool:
@@ -197,7 +202,7 @@ def _existing_evidence_matches(target: Path, raw: bytes, run_id: str) -> bool | 
         raise EvidenceError(f"immutable evidence target is not a regular file: {target}")
     existing = _read_stable_regular_bytes(target, metadata)
     if existing != raw:
-        raise EvidenceError(
+        raise EvidenceCollision(
             f"immutable evidence collision for {run_id}: existing bytes differ"
         )
     return True
@@ -227,11 +232,24 @@ def _durable_create_no_replace(target: Path, raw: bytes) -> None:
 
 
 def install_immutable_evidence(
-    project_root: Path, run_id: str, raw: bytes
+    project_root: Path, run_id: str, raw: bytes, *, replace: bool = False
 ) -> tuple[Path, bool]:
-    """Install exact bytes once; identical retries no-op, collisions fail closed."""
+    """Install exact bytes once; identical retries no-op, collisions fail closed.
+
+    ``replace=True`` is the one sanctioned exception: this run's own evidence,
+    not yet on the default branch, is swapped for the bytes of a later fix round.
+    """
     validate_evidence_bytes(raw, run_id)
     target = evidence_file_for(project_root, run_id)
+    if replace and _replace.published_on_default_branch(project_root, target, EvidenceError):
+        raise EvidenceError(f"evidence for {run_id} is already on the default branch; it is final")
+    if replace and target.exists():
+        try:
+            if _existing_evidence_matches(target, raw, run_id):
+                return target, False
+        except EvidenceCollision:
+            _replace.replace_evidence(project_root, target, raw, run_id, EvidenceError)
+            return target, True
     if _existing_evidence_matches(target, raw, run_id):
         return target, False
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -256,10 +274,12 @@ def install_immutable_evidence(
     return target, True
 
 
-def install_current_evidence(project_root: Path, run_id: str) -> tuple[Path, bool]:
+def install_current_evidence(
+    project_root: Path, run_id: str, *, replace: bool = False
+) -> tuple[Path, bool]:
     """Capture the current root snapshot and install its exact bytes."""
     return install_immutable_evidence(
-        project_root, run_id, read_current_evidence(project_root, run_id)
+        project_root, run_id, read_current_evidence(project_root, run_id), replace=replace
     )
 
 

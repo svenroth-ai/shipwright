@@ -1,0 +1,100 @@
+{
+  "run_id": "iterate-2026-12-16-runner-contract-gaps",
+  "date": "2026-12-16T10:53:01.736060Z",
+  "event_at": "2026-12-16T10:25:02.592916+00:00",
+  "type": "change",
+  "complexity": "medium",
+  "prior_source": "history",
+  "branch": "iterate/runner-contract-gaps",
+  "spec": ".shipwright/planning/iterate/iterate-2026-12-16-runner-contract-gaps.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-16-runner-contract-gaps",
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "cross_component"
+  ],
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "--replace swaps this run's entry and evidence after a fix round",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_iterate_evidence_replace.py::test_replace_swaps_entry_and_evidence_of_own_run PASSED"
+      },
+      {
+        "behavior": "without --replace different bytes stay an error",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_iterate_evidence_replace.py::test_second_round_without_replace_still_fails_closed PASSED"
+      },
+      {
+        "behavior": "replace refuses evidence already on the default branch",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_iterate_evidence_replace.py::test_replace_refuses_evidence_already_on_the_default_branch PASSED"
+      },
+      {
+        "behavior": "replace refuses when the local file is missing but published",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_iterate_evidence_replace.py::test_replace_refuses_when_the_local_evidence_file_is_missing_but_published PASSED"
+      },
+      {
+        "behavior": "published check fails closed without a resolvable default branch",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_iterate_evidence_replace.py::test_published_check_fails_closed_when_origin_has_no_default_branch PASSED"
+      },
+      {
+        "behavior": "bad pins fail before the evidence swap",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_iterate_evidence_replace.py::test_bad_pins_fail_before_the_evidence_swap PASSED"
+      },
+      {
+        "behavior": "a failed swap keeps old bytes and leaves no temp file",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_iterate_evidence_replace.py::test_failed_swap_keeps_old_bytes_and_leaves_no_temp_file PASSED"
+      },
+      {
+        "behavior": "a fix round renewed through the real CLI in a git repo; merged evidence stays final",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_runner_fix_round_integration.py::test_fix_round_renews_entry_and_merged_evidence_is_final PASSED",
+        "category": "integration"
+      },
+      {
+        "behavior": "runner contract binds fix rounds, gate scripts and revoked leases",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_runner_contract_fix_rounds.py::test_runner_binds_fix_rounds_and_gate_scripts PASSED"
+      },
+      {
+        "behavior": "a revoked unit is reassigned outside a drain, never during one",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_runner_contract_fix_rounds.py::test_reference_ends_a_revoked_runner_without_reassigning_during_a_drain PASSED"
+      },
+      {
+        "behavior": "a failed entry write restores the previous evidence; entry blocks that differ from the installed evidence are refused",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_iterate_evidence_replace.py::test_failed_entry_write_puts_the_previous_evidence_back PASSED; ::test_entry_blocks_that_differ_from_the_installed_evidence_are_refused PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 11,
+      "tested": 11,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 3,
+      "covered_acs": 3
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_runner_fix_round_integration.py -q",
+    "exit_code": 0,
+    "tests_run": 1,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\runner-contract-gaps\\.shipwright\\runs\\iterate-2026-12-16-runner-contract-gaps\\surface_verification.log",
+    "timestamp": "2026-12-16T10:24:03.498Z",
+    "attempts": 1
+  }
+}
