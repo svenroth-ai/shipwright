@@ -16,7 +16,7 @@ import pytest
 
 from lib import skill_command_contract as scc
 
-pytestmark = pytest.mark.covers("FR-01.11")
+pytestmark = pytest.mark.covers("FR-01.11/AC166")
 
 REPO = Path(__file__).resolve().parents[2]
 ITERATE = REPO / "plugins" / "shipwright-iterate"
