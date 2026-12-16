@@ -12,8 +12,7 @@ test can hold the text and the tool together.
 Checked per command: the script exists under a known root; the sub-command token (exact match,
 ``mark`` never matches ``mark-merged``) is one the script declares; every ``required=True``
 option of the root parser and of the chosen sub-command appears. Not checked: positional
-arguments, option values, mutually exclusive groups (static reading cannot see them), and a sub-command that is
-not the first argument. A script that builds several root parsers (modes picked by hand, e.g. ``ac_decision.py``) passes
+arguments, option values, mutually exclusive groups (static reading cannot see them). A script that builds several root parsers (modes picked by hand, e.g. ``ac_decision.py``) passes
 a line that satisfies at least one of them.
 A command that contains a bare ``...`` is an abbreviation and is skipped. A mention in running text that names no
 ``--flag`` at all is a name, not a command line: script and sub-command are checked, flags are not.
@@ -23,7 +22,7 @@ from __future__ import annotations
 
 import ast
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
@@ -132,6 +131,7 @@ def _parse(toks: list[str], rel: str, line: int, fenced: bool) -> Command | None
 class ParserInfo:
     roots: list[set[str]]  # one required-flag set per root parser (a script may build several: modes)
     subs: dict[str, set[str]]  # sub-command -> required flags
+    valueless: set[str] = field(default_factory=set)  # flags that take no value (store_true, count, ...)
 
 
 def _literal(node: ast.AST):
@@ -185,6 +185,11 @@ def read_parser(script: Path) -> ParserInfo:
                     for al in kw.value.elts:
                         if isinstance(_literal(al), str):
                             info.subs[_literal(al)] = info.subs[sub]
+    for c in (n for n in ast.walk(tree) if isinstance(n, ast.Call)):
+        if isinstance(c.func, ast.Attribute) and c.func.attr == "add_argument":
+            act = next((_literal(k.value) for k in c.keywords if k.arg == "action"), None)
+            if act in ("store_true", "store_false", "count", "help", "version", "store_const", "append_const"):
+                info.valueless.update(n for n in (_literal(a) for a in c.args) if isinstance(n, str) and n.startswith("-"))
     scopes = [tree] + [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]
     for scope in scopes:
         names: dict[str, list[str | None]] = {}  # variable -> sub-commands it holds (None = root parser)
@@ -219,6 +224,19 @@ def read_parser(script: Path) -> ParserInfo:
     return info
 
 
+def _first_bare(args: list[str], valueless: set[str]) -> str | None:
+    """First argument that is neither a flag nor the value of one (``--x v`` skips ``v`` unless ``--x`` takes none)."""
+    skip = False
+    for a in args:
+        if skip:
+            skip = False
+        elif a.startswith("-"):
+            skip = "=" not in a and a not in valueless
+        else:
+            return a
+    return None
+
+
 def check_command(cmd: Command, roots: dict[str, Path], repo: Path) -> list[Problem]:
     m = re.match(r"^(\{[a-z_]+\}|\$\{[A-Z_]+\})/(.+)$", cmd.script)
     if not m:
@@ -239,9 +257,9 @@ def check_command(cmd: Command, roots: dict[str, Path], repo: Path) -> list[Prob
     need = set(alt)
     known = None
     if info.subs:
-        first = next((a for a in args if not a.startswith("-")), None)
-        known = next((a for a in args if a in info.subs), None)
-        if known is None and first is not None and re.fullmatch(r"[a-z][a-z0-9-]*", first) and args and args[0] == first:
+        first = _first_bare(args, info.valueless)
+        known = first if first in info.subs else None
+        if known is None and first is not None and re.fullmatch(r"[a-z][a-z0-9-]*", first):
             problems.append(Problem(cmd.file, cmd.line, "subcommand-unknown", f"{script.name}: '{first}' is not one of {sorted(info.subs)}"))
         if known is not None:
             need |= info.subs[known]

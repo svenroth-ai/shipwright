@@ -52,6 +52,7 @@ def common(p):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--state", required=True)
+    ap.add_argument("--quiet", action="store_true")
     sub = ap.add_subparsers(dest="cmd", required=True)
     m = sub.add_parser("mark")
     m.add_argument("--unit", required=True)
@@ -109,6 +110,19 @@ def test_unknown_subcommand_is_reported(tree):
 def test_subcommands_made_in_a_loop_are_read(tree):
     assert any("requires --worktree" in o for o in _check(tree, f"{T} --state s touch"))
     assert _check(tree, f"{T} --state s release --worktree w") == []
+
+
+def test_subcommand_after_root_flags_is_found_and_checked(tree):
+    assert any(o.startswith("subcommand-unknown") for o in _check(tree, f"{T} --state s bogus --unit u"))
+    out = _check(tree, f"{T} --state s mark --unit u")
+    assert len(out) == 1 and "requires --status" in out[0], out
+    assert _check(tree, f"{T} --state s mark --unit u --status x") == []
+
+
+def test_a_flag_that_takes_no_value_does_not_swallow_the_subcommand(tree):
+    assert _check(tree, f"{T} --quiet --state s mark --unit u --status x") == []
+    assert any(o.startswith("subcommand-unknown") for o in _check(tree, f"{T} --quiet --state s bogus"))
+    assert any("requires --status" in o for o in _check(tree, f"{T} --state s --quiet mark --unit u"))
 
 
 def test_flags_added_by_a_helper_function_count(tree):
