@@ -1915,6 +1915,12 @@ _Where the work detail lives_ at the end of this document.
 - (E) [AC87] Given an append that is interrupted at any step, when the loop is read, then it holds no half-written unit (a unit becomes claimable only with the last write, after its spec, table row and status row exist), no file is torn, the gate hold is still set, and running the same append again completes it without duplicate rows.
 - (E) [AC100] Given a hands-off campaign is running in a session and units remain that are not merged, failed or held, when the assistant tries to end its turn with nothing running for those units, then it is sent back to work with the next step named, whichever model or client drives the session; it may stop while a task it started is really still running, after a blocker it cannot resolve itself was recorded with a reason from a fixed list, or once every unit is finished or the campaign can only wait on others. Every permitted stop is recorded with one fixed reason (the operator's own off switch is the one exception), repeated nudges are bounded and the bound is reported, a failure of the guard itself is recorded and never traps the session, and a session that owns no campaign is never held back.
   (iterate-2026-12-05-campaign-stop-guard)
+- (E) [AC167] Given a campaign unit whose code changed after its first recorded test run, when its runner finishes a further fix round, then the unit's finalization record is renewed from the latest test run before the fix is committed and no operator action is needed.
+  (iterate-2026-12-16-runner-contract-gaps)
+- (E) [AC168] Given a running campaign unit, when a gate check blocks it, then the runner stops with that gate's own reason and never alters, replaces or skips the gate.
+  (iterate-2026-12-16-runner-contract-gaps)
+- (E) [AC169] Given a campaign unit whose lease the orchestrator has revoked, when the campaign carries on, then the unit is reassigned as a new attempt and the earlier runner is not asked to continue.
+  (iterate-2026-12-16-runner-contract-gaps)
 
 <a id="fr-0129"></a>
 ### FR-01.29 — Independent review of ongoing changes

@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- **Category: approach | Severity: medium** \u2014 AC169 (\"a revoked lease ends that runner; the orchestrator reassigns\") has no corresponding mechanism in the mini-plan. Steps 1\u20133 only implement evidence replacement and documentation; nothing describes how a runner detects revocation mid-run, and none of the 11 tests map obviously to lease-revocation behavior. Either AC169 is already satisfied by existing lease machinery (then say so explicitly and add a regression test), or a code change is missing and the AC is only aspirationally documented.\n- **Category: approach | Severity: medium** \u2014 AC168 (\"never alters, replaces or skips a gate script\") is enforced purely by prose in a new reference doc. Code enforcement is deferred to a follow-up iterate, but this AC is checked as acceptance for *this* change. If prose is the agreed enforcement level, state that in the spec; otherwise this change cannot honestly claim AC168. A blocking-gate-ends-the-unit behavior should at least have one integration test if it's not already covered.\n- **Category: edge-case | Severity: medium** \u2014 The `--replace` guard is a check-then-act against `origin/main`/`origin/master`: a blob could be merged between the check and the write (TOCTOU). If the F11 `test_results_evidence_check` also validates against origin, this is caught downstream, but the spec should state the ordering: replace \u2192 F0 rerun \u2192 F6 check, and confirm a race fails closed at F11 rather than silently passing. Also: what if `origin/main` doesn't exist (detached CI clone, shallow checkout, or a branch-only campaign repo)? Refusing `--replace` there could brick renewal; failing open is worse \u2014 specify the intended behavior.\n- **Category: edge-case | Severity: low** \u2014 Refusal keyed on \"blob exists on origin/main|master\" is content-addressed. If the new evidence file happens to be byte-identical to a *stale* old blob on origin (e.g., a fix round that reverted to a prior state), `--replace` would be refused even though renewal is legitimate. The \"identical bytes with `--replace` is a no-op\" probe partially covers this, but only for same-content, not for \"matches an old origin blob.\"\n- **Category: risk | Severity: low** \u2014 \"Bytes are replaced, never reserialized\" is good, but confirm `--replace` also refuses to replace evidence belonging to a *different* run in the same file path (the \"foreign run id refused\" probe suggests run-id validation exists \u2014 verify it's per-entry, not just per-file, if the file is multi-run).\n- **Category: dependency | Severity: low** \u2014 New module `iterate_evidence_replace.py` plus a new flag on `append_iterate_entry.py` duplicates refusal logic in two places (default collision check vs replace check). Consider whether `--replace` lives entirely in `append_iterate_entry.py` with the origin-blob check as a shared helper; a second entry point for the same file format invites drift.\n\nThe core mechanism (explicit fail-closed `--replace` flag, origin-blob refusal, real-git-repo integration probes) is sound and well-probed. The main gaps are that two of the three ACs (AC168, AC169) lack code or test backing proportionate to being listed as acceptance criteria.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** dependency \u00b7 **Severity** high  \n   **Finding** \u2014 AC168 requires a blocking gate to end the unit with its original reason. The plan adds a runner instruction and defers enforcement, so it cannot guarantee that a runner leaves gates intact or that the orchestrator rejects a result produced after a gate was changed or skipped.  \n   **Suggestion** \u2014 Align the acceptance criterion with what this iterate can deliver. If the guarantee is required now, verify gate-script integrity and require successful gate results before accepting the unit. Exercise a blocking gate and verify that its original reason reaches the orchestrator.\n\n2. **Category** risk \u00b7 **Severity** high  \n   **Finding** \u2014 `--replace` checks the run ID and merged-blob status, but the plan does not tie replacement to the active attempt. A revoked runner can still present the same run ID after reassignment. The campaign-mode sentence also leaves unspecified how the orchestrator handles a late commit or completion from that runner.  \n   **Suggestion** \u2014 Use the existing lease identity in the renewal and completion paths. Have the orchestrator accept completion only from the current attempt and reassign a revoked unit once. Test revocation followed by reassignment and a late completion from the old attempt.\n\n3. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding** \u2014 The merged-evidence guard depends on local `origin/main` or `origin/master` refs. A stale ref can miss an already-merged entry, and a repository with a differently named integration branch can lack both refs. The real-Git probe covers the merged-blob case with an available ref.  \n   **Suggestion** \u2014 Use the campaign\u2019s configured integration ref, define how it is refreshed before replacement, and refuse replacement if the guard cannot establish its state. Add a real-Git case for a stale or missing ref.\n\n4. **Category** risk \u00b7 **Severity** medium  \n   **Finding** \u2014 The plan does not define how the evidence file and the F5c entry stay consistent if renewal fails between writes. A failed attempt could leave the entry describing the previous test round while the file contains the new results.  \n   **Suggestion** \u2014 Complete validation before either write and make a failed renewal safe to retry. Inject a failure between the writes and verify that the runner cannot commit the mismatched pair and that retry restores consistency.\n\nThe explicit `--replace` flag is a sound way to preserve the default collision guard. This review is based on the supplied plan and probe results because workspace inspection was blocked, and the plan needs clearer guarantees for gate handling, attempt ownership, and failed renewals before approval.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": null,
+    "at": "2026-12-16T09:32:58.505661+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

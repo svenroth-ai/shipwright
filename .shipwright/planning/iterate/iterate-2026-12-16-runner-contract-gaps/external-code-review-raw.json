@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- Category: bug\n  - Severity: low\n  - File: shared/scripts/tools/append_iterate_entry.py (main, `--replace` guard)\n  - Finding: The `--replace` requires `--blocks-from-results` rule is enforced only in `main()` (CLI arg check). The library function `append_iterate_entry(..., replace=True)` bypasses it entirely \u2014 a caller (or the runner using the Python API) can swap evidence without renewing the entry's test blocks, leaving entry and evidence inconsistent. The unit tests themselves exercise the unguarded path (`append_iterate_entry(tmp_path, _entry(9), replace=True)` with no blocks argument).\n  - Suggestion: Enforce the invariant inside `append_iterate_entry` (e.g. raise if `replace` and the entry carries its own `test_completeness`/`surface_verification`, mirroring the CLI rule), or document that the library caller owns it.\n\n- Category: edge-case\n  - Severity: low\n  - File: shared/scripts/lib/iterate_evidence_replace.py:66 (`relative_to`)\n  - Finding: `Path(target).resolve().relative_to(Path(project_root).resolve())` raises a bare `ValueError` if `target` ever resolves outside `project_root` (e.g. a symlinked iterates dir). This escapes as `ValueError`, not the caller-supplied `error` type, breaking the fail-closed error contract that every other failure path in the module honors.\n  - Suggestion: Wrap the `relative_to` call and raise `error(...)` on failure.\n\n- Category: bug\n  - Severity: low\n  - File: shared/scripts/lib/iterate_evidence_replace.py:20-40 (published check)\n  - Finding: The published check reads local remote-tracking refs and is TOCTOU with respect to a concurrent merge: the check can say \"not published\", the evidence is then merged, and the swap proceeds anyway. The lagging-ref limitation is documented in the docstring, so this is a known, accepted residual rather than a new defect \u2014 flagging for the record since AC167's \"not yet on origin's default branch\" guarantee is best-effort under this implementation.\n  - Suggestion: Acceptable as-is given the reconciliation note; nothing to change now.\n\n- Category: test\n  - Severity: low\n  - File: shared/tests/test_runner_contract_fix_rounds.py (whole file)\n  - Finding: The AC168/AC169 tests are substring assertions on markdown files; a contract doc that says the right words with no runtime enforcement passes them trivially. The spec explicitly declares this out of scope (enforcement is a named follow-up), so this is spec-compliant \u2014 but reviewers should not mistake these tests for behavioral coverage of AC169.\n  - Suggestion: No change required in this iterate; ensure the follow-up iterate adds the orchestrator-side lease re-check it names.\n\n- Category: test\n  - Severity: low\n  - File: shared/tests/test_iterate_evidence_replace.py:88 (`test_published_check_fails_closed_when_origin_has_no_default_branch`, last assertion)\n  - Finding: The final assertion `published_on_default_branch(tmp_path, ...) is False` assumes the pytest temp dir is not inside a git repo. If tests run with a tmp dir under a git-controlled path (some CI setups set `--basetemp` inside the checkout), the check would find a repo and behave differently, making the test flaky rather than the code wrong.\n  - Suggestion: Use an explicit non-repo directory created under the test's own tmp_path, or `git init` a bare dir elsewhere.\n\nPositive notes: the pin-validation-before-swap reordering is correctly implemented and tested (`test_bad_pins_fail_before_the_evidence_swap`); the fail-closed remote-default-branch logic matches the reconciliation; the integration test drives the real CLI in a real repo and covers refused-stale, refused-merged, and accepted-replace paths \u2014 these are genuine behavioral tests. No regressions visible: existing callers of `install_immutable_evidence`/`install_current_evidence` default to `replace=False` and see identical behavior, and `EvidenceCollision` subclasses `EvidenceError` so any `except EvidenceError` handlers still fire.\n\nOverall assessment: ship-with-fixes \u2014 the change implements the spec faithfully and the enforcement gaps are declared out of scope; the findings are low-severity hardening items, the most worthwhile being the library-level enforcement of the `--replace`/`--blocks-from-results` pairing.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category:** spec\n  **Severity:** medium\n  **File:line:** `plugins/shipwright-iterate/skills/iterate/references/runner-fix-rounds-and-gates.md:18`\n  **Finding:** The gate contract lets a runner edit, wrap, or stub a gate if the unit\u2019s mini-plan names it. AC168 requires the runner to stop on a blocking gate and report its reason. The exception lets a runner with a gate named in its mini-plan modify the very check controlling its current attempt.\n  **Suggestion:** Make the prohibition unconditional for gate scripts used to evaluate the current attempt. If a unit is scoped to develop a gate, have it edit the project source while its own attempt runs against the unchanged gate.\n\n- **Category:** spec\n  **Severity:** medium\n  **File:line:** `plugins/shipwright-iterate/skills/iterate/references/runner-fix-rounds-and-gates.md:12`\n  **Finding:** The reference explicitly treats a red F6-verify as a fix-round trigger and directs the runner to rerun it before committing the repair. It also lists `verify_iterate_finalization.py` as a gate whose failure must end the unit. The existing Step 4 sequence tells the runner to amend the F6 commit before re-verifying. These instructions give the runner conflicting actions for the same failure and can make it verify the old commit.\n  **Suggestion:** Define when a finalization failure is terminal and align Step 4 with that rule. For any permitted repair, renew F5c before the amend and run the commit verifier after the amend.\n\n- **Category:** bug\n  **Severity:** high\n  **File:line:** `shared/scripts/lib/iterate_test_results.py:244`\n  **Finding:** The publication guard only runs when the local evidence file exists and contains different bytes. A checkout that lacks the file can use `--replace` to install new bytes even when the same run\u2019s evidence is present on `origin/main`. An identical local snapshot also bypasses the guard and allows the CLI to rewrite the published run\u2019s summary.\n  **Suggestion:** Check publication for every `--replace` request before writing either artifact, including when the local evidence is absent or matches. Add a CLI test that leaves the evidence on `origin/main`, removes the working-tree file, and verifies that renewal is refused.\n\n- **Category:** bug\n  **Severity:** medium\n  **File:line:** `shared/scripts/tools/append_iterate_entry.py:328`\n  **Finding:** The CLI builds the summary blocks before acquiring the F5c lock, then reads the snapshot again to install the evidence. If the snapshot is rewritten for the same run between those reads, the call can succeed with summary blocks from one snapshot and evidence bytes from another. The CLI integration test uses the same completeness block in both rounds and only checks the evidence count, so it also passes if renewal leaves the old summary blocks in place.\n  **Suggestion:** Capture and validate the snapshot once, then derive the summary blocks and install the evidence from those same bytes. Make the integration test change a summary block between rounds and assert that both persisted artifacts reflect the second snapshot.\n\n**Overall assessment: ship-with-fixes.** The replacement design is viable, but the publication guard and snapshot consistency need fixes, and the runner needs a single binding instruction for finalization failures. This was a static review of the supplied diff because shell execution was blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": null,
+    "at": "2026-12-16T09:33:47.155936+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

@@ -314,7 +314,7 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
       `merging -> held`, `reason_code: "drain_timeout"`) so draining is
       GUARANTEED to terminate even against a live-but-stuck runner —
       `loop_claim.py mark --force` remains available as a manual escape
-      hatch before that bound. A unit already sitting at `built`/`reviewed`
+      hatch before that bound. Outside a drain a unit with a revoked lease is marked `held` and reassigned as a new attempt, never continued by the same runner; during a drain nothing is reassigned (`runner-fix-rounds-and-gates.md`). A unit already sitting at `built`/`reviewed`
       when draining starts (queued behind whichever unit was mid-3f-bis/3g
       when STRICT-STOP fired) sweeps the same way as a `running` unit that
       just finished.

@@ -1,0 +1,49 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "irreversible operations (evidence overwrite) + concurrency/crash ordering + contract text",
+  "reviewed_commit": "5d40ca401b7ee5a0dd8e04c3744fd980be697216",
+  "doubts": [
+    {
+      "severity": "medium",
+      "lens": "concurrency & ordering",
+      "claim_under_doubt": "a crash between evidence swap and entry write cannot leave a state F11 reads as finalized",
+      "disproof_attempt": "append_iterate_entry() swaps the evidence first (install_current_evidence, replace=True) and only then loads the config, runs the migration, validates iterate_retention_pins and writes the entry. On --replace an OLD entry already exists. A crash, or a deterministic raise after the swap (malformed run config -> IterateAppendError at _load_config; invalid or duplicate iterate_retention_pins at lines 337-341; a migration I/O error), leaves round-2 evidence next to the round-1 entry. Both files are valid on their own. test_results_evidence_check only checks attribution and that the committed bytes match the working bytes. _ledger_completeness PREFERS the entry's test_completeness block. So F11 goes green with a stale ledger if the runner overlooks the nonzero exit. F5c.md:64-69 still argues that 'a crash can only leave an attributable evidence file ... a summary without its evidence would look finalized'. That argument holds for the create path but not for --replace, where the summary already exists.",
+      "file": "shared/scripts/tools/append_iterate_entry.py",
+      "what_would_resolve_it": "Run the pins and config validation before install_current_evidence. Then either have F11 compare the entry's test_completeness/surface_verification against the evidence's iterate_latest blocks, or invalidate the old entry (tombstone or delete under the lock) before the swap. Also correct the crash paragraph in F5c.md for the replace case."
+    },
+    {
+      "severity": "medium",
+      "lens": "boundary & contract",
+      "claim_under_doubt": "--replace cannot yield an entry whose test data does not belong to the evidence",
+      "disproof_attempt": "The rule 'use --blocks-from-results with --replace' lives only in prose (runner-fix-rounds-and-gates.md step 3). Code does not enforce it. Calling `append_iterate_entry.py --replace --entry-json '<round-1 JSON incl. test_completeness>'` without --blocks-from-results passes validation, swaps in the round-2 evidence and writes the round-1 test_completeness block into the entry. F11's ledger check reads the entry block first and never cross-checks it against the evidence. Second, smaller gap: even with the flag, merge_results_blocks reads shipwright_test_results.json in main() OUTSIDE the lock, and install_current_evidence reads it again INSIDE the lock. A rewrite of the snapshot in between (an F0/F5 rerun in the same worktree) gives blocks and evidence from different snapshots. That second gap predates this change, but --replace is now the sanctioned way to run against a snapshot that changes.",
+      "file": "shared/scripts/tools/append_iterate_entry.py",
+      "what_would_resolve_it": "Make --replace imply or require --blocks-from-results. Better: take the blocks from the exact evidence bytes that were installed (parse `raw` inside the lock) rather than from a second read, or add an F11 equality check between the entry blocks and the evidence blocks."
+    },
+    {
+      "severity": "medium",
+      "lens": "hidden coupling & blast radius",
+      "claim_under_doubt": "a round that changes only text under .shipwright/ needs no F0 rerun or F5c renewal",
+      "disproof_attempt": ".shipwright/ does not hold only prose. .shipwright/config/shipwright_test_config.json (suite.selection, ci_groups), shipwright_test_classes.json, shipwright_classed_tests_baseline.json, the bloat baseline and .shipwright/profiles/ all change which tests F0 runs or how gates judge them. A fix round that edits suite selection (for example to quiet a red CI group) is exempted by runner-fix-rounds-and-gates.md:14. Its F5 evidence still reports the old round's run, and the runner is told this is fine.",
+      "file": "plugins/shipwright-iterate/skills/iterate/references/runner-fix-rounds-and-gates.md",
+      "what_would_resolve_it": "Narrow the exemption to planning and agent-doc text (for example .shipwright/planning/ and .shipwright/agent_docs/ minus iterates/), and state that .shipwright/config/ and .shipwright/profiles/ count as code for this rule."
+    },
+    {
+      "severity": "low",
+      "lens": "reversibility",
+      "claim_under_doubt": "merged evidence can never be replaced",
+      "disproof_attempt": "published_on_default_branch() answers False ('nothing can be published') whenever no remote is named exactly 'origin'. Fork setups (origin = fork, upstream = canonical repo) and adopted projects with another remote name therefore always allow --replace. It also reads local remote-tracking refs. In campaign mode the orchestrator merges through `gh pr merge` without a fetch, so origin/main can lag a merge that has already happened. The docstring admits the lag. The impact is bounded: the overwrite is local and the PR diff would show it, but no CI guard was found that rejects a later diff modifying merged *.test-results.json, and .gitattributes marks that pattern for union merge.",
+      "file": "shared/scripts/lib/iterate_evidence_replace.py",
+      "what_would_resolve_it": "Run `git fetch origin <default>` (fail closed on error) before the published check, and fail closed when remotes exist but none is named origin. Alternatively, add a CI check that refuses any diff modifying an evidence file already present on the base branch."
+    },
+    {
+      "severity": "low",
+      "lens": "boundary & contract",
+      "claim_under_doubt": "the revoked-lease contract matches the existing campaign-mode rules",
+      "disproof_attempt": "runner-fix-rounds-and-gates.md:22 counts a forced `loop_claim.py mark` as a revocation and says that outside a drain the orchestrator marks the unit `held`. campaign-mode.md:509-513 demotes a `running` unit with no result.json to `failed` (terminal). The new text, read literally, would turn that into held -> pending. The text does not say which rule wins when the revocation is the orchestrator's response to a dead or overrun Task. Also, campaign-mode.md:1530 maps an operator `mark` to `held` with campaign status `failed`. Under the new text such a unit is later reassigned through held -> pending, so the WebUI shows 'failed' for a unit still in play until the next projection. The transition table itself (loop_state.TRANSITIONS: held -> pending only; failed terminal) is consistent with the new text.",
+      "file": "plugins/shipwright-iterate/skills/iterate/references/runner-fix-rounds-and-gates.md",
+      "what_would_resolve_it": "Add one sentence saying the existing `running, no result.json -> failed` path stays as it is and that 'revoked' means only a live lease taken away. Alternatively, cite the campaign-mode.md line that decides between held and failed."
+    }
+  ],
+  "summary": "5 doubts (3 medium, 2 low), no high. Lenses attacked: reversibility (published check, remote naming, ref lag), concurrency/ordering (swap-then-write crash window, deterministic post-swap raises, double read of the snapshot), boundary/contract (entry blocks vs evidence, prose-only --blocks-from-results, held vs failed semantics), and blast radius (.shipwright/ exemption covering test config). Main finding: in the replace path, the order 'evidence first, entry second' no longer protects anything, because an old entry already exists. F11 has no entry-vs-evidence cross-check, so a failed or crashed --replace can pass F11 with a stale ledger. The implementer must fix or rebut each doubt before commit."
+}

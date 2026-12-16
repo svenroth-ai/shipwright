@@ -1,0 +1,47 @@
+{
+  "section": "iterate-2026-12-16-runner-contract-gaps",
+  "reviewed_commit": "5d40ca401b7ee5a0dd8e04c3744fd980be697216",
+  "review": [
+    {
+      "severity": "medium",
+      "category": "architecture",
+      "file": "docs/hooks-and-pipeline.md",
+      "line": 3554,
+      "finding": "The artifact-write matrix still says append_iterate_entry.py 'atomically installs the exact bytes of shipwright_test_results.json once'. With --replace the producer can now swap those bytes while they are unmerged. This breaks the conventions rule 'A changed rule, term or behaviour is changed in every place that states it, in the same diff' and the CLAUDE.md rule that a change to what a plugin writes updates hooks-and-pipeline.md in the same diff. The module docstring of append_iterate_entry.py (CLI section, lines 28-32) also does not mention --replace.",
+      "suggestion": "Change the row to read: 'installs once; an identical retry is a no-op; `--replace` swaps this run's own evidence while it is not yet on origin's default branch'. Add the flag to the CLI block of the module docstring."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/scripts/lib/iterate_evidence_replace.py",
+      "line": 40,
+      "finding": "The fail-closed promise has a hole. If `git remote` exits non-zero inside a work tree (corrupt config, safe.directory refusal under another user), its stdout is empty, so 'origin' is not found and the function returns False ('not published'). The swap then goes ahead. The same holds for rev-parse --is-inside-work-tree failing for a reason other than 'not a repo', for example a safe.directory ownership refusal, which is plausible for WSL/Windows-mixed checkouts. The docstring says only a non-repo or a repo without origin is answered False.",
+      "suggestion": "Check the returncode of the `remote` call and raise `error` when it is non-zero. For the work-tree probe, treat only the 'not a git repository' stderr as False and raise on any other failure."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/scripts/lib/iterate_evidence_replace.py",
+      "line": 49,
+      "finding": "The error message 'fetch origin before --replace' does not help when the repo's default branch is neither main nor master and origin/HEAD is unset. That happens when the remote was added by `git remote add`, not by clone. `git fetch` does not create refs/remotes/origin/HEAD, so the operator follows the advice and still fails.",
+      "suggestion": "Name the actual fix in the message: `git fetch origin && git remote set-head origin --auto`."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/tests/test_runner_fix_round_integration.py",
+      "line": 48,
+      "finding": "The integration test runs its successful `--replace` before any origin remote exists, so published_on_default_branch returns False at the 'no origin' early exit. No test covers the realistic runner case: origin exists, the default branch resolves, the blob is absent, and the replace is allowed. The unit test test_published_check_sees_a_committed_default_branch_blob checks False only before the remote is added too. A regression in the cat-file path that wrongly answers True (for example a broken `./rel` resolution) would make every real --replace fail, and these tests would stay green.",
+      "suggestion": "Add origin and point origin/main at a commit that does not contain the evidence before the `--replace` call. Alternatively, add a unit test asserting False when origin/main resolves but lacks the blob."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/tests/test_iterate_evidence_replace.py",
+      "line": 83,
+      "finding": "test_replace_cannot_touch_another_runs_evidence passes for a reason unrelated to the flag. validate_evidence_bytes rejects the run_id mismatch ('belongs to') before replace is ever consulted, and no evidence for the other run exists. The test would pass identically with replace=False and proves nothing about --replace.",
+      "suggestion": "Seed evidence for run A, then attempt `--replace` from a snapshot naming run A under run B's id (and the reverse). Assert run A's evidence bytes are unchanged. Alternatively, rename the test to state that it checks the pre-existing attribution guard."
+    }
+  ],
+  "notes": "Architecture rules block read from .shipwright/agent_docs/conventions.md (profile shipwright-monorepo). I did not check whether .shipwright/profiles/shipwright-monorepo.json exists or compare rule ids. The diff does not edit the block or the profile. Defects the caller asked me to hunt for that I checked and that are not defects: (1) Subfolder project: `git -C <project> cat-file -e ref:./<rel>` resolves `./` against the -C cwd. This is correct and covered by test_published_check_resolves_a_project_in_a_repo_subfolder. (2) A dangling origin/HEAD falls through to origin/main and origin/master via rev-parse --verify. A detached local HEAD is irrelevant because only remote-tracking refs are read. (3) Windows: mkstemp runs in the same directory. os.replace failing on a held-open target raises PermissionError, which becomes EvidenceError. The finally unlink is a suppressed no-op after a successful replace. A link or reparse target is rejected earlier by _existing_evidence_matches and evidence_file_for. (4) Race: the swap runs inside the run-config file_lock that serializes F5c. The up to 6 git subprocesses inside the lock (30 s timeout each) could push a concurrent waiter past its 10 s lock timeout, but only under pathological git latency. (5) Evidence replaced, then entry write fails: the evidence is written first, before the config load and pin validation. A failure after the swap leaves new evidence next to the old entry. This is the documented ordering in F5c.md lines 64-69. An identical retry, with or without --replace, is a no-op on the evidence and completes the entry, so it heals itself. Contract text (sub-iterate-runner.md:284, runner-fix-rounds-and-gates.md, F5c.md:64, campaign-mode.md:317) matches AC167-AC169. No external LLM review was run because I had no shell."
+}

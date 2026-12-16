@@ -61,7 +61,7 @@ The managed root `.gitattributes` marks this pattern `-text`, so staging under
 to the working artifact and fails if that protection is absent or ineffective.
 
 The evidence file is immutable: an identical retry is a no-op and different
-bytes at the same run name are an error. The evidence rename happens before the
+bytes at the same run name are an error. A fix round that changes code re-runs F5 and calls the tool again with `--replace --blocks-from-results` (the pins and run config are validated before the swap; a failed call must be repeated, never ignored), which swaps this run's own entry and evidence while the evidence is not yet on the default branch (`runner-fix-rounds-and-gates.md`). The evidence rename happens before the
 summary write under the existing F5c lock. A crash can therefore leave only an
 attributable evidence file; the next identical retry completes the summary. A
 legacy summary-only state can likewise be repaired from a valid current-run

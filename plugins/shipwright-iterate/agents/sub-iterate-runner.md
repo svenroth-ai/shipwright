@@ -281,6 +281,7 @@ perform; F6-verify checks all three ran.
   ```
   Non-zero names the missing artifact — fix, amend into the SAME F6 commit, re-verify until green,
   then Step 5. Record the outcome in `result.json.finalization`.
+- **Fix rounds and gate scripts (binding):** every fix round that changes code re-runs F0, rebuilds F5 and renews the F5c entry with `append_iterate_entry.py --replace` before its commit; the runner NEVER edits, stubs or skips a gate script, and a revoked lease ends the runner (`lease_revoked`). `references/runner-fix-rounds-and-gates.md`.
 
 **Skip F12 (Release Prompt)** — the campaign loop handles this once at the end.
 
