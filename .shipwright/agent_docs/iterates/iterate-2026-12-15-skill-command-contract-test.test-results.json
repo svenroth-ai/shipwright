@@ -1,0 +1,81 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-15-skill-command-contract-test",
+    "date": "2026-12-16",
+    "unit": {
+      "status": "passed",
+      "passed": 34114,
+      "skipped": 107,
+      "total": 34221
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "every uv run line in the iterate skill text and agents names an existing script, a real sub-command and all required flags",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_skill_command_contract.py::test_every_command_line_in_the_iterate_text_matches_its_script PASSED"
+        },
+        {
+          "behavior": "a missing required flag of the chosen sub-command is reported by name",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_skill_command_contract.py::test_missing_required_flag_of_the_subcommand_is_named PASSED"
+        },
+        {
+          "behavior": "the sub-command token is matched exactly (mark is not mark-merged)",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_skill_command_contract.py::test_subcommand_token_is_matched_exactly PASSED"
+        },
+        {
+          "behavior": "the AC item field names in the skill match the ac_decision.py docstring",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_skill_command_contract.py::test_ac_item_fields_in_the_skill_are_the_ones_the_tool_documents PASSED"
+        },
+        {
+          "behavior": "the script-locations table matches the files and the command lines",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_skill_command_contract.py::test_location_table_paths_exist_and_match_the_command_lines PASSED"
+        }
+      ],
+      "counts": {
+        "testable": 5,
+        "tested": 5,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-15-skill-command-contract-test",
+    "commit": "e420b2c3b4b19af1f725e212b31972a04218208c",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}

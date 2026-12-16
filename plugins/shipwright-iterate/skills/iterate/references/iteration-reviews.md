@@ -742,7 +742,7 @@ then runs the cascade and promotes `spec`/`code`/`doubt` with `--force`
 (`plan_internal`/`architecture_internal` are never promoted). Each `…` below
 stands for the invocation
 prefix, i.e. `uv run "{shared_root}/scripts/tools/record_review_pass.py" record
---project-root "{project_root}" --run-id "{run_id}"` — so `…` already includes
+--project-root "{project_root}" --run-id "{run_id}" …` — so `…` already includes
 `record`, and the lines below continue from there:
 
 ```bash

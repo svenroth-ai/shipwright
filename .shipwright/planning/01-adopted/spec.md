@@ -1112,6 +1112,8 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-15-intent-confirm-command)
 - (E) [AC165] Given the person accepted open elements of the product intent through the confirmation command, when the command finishes, then the confirmed marks and the recorded answers are delivered as a pull request of their own that holds nothing else, without a separate change run, and the command refuses to start while the session is still inside another unfinished change.
   (iterate-2026-12-15-intent-confirm-command)
+- (E) [AC166] Given the iterate skill text names a command line for a Shipwright script, when the test suite runs, then the suite fails if the script does not exist at that path, the sub-command is not one the script offers, or a flag the script requires is missing, so a session never learns an input shape from an error.
+  (iterate-2026-12-15-skill-command-contract-test)
 
 <a id="fr-0112"></a>
 

@@ -237,7 +237,7 @@ tests the exemption, the wording against the names in the changed code, the froz
 and for the record it warns when it differs from the base in a removing way and when its commit is not earlier than the first code commit in the PR (in a one-commit iterate order cannot be proven). It never holds the PR.
 
 1. **Declare one item per promise** in a JSON file written with the Write tool (free text never goes through a
-   shell command line); the shape is in the docstring of `shared/scripts/tools/ac_decision.py`:
+   shell command line); the file is `{"items": [item, ...]}`, each item carries `kind` (`add`, `change`, `remove`, `restore`, `unchanged` or `exempt`) and the fields below, spelled exactly as written here; the full shape is in the docstring of `shared/scripts/tools/ac_decision.py`:
    - `add`: `new_text` in `Given ..., when ..., then ...` form (each clause has content), and `owner_fr`, the single FR the MINT-vs-FOLD gate chose. The `ac` id, if given, must be NEW (an id in the base catalog is refused: reword an existing AC with `change`). A new area of the product with no FR yet: `new_fr: {"id": "FR-01.30", "title": "one sentence"}` instead of `owner_fr` (asked once).
    - `change` / `remove`: `ac` and `old_text` copied exactly from the catalog, even if its form is different. For `change`, supply `new_text` in the same `Given ..., when ..., then ...` form as for `add`. `ac_decision.py` rejects a malformed `new_text` before it can be frozen (exit 2).
    - `restore` (a fix): `restores_ac`, the id of the AC the work brings back. **It must exist in the catalog at the
@@ -277,8 +277,13 @@ and for the record it warns when it differs from the base in a removing way and 
    file answer is recorded `self-reported`, an inline one `inline`; F11 warns on an unattended asked decision not operator-signed; for an attended run the inline answers are only counted (`counts.answered_inline`) - print that as one line in the PR body.
    To resume the held unit: `loop_claim.py mark --state ... --unit ... --status pending --reason ... --operator ...`
    (held -> pending), then run the unit again with `--answers {answers_json}` and the same `--bind-id`.
-5. **Freeze:** write the plan stub NOW, before the build: `write_plan_stub.py ... --ac-decision "{decided_json}"`
-   (`references/F5b.md`) and commit the record with the first code. The freeze is an append-only record next to the stub
+5. **Freeze:** write the plan stub NOW, before the build (`references/F5b.md` has the JSON file for `goal`, `reason`, `ref`; all three are required for the stub, the tool answers `ref is required` otherwise):
+
+   ```bash
+   uv run "{shared_root}/scripts/tools/write_plan_stub.py" --project-root "{project_root}" --from-json "{json_file}" --ac-decision "{decided_json}"
+   ```
+
+   Commit the record with the first code. The freeze is an append-only record next to the stub
    (`ac-record.jsonl`); `--force` does not authorize any change to frozen promises, even in `auto` mode. If the writer returns exit 10, save its JSON question and show the operator the old and proposed promises. The operator uses `ac_decision.py answer --decided "{question_json}" --item 0 --choice 1 --answers "{answers_json}"` to approve that exact change. Retry the writer with `--freeze-answers "{answers_json}"`; the original record stays in history.
    **Sentence-form correction only:** write `{"item": 0, "old_text": "exact frozen new_text", "new_text": "Given ..., when ..., then ..."}` using the item's zero-based position. Run `write_plan_stub.py --project-root "{project_root}" --run-id "{run_id}" --repair-ac-shape "{repair_json}"`. The command sends only the two sentences to two isolated, tool-free Claude CLI reviews when the operator has opted in with `SHIPWRIGHT_AC_SHAPE_REVIEW=1`; never enable this on the operator's behalf. Only two positive equivalence verdicts append the correction with the original decision unchanged and needs no operator answer. Then use the corrected text in the catalog. If the review is unavailable, negative or uncertain, take the proposal to the operator. Never rewrite the original record.
    Before F6, `ac_decision.py verify --run-id
