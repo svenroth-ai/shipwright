@@ -1,0 +1,1 @@
+A test now checks every command line in the iterate skill text against its script (path, sub-command, required flags), and the skill text states where each script lives and the shape of the acceptance-criteria file

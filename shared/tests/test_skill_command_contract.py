@@ -164,6 +164,8 @@ def test_location_table_paths_exist_and_match_the_command_lines():
         root, rel = written.split("/", 1)
         assert (ROOTS[root] / rel).is_file(), f"{written} does not exist"
         assert Path(written).name == name
-        if name != "ac_catalog.py":
-            assert used.get(name), f"{name} is in the table but no command line in the skill runs it"
-            assert used[name] == {written}, f"{name}: commands write {used[name]}, table says {written}"
+        assert used.get(name), f"{name} is in the table but no command line in the skill runs it"
+        assert used[name] == {written}, f"{name}: commands write {used[name]}, table says {written}"
+    text = (SKILL_REFS / "script-locations.md").read_text(encoding="utf-8")
+    assert "`ac_catalog.py`" in text and "library with no command line" in text
+    assert (REPO / "shared" / "scripts" / "lib" / "ac_catalog.py").is_file()

@@ -1,0 +1,10 @@
+{"items": [
+ {"name": "spec-compliance", "verdict": "pass", "note": "AC1: the test fails on a missing script, an unknown sub-command and a missing required flag; 4 real gaps found and fixed (F0.5 evidence_drop, plan-stub freeze line, items wrapper, script-locations table)."},
+ {"name": "error-handling", "verdict": "pass", "note": "Static ast read only; unreadable or unparsable scripts raise in the test rather than silently skipping; abbreviated lines (...) are skipped by rule and pinned by a test."},
+ {"name": "security-basics", "verdict": "pass", "note": "Nothing is executed or imported: scripts are parsed with ast, markdown is read as text."},
+ {"name": "test-quality", "verdict": "pass", "note": "15 tests: repo text against scripts, a floor on the number of commands read, and synthetic scripts pinning exact sub-command match (mark vs mark-merged), loop-made sub-commands, helper-added flags, quoted-block continuation, prose mentions, missing script and root."},
+ {"name": "performance", "verdict": "pass", "note": "Whole suite 0.7 s; no subprocess."},
+ {"name": "naming-structure", "verdict": "pass", "note": "lib 230 lines, test 165 lines, both under the 300-line cap; SKILL.md kept at 300 lines by folding the new link into an existing table row."},
+ {"name": "affected-boundaries", "verdict": "n/a", "note": "No file, env or config boundary; markdown in, problem list out."},
+ {"name": "test-hygiene-probe", "verdict": "pass", "note": "No skip, no sleep, no network; tmp_path fixtures only. Known limit stated in the module docstring: positional arguments, option values and mutually exclusive groups are not checked."}
+]}

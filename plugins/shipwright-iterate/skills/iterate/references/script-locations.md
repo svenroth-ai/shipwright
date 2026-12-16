@@ -27,7 +27,6 @@ Scripts that sessions have looked for in the wrong place:
 | `ac_decision.py` | `{shared_root}/scripts/tools/ac_decision.py` | Step 2a in path-a-feature.md |
 | `write_plan_stub.py` | `{shared_root}/scripts/tools/write_plan_stub.py` | Step 5 "Freeze" in path-a-feature.md, F5b.md |
 | `record_review_pass.py` | `{shared_root}/scripts/tools/record_review_pass.py` | iteration-reviews.md |
-| `ac_catalog.py` | `{shared_root}/scripts/lib/ac_catalog.py` | none: a library |
 
-`ac_catalog.py` is a library with no command line: sessions never run
+`ac_catalog.py` (in `shared/scripts/lib/`) is a library with no command line: sessions never run
 it. The catalog is read for you by `ac_decision.py`.
