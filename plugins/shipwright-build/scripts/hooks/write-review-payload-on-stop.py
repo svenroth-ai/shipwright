@@ -159,7 +159,7 @@ def main(argv: list[str] | None = None) -> int:
         # Link only after the complete write: atomic publication without replacing a reply.
         with tempfile.TemporaryDirectory(prefix=".review-", dir=out_path.parent, ignore_cleanup_errors=True) as scratch:
             staged = Path(scratch) / out_path.name
-            staged.write_text(reply, encoding="utf-8")
+            staged.write_bytes(reply.encode("utf-8"))  # bytes, not text: no newline translation
             try:
                 os.link(staged, out_path)
             except FileExistsError:

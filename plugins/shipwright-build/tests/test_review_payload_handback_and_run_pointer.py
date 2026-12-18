@@ -18,7 +18,7 @@ import pytest
 HOOKS = Path(__file__).resolve().parent.parent / "scripts" / "hooks"
 RUN_ID = "iterate-2026-12-18-handback-salvage"
 PIN = "a" * 40
-VERDICT = '{"section": "x",  "review": [],\t"verdict":"pass"}'  # odd spacing: must stay byte-identical
+VERDICT = '{"section": "x",\n  "review": [],\t"verdict":"pass"}'  # newline + odd spacing: must stay byte-identical
 
 
 def _load():
@@ -74,7 +74,7 @@ def test_pinned_handback_without_final_text_is_salvaged_byte_unchanged(tmp_path,
     root = _project(tmp_path)
     assert _stop(monkeypatch, tmp_path, root, _rows(PINNED, _handback(VERDICT))) == 0
     out = root / ".shipwright" / "runs" / RUN_ID / "review-candidates" / PIN / "code_review_reply.json"
-    assert out.read_text(encoding="utf-8") == VERDICT
+    assert out.read_bytes() == VERDICT.encode("utf-8")
 
 
 @pytest.mark.covers("FR-01.29/AC28")
@@ -83,7 +83,7 @@ def test_the_last_handback_wins_over_an_earlier_one(tmp_path, monkeypatch):
     rows = _rows(PINNED, _handback('{"verdict": "old"}'), _handback(VERDICT))
     assert _stop(monkeypatch, tmp_path, root, rows) == 0
     out = root / ".shipwright" / "runs" / RUN_ID / "review-candidates" / PIN / "code_review_reply.json"
-    assert out.read_text(encoding="utf-8") == VERDICT
+    assert out.read_bytes() == VERDICT.encode("utf-8")
 
 
 @pytest.mark.covers("FR-01.29/AC28")
@@ -92,7 +92,7 @@ def test_a_supplied_final_message_still_outranks_the_handback(tmp_path, monkeypa
     assert _stop(monkeypatch, tmp_path, root, _rows(PINNED, _handback('{"verdict": "old"}')),
                  last_assistant_message=VERDICT) == 0
     out = root / ".shipwright" / "runs" / RUN_ID / "review-candidates" / PIN / "code_review_reply.json"
-    assert out.read_text(encoding="utf-8") == VERDICT
+    assert out.read_bytes() == VERDICT.encode("utf-8")
 
 
 @pytest.mark.covers("FR-01.29/AC28")
@@ -101,7 +101,7 @@ def test_commentary_beside_the_handback_does_not_hide_the_verdict(tmp_path, monk
     assert _stop(monkeypatch, tmp_path, root, _rows(PINNED, _handback(VERDICT)),
                  last_assistant_message="Delivering the report.") == 0
     out = root / ".shipwright" / "runs" / RUN_ID / "review-candidates" / PIN / "code_review_reply.json"
-    assert out.read_text(encoding="utf-8") == VERDICT
+    assert out.read_bytes() == VERDICT.encode("utf-8")
 
 
 @pytest.mark.covers("FR-01.29/AC28")

@@ -249,10 +249,11 @@ def test_never_publishes_a_partial_reply_when_salvage_write_raises(tmp_path, mon
     ])
 
     def _partial_write(path, *_a, **_k):
-        path.write_bytes(b'{"section":')
+        with open(path, "wb") as partial:
+            partial.write(b'{"section":')
         raise OSError("disk full")
 
-    monkeypatch.setattr(Path, "write_text", _partial_write)
+    monkeypatch.setattr(Path, "write_bytes", _partial_write)
     rc, err = _run_hook(monkeypatch, ["--review-type", "code"],
                         {"transcript_path": transcript}, tmp_path)
     assert rc == 0
