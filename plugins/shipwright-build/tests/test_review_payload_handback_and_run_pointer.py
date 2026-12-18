@@ -1,0 +1,126 @@
+"""SubagentStop salvage: a handback-only verdict is recovered, and a replaced
+session pointer does not lose the run's worktree.
+
+Handback-only: the reviewer delivers through ``SubagentHandback`` and leaves no
+final assistant text, so the stop payload has no ``last_assistant_message``. A
+pinned assignment then used to find nothing to write.
+"""
+from __future__ import annotations
+
+import importlib.util
+import io
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+
+HOOKS = Path(__file__).resolve().parent.parent / "scripts" / "hooks"
+RUN_ID = "iterate-2026-12-18-handback-salvage"
+PIN = "a" * 40
+VERDICT = '{"section": "x",  "review": [],\t"verdict":"pass"}'  # odd spacing: must stay byte-identical
+
+
+def _load():
+    spec = importlib.util.spec_from_file_location("write_review_payload_handback", HOOKS / "write-review-payload-on-stop.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+hook = _load()
+
+
+def _git(repo: Path, *args: str) -> None:
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                   capture_output=True, text=True, check=True)
+
+
+def _project(tmp_path: Path) -> Path:
+    root = tmp_path / "main"
+    root.mkdir()
+    _git(root, "init", "-q")
+    _git(root, "commit", "-q", "--allow-empty", "-m", "init")
+    run_dir = root / ".shipwright" / "planning" / "iterate" / RUN_ID
+    run_dir.mkdir(parents=True)
+    (run_dir / "reviews.json").write_text(json.dumps({"reviews": {"code": {"status": "pending"}}}), encoding="utf-8")
+    return root
+
+
+def _stop(monkeypatch, tmp_path: Path, root: Path, rows: list[dict], **payload_extra) -> int:
+    transcript = tmp_path / "agent.jsonl"
+    transcript.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+    payload = {"agent_transcript_path": str(transcript), **payload_extra}
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(payload)))
+    monkeypatch.setattr("sys.stderr", io.StringIO())
+    monkeypatch.setenv("SHIPWRIGHT_PROJECT_ROOT", str(root))
+    return hook.main(["--review-type", "code"])
+
+
+def _rows(assignment: str, *tail: dict) -> list[dict]:
+    return [{"type": "user", "message": {"role": "user", "content": assignment}}, *tail]
+
+
+def _handback(message) -> dict:
+    return {"type": "assistant", "message": {"role": "assistant", "content": [
+        {"type": "tool_use", "name": "SubagentHandback", "input": {"message": message}}]}}
+
+
+PINNED = f"Review {RUN_ID}.\nReview pin: {PIN}\n"
+
+
+@pytest.mark.covers("FR-01.29/AC28")
+def test_pinned_handback_without_final_text_is_salvaged_byte_unchanged(tmp_path, monkeypatch):
+    root = _project(tmp_path)
+    assert _stop(monkeypatch, tmp_path, root, _rows(PINNED, _handback(VERDICT))) == 0
+    out = root / ".shipwright" / "runs" / RUN_ID / "review-candidates" / PIN / "code_review_reply.json"
+    assert out.read_text(encoding="utf-8") == VERDICT
+
+
+@pytest.mark.covers("FR-01.29/AC28")
+def test_the_last_handback_wins_over_an_earlier_one(tmp_path, monkeypatch):
+    root = _project(tmp_path)
+    rows = _rows(PINNED, _handback('{"verdict": "old"}'), _handback(VERDICT))
+    assert _stop(monkeypatch, tmp_path, root, rows) == 0
+    out = root / ".shipwright" / "runs" / RUN_ID / "review-candidates" / PIN / "code_review_reply.json"
+    assert out.read_text(encoding="utf-8") == VERDICT
+
+
+@pytest.mark.covers("FR-01.29/AC28")
+def test_a_supplied_final_message_still_outranks_the_handback(tmp_path, monkeypatch):
+    root = _project(tmp_path)
+    assert _stop(monkeypatch, tmp_path, root, _rows(PINNED, _handback('{"verdict": "old"}')),
+                 last_assistant_message=VERDICT) == 0
+    out = root / ".shipwright" / "runs" / RUN_ID / "review-candidates" / PIN / "code_review_reply.json"
+    assert out.read_text(encoding="utf-8") == VERDICT
+
+
+@pytest.mark.covers("FR-01.29/AC28")
+@pytest.mark.parametrize("message", [None, "", "   ", 7])
+def test_an_empty_or_malformed_handback_writes_nothing(tmp_path, monkeypatch, message):
+    root = _project(tmp_path)
+    assert _stop(monkeypatch, tmp_path, root, _rows(PINNED, _handback(message))) == 0
+    assert not (root / ".shipwright" / "runs").exists()
+
+
+@pytest.mark.covers("FR-01.29/AC28")
+def test_replaced_session_pointer_still_resolves_through_the_per_run_copy(tmp_path, monkeypatch):
+    root = _project(tmp_path)
+    wt = tmp_path / "wt"
+    _git(root, "worktree", "add", "-q", "-b", "wt", str(wt))
+    run_dir = wt / ".shipwright" / "planning" / "iterate" / RUN_ID
+    run_dir.mkdir(parents=True)
+    (run_dir / "reviews.json").write_text(json.dumps({"reviews": {"code": {"status": "pending"}}}), encoding="utf-8")
+    # the main checkout's own copy is not the run's: only the worktree holds it
+    (root / ".shipwright" / "planning" / "iterate" / RUN_ID / "reviews.json").unlink()
+    session = "sess-1"
+    pointers = root / ".shipwright" / "iterate_active"
+    (pointers / "by_run").mkdir(parents=True)
+    body = {"run_id": RUN_ID, "session_id": session, "worktree_path": str(wt)}
+    (pointers / "by_run" / f"{RUN_ID}.json").write_text(json.dumps(body), encoding="utf-8")
+    (pointers / f"{session}.json").write_text(  # a later iterate replaced the session file
+        json.dumps({**body, "run_id": "iterate-2026-12-18-other"}), encoding="utf-8")
+
+    assert _stop(monkeypatch, tmp_path, root, _rows(PINNED, _handback(VERDICT)), session_id=session) == 0
+    assert (wt / ".shipwright" / "runs" / RUN_ID / "review-candidates" / PIN / "code_review_reply.json").exists()
+    assert not (root / ".shipwright" / "runs").exists()

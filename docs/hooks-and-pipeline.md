@@ -1889,9 +1889,9 @@ not driven and detects its mode from the presence of `shipwright_project_config.
 
 #### Review backstops (`write-review-payload-on-stop.py`, scratch cleanup)
 
-Both hooks are non-blocking. Pinned reviews salvage only the final stop reply; an unusable final reply stops reuse. The hook never writes a verdict.
+Both hooks are non-blocking. Pinned reviews salvage only the final stop reply, or, when the stop carries none, the reviewer's last `SubagentHandback` `input.message` (byte-unchanged); an unusable reply stops reuse. The hook never writes a verdict.
 Pinned salvage writes only a scratch candidate; the recorder publishes accepted replies. Unpinned salvage fills missing proof for a pending row.
-`review_unit_root.py` finds the run's checkout. Step 6c owns scratch cleanup except after unusable code reviews.
+`review_unit_root.py` finds the run's checkout, from the session pointer or, when a later iterate in the same session replaced it, the per-run copy `.shipwright/iterate_active/by_run/<run_id>.json`. Step 6c owns scratch cleanup except after unusable code reviews.
 
 #### Bloat marker and gate (`check_file_size.py`, `bloat_gate_on_stop.py`)
 
@@ -2170,7 +2170,7 @@ Codex (elements stay `assumption`).
   artifact write, `shared/scripts/tools/setup_iterate_worktree.py` detects main repo versus
   worktree; from main it runs `git fetch origin`,
   `git worktree add .worktrees/<slug> -b iterate/<slug> origin/<default>`, snapshots the main tree
-  and writes the run pointer `.shipwright/iterate_active/<session-id>.json`.
+  and writes the run pointer `.shipwright/iterate_active/<session-id>.json` (last writer wins per session) plus a per-run copy `.shipwright/iterate_active/by_run/<run-id>.json`.
 - It also stamps the `scope` phase-timing mark (`lib.iterate_phase_groups.append_mark`, first wins),
   the run's wall-clock denominator for `iterate_throughput_stats`.
 - F0/F11 leak guard `shared/scripts/checks/check_iterate_isolation.py` fails closed if the run is

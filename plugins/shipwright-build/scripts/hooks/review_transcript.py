@@ -62,6 +62,23 @@ def last_assistant_reply(entries: list[dict], accepts: Callable[[str], bool]) ->
     return None
 
 
+def last_handback_message(entries: list[dict]) -> str | None:
+    """The reviewer's own last ``SubagentHandback`` ``input.message``, byte-unchanged.
+
+    A reviewer that delivers through the handback tool leaves no final assistant
+    text, so the SubagentStop payload carries no ``last_assistant_message``."""
+    for message in reversed(entries):
+        if message.get("role") != "assistant":
+            continue
+        for block in reversed(_blocks(message)):
+            if block.get("type") == "tool_use" and block.get("name") == "SubagentHandback":
+                handback = block.get("input")
+                reply = handback.get("message") if isinstance(handback, dict) else None
+                if isinstance(reply, str) and reply.strip():
+                    return reply
+    return None
+
+
 def read_transcript_with_retry(path: str, accepts: Callable[[str], bool]) -> list[dict]:
     """Wait briefly for an async flush; never recover from a truncated tail."""
     entries: list[dict] = []

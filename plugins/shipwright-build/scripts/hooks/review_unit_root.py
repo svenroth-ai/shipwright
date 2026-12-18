@@ -80,16 +80,24 @@ def _session_worktree(project_root: Path, run_id: str, session_id: object) -> Pa
     main = _main_root(project_root)
     if main is None:
         return None
-    try:
-        pointer = json.loads((main / ".shipwright" / "iterate_active" / f"{session_id}.json")
-                             .read_text(encoding="utf-8"))
-        if pointer.get("run_id") != run_id or pointer.get("session_id") != session_id:
-            return None
-        worktree = Path(pointer["worktree_path"]).resolve()
-    except (OSError, ValueError, RuntimeError, AttributeError, KeyError, TypeError):
-        return None
+    pointer_dir = main / ".shipwright" / "iterate_active"
+    # The session pointer is last-writer-wins; a second iterate in the same session
+    # replaces it, so the per-run copy (same content, same checks) is the fallback.
+    candidates = [pointer_dir / f"{session_id}.json"]
+    if all(ch.isascii() and (ch.isalnum() or ch in "-_") for ch in run_id):
+        candidates.append(pointer_dir / "by_run" / f"{run_id}.json")
     registered = _registered_worktrees(main) or set()
-    return worktree if worktree != main.resolve() and worktree in registered else None
+    for candidate in candidates:
+        try:
+            pointer = json.loads(candidate.read_text(encoding="utf-8"))
+            if pointer.get("run_id") != run_id or pointer.get("session_id") != session_id:
+                continue
+            worktree = Path(pointer["worktree_path"]).resolve()
+        except (OSError, ValueError, RuntimeError, AttributeError, KeyError, TypeError):
+            continue
+        if worktree != main.resolve() and worktree in registered:
+            return worktree
+    return None
 
 
 def resolve_run_root(project_root: Path, run_id: str,

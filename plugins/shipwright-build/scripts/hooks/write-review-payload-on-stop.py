@@ -24,7 +24,9 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from review_transcript import entry_text, last_assistant_reply, read_transcript_with_retry, transcript_path  # noqa: E402
+from review_transcript import (  # noqa: E402
+    entry_text, last_assistant_reply, last_handback_message, read_transcript_with_retry, transcript_path,
+)
 from review_unit_root import resolve_run_root  # noqa: E402
 
 RUN_ID_RE = re.compile(r"iterate-\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]*")
@@ -136,6 +138,8 @@ def main(argv: list[str] | None = None) -> int:
     # A supplied final response is authoritative, even when it is not recordable.
     final_text = payload.get("last_assistant_message")
     reply = final_text if isinstance(final_text, str) and final_text.strip() else None
+    if reply is None:
+        reply = last_handback_message(entries)  # no final text: the verdict went through SubagentHandback
     if reply is None and pin is None:
         reply = last_assistant_reply(entries, looks_like_review_payload)  # legacy, unpinned only
     # A pinned review must see an unrecordable final answer rather than reuse an older PASS.
