@@ -363,5 +363,5 @@ def prune_stale_run_pointers(main_root: Path) -> int:
         if not worktree.is_dir():
             with contextlib.suppress(OSError):
                 pointer.unlink()
-                removed += 1
+                removed += pointer.parent == pointer_dir  # per-run copies are not counted
     return removed
