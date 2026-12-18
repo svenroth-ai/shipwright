@@ -7,6 +7,10 @@ run id (the review salvage hook) still finds the run's worktree.
 
 It lives in a subdirectory on purpose: scans of ``iterate_active/*.json`` (stop
 guard, hard-blocker, root-files gates) never see it.
+
+Residual risk, accepted: the copy is itself last-writer-wins on ``session_id``. If
+session B resumes run X and session A then starts run Y, A's reviewer for X finds
+neither pointer matching and the hook refuses (fails safe: nothing is written).
 """
 
 from __future__ import annotations
@@ -37,5 +41,6 @@ def write_by_run_pointer(main_root: Path, run_id: str, pointer: dict) -> Path:
 
 def retire_by_run_pointer(main_root: Path, run_id: str) -> None:
     """Best effort: a delivered run stops resolving through its per-run copy."""
-    with contextlib.suppress(OSError):
-        run_pointer_path(main_root, run_id).unlink(missing_ok=True)
+    if run_id.strip():
+        with contextlib.suppress(OSError):
+            run_pointer_path(main_root, run_id).unlink(missing_ok=True)

@@ -65,9 +65,11 @@ def last_assistant_reply(entries: list[dict], accepts: Callable[[str], bool]) ->
 def last_handback_message(entries: list[dict]) -> str | None:
     """The reviewer's own last ``SubagentHandback`` ``input.message``, byte-unchanged.
 
-    A reviewer that delivers through the handback tool leaves no final assistant
-    text, so the SubagentStop payload carries no ``last_assistant_message``."""
+    Final turn only: the walk stops at the last real user prompt (a tool result is
+    not one), so a round-1 handback never answers a resumed reviewer's round 2."""
     for message in reversed(entries):
+        if message.get("role") == "user" and entry_text(message).strip():
+            return None
         if message.get("role") != "assistant":
             continue
         for block in reversed(_blocks(message)):

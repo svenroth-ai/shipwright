@@ -87,10 +87,11 @@ def test_the_last_handback_wins_over_an_earlier_one(tmp_path, monkeypatch):
 
 
 @pytest.mark.covers("FR-01.29/AC28")
-def test_a_supplied_final_message_still_outranks_the_handback(tmp_path, monkeypatch):
+def test_the_handback_outranks_even_a_json_final_message(tmp_path, monkeypatch):
+    """Under SubagentHandback the handback is the delivered result; a JSON snippet in the text beside it is not."""
     root = _project(tmp_path)
-    assert _stop(monkeypatch, tmp_path, root, _rows(PINNED, _handback('{"verdict": "old"}')),
-                 last_assistant_message=VERDICT) == 0
+    assert _stop(monkeypatch, tmp_path, root, _rows(PINNED, _handback(VERDICT)),
+                 last_assistant_message='Checked ```json\n{"x": 1}\n```') == 0
     out = root / ".shipwright" / "runs" / RUN_ID / "review-candidates" / PIN / "code_review_reply.json"
     assert out.read_bytes() == VERDICT.encode("utf-8")
 
@@ -162,3 +163,23 @@ def test_a_per_run_pointer_that_fails_the_checks_is_never_followed(tmp_path, mon
     assert _stop(monkeypatch, tmp_path, root, _rows(PINNED, _handback(VERDICT)), session_id=session) == 0
     for holder in (wt, rogue, root):
         assert not (holder / ".shipwright" / "runs").exists()
+
+
+@pytest.mark.covers("FR-01.29/AC28")
+def test_an_earlier_rounds_handback_is_not_reused_after_a_new_prompt(tmp_path, monkeypatch):
+    root = _project(tmp_path)
+    rows = _rows(PINNED, _handback('{"verdict": "round-1"}'),
+                 {"type": "user", "message": {"role": "user", "content": "Please recheck."}},
+                 {"type": "assistant", "message": {"role": "assistant", "content": "Verdict unchanged, see above."}})
+    assert _stop(monkeypatch, tmp_path, root, rows) == 0
+    assert not (root / ".shipwright" / "runs").exists()
+
+
+@pytest.mark.covers("FR-01.29/AC28")
+def test_a_tool_result_after_the_handback_does_not_end_the_final_turn(tmp_path, monkeypatch):
+    root = _project(tmp_path)
+    rows = _rows(PINNED, _handback(VERDICT),
+                 {"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "content": "Handback received."}]}})
+    assert _stop(monkeypatch, tmp_path, root, rows) == 0
+    out = root / ".shipwright" / "runs" / RUN_ID / "review-candidates" / PIN / "code_review_reply.json"
+    assert out.read_bytes() == VERDICT.encode("utf-8")
