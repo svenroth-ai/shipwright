@@ -84,6 +84,7 @@ def _session_worktree(project_root: Path, run_id: str, session_id: object) -> Pa
     # The session pointer is last-writer-wins; a second iterate in the same session
     # replaces it, so the per-run copy (same content, same checks) is the fallback.
     candidates = [pointer_dir / f"{session_id}.json"]
+    # Mirrors lib.run_pointer_by_run.run_pointer_path (ADR-044: no lib import).
     if all(ch.isascii() and (ch.isalnum() or ch in "-_") for ch in run_id):
         candidates.append(pointer_dir / "by_run" / f"{run_id}.json")
     registered = _registered_worktrees(main) or set()

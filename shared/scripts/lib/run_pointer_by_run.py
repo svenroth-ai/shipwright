@@ -39,18 +39,3 @@ def retire_by_run_pointer(main_root: Path, run_id: str) -> None:
     """Best effort: a delivered run stops resolving through its per-run copy."""
     with contextlib.suppress(OSError):
         run_pointer_path(main_root, run_id).unlink(missing_ok=True)
-
-
-def prune_by_run_pointers(main_root: Path) -> int:
-    """Delete per-run copies whose worktree no longer exists; never raises."""
-    removed = 0
-    for pointer in by_run_dir(main_root).glob("*.json"):
-        try:
-            worktree = Path(json.loads(pointer.read_text(encoding="utf-8")).get("worktree_path", ""))
-        except (ValueError, OSError):
-            continue
-        if not worktree.is_dir():
-            with contextlib.suppress(OSError):
-                pointer.unlink()
-                removed += 1
-    return removed

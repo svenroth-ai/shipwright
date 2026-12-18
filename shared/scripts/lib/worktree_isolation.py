@@ -27,7 +27,7 @@ if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
 from lib.atomic_write import durable_atomic_write  # noqa: E402
-from lib.run_pointer_by_run import prune_by_run_pointers, write_by_run_pointer  # noqa: E402
+from lib.run_pointer_by_run import by_run_dir, write_by_run_pointer  # noqa: E402
 from lib.churn_merge import TRIAGE_LOG  # noqa: E402
 from lib.events_log import EVENT_FILE, is_event_folder_path  # noqa: E402
 from lib.iterate_entry import sanitize_run_id_for_filename  # noqa: E402
@@ -353,12 +353,12 @@ def prune_stale_run_pointers(main_root: Path) -> int:
     pointer_dir = main_root / ".shipwright" / ACTIVE_POINTER_DIRNAME
     if not pointer_dir.is_dir():
         return 0
-    removed = prune_by_run_pointers(main_root)
-    for pointer in pointer_dir.glob("*.json"):
+    removed = 0
+    for pointer in [*pointer_dir.glob("*.json"), *by_run_dir(main_root).glob("*.json")]:
         try:
             data = json.loads(pointer.read_text(encoding="utf-8"))
             worktree = Path(data.get("worktree_path", ""))
-        except (json.JSONDecodeError, OSError):
+        except (json.JSONDecodeError, OSError, AttributeError, TypeError):
             continue
         if not worktree.is_dir():
             with contextlib.suppress(OSError):

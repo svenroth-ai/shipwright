@@ -80,3 +80,13 @@ def test_retiring_a_run_also_removes_its_per_run_copy(tmp_path: Path):
     _write(tmp_path, "iterate-2026-12-18-a", wt)
     assert retire_run_pointer(tmp_path, "iterate-2026-12-18-a") is True
     assert not run_pointer_path(tmp_path, "iterate-2026-12-18-a").exists()
+
+
+@pytest.mark.covers("FR-01.29/AC28")
+def test_a_non_object_pointer_file_does_not_stop_pruning(tmp_path: Path):
+    wt = tmp_path / "wt"
+    wt.mkdir()
+    _write(tmp_path, "iterate-2026-12-18-a", wt)
+    (tmp_path / ".shipwright" / "iterate_active" / "by_run" / "stray.json").write_text("[]", encoding="utf-8")
+    wt.rmdir()
+    assert prune_stale_run_pointers(tmp_path) == 2  # the stray file is skipped, both real pointers go

@@ -133,3 +133,32 @@ def test_replaced_session_pointer_still_resolves_through_the_per_run_copy(tmp_pa
     assert _stop(monkeypatch, tmp_path, root, _rows(PINNED, _handback(VERDICT)), session_id=session) == 0
     assert (wt / ".shipwright" / "runs" / RUN_ID / "review-candidates" / PIN / "code_review_reply.json").exists()
     assert not (root / ".shipwright" / "runs").exists()
+
+
+@pytest.mark.covers("FR-01.29/AC28")
+@pytest.mark.parametrize("flaw", ["other-session", "unregistered-worktree", "main-checkout"])
+def test_a_per_run_pointer_that_fails_the_checks_is_never_followed(tmp_path, monkeypatch, flaw):
+    root = _project(tmp_path)
+    wt = tmp_path / "wt"
+    _git(root, "worktree", "add", "-q", "-b", "wt", str(wt))
+    rogue = tmp_path / "rogue"
+    for holder in (wt, rogue):
+        run_dir = holder / ".shipwright" / "planning" / "iterate" / RUN_ID
+        run_dir.mkdir(parents=True)
+        (run_dir / "reviews.json").write_text(json.dumps({"reviews": {"code": {"status": "pending"}}}), encoding="utf-8")
+    (root / ".shipwright" / "planning" / "iterate" / RUN_ID / "reviews.json").unlink()
+    session = "sess-1"
+    body = {"run_id": RUN_ID, "session_id": session, "worktree_path": str(wt)}
+    if flaw == "other-session":
+        body["session_id"] = "someone-else"
+    elif flaw == "unregistered-worktree":
+        body["worktree_path"] = str(rogue)
+    else:
+        body["worktree_path"] = str(root)
+    pointers = root / ".shipwright" / "iterate_active" / "by_run"
+    pointers.mkdir(parents=True)
+    (pointers / f"{RUN_ID}.json").write_text(json.dumps(body), encoding="utf-8")
+
+    assert _stop(monkeypatch, tmp_path, root, _rows(PINNED, _handback(VERDICT)), session_id=session) == 0
+    for holder in (wt, rogue, root):
+        assert not (holder / ".shipwright" / "runs").exists()
