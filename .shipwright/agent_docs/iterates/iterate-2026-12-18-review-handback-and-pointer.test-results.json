@@ -4,9 +4,9 @@
     "date": "2026-12-18",
     "unit": {
       "status": "passed",
-      "passed": 33115,
+      "passed": 33116,
       "skipped": 106,
-      "total": 33221
+      "total": 33222
     },
     "integration": {
       "status": "not_run"
@@ -137,11 +137,16 @@
           "behavior": "AC4 confirmation teardown removes the copy only with the session pointer",
           "disposition": "tested",
           "evidence": "shared/tests/test_run_pointer_per_run_copy.py::test_confirmation_teardown_removes_the_per_run_copy_only_with_the_session_pointer PASSED"
+        },
+        {
+          "behavior": "AC2 a blank latest handback falls back to the final text, never to an earlier verdict",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-build/tests/test_review_payload_handback_and_run_pointer.py::test_a_blank_handback_falls_back_to_the_final_text_not_to_an_earlier_verdict PASSED"
         }
       ],
       "counts": {
-        "testable": 22,
-        "tested": 22,
+        "testable": 23,
+        "tested": 23,
         "untestable": 0,
         "untested_testable": 0
       },
@@ -154,9 +159,9 @@
       "surface": "cli",
       "runner": "uv run pytest plugins/shipwright-build/tests/test_review_payload_handback_and_run_pointer.py plugins/shipwright-build/tests/test_review_payload_unit_worktree.py -q",
       "exit_code": 0,
-      "tests_run": 30,
+      "tests_run": 31,
       "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\review-handback-and-pointer\\.shipwright\\runs\\iterate-2026-12-18-review-handback-and-pointer\\surface_verification.log",
-      "timestamp": "2026-12-18T07:00:45.680Z",
+      "timestamp": "2026-12-18T07:24:01.733Z",
       "attempts": 1
     }
   },
@@ -168,7 +173,7 @@
   },
   "source_state": {
     "run_id": "iterate-2026-12-18-review-handback-and-pointer",
-    "commit": "ab9e5bd6ebf2fb8e296febc0edc6ce5e3c03b6c3",
+    "commit": "011d234f441521cd07cdb2bd2457355d521cc653",
     "dirty": false,
     "base": null,
     "release": null
