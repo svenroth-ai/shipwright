@@ -1,0 +1,1 @@
+- **iterate-2026-12-18-review-handback-and-pointer** (2026-12-18): Data-flow — Review salvage resolves a run's worktree through iterate_active/by_run/<run_id>.json when the session pointer was replaced; the hook also takes the final turn's SubagentHandback message. → decision_log (ADR via Run-ID: iterate-2026-12-18-review-handback-and-pointer)
