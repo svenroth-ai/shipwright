@@ -59,7 +59,7 @@ def no_active_iterate_fast_check(root_hint: Path) -> bool:
         if not (root_hint / ".git").is_dir():
             return False
         active_dir = root_hint / ".shipwright" / "iterate_active"
-        return not (active_dir.is_dir() and any(active_dir.iterdir()))
+        return not (active_dir.is_dir() and any(p.is_file() for p in active_dir.glob("*.json")))
     except OSError:
         return False
 

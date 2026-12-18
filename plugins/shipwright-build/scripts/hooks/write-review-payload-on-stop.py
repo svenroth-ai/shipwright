@@ -138,8 +138,9 @@ def main(argv: list[str] | None = None) -> int:
     # A supplied final response is authoritative, even when it is not recordable.
     final_text = payload.get("last_assistant_message")
     reply = final_text if isinstance(final_text, str) and final_text.strip() else None
-    if reply is None:
-        reply = last_handback_message(entries)  # no final text: the verdict went through SubagentHandback
+    handback = last_handback_message(entries)  # a verdict delivered through SubagentHandback
+    if handback is not None and (reply is None or (not looks_like_review_payload(reply) and looks_like_review_payload(handback))):
+        reply = handback  # no final text, or only commentary beside the handback
     if reply is None and pin is None:
         reply = last_assistant_reply(entries, looks_like_review_payload)  # legacy, unpinned only
     # A pinned review must see an unrecordable final answer rather than reuse an older PASS.

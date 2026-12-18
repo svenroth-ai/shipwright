@@ -96,6 +96,15 @@ def test_a_supplied_final_message_still_outranks_the_handback(tmp_path, monkeypa
 
 
 @pytest.mark.covers("FR-01.29/AC28")
+def test_commentary_beside_the_handback_does_not_hide_the_verdict(tmp_path, monkeypatch):
+    root = _project(tmp_path)
+    assert _stop(monkeypatch, tmp_path, root, _rows(PINNED, _handback(VERDICT)),
+                 last_assistant_message="Delivering the report.") == 0
+    out = root / ".shipwright" / "runs" / RUN_ID / "review-candidates" / PIN / "code_review_reply.json"
+    assert out.read_text(encoding="utf-8") == VERDICT
+
+
+@pytest.mark.covers("FR-01.29/AC28")
 @pytest.mark.parametrize("message", [None, "", "   ", 7])
 def test_an_empty_or_malformed_handback_writes_nothing(tmp_path, monkeypatch, message):
     root = _project(tmp_path)

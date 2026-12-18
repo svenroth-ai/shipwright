@@ -35,6 +35,12 @@ def write_by_run_pointer(main_root: Path, run_id: str, pointer: dict) -> Path:
     return target
 
 
+def retire_by_run_pointer(main_root: Path, run_id: str) -> None:
+    """Best effort: a delivered run stops resolving through its per-run copy."""
+    with contextlib.suppress(OSError):
+        run_pointer_path(main_root, run_id).unlink(missing_ok=True)
+
+
 def prune_by_run_pointers(main_root: Path) -> int:
     """Delete per-run copies whose worktree no longer exists; never raises."""
     removed = 0

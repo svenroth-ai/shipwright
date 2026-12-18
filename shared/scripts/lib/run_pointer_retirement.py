@@ -78,6 +78,7 @@ import sys
 from pathlib import Path
 
 from lib.repo_root import resolve_main_repo_root
+from lib.run_pointer_by_run import retire_by_run_pointer
 from lib.worktree_isolation import ACTIVE_POINTER_DIRNAME
 
 
@@ -149,6 +150,7 @@ def retire_run_pointer(main_root: Path, run_id: str) -> bool:
             )
             continue
         unlinked += 1
+    retire_by_run_pointer(main_root, run_id)
     return unlinked > 0
 
 

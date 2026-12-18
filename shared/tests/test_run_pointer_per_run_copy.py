@@ -51,3 +51,32 @@ def test_prune_removes_the_per_run_copy_of_a_gone_worktree(tmp_path: Path):
     wt.rmdir()
     assert prune_stale_run_pointers(tmp_path) == 2
     assert not run_pointer_path(tmp_path, "iterate-2026-12-18-a").exists()
+
+
+@pytest.mark.covers("FR-01.29/AC28")
+def test_per_run_copy_does_not_switch_off_the_no_iterate_fast_path(tmp_path: Path):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "mark_span_state", Path(__file__).resolve().parent.parent / "scripts" / "hooks" / "_mark_implementation_span_state.py")
+    state = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(state)
+    (tmp_path / ".git").mkdir()
+    wt = tmp_path / "wt"
+    wt.mkdir()
+    assert state.no_active_iterate_fast_check(tmp_path) is True
+    _write(tmp_path, "iterate-2026-12-18-a", wt)
+    assert state.no_active_iterate_fast_check(tmp_path) is False  # a live session pointer exists
+    (tmp_path / ".shipwright" / "iterate_active" / "sess-1.json").unlink()
+    assert state.no_active_iterate_fast_check(tmp_path) is True  # only the per-run copy is left
+
+
+@pytest.mark.covers("FR-01.29/AC28")
+def test_retiring_a_run_also_removes_its_per_run_copy(tmp_path: Path):
+    from lib.run_pointer_retirement import retire_run_pointer
+
+    wt = tmp_path / "wt"
+    wt.mkdir()
+    _write(tmp_path, "iterate-2026-12-18-a", wt)
+    assert retire_run_pointer(tmp_path, "iterate-2026-12-18-a") is True
+    assert not run_pointer_path(tmp_path, "iterate-2026-12-18-a").exists()
