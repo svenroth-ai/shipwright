@@ -24,7 +24,9 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from review_transcript import entry_text, last_assistant_reply, read_transcript_with_retry, transcript_path  # noqa: E402
+from review_transcript import (  # noqa: E402
+    entry_text, last_assistant_reply, last_handback_message, read_transcript_with_retry, transcript_path,
+)
 from review_unit_root import resolve_run_root  # noqa: E402
 
 RUN_ID_RE = re.compile(r"iterate-\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]*")
@@ -133,9 +135,12 @@ def main(argv: list[str] | None = None) -> int:
         _diag(f"{args.review_type} already recorded in reviews.json — hook is a no-op", run_id=run_id)
         return 0
 
-    # A supplied final response is authoritative, even when it is not recordable.
+    # Order: the final turn's handback, then the supplied final text (authoritative even when not recordable), then legacy.
     final_text = payload.get("last_assistant_message")
     reply = final_text if isinstance(final_text, str) and final_text.strip() else None
+    handback = last_handback_message(entries)
+    if handback and handback.strip():
+        reply = handback  # under SubagentHandback the handback IS the delivered result; text beside it is dropped
     if reply is None and pin is None:
         reply = last_assistant_reply(entries, looks_like_review_payload)  # legacy, unpinned only
     # A pinned review must see an unrecordable final answer rather than reuse an older PASS.
@@ -154,7 +159,7 @@ def main(argv: list[str] | None = None) -> int:
         # Link only after the complete write: atomic publication without replacing a reply.
         with tempfile.TemporaryDirectory(prefix=".review-", dir=out_path.parent, ignore_cleanup_errors=True) as scratch:
             staged = Path(scratch) / out_path.name
-            staged.write_text(reply, encoding="utf-8")
+            staged.write_bytes(reply.encode("utf-8"))  # bytes, not text: no newline translation
             try:
                 os.link(staged, out_path)
             except FileExistsError:

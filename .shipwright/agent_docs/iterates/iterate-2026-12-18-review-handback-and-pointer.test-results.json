@@ -1,0 +1,181 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-18-review-handback-and-pointer",
+    "date": "2026-12-18",
+    "unit": {
+      "status": "passed",
+      "passed": 33116,
+      "skipped": 106,
+      "total": 33222
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "AC1 a pinned handback with no final text is salvaged byte-identical (non-ASCII, escapes, newline)",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-build/tests/test_review_payload_handback_and_run_pointer.py::test_pinned_handback_without_final_text_is_salvaged_byte_unchanged PASSED"
+        },
+        {
+          "behavior": "AC1 the last handback of the final turn wins",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-build/tests/test_review_payload_handback_and_run_pointer.py::test_the_last_handback_wins_over_an_earlier_one PASSED"
+        },
+        {
+          "behavior": "AC1 an empty or malformed handback writes nothing",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-build/tests/test_review_payload_handback_and_run_pointer.py::test_an_empty_or_malformed_handback_writes_nothing PASSED"
+        },
+        {
+          "behavior": "AC1 a blank later handback never revives an earlier verdict",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-build/tests/test_review_payload_handback_and_run_pointer.py::test_a_blank_later_handback_does_not_revive_an_earlier_verdict PASSED"
+        },
+        {
+          "behavior": "AC1 a handback the harness refused is not salvaged",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-build/tests/test_review_payload_handback_and_run_pointer.py::test_a_handback_the_harness_refused_is_not_salvaged PASSED"
+        },
+        {
+          "behavior": "AC2 a handback outranks text beside it",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-build/tests/test_review_payload_handback_and_run_pointer.py::test_the_handback_outranks_even_a_json_final_message PASSED"
+        },
+        {
+          "behavior": "AC2 commentary beside the handback does not hide the verdict",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-build/tests/test_review_payload_handback_and_run_pointer.py::test_commentary_beside_the_handback_does_not_hide_the_verdict PASSED"
+        },
+        {
+          "behavior": "AC2 an earlier round's handback is not reused after a new prompt",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-build/tests/test_review_payload_handback_and_run_pointer.py::test_an_earlier_rounds_handback_is_not_reused_after_a_new_prompt PASSED"
+        },
+        {
+          "behavior": "AC2 a trailing tool result does not end the final turn",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-build/tests/test_review_payload_handback_and_run_pointer.py::test_a_tool_result_after_the_handback_does_not_end_the_final_turn PASSED"
+        },
+        {
+          "behavior": "AC3 hook resolves the first run after a second iterate replaced the session pointer (real git worktree, real hook)",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-build/tests/test_review_payload_handback_and_run_pointer.py::test_replaced_session_pointer_still_resolves_through_the_per_run_copy PASSED",
+          "category": "integration"
+        },
+        {
+          "behavior": "AC3 a per-run pointer failing the session, registration or main-checkout checks is never followed",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-build/tests/test_review_payload_handback_and_run_pointer.py::test_a_per_run_pointer_that_fails_the_checks_is_never_followed PASSED"
+        },
+        {
+          "behavior": "AC3 a traversal-shaped run id never reaches the filesystem",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-build/tests/test_review_payload_handback_and_run_pointer.py::test_a_traversal_shaped_run_id_never_reaches_the_filesystem PASSED"
+        },
+        {
+          "behavior": "AC3 the hook's mirrored path equals what write_run_pointer writes",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_run_pointer_per_run_copy.py::test_the_hooks_own_copy_of_the_path_resolves_what_write_run_pointer_wrote PASSED"
+        },
+        {
+          "behavior": "AC3 two runs in one session keep one pointer each; session pointer stays last-writer-wins",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_run_pointer_per_run_copy.py::test_two_runs_in_one_session_keep_one_pointer_each PASSED"
+        },
+        {
+          "behavior": "AC3 a failing per-run write leaves the session pointer as it was",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_run_pointer_per_run_copy.py::test_a_failing_per_run_write_leaves_the_session_pointer_as_it_was PASSED"
+        },
+        {
+          "behavior": "AC4 the copy is invisible to flat iterate_active scans",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_run_pointer_per_run_copy.py::test_per_run_copy_is_invisible_to_the_flat_pointer_scan PASSED"
+        },
+        {
+          "behavior": "AC4 the copy does not switch off the no-iterate fast path",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_run_pointer_per_run_copy.py::test_per_run_copy_does_not_switch_off_the_no_iterate_fast_path PASSED"
+        },
+        {
+          "behavior": "AC4 prune removes the copy of a gone worktree and counts session pointers only",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_run_pointer_per_run_copy.py::test_prune_removes_the_per_run_copy_of_a_gone_worktree PASSED"
+        },
+        {
+          "behavior": "AC4 a non-object pointer file does not stop pruning",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_run_pointer_per_run_copy.py::test_a_non_object_pointer_file_does_not_stop_pruning PASSED"
+        },
+        {
+          "behavior": "AC4 retirement removes the copy",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_run_pointer_per_run_copy.py::test_retiring_a_run_also_removes_its_per_run_copy PASSED"
+        },
+        {
+          "behavior": "AC4 retirement never removes a copy naming another run",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_run_pointer_per_run_copy.py::test_retiring_one_run_never_removes_a_copy_that_names_another_run PASSED"
+        },
+        {
+          "behavior": "AC4 confirmation teardown removes the copy only with the session pointer",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_run_pointer_per_run_copy.py::test_confirmation_teardown_removes_the_per_run_copy_only_with_the_session_pointer PASSED"
+        },
+        {
+          "behavior": "AC2 a blank latest handback falls back to the final text, never to an earlier verdict",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-build/tests/test_review_payload_handback_and_run_pointer.py::test_a_blank_handback_falls_back_to_the_final_text_not_to_an_earlier_verdict PASSED"
+        }
+      ],
+      "counts": {
+        "testable": 23,
+        "tested": 23,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 4,
+        "covered_acs": 4
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run pytest plugins/shipwright-build/tests/test_review_payload_handback_and_run_pointer.py plugins/shipwright-build/tests/test_review_payload_unit_worktree.py -q",
+      "exit_code": 0,
+      "tests_run": 31,
+      "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\review-handback-and-pointer\\.shipwright\\runs\\iterate-2026-12-18-review-handback-and-pointer\\surface_verification.log",
+      "timestamp": "2026-12-18T07:24:01.733Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-18-review-handback-and-pointer",
+    "commit": "011d234f441521cd07cdb2bd2457355d521cc653",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}

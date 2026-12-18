@@ -1,0 +1,322 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-18-review-handback-and-pointer",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-18T06:09:09.319671+00:00",
+      "disposition": "closed by reason_code independent-review-follows",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "independent-review-follows"
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "AC2 requires \"a handback from an earlier round is not reused after a new user prompt,\" but the mini-plan's step 1 (\"last handback of the final turn\") depends on a precise definition of \"turn\" boundary in the transcript JSONL. If the user prompt appears as a user-role message, filtering is easy; but if handbacks arrive via tool_result blocks adjacent to the new prompt, an off-by-one in turn segmentation could resurrect a stale handback.",
+          "suggestion": "Pin the segmentation rule explicitly (e.g., \"handback must occur after the last user message\") and add a test case where the final turn contains only plain text plus an earlier-turn handback.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "\"byte-identical\" write of the handback `input.message`: JSONL stores the message as a JSON string value; extracting and re-serializing can change escaping (e.g., `\\u00e9`, non-ASCII, embedded quotes). AC1 says byte-identical — verify this means identical to the raw JSON-encoded string segment, not to `json.dumps` of the decoded value.",
+          "suggestion": "In the test, include a handback with non-ASCII and escaped characters and compare raw bytes, as the plan's newline test does.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Per-run pointers in `iterate_active/by_run/` are orphaned if a run dies without reaching retirement/confirmation (crash, user kills session). Prune covers both dirs, but prune presumably only removes old entries — an orphan from a crashed run could keep the fast path or trust checks referencing a stale worktree until prune runs.",
+          "suggestion": "Confirm prune removes by-run entries regardless of age when the referenced run no longer exists / worktree is gone, or that a stale by-run pointer is harmless (trust checks still gate on run id from the payload, so a stale pointer can't be selected by a live run — state that invariant in the docs lines).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "The hook needs the run_id in the SubagentStop stdin payload to resolve `by_run/<run_id>.json`. If the payload only carries session_id (as some hook payloads do), step 4's fallback can't work as described.",
+          "suggestion": "Verify empirically that run_id is present in the payload; the e2e test with a real replaced pointer covers this if it uses an actual payload shape — make sure it does, not a synthetic one.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "\"Fast check counts only `.json`\" — a non-recursive glob won't match `by_run/` (a directory), which is fine, but confirm no other consumer uses a recursive walk of `iterate_active/` that would now see per-run files.",
+          "suggestion": "Grep for all readers of `iterate_active` (the spec says six session-pointer consumers) and check each for recursive traversal or `os.listdir`-based logic that treats every entry as a session pointer. The \"stray non-object pointer file\" negative test suggests this is on the radar — extend it to a stray file inside `by_run/`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "by_run/<run_id>.json` and `review-candidates/<pin>/<type>_review_reply.json` interpolate identifiers into paths. Pin/type come from hook payload data; a malicious or malformed value containing `../` could escape the intended directory.",
+          "suggestion": "Validate run_id/pin/type against a strict charset (already likely for pin); explicitly validate type against the known set before path construction.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "Alternative B (multi-run session pointer) was correctly rejected, but the per-run pointer scheme creates a second source of truth for \"current worktree.\" `review_unit_root` now has a resolution order (session pointer → by-run copy?) — AC3 says the by-run copy is used \"after a second iterate replaces the session pointer,\" but the plan doesn't state the lookup order when both exist and disagree.",
+          "suggestion": "Define it explicitly: hook events tagged with run_id resolve via by-run copy first, then session pointer; document the one line.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-18T06:10:43.439593+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** AC2 requires \"a handback from an earlier round is not reused after a new user prompt,\" but the mini-plan's step 1 (\"last handback of the final turn\") depends on a precise definition of \"turn\" boundary in the transcript JSONL. If the user prompt appears as a user-role message, filtering is easy; but if handbacks arrive via tool_result blocks adjacent to the new prompt, an off-by-one in turn segmentation could resurrect a stale handback.\n  **Suggestion:** Pin the segmentation rule explicitly (e.g., \"handback must occur after the last user message\") and add a test case where the final turn contains only plain text plus an earlier-turn handback.\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** \"byte-identical\" write of the handback `input.message`: JSONL stores the message as a JSON string value; extracting and re-serializing can change escaping (e.g., `\\u00e9`, non-ASCII, embedded quotes). AC1 says byte-identical — verify this means identical to the raw JSON-encoded string segment, not to `json.dumps` of the decoded value.\n  **Suggestion:** In the test, include a handback with non-ASCII and escaped characters and compare raw bytes, as the plan's newline test does.\n\n- **Category: risk — Severity: medium**\n  **Finding:** Per-run pointers in `iterate_active/by_run/` are orphaned if a run dies without reaching retirement/confirmation (crash, user kills session). Prune covers both dirs, but prune presumably only removes old entries — an orphan from a crashed run could keep the fast path or trust checks referencing a stale worktree until prune runs.\n  **Suggestion:** Confirm prune removes by-run entries regardless of age when the referenced run no longer exists / worktree is gone, or that a stale by-run pointer is harmless (trust checks still gate on run id from the payload, so a stale pointer can't be selected by a live run — state that invariant in the docs lines).\n\n- **Catego […truncated]\n\n[openai] 1. **Category** edge-case · **Severity** medium  \n   **Finding.** The test list does not explicitly cover the two transcript cases that distinguish AC2 from AC1. A successful handback-only salvage test could still pass if the hook reuses an earlier handback after a new user prompt or lets text in the same turn outrank the handback.  \n   **Suggestion.** Add transcript fixtures for both cases. Include multiple handbacks in the final turn and assert that the candidate contains the last message byte for byte, including its trailing newline. After a new user prompt with no handback, assert that only eligible text from the new turn can be salvaged.\n\n2. **Category** risk · **Severity** medium  \n   **Finding.** The plan leaves the two pointer writes unordered and does not define what happens if the per-run write fails. If the session pointer advances without a durable per-run copy, the next iterate can recreate the worktree lookup failure this change is intended to fix.  \n   **Suggestion.** Write the per-run copy atomically before replacing the session pointer. If that write fails, preserve the existing session pointer and surface the error through the existing write path. Cover this failure with a focused test.\n\n3. **Category** security · **Severity** medium  \n   **Finding.** The per-run lookup introduces a filesystem path derived from a run ID. The run, session, and worktree checks validate the pointer contents after the read, so they do not constrain which file is opened.  \n   **Suggestion.** Reuse the existing run-ID validation before constructing the path, or require a single filename component if no shared validator exists. Exercise the same path helper for lookup and teardown, and test that a traversal-shaped ID is rejected before any file access.\n\nThe per-run copy keeps the change focused on salvage and preserves the session pointer contract. Specify the write failure behavior, constrain the lookup path, and make the transcript precedence cases explicit […truncated]",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/run_pointer_by_run.py",
+          "line": 49,
+          "finding": "prune_by_run_pointers claims it never raises, but a by_run file whose JSON is not an object raises AttributeError and stops all pruning.",
+          "suggestion": "Catch AttributeError/TypeError; test a stray `[]`.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/lib/run_pointer_by_run.py",
+          "line": 44,
+          "finding": "prune_by_run_pointers duplicates the prune_stale_run_pointers loop.",
+          "suggestion": "Delete it and glob both dirs in the one loop.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-build/tests/test_review_payload_handback_and_run_pointer.py",
+          "line": 116,
+          "finding": "Only the positive per-run fallback is tested.",
+          "suggestion": "Add negative cases: other session, unregistered worktree, main checkout.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "plugins/shipwright-build/scripts/hooks/write-review-payload-on-stop.py",
+          "line": 142,
+          "finding": "Precedence rule packed into one long condition.",
+          "suggestion": "Name the boolean.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "architecture",
+          "file": "plugins/shipwright-build/scripts/hooks/review_unit_root.py",
+          "line": 88,
+          "finding": "by_run literal mirrors lib without a marker.",
+          "suggestion": "Add a Mirrors comment (ADR-044).",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-18T06:02:26.598790+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "cb93e5bb6158741fedd0e329a86114a1af18e6c1",
+      "reviewer_notes": "All five low findings fixed in the follow-up commit (single prune loop with AttributeError/TypeError guard, three negative fallback tests, named boolean, mirror comment). Checks that held: ADR-044, byte-unchanged write, pointer trust gates, concurrent writers, fast check, bloat baseline.",
+      "payload_sha256": "2c83f1ec0c9989d220bd899c9b1ac24d7620379b6475474d263ea28ca79d9a6b",
+      "payload_reviewed_commit": "cb93e5bb6158741fedd0e329a86114a1af18e6c1"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "the salvaged handback is the current round's verdict",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "final text takes precedence over the handback",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "per-run copy is last-writer-wins on session_id",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": null,
+          "file": null,
+          "line": null,
+          "finding": "every remover handles the copy",
+          "suggestion": null,
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-18T06:08:21.888188+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "2a8507da7b402ca497cca3a5582533323bfbfe88",
+      "payload_sha256": "5ba9528ee613325c21ac35fe80b4b12ce11e9a8a526a25fccdacb83d7e81f682",
+      "payload_reviewed_commit": "2a8507da7b402ca497cca3a5582533323bfbfe88"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-build/scripts/hooks/review_transcript.py` (`last_handback_message`, refused-set construction)",
+          "line": null,
+          "finding": "str(b.get(\"tool_use_id\"))` maps a missing/None `tool_use_id` to the string `\"None\"`. A handback whose `id` is absent (or literally `\"None\"`) would be silently marked refused by any error tool_result lacking an id, dropping a valid handback.",
+          "suggestion": "guard with `if b.get(\"tool_use_id\") is not None` before adding to `refused`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "plugins/shipwright-build/tests/test_review_payload_handback_and_run_pointer.py` (`test_a_handback_the_harness_refused_is_not_salvaged`)",
+          "line": null,
+          "finding": "The test passes `last_assistant_message=VERDICT` and puts the same `VERDICT` in the transcript retry, so it cannot distinguish \"used the payload final text\" from \"used the transcript final text.\" It does still catch the refused-handback case (output would be `{\"verdict\": \"rejected\"}`), which is the stated purpose, so the coverage is adequate but slightly weaker than it looks.",
+          "suggestion": "Give the transcript retry text a distinct marker from the payload message so both source paths are separately pinned.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "plugins/shipwright-build/tests/test_review_payload_handback_and_run_pointer.py` (`test_an_earlier_rounds_handback_is_not_reused_after_a_new_prompt`)",
+          "line": null,
+          "finding": "The test asserts nothing is written, but the resumed round's assistant text (\"Verdict unchanged, see above.\") also fails `looks_like_review_payload`, so the assertion would pass even if the turn-boundary logic were broken in a way that only skipped the handback — it does pin the important negative (no `{\"verdict\": \"round-1\"}` file), so this is a coverage nuance, not a hole.",
+          "suggestion": "Optionally add a case where the resumed round contains a fresh handback, asserting the new handback (not round-1's) is salvaged.  Things I checked and found correct: the write order (per-run copy before session pointer, with a test pinning it); the traversal guard in the hook's mirror of `run_pointer_path` (validated run_id, plus a contract test pinning hook-vs-lib path equality); prune's broadened exception list correctly handles the non-object `[]` stray file; the fast-path change (`glob(\".json\")` files only) correctly makes `by_run/` invisible per AC4; retirement/teardown both check the file's `run_id` before unlinking, with tests; the handback-vs-text precedence matches AC2 including the byte-identity switch to `write_bytes`. The residual risk in `run_pointer_by_run.py` (cross-session last-writer-wins on the copy) is documented and fails safe.  Overall assessment: ship-as-is; the findings are edge-case refinements, none block.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "plugins/shipwright-build/scripts/hooks/review_transcript.py",
+          "line": 84,
+          "finding": "If a reviewer emits a valid handback and then a handback with a blank or malformed `input.message` in the same turn, the hook skips the last handback and publishes the earlier verdict. AC1 requires the last handback, and the documented behavior says an unusable reply stops reuse. The existing malformed-input tests each supply only one handback, so they miss this sequence.",
+          "suggestion": "Stop at the latest handback that the harness did not explicitly refuse, even if its message is unusable. Add a regression test with a valid verdict followed by a blank handback and assert that no candidate is written.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/scripts/lib/intent_confirm_run.py",
+          "line": 69,
+          "finding": "The added tests exercise ordinary retirement and pruning but never call confirmation teardown. Removing the new cleanup call from teardown would leave the added tests passing despite violating AC4.",
+          "suggestion": "Add a teardown test that checks both copies are removed when the session pointer names the confirmation worktree, and that the pointers are preserved when it names a different worktree.  Overall assessment: ship-with-fixes. Fix the stale-verdict fallback and cover confirmation teardown before shipping. This was a static review of the supplied diff because workspace commands were blocked.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-18T06:22:32.547639+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] This diff is well-built and closely tracks the spec. I traced each AC against the code and probes; findings are minor.\n\n- Category: edge-case\n- Severity: low\n- File: `plugins/shipwright-build/scripts/hooks/review_transcript.py` (`last_handback_message`, refused-set construction)\n- Finding: `str(b.get(\"tool_use_id\"))` maps a missing/None `tool_use_id` to the string `\"None\"`. A handback whose `id` is absent (or literally `\"None\"`) would be silently marked refused by any error tool_result lacking an id, dropping a valid handback.\n- Suggestion: guard with `if b.get(\"tool_use_id\") is not None` before adding to `refused`.\n\n- Category: test\n- Severity: low\n- File: `plugins/shipwright-build/tests/test_review_payload_handback_and_run_pointer.py` (`test_a_handback_the_harness_refused_is_not_salvaged`)\n- Finding: The test passes `last_assistant_message=VERDICT` and puts the same `VERDICT` in the transcript retry, so it cannot distinguish \"used the payload final text\" from \"used the transcript final text.\" It does still catch the refused-handback case (output would be `{\"verdict\": \"rejected\"}`), which is the stated purpose, so the coverage is adequate but slightly weaker than it looks.\n- Suggestion: Give the transcript retry text a distinct marker from the payload message so both source paths are separately pinned.\n\n- Category: test\n- Severity: low\n- File: `plugins/shipwright-build/tests/test_review_payload_handback_and_run_pointer.py` (`test_an_earlier_rounds_handback_is_not_reused_after_a_new_prompt`)\n- Finding: The test asserts nothing is written, but the resumed round's assistant text (\"Verdict unchanged, see above.\") also fails `looks_like_review_payload`, so the assertion would pass even if the turn-boundary logic were broken in a way that only skipped the handback — it does pin the important negative (no `{\"verdict\": \"round-1\"}` file), so this is a coverage nuance, not a hole.\n- Suggestion: Optionally add a case where the resumed round contains a fresh handb […truncated]\n\n[openai] - **Category:** spec  \n  **Severity:** medium  \n  **File:line:** `plugins/shipwright-build/scripts/hooks/review_transcript.py:84`  \n  **Finding:** If a reviewer emits a valid handback and then a handback with a blank or malformed `input.message` in the same turn, the hook skips the last handback and publishes the earlier verdict. AC1 requires the last handback, and the documented behavior says an unusable reply stops reuse. The existing malformed-input tests each supply only one handback, so they miss this sequence.  \n  **Suggestion:** Stop at the latest handback that the harness did not explicitly refuse, even if its message is unusable. Add a regression test with a valid verdict followed by a blank handback and assert that no candidate is written.\n\n- **Category:** test  \n  **Severity:** low  \n  **File:line:** `shared/scripts/lib/intent_confirm_run.py:69`  \n  **Finding:** The added tests exercise ordinary retirement and pruning but never call confirmation teardown. Removing the new cleanup call from teardown would leave the added tests passing despite violating AC4.  \n  **Suggestion:** Add a teardown test that checks both copies are removed when the session pointer names the confirmation worktree, and that the pointers are preserved when it names a different worktree.\n\n**Overall assessment: ship-with-fixes.** Fix the stale-verdict fallback and cover confirmation teardown before shipping. This was a static review of the supplied diff because workspace commands were blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-18T06:00:10.171526+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "ddfd966df4b0a2c1b73937767db303a88cdf2b37",
+      "payload_sha256": "cff685e052bd46c06360a69481c7b4c92eb9a86ee19b21459fbfcd3ddd97713e",
+      "payload_reviewed_commit": "ddfd966df4b0a2c1b73937767db303a88cdf2b37"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-18T06:13:01.457597+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-18T06:13:01.287069+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

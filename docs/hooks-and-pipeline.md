@@ -1889,9 +1889,9 @@ not driven and detects its mode from the presence of `shipwright_project_config.
 
 #### Review backstops (`write-review-payload-on-stop.py`, scratch cleanup)
 
-Both hooks are non-blocking. Pinned reviews salvage only the final stop reply; an unusable final reply stops reuse. The hook never writes a verdict.
+Both hooks are non-blocking. Pinned reviews salvage the final turn's usable `SubagentHandback` message, else the final reply; unusable stops reuse.
 Pinned salvage writes only a scratch candidate; the recorder publishes accepted replies. Unpinned salvage fills missing proof for a pending row.
-`review_unit_root.py` finds the run's checkout. Step 6c owns scratch cleanup except after unusable code reviews.
+`review_unit_root.py` finds the run's checkout (session pointer, else `iterate_active/by_run/<run_id>.json`). Step 6c owns scratch cleanup except after unusable code reviews.
 
 #### Bloat marker and gate (`check_file_size.py`, `bloat_gate_on_stop.py`)
 
@@ -2166,16 +2166,16 @@ Codex (elements stay `assumption`).
 
 #### B1a worktree isolation (unconditional)
 
-- Every `/shipwright-iterate` run has its own worktree, branch and PR. At startup, before any
-  artifact write, `shared/scripts/tools/setup_iterate_worktree.py` detects main repo versus
+- Every iterate run has its own worktree, branch and PR. At startup,
+  `shared/scripts/tools/setup_iterate_worktree.py` detects main versus
   worktree; from main it runs `git fetch origin`,
   `git worktree add .worktrees/<slug> -b iterate/<slug> origin/<default>`, snapshots the main tree
-  and writes the run pointer `.shipwright/iterate_active/<session-id>.json`.
-- It also stamps the `scope` phase-timing mark (`lib.iterate_phase_groups.append_mark`, first wins),
-  the run's wall-clock denominator for `iterate_throughput_stats`.
+  and writes the run pointer `.shipwright/iterate_active/<session-id>.json` plus a per-run copy `by_run/<run-id>.json`.
+- It stamps the `scope` phase-timing mark (`lib.iterate_phase_groups.append_mark`, first wins),
+  the wall-clock denominator for `iterate_throughput_stats`.
 - F0/F11 leak guard `shared/scripts/checks/check_iterate_isolation.py` fails closed if the run is
-  not in a worktree or leaked changes into the main tree (snapshot diff). No hook is registered.
-- B1 classifies `iterate/*` branches with `list_iterate_branches.py` (`stale`/`locked`) for the resume menu.
+  not in a worktree or leaked changes into the main tree. No hook is registered.
+- B1 classifies `iterate/*` branches with `list_iterate_branches.py` (`stale`/`locked`).
 
 #### B1a step 4.5: opportunistic FR Layers promotion
 

@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "1. **The question, answered in one sentence.** Yes \u2014 a per-run pointer copy used only by the hook (Option A) is the right smallest thing; the alternative of making the session pointer multi-run is correctly out of scope.\n\n2. **The smallest thing that would do.** Exactly what's proposed: one module plus one hook-private per-run file under `by_run/`, with the same trust checks as the session pointer and the same teardown paths (prune, retirement, confirmation). No new service, credential, workflow or gate \u2014 this is a write-through of data that already exists, into a directory that already has an owner and a lifecycle.\n\n3. **What it costs to keep.** The `by_run/` subdirectory must stay invisible to flat `iterate_active/*.json` scans and the no-iterate fast path (AC4 makes this an invariant every future change to that directory must preserve), plus one more write in the iterate flow and one more read in the salvage hook. Modest, and already attached to existing teardown machinery.\n\n4. **What it forecloses.** Slight one: if the session pointer ever becomes multi-run (Option B, currently out of scope), the per-run copy becomes redundant and would need removal \u2014 but that migration is not made harder by this, since the hook is the copy's only consumer.\n\n5. **Findings.**\n\n- Category: proportionality\n- Severity: low\n- Finding: The per-run copy and the session pointer can drift (pointer replaced, copy stale), and the hook's trust checks must be duplicated or shared between the two resolution paths.\n- Suggestion: Have the module share one resolution/trust-check function between session-pointer and per-run paths so the checks cannot diverge silently; that is the only real ongoing obligation here.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "**Take option A.** A per-run pointer should exist so the salvage hook can still find the first run\u2019s worktree after a second iterate replaces the session pointer.\n\n**Smallest thing that would do.** Have the existing hook read the final turn\u2019s handback message and consult a per-run pointer only when the session pointer no longer identifies the requested run.\n\n**What it costs to keep.** Pointer creation and teardown must maintain one extra file per run. Prune, retirement, and confirmation must all remove it.\n\n**What it forecloses.** None identified.\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-18-review-handback-and-pointer",
+    "at": "2026-12-18T06:10:00.959274+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

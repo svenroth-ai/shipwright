@@ -28,6 +28,7 @@ from lib.intent_draft import confirm_doc
 from lib.intent_parser import INTENT_RELPATH, parse_intent
 from lib.intent_confirmation import CONFIRM_DIR_REL
 from lib.iterate_entry import sanitize_run_id_for_filename
+from lib.run_pointer_by_run import retire_by_run_pointer
 
 SLUG_PREFIX = "intent-confirm-"
 _OWN_SLUG = re.compile(r"intent-confirm-\d{8}-\d{6}-[0-9a-f]{6}")      # exactly the shape prepare generates: an ordinary iterate that merely starts with the prefix is not ours
@@ -65,6 +66,7 @@ def teardown(main_root: Path, root: Path, branch: str, session_id: str) -> list[
     ptr = _pointer(main_root, session_id)
     if not problems and ptr and Path(str(ptr.get("worktree_path") or "")).resolve() == root.resolve():
         (main_root / ".shipwright" / "iterate_active" / f"{sanitize_run_id_for_filename(session_id)}.json").unlink(missing_ok=True)
+        retire_by_run_pointer(main_root, str(ptr.get("run_id") or ""))
     return problems
 
 

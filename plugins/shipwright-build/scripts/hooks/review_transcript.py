@@ -62,6 +62,31 @@ def last_assistant_reply(entries: list[dict], accepts: Callable[[str], bool]) ->
     return None
 
 
+def last_handback_message(entries: list[dict]) -> str | None:
+    """The reviewer's own last ``SubagentHandback`` ``input.message``, byte-unchanged.
+
+    Final turn only: the walk stops at the last real user prompt (a tool result is
+    not one), so a round-1 handback never answers a resumed reviewer's round 2.
+    Returns ``""`` for a latest handback that is blank or malformed: it hides an
+    earlier one, and the caller then falls back to the final text, not to the earlier verdict."""
+    refused: set[str] = set()  # handbacks the harness answered with an error: not delivered
+    for message in reversed(entries):
+        if message.get("role") == "user" and entry_text(message).strip():
+            return None
+        if message.get("role") == "user":
+            refused |= {str(b["tool_use_id"]) for b in _blocks(message)
+                        if b.get("type") == "tool_result" and b.get("is_error") is True and b.get("tool_use_id") is not None}
+        if message.get("role") != "assistant":
+            continue
+        for block in reversed(_blocks(message)):
+            if block.get("type") == "tool_use" and block.get("name") == "SubagentHandback" \
+                    and (block.get("id") is None or str(block["id"]) not in refused):
+                handback = block.get("input")
+                reply = handback.get("message") if isinstance(handback, dict) else None
+                return reply if isinstance(reply, str) else ""  # the latest handback the harness did not refuse
+    return None
+
+
 def read_transcript_with_retry(path: str, accepts: Callable[[str], bool]) -> list[dict]:
     """Wait briefly for an async flush; never recover from a truncated tail."""
     entries: list[dict] = []

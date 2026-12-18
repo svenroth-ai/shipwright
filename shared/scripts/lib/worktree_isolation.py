@@ -27,6 +27,7 @@ if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
 from lib.atomic_write import durable_atomic_write  # noqa: E402
+from lib.run_pointer_by_run import by_run_dir, write_by_run_pointer  # noqa: E402
 from lib.churn_merge import TRIAGE_LOG  # noqa: E402
 from lib.events_log import EVENT_FILE, is_event_folder_path  # noqa: E402
 from lib.iterate_entry import sanitize_run_id_for_filename  # noqa: E402
@@ -101,8 +102,7 @@ def _now_iso() -> str:
 
 
 def _atomic_write_json(target: Path, data: dict) -> None:
-    """Write ``data`` as pretty JSON to ``target`` durably (tmp + fsync +
-    os.replace) via the shared :func:`durable_atomic_write`."""
+    """Write ``data`` as pretty JSON to ``target`` via :func:`durable_atomic_write`."""
     text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
     durable_atomic_write(target, text)
 
@@ -305,11 +305,7 @@ def write_run_pointer(
     worktree_path: Path,
     session_id: str | None,
 ) -> Path:
-    """Write a per-session pointer so the Stop hook can finalize the worktree.
-
-    Keyed by session id, so two sessions never race. Campaign units share ONE
-    session id: the last writer wins, so prefer the worktree's own identity.
-    """
+    """Write the per-session pointer (last writer wins) plus a per-run copy (``run_pointer_by_run``)."""
     key = session_id or run_id
     pointer = {
         "run_id": run_id,
@@ -326,6 +322,7 @@ def write_run_pointer(
         / ACTIVE_POINTER_DIRNAME
         / f"{sanitize_run_id_for_filename(key)}.json"
     )
+    write_by_run_pointer(main_root, run_id, pointer)  # first: if it fails the session pointer stays as it was
     _atomic_write_json(target, pointer)
     return target
 
@@ -357,14 +354,14 @@ def prune_stale_run_pointers(main_root: Path) -> int:
     if not pointer_dir.is_dir():
         return 0
     removed = 0
-    for pointer in pointer_dir.glob("*.json"):
+    for pointer in [*pointer_dir.glob("*.json"), *by_run_dir(main_root).glob("*.json")]:
         try:
             data = json.loads(pointer.read_text(encoding="utf-8"))
             worktree = Path(data.get("worktree_path", ""))
-        except (json.JSONDecodeError, OSError):
+        except (json.JSONDecodeError, OSError, AttributeError, TypeError):
             continue
         if not worktree.is_dir():
             with contextlib.suppress(OSError):
                 pointer.unlink()
-                removed += 1
+                removed += pointer.parent == pointer_dir  # per-run copies are not counted
     return removed

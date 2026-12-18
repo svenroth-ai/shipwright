@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "This diff is well-built and closely tracks the spec. I traced each AC against the code and probes; findings are minor.\n\n- Category: edge-case\n- Severity: low\n- File: `plugins/shipwright-build/scripts/hooks/review_transcript.py` (`last_handback_message`, refused-set construction)\n- Finding: `str(b.get(\"tool_use_id\"))` maps a missing/None `tool_use_id` to the string `\"None\"`. A handback whose `id` is absent (or literally `\"None\"`) would be silently marked refused by any error tool_result lacking an id, dropping a valid handback.\n- Suggestion: guard with `if b.get(\"tool_use_id\") is not None` before adding to `refused`.\n\n- Category: test\n- Severity: low\n- File: `plugins/shipwright-build/tests/test_review_payload_handback_and_run_pointer.py` (`test_a_handback_the_harness_refused_is_not_salvaged`)\n- Finding: The test passes `last_assistant_message=VERDICT` and puts the same `VERDICT` in the transcript retry, so it cannot distinguish \"used the payload final text\" from \"used the transcript final text.\" It does still catch the refused-handback case (output would be `{\"verdict\": \"rejected\"}`), which is the stated purpose, so the coverage is adequate but slightly weaker than it looks.\n- Suggestion: Give the transcript retry text a distinct marker from the payload message so both source paths are separately pinned.\n\n- Category: test\n- Severity: low\n- File: `plugins/shipwright-build/tests/test_review_payload_handback_and_run_pointer.py` (`test_an_earlier_rounds_handback_is_not_reused_after_a_new_prompt`)\n- Finding: The test asserts nothing is written, but the resumed round's assistant text (\"Verdict unchanged, see above.\") also fails `looks_like_review_payload`, so the assertion would pass even if the turn-boundary logic were broken in a way that only skipped the handback \u2014 it does pin the important negative (no `{\"verdict\": \"round-1\"}` file), so this is a coverage nuance, not a hole.\n- Suggestion: Optionally add a case where the resumed round contains a fresh handback, asserting the new handback (not round-1's) is salvaged.\n\nThings I checked and found correct: the write order (per-run copy before session pointer, with a test pinning it); the traversal guard in the hook's mirror of `run_pointer_path` (validated run_id, plus a contract test pinning hook-vs-lib path equality); prune's broadened exception list correctly handles the non-object `[]` stray file; the fast-path change (`glob(\"*.json\")` files only) correctly makes `by_run/` invisible per AC4; retirement/teardown both check the file's `run_id` before unlinking, with tests; the handback-vs-text precedence matches AC2 including the byte-identity switch to `write_bytes`. The residual risk in `run_pointer_by_run.py` (cross-session last-writer-wins on the copy) is documented and fails safe.\n\nOverall assessment: ship-as-is; the findings are edge-case refinements, none block.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "- **Category:** spec  \n  **Severity:** medium  \n  **File:line:** `plugins/shipwright-build/scripts/hooks/review_transcript.py:84`  \n  **Finding:** If a reviewer emits a valid handback and then a handback with a blank or malformed `input.message` in the same turn, the hook skips the last handback and publishes the earlier verdict. AC1 requires the last handback, and the documented behavior says an unusable reply stops reuse. The existing malformed-input tests each supply only one handback, so they miss this sequence.  \n  **Suggestion:** Stop at the latest handback that the harness did not explicitly refuse, even if its message is unusable. Add a regression test with a valid verdict followed by a blank handback and assert that no candidate is written.\n\n- **Category:** test  \n  **Severity:** low  \n  **File:line:** `shared/scripts/lib/intent_confirm_run.py:69`  \n  **Finding:** The added tests exercise ordinary retirement and pruning but never call confirmation teardown. Removing the new cleanup call from teardown would leave the added tests passing despite violating AC4.  \n  **Suggestion:** Add a teardown test that checks both copies are removed when the session pointer names the confirmation worktree, and that the pointers are preserved when it names a different worktree.\n\n**Overall assessment: ship-with-fixes.** Fix the stale-verdict fallback and cover confirmation teardown before shipping. This was a static review of the supplied diff because workspace commands were blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-18-review-handback-and-pointer",
+    "at": "2026-12-18T06:13:07.175085+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}
