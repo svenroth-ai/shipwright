@@ -1889,7 +1889,7 @@ not driven and detects its mode from the presence of `shipwright_project_config.
 
 #### Review backstops (`write-review-payload-on-stop.py`, scratch cleanup)
 
-Both hooks are non-blocking. Pinned reviews salvage the final turn's `SubagentHandback` message, else the final reply; an unusable one stops reuse.
+Both hooks are non-blocking. Pinned reviews salvage the final turn's usable `SubagentHandback` message, else the final reply; unusable stops reuse.
 Pinned salvage writes only a scratch candidate; the recorder publishes accepted replies. Unpinned salvage fills missing proof for a pending row.
 `review_unit_root.py` finds the run's checkout (session pointer, else `iterate_active/by_run/<run_id>.json`). Step 6c owns scratch cleanup except after unusable code reviews.
 

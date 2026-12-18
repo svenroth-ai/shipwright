@@ -222,3 +222,13 @@ def test_a_blank_later_handback_does_not_revive_an_earlier_verdict(tmp_path, mon
     root = _project(tmp_path)
     assert _stop(monkeypatch, tmp_path, root, _rows(PINNED, _handback(VERDICT), _handback("  "))) == 0
     assert not (root / ".shipwright" / "runs").exists()
+
+
+@pytest.mark.covers("FR-01.29/AC28")
+def test_a_blank_handback_falls_back_to_the_final_text_not_to_an_earlier_verdict(tmp_path, monkeypatch):
+    """The pinned rule: a usable handback wins; a blank latest handback yields to the final text."""
+    root = _project(tmp_path)
+    final = '{"verdict": "final-text"}'
+    assert _stop(monkeypatch, tmp_path, root, _rows(PINNED, _handback(VERDICT), _handback("  ")), last_assistant_message=final) == 0
+    out = root / ".shipwright" / "runs" / RUN_ID / "review-candidates" / PIN / "code_review_reply.json"
+    assert out.read_bytes() == final.encode("utf-8")

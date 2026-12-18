@@ -8,7 +8,7 @@ A reviewer that answers through `SubagentHandback` must still leave a review can
 
 ## Acceptance Criteria
 - AC1: With no final assistant text, the SubagentStop salvage hook writes the last `SubagentHandback` `input.message` of the final turn to `review-candidates/<pin>/<type>_review_reply.json`, byte-identical.
-- AC2: A handback from an earlier round is not reused after a new user prompt; text beside a handback never outranks it.
+- AC2: A handback from an earlier round is not reused after a new user prompt; text beside a usable (non-blank) handback never outranks it; a blank latest handback falls back to the final text, never to an earlier verdict.
 - AC3: After a second iterate replaces `iterate_active/<session_id>.json`, the hook still resolves the first run's worktree through `iterate_active/by_run/<run_id>.json`, subject to the same run, session, registered-worktree and not-main checks.
 - AC4: The per-run copy is invisible to flat `iterate_active/*.json` scans and to the no-iterate fast path, and is removed by prune (any copy whose worktree is gone), retirement, and confirmation teardown when the session pointer names that worktree.
 
