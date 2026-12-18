@@ -145,3 +145,24 @@ def test_retiring_one_run_never_removes_a_copy_that_names_another_run(tmp_path: 
     path.write_text(json.dumps(data), encoding="utf-8")
     retire_by_run_pointer(tmp_path, "iterate-2026-12-18-a")
     assert path.exists()
+
+
+@pytest.mark.covers("FR-01.29/AC28")
+@pytest.mark.parametrize("names_this_worktree", [True, False])
+def test_confirmation_teardown_removes_the_per_run_copy_only_with_the_session_pointer(tmp_path: Path, names_this_worktree: bool):
+    import subprocess
+
+    from lib.intent_confirm_run import teardown
+
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
+    main = tmp_path / "main"
+    main.mkdir()
+    subprocess.run([*git, "init", "-q"], cwd=main, check=True)
+    subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "i"], cwd=main, check=True)
+    wt, other = tmp_path / "wt", tmp_path / "other"
+    other.mkdir()
+    subprocess.run([*git, "worktree", "add", "-q", "-b", "wt", str(wt)], cwd=main, check=True)
+    _write(main, "iterate-2026-12-18-a", wt if names_this_worktree else other)
+    assert teardown(main, wt, "wt", "sess-1") == []
+    assert run_pointer_path(main, "iterate-2026-12-18-a").exists() is (not names_this_worktree)
+    assert (main / ".shipwright" / "iterate_active" / "sess-1.json").exists() is (not names_this_worktree)

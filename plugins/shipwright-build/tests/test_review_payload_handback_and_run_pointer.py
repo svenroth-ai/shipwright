@@ -215,3 +215,10 @@ def test_a_handback_the_harness_refused_is_not_salvaged(tmp_path, monkeypatch):
     assert _stop(monkeypatch, tmp_path, root, _rows(PINNED, refused, error, retry), last_assistant_message=VERDICT) == 0
     out = root / ".shipwright" / "runs" / RUN_ID / "review-candidates" / PIN / "code_review_reply.json"
     assert out.read_bytes() == VERDICT.encode("utf-8")  # the final text, not the refused handback
+
+
+@pytest.mark.covers("FR-01.29/AC28")
+def test_a_blank_later_handback_does_not_revive_an_earlier_verdict(tmp_path, monkeypatch):
+    root = _project(tmp_path)
+    assert _stop(monkeypatch, tmp_path, root, _rows(PINNED, _handback(VERDICT), _handback("  "))) == 0
+    assert not (root / ".shipwright" / "runs").exists()

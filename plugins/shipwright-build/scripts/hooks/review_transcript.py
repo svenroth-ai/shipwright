@@ -72,17 +72,16 @@ def last_handback_message(entries: list[dict]) -> str | None:
         if message.get("role") == "user" and entry_text(message).strip():
             return None
         if message.get("role") == "user":
-            refused |= {str(b.get("tool_use_id")) for b in _blocks(message)
-                        if b.get("type") == "tool_result" and b.get("is_error") is True}
+            refused |= {str(b["tool_use_id"]) for b in _blocks(message)
+                        if b.get("type") == "tool_result" and b.get("is_error") is True and b.get("tool_use_id") is not None}
         if message.get("role") != "assistant":
             continue
         for block in reversed(_blocks(message)):
             if block.get("type") == "tool_use" and block.get("name") == "SubagentHandback" \
-                    and str(block.get("id")) not in refused:
+                    and (block.get("id") is None or str(block["id"]) not in refused):
                 handback = block.get("input")
                 reply = handback.get("message") if isinstance(handback, dict) else None
-                if isinstance(reply, str) and reply.strip():
-                    return reply
+                return reply if isinstance(reply, str) else ""  # the latest delivered handback, even if unusable
     return None
 
 

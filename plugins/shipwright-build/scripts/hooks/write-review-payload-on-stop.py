@@ -139,7 +139,7 @@ def main(argv: list[str] | None = None) -> int:
     final_text = payload.get("last_assistant_message")
     reply = final_text if isinstance(final_text, str) and final_text.strip() else None
     handback = last_handback_message(entries)
-    if handback is not None:
+    if handback and handback.strip():
         reply = handback  # under SubagentHandback the handback IS the delivered result; text beside it is dropped
     if reply is None and pin is None:
         reply = last_assistant_reply(entries, looks_like_review_payload)  # legacy, unpinned only
