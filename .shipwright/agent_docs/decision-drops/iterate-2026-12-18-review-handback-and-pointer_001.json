@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-18-review-handback-and-pointer",
+  "date": "2026-12-18",
+  "section": "Iterate — bug: review handback salvage and per-run pointer",
+  "title": "Salvage a SubagentHandback verdict; keep a per-run iterate pointer",
+  "context": "The review salvage hook read only last_assistant_message, so a reviewer answering through SubagentHandback left nothing to record, and a second iterate in one session overwrote the first run's session pointer.",
+  "decision": "The hook takes the final turn's last SubagentHandback message byte-unchanged; write_run_pointer also writes iterate_active/by_run/<run_id>.json, used only by review_unit_root as a fallback.",
+  "consequences": "One extra file per run, removed by prune, retirement and confirmation teardown; the session pointer stays last-writer-wins for every other reader.",
+  "rationale": "Only the salvage hook knows the run id, so a run-keyed copy fixes it without changing six other readers.",
+  "rejected": "A multi-run session pointer (every reader changes) and a registry scan (changes campaign attribution; drops the session binding).",
+  "commit": "",
+  "architecture_impact": "data-flow",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}
