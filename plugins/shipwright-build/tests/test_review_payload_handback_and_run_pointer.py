@@ -18,7 +18,7 @@ import pytest
 HOOKS = Path(__file__).resolve().parent.parent / "scripts" / "hooks"
 RUN_ID = "iterate-2026-12-18-handback-salvage"
 PIN = "a" * 40
-VERDICT = '{"section": "x",\n  "review": [],\t"verdict":"pass"}'  # newline + odd spacing: must stay byte-identical
+VERDICT = '{"section": "x\u00e9 \\u00e9 \\"q\\"",\n  "review": [],\t"verdict":"pass"}'  # non-ASCII, escapes, newline, odd spacing: byte-identical
 
 
 def _load():
@@ -183,3 +183,35 @@ def test_a_tool_result_after_the_handback_does_not_end_the_final_turn(tmp_path, 
     assert _stop(monkeypatch, tmp_path, root, rows) == 0
     out = root / ".shipwright" / "runs" / RUN_ID / "review-candidates" / PIN / "code_review_reply.json"
     assert out.read_bytes() == VERDICT.encode("utf-8")
+
+
+@pytest.mark.covers("FR-01.29/AC28")
+@pytest.mark.parametrize("run_id", ["../evil", "a/b", "a\\b", "..", "x.json/../y", "run id"])
+def test_a_traversal_shaped_run_id_never_reaches_the_filesystem(tmp_path, monkeypatch, run_id):
+    root = _project(tmp_path)
+    opened: list[str] = []
+    real_read_text = Path.read_text
+    monkeypatch.setattr(Path, "read_text", lambda self, *a, **k: (opened.append(str(self)), real_read_text(self, *a, **k))[1])
+    unit_root = _load_unit_root()
+    assert unit_root._session_worktree(root, run_id, "sess-1") is None
+    assert not any("by_run" in name for name in opened)
+
+
+def _load_unit_root():
+    spec = importlib.util.spec_from_file_location("review_unit_root_traversal", HOOKS / "review_unit_root.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+@pytest.mark.covers("FR-01.29/AC28")
+def test_a_handback_the_harness_refused_is_not_salvaged(tmp_path, monkeypatch):
+    root = _project(tmp_path)
+    refused = {"type": "assistant", "message": {"role": "assistant", "content": [
+        {"type": "tool_use", "id": "toolu_bad", "name": "SubagentHandback", "input": {"message": '{"verdict": "rejected"}'}}]}}
+    error = {"type": "user", "message": {"role": "user", "content": [
+        {"type": "tool_result", "tool_use_id": "toolu_bad", "is_error": True, "content": "denied"}]}}
+    retry = {"type": "assistant", "message": {"role": "assistant", "content": VERDICT}}
+    assert _stop(monkeypatch, tmp_path, root, _rows(PINNED, refused, error, retry), last_assistant_message=VERDICT) == 0
+    out = root / ".shipwright" / "runs" / RUN_ID / "review-candidates" / PIN / "code_review_reply.json"
+    assert out.read_bytes() == VERDICT.encode("utf-8")  # the final text, not the refused handback

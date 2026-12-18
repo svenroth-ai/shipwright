@@ -135,7 +135,7 @@ def main(argv: list[str] | None = None) -> int:
         _diag(f"{args.review_type} already recorded in reviews.json — hook is a no-op", run_id=run_id)
         return 0
 
-    # A supplied final response is authoritative, even when it is not recordable.
+    # Order: the final turn's handback, then the supplied final text (authoritative even when not recordable), then legacy.
     final_text = payload.get("last_assistant_message")
     reply = final_text if isinstance(final_text, str) and final_text.strip() else None
     handback = last_handback_message(entries)

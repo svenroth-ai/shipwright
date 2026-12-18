@@ -322,8 +322,8 @@ def write_run_pointer(
         / ACTIVE_POINTER_DIRNAME
         / f"{sanitize_run_id_for_filename(key)}.json"
     )
+    write_by_run_pointer(main_root, run_id, pointer)  # first: if it fails the session pointer stays as it was
     _atomic_write_json(target, pointer)
-    write_by_run_pointer(main_root, run_id, pointer)
     return target
 
 

@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- **Category: edge-case \u2014 Severity: medium**\n  **Finding:** AC2 requires \"a handback from an earlier round is not reused after a new user prompt,\" but the mini-plan's step 1 (\"last handback of the final turn\") depends on a precise definition of \"turn\" boundary in the transcript JSONL. If the user prompt appears as a user-role message, filtering is easy; but if handbacks arrive via tool_result blocks adjacent to the new prompt, an off-by-one in turn segmentation could resurrect a stale handback.\n  **Suggestion:** Pin the segmentation rule explicitly (e.g., \"handback must occur after the last user message\") and add a test case where the final turn contains only plain text plus an earlier-turn handback.\n\n- **Category: edge-case \u2014 Severity: medium**\n  **Finding:** \"byte-identical\" write of the handback `input.message`: JSONL stores the message as a JSON string value; extracting and re-serializing can change escaping (e.g., `\\u00e9`, non-ASCII, embedded quotes). AC1 says byte-identical \u2014 verify this means identical to the raw JSON-encoded string segment, not to `json.dumps` of the decoded value.\n  **Suggestion:** In the test, include a handback with non-ASCII and escaped characters and compare raw bytes, as the plan's newline test does.\n\n- **Category: risk \u2014 Severity: medium**\n  **Finding:** Per-run pointers in `iterate_active/by_run/` are orphaned if a run dies without reaching retirement/confirmation (crash, user kills session). Prune covers both dirs, but prune presumably only removes old entries \u2014 an orphan from a crashed run could keep the fast path or trust checks referencing a stale worktree until prune runs.\n  **Suggestion:** Confirm prune removes by-run entries regardless of age when the referenced run no longer exists / worktree is gone, or that a stale by-run pointer is harmless (trust checks still gate on run id from the payload, so a stale pointer can't be selected by a live run \u2014 state that invariant in the docs lines).\n\n- **Category: dependency \u2014 Severity: low**\n  **Finding:** The hook needs the run_id in the SubagentStop stdin payload to resolve `by_run/<run_id>.json`. If the payload only carries session_id (as some hook payloads do), step 4's fallback can't work as described.\n  **Suggestion:** Verify empirically that run_id is present in the payload; the e2e test with a real replaced pointer covers this if it uses an actual payload shape \u2014 make sure it does, not a synthetic one.\n\n- **Category: edge-case \u2014 Severity: low**\n  **Finding:** \"Fast check counts only `*.json`\" \u2014 a non-recursive glob won't match `by_run/` (a directory), which is fine, but confirm no other consumer uses a recursive walk of `iterate_active/` that would now see per-run files.\n  **Suggestion:** Grep for all readers of `iterate_active` (the spec says six session-pointer consumers) and check each for recursive traversal or `os.listdir`-based logic that treats every entry as a session pointer. The \"stray non-object pointer file\" negative test suggests this is on the radar \u2014 extend it to a stray file inside `by_run/`.\n\n- **Category: security \u2014 Severity: low**\n  **Finding:** `by_run/<run_id>.json` and `review-candidates/<pin>/<type>_review_reply.json` interpolate identifiers into paths. Pin/type come from hook payload data; a malicious or malformed value containing `../` could escape the intended directory.\n  **Suggestion:** Validate run_id/pin/type against a strict charset (already likely for pin); explicitly validate type against the known set before path construction.\n\n- **Category: approach \u2014 Severity: low**\n  **Finding:** Alternative B (multi-run session pointer) was correctly rejected, but the per-run pointer scheme creates a second source of truth for \"current worktree.\" `review_unit_root` now has a resolution order (session pointer \u2192 by-run copy?) \u2014 AC3 says the by-run copy is used \"after a second iterate replaces the session pointer,\" but the plan doesn't state the lookup order when both exist and disagree.\n  **Suggestion:** Define it explicitly: hook events tagged with run_id resolve via by-run copy first, then session pointer; document the one line.\n\n## Overall Assessment\nThe approach is sound and well-scoped \u2014 the per-run pointer is the minimal fix given the stated constraint that six consumers treat the session pointer as single-run, and the trust checks carried over to the new path are the right call. The findings above are mostly about pinning definitions (turn boundary, byte-identity semantics, lookup order) and cleanup of orphaned by-run pointers; none undermine the design.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding.** The test list does not explicitly cover the two transcript cases that distinguish AC2 from AC1. A successful handback-only salvage test could still pass if the hook reuses an earlier handback after a new user prompt or lets text in the same turn outrank the handback.  \n   **Suggestion.** Add transcript fixtures for both cases. Include multiple handbacks in the final turn and assert that the candidate contains the last message byte for byte, including its trailing newline. After a new user prompt with no handback, assert that only eligible text from the new turn can be salvaged.\n\n2. **Category** risk \u00b7 **Severity** medium  \n   **Finding.** The plan leaves the two pointer writes unordered and does not define what happens if the per-run write fails. If the session pointer advances without a durable per-run copy, the next iterate can recreate the worktree lookup failure this change is intended to fix.  \n   **Suggestion.** Write the per-run copy atomically before replacing the session pointer. If that write fails, preserve the existing session pointer and surface the error through the existing write path. Cover this failure with a focused test.\n\n3. **Category** security \u00b7 **Severity** medium  \n   **Finding.** The per-run lookup introduces a filesystem path derived from a run ID. The run, session, and worktree checks validate the pointer contents after the read, so they do not constrain which file is opened.  \n   **Suggestion.** Reuse the existing run-ID validation before constructing the path, or require a single filename component if no shared validator exists. Exercise the same path helper for lookup and teardown, and test that a traversal-shaped ID is rejected before any file access.\n\nThe per-run copy keeps the change focused on salvage and preserves the session pointer contract. Specify the write failure behavior, constrain the lookup path, and make the transcript precedence cases explicit before merging. This review is based on the supplied plan because workspace inspection was blocked by policy.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-18-review-handback-and-pointer",
+    "at": "2026-12-18T06:09:40.462507+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

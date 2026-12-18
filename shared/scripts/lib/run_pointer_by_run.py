@@ -41,6 +41,9 @@ def write_by_run_pointer(main_root: Path, run_id: str, pointer: dict) -> Path:
 
 def retire_by_run_pointer(main_root: Path, run_id: str) -> None:
     """Best effort: a delivered run stops resolving through its per-run copy."""
-    if run_id.strip():
-        with contextlib.suppress(OSError):
-            run_pointer_path(main_root, run_id).unlink(missing_ok=True)
+    if not run_id.strip():
+        return
+    path = run_pointer_path(main_root, run_id)
+    with contextlib.suppress(OSError, ValueError, AttributeError):
+        if json.loads(path.read_text(encoding="utf-8")).get("run_id") == run_id:  # sanitising can merge two ids
+            path.unlink()

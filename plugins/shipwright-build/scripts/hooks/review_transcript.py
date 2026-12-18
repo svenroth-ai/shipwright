@@ -67,13 +67,18 @@ def last_handback_message(entries: list[dict]) -> str | None:
 
     Final turn only: the walk stops at the last real user prompt (a tool result is
     not one), so a round-1 handback never answers a resumed reviewer's round 2."""
+    refused: set[str] = set()  # handbacks the harness answered with an error: not delivered
     for message in reversed(entries):
         if message.get("role") == "user" and entry_text(message).strip():
             return None
+        if message.get("role") == "user":
+            refused |= {str(b.get("tool_use_id")) for b in _blocks(message)
+                        if b.get("type") == "tool_result" and b.get("is_error") is True}
         if message.get("role") != "assistant":
             continue
         for block in reversed(_blocks(message)):
-            if block.get("type") == "tool_use" and block.get("name") == "SubagentHandback":
+            if block.get("type") == "tool_use" and block.get("name") == "SubagentHandback" \
+                    and str(block.get("id")) not in refused:
                 handback = block.get("input")
                 reply = handback.get("message") if isinstance(handback, dict) else None
                 if isinstance(reply, str) and reply.strip():

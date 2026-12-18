@@ -90,3 +90,58 @@ def test_a_non_object_pointer_file_does_not_stop_pruning(tmp_path: Path):
     (tmp_path / ".shipwright" / "iterate_active" / "by_run" / "stray.json").write_text("[]", encoding="utf-8")
     wt.rmdir()
     assert prune_stale_run_pointers(tmp_path) == 2  # the stray file is skipped, both real pointers go
+
+
+@pytest.mark.covers("FR-01.29/AC28")
+def test_a_failing_per_run_write_leaves_the_session_pointer_as_it_was(tmp_path: Path, monkeypatch):
+    import lib.worktree_isolation as isolation
+
+    wt = tmp_path / "wt"
+    wt.mkdir()
+    _write(tmp_path, "iterate-2026-12-18-a", wt)
+
+    def _boom(*_a, **_k):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(isolation, "write_by_run_pointer", _boom)
+    with pytest.raises(OSError):
+        _write(tmp_path, "iterate-2026-12-18-b", wt)
+    assert read_run_pointer(tmp_path, "sess-1")["run_id"] == "iterate-2026-12-18-a"
+
+
+@pytest.mark.covers("FR-01.29/AC28")
+def test_the_hooks_own_copy_of_the_path_resolves_what_write_run_pointer_wrote(tmp_path: Path):
+    """The hook may not import lib (ADR-044); this pins its mirrored path and field names to the writer."""
+    import importlib.util
+    import subprocess
+
+    spec = importlib.util.spec_from_file_location(
+        "review_unit_root_contract",
+        Path(__file__).resolve().parent.parent.parent / "plugins" / "shipwright-build" / "scripts" / "hooks" / "review_unit_root.py")
+    unit_root = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(unit_root)
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
+    main = tmp_path / "main"
+    main.mkdir()
+    subprocess.run([*git, "init", "-q"], cwd=main, check=True)
+    subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "i"], cwd=main, check=True)
+    wt = tmp_path / "wt"
+    subprocess.run([*git, "worktree", "add", "-q", "-b", "wt", str(wt)], cwd=main, check=True)
+    _write(main, "iterate-2026-12-18-a", wt)
+    _write(main, "iterate-2026-12-18-b", wt)  # replaces the session pointer
+    assert unit_root._session_worktree(main, "iterate-2026-12-18-a", "sess-1") == wt.resolve()
+
+
+@pytest.mark.covers("FR-01.29/AC28")
+def test_retiring_one_run_never_removes_a_copy_that_names_another_run(tmp_path: Path):
+    from lib.run_pointer_by_run import retire_by_run_pointer
+
+    wt = tmp_path / "wt"
+    wt.mkdir()
+    _write(tmp_path, "iterate-2026-12-18-a", wt)
+    path = run_pointer_path(tmp_path, "iterate-2026-12-18-a")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["run_id"] = "iterate-2026-12-18-other"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    retire_by_run_pointer(tmp_path, "iterate-2026-12-18-a")
+    assert path.exists()
