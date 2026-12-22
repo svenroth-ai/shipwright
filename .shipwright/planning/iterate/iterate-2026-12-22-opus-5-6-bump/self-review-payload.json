@@ -1,0 +1,10 @@
+{"items": [
+{"name": "Spec Compliance", "verdict": "pass", "note": "Every pin of Opus 5.5 in config, routing, llm_review defaults, pricing, context windows, guide prose and tests now names 5.6; no extra behavior added."},
+{"name": "Error Handling", "verdict": "n/a", "note": "String literal change only; no control flow touched."},
+{"name": "Security Basics", "verdict": "pass", "note": "No secrets or input handling touched; model ids are fixed literals."},
+{"name": "Test Quality", "verdict": "pass", "note": "Tests assert the new id on dispatch argv and config; pricing test keeps the retired 5.5 entry priced and asserts 5.6 equals it. 580 selected tests green."},
+{"name": "Performance Basics", "verdict": "n/a", "note": "No runtime path changed."},
+{"name": "Naming & Structure", "verdict": "pass", "note": "Follows the existing claude-opus-5-N / anthropic/claude-opus-5-N pin pattern; retired 5.5 ids stay in pricing and window tables by the file's own rule."},
+{"name": "Affected Boundaries", "verdict": "pass", "note": "Both consumers of the id were probed live on 2026-12-22: claude CLI accepted claude-opus-5-6 and OpenRouter resolved anthropic/claude-opus-5-6 to its 5.6 model."},
+{"name": "Test Hygiene Probe", "verdict": "pass", "note": "scan_test_hygiene.py --diff: no findings; ruff 0.15.15 clean."}
+]}

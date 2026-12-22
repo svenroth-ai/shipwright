@@ -107,8 +107,8 @@ DEFAULT_MODELS = {
     "openrouter_chatgpt": "openai/gpt-6.2-sol",
     "chatgpt": "gpt-6.2-sol",
     "codex": "gpt-6.2-sol",
-    "claude_cli": "claude-opus-5-5",
-    "openrouter_opus": "anthropic/claude-opus-5-5",
+    "claude_cli": "claude-opus-5-6",
+    "openrouter_opus": "anthropic/claude-opus-5-6",
 }
 
 

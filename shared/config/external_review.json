@@ -21,8 +21,8 @@
     "openrouter_glm": "z-ai/glm-5.3",
     "openrouter_chatgpt": "openai/gpt-6.2-sol",
     "codex": "gpt-6.2-sol",
-    "claude_cli": "claude-opus-5-5",
-    "openrouter_opus": "anthropic/claude-opus-5-5",
+    "claude_cli": "claude-opus-5-6",
+    "openrouter_opus": "anthropic/claude-opus-5-6",
     "_comment": "Identity-locked review models: GLM always uses its OpenRouter model; GPT uses its OpenRouter, direct, or Codex-CLI model — same 'openai' reviewer identity across all three, same model string, different transport. Opus uses its Claude-CLI or OpenRouter model — same 'opus' reviewer identity across both, same pinned full model id (not the floating 'opus' alias) so both legs identity-lock to the exact same string. Runtime rejects config or environment overrides that differ from these exact identifiers."
   },
   "glm_routing": {

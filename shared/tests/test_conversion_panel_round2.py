@@ -125,7 +125,7 @@ def test_a_stored_keep_or_needs_promise_or_a_foreign_row_that_the_votes_do_not_g
 def test_a_reply_that_names_a_claude_model_is_refused(tmp_path):
     root, d, rec = make(tmp_path)
     by = panel.dossiers(DEFINITION, view(root), rec)
-    bad = {"status": "success", "feedback": json.dumps({"disposition": "remove", "reason": "r", "needs_promise": False}), "route": "openrouter", "model": "anthropic/claude-opus-5-5"}
+    bad = {"status": "success", "feedback": json.dumps({"disposition": "remove", "reason": "r", "needs_promise": False}), "route": "openrouter", "model": "anthropic/claude-opus-5-6"}
     from lib import conversion_panel_voices as voices
     entry = voices.ask_external(rec, Ledger(d / "l.json", 5), voice="gpt", test=ID, dossier=by[ID], transport=lambda *a: bad, now=lambda: NOW)
     assert entry["verdict"] is None and entry["cause"] == "refused"
