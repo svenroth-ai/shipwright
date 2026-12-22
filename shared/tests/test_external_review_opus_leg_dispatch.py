@@ -126,6 +126,7 @@ def test_review_claude_cli_retries_once_on_a_degraded_empty_reply(monkeypatch):
     assert result["status"] == "success"
 
 
+@pytest.mark.covers("FR-01.29/AC30")
 def test_review_claude_cli_reports_a_nonzero_exit_as_error_without_retrying(monkeypatch):
     monkeypatch.setattr(legs, "is_claude_cli_available", lambda: (True, ""))
     monkeypatch.setattr(legs.shutil, "which", lambda _name: "/usr/bin/claude")
@@ -143,6 +144,7 @@ def test_review_claude_cli_reports_a_nonzero_exit_as_error_without_retrying(monk
     assert attempts["n"] == 1
 
 
+@pytest.mark.covers("FR-01.29/AC30")
 def test_review_claude_cli_timeout_is_error_and_not_retried(monkeypatch):
     monkeypatch.setattr(legs, "is_claude_cli_available", lambda: (True, ""))
     monkeypatch.setattr(legs.shutil, "which", lambda _name: "/usr/bin/claude")

@@ -7,6 +7,7 @@ a prior draft's blended-rate / silent-fallback design was rejected in review).
 
 from __future__ import annotations
 
+import pytest
 import sys
 from pathlib import Path
 
@@ -16,11 +17,13 @@ sys.path.insert(0, str(_SCRIPTS))
 from lib import model_pricing as mp  # noqa: E402
 
 
+@pytest.mark.covers("FR-01.20/AC01")
 def test_pricing_table_has_the_three_current_models():
     for model_id in ("claude-opus-5-6", "claude-opus-5-5", "claude-sonnet-5", "claude-haiku-4-5"):
         assert model_id in mp.MODEL_PRICING
 
 
+@pytest.mark.covers("FR-01.20/AC01")
 def test_opus_5_6_rates_equal_the_retired_opus_5_5_rates():
     assert mp.MODEL_PRICING["claude-opus-5-6"] == mp.MODEL_PRICING["claude-opus-5-5"]
     assert mp.MODEL_PRICING["claude-opus-5-6"].input == 4.00
@@ -54,6 +57,7 @@ def test_sonnet_5_rates_are_standard_not_intro():
     assert price.output == 15.00
 
 
+@pytest.mark.covers("FR-01.20/AC01")
 def test_cost_prices_each_token_type_at_its_own_rate():
     usage = {
         "input_tokens": 1_000_000,
@@ -79,6 +83,7 @@ def test_cache_read_only_usage_prices_at_cache_read_rate_not_input_rate():
     assert cost == 0.30  # cache-read rate, NOT the $3.00 input rate
 
 
+@pytest.mark.covers("FR-01.20/AC01")
 def test_aggregate_cache_creation_without_ttl_split_prices_at_5m_default():
     usage = {"cache_creation_input_tokens": 1_000_000}
     cost, unpriced = mp.compute_cost_usd("claude-opus-5-6", usage)
@@ -86,6 +91,7 @@ def test_aggregate_cache_creation_without_ttl_split_prices_at_5m_default():
     assert cost == 5.00  # 5m TTL is the documented default when unspecified
 
 
+@pytest.mark.covers("FR-01.20/AC01")
 def test_split_and_aggregate_present_together_does_not_double_count():
     usage = {
         "cache_creation_input_tokens": 1_000_000,
@@ -96,6 +102,7 @@ def test_split_and_aggregate_present_together_does_not_double_count():
     assert cost == 5.00  # split wins; aggregate is not added on top
 
 
+@pytest.mark.covers("FR-01.20/AC01")
 def test_ttl_split_present_with_explicit_zero_wins_over_a_nonzero_aggregate():
     """Regression guard (external review): presence of the split KEY wins,
     not the split value's truthiness. A record can legitimately carry an
@@ -156,6 +163,7 @@ def test_unhashable_model_degrades_to_unpriced_not_a_crash():
     assert unpriced is True
 
 
+@pytest.mark.covers("FR-01.20/AC01")
 def test_non_numeric_token_field_degrades_that_field_to_zero_not_a_crash():
     # External-review finding: a string input_tokens value used to raise a
     # TypeError out of the whole cost calculation instead of the malformed
