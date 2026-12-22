@@ -70,7 +70,7 @@ def test_a_missing_voice_is_later(tmp_path):
     {"status": "success", "feedback": json.dumps({**verdict(), "disposition": "delete"}), "route": "openrouter"},
     {"status": "success", "feedback": json.dumps({**verdict(), "needs_promise": "yes"}), "route": "openrouter"},
     {"status": "error", "reason": "timeout"},
-    {"status": "success", "feedback": json.dumps(verdict()), "route": "openrouter", "model": "anthropic/claude-opus-5-5"},
+    {"status": "success", "feedback": json.dumps(verdict()), "route": "openrouter", "model": "anthropic/claude-opus-5-6"},
 ])
 def test_an_off_schema_late_refused_or_wrong_model_voice_is_later_and_never_decides(tmp_path, bad):
     root, d, rec = make(tmp_path)

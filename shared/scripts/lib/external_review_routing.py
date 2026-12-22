@@ -113,8 +113,8 @@ _REVIEW_MODEL_BINDINGS = {
     # "opus" reviewer identity (--driver codex roster): local Claude CLI or
     # OpenRouter, same pinned full model id on both legs (not the floating
     # "opus" alias) so the identity-lock is symmetric across transports.
-    ("opus", "claude_cli"): ("claude_cli", "claude-opus-5-5"),
-    ("opus", "openrouter"): ("openrouter_opus", "anthropic/claude-opus-5-5"),
+    ("opus", "claude_cli"): ("claude_cli", "claude-opus-5-6"),
+    ("opus", "openrouter"): ("openrouter_opus", "anthropic/claude-opus-5-6"),
 }
 
 

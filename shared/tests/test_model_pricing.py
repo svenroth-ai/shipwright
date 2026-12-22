@@ -17,7 +17,7 @@ from lib import model_pricing as mp  # noqa: E402
 
 
 def test_pricing_table_has_the_three_current_models():
-    for model_id in ("claude-opus-5-5", "claude-sonnet-5", "claude-haiku-4-5"):
+    for model_id in ("claude-opus-5-6", "claude-opus-5-5", "claude-sonnet-5", "claude-haiku-4-5"):
         assert model_id in mp.MODEL_PRICING
 
 
@@ -58,7 +58,7 @@ def test_cost_prices_each_token_type_at_its_own_rate():
             "ephemeral_1h_input_tokens": 1_000_000,
         },
     }
-    cost, unpriced = mp.compute_cost_usd("claude-opus-5-5", usage)
+    cost, unpriced = mp.compute_cost_usd("claude-opus-5-6", usage)
     assert unpriced is False
     # 4 + 20 + 0.4 + 5 + 8 = 37.4
     assert cost == 37.4
@@ -75,7 +75,7 @@ def test_cache_read_only_usage_prices_at_cache_read_rate_not_input_rate():
 
 def test_aggregate_cache_creation_without_ttl_split_prices_at_5m_default():
     usage = {"cache_creation_input_tokens": 1_000_000}
-    cost, unpriced = mp.compute_cost_usd("claude-opus-5-5", usage)
+    cost, unpriced = mp.compute_cost_usd("claude-opus-5-6", usage)
     assert unpriced is False
     assert cost == 5.00  # 5m TTL is the documented default when unspecified
 
@@ -85,7 +85,7 @@ def test_split_and_aggregate_present_together_does_not_double_count():
         "cache_creation_input_tokens": 1_000_000,
         "cache_creation": {"ephemeral_5m_input_tokens": 1_000_000},
     }
-    cost, unpriced = mp.compute_cost_usd("claude-opus-5-5", usage)
+    cost, unpriced = mp.compute_cost_usd("claude-opus-5-6", usage)
     assert unpriced is False
     assert cost == 5.00  # split wins; aggregate is not added on top
 
@@ -102,7 +102,7 @@ def test_ttl_split_present_with_explicit_zero_wins_over_a_nonzero_aggregate():
             "ephemeral_1h_input_tokens": 0,
         },
     }
-    cost, unpriced = mp.compute_cost_usd("claude-opus-5-5", usage)
+    cost, unpriced = mp.compute_cost_usd("claude-opus-5-6", usage)
     assert unpriced is False
     assert cost == 0.0  # split (explicitly zero) wins; aggregate never used
 
@@ -155,7 +155,7 @@ def test_non_numeric_token_field_degrades_that_field_to_zero_not_a_crash():
     # TypeError out of the whole cost calculation instead of the malformed
     # field degrading to 0 for that one token type.
     usage = {"input_tokens": "one hundred", "output_tokens": 1_000_000}
-    cost, unpriced = mp.compute_cost_usd("claude-opus-5-5", usage)
+    cost, unpriced = mp.compute_cost_usd("claude-opus-5-6", usage)
     assert unpriced is False
     assert cost == 20.00  # input_tokens ignored (malformed), output priced normally
 

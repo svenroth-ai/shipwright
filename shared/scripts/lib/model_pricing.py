@@ -53,6 +53,7 @@ def _priced(input_rate: float, output_rate: float) -> ModelPrice:
 MODEL_PRICING: dict[str, ModelPrice] = {
     "claude-opus-5": _priced(5.00, 25.00),
     "claude-opus-5-5": _priced(4.00, 20.00),
+    "claude-opus-5-6": _priced(4.00, 20.00),
     "claude-sonnet-5": _priced(3.00, 15.00),
     "claude-haiku-4-5": _priced(1.00, 5.00),
 }
