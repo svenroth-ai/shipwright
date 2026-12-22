@@ -18,8 +18,6 @@ if str(_LIB_DIR) not in sys.path:
 
 import external_review_opus_leg as legs  # noqa: E402
 
-_CONFIG = {"models": {"claude_cli": "claude-opus-5-6"}, "claude_cli": {"max_retries": 1}}
-
 
 class _FakeCompleted:
     def __init__(self, returncode=0, stdout="", stderr=""):
