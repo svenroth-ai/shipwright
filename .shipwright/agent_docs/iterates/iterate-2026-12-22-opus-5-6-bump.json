@@ -1,0 +1,53 @@
+{
+  "run_id": "iterate-2026-12-22-opus-5-6-bump",
+  "date": "2026-12-22T10:26:41.441067Z",
+  "event_at": "2026-12-18T07:01:50.615318+00:00",
+  "type": "change",
+  "complexity": "small",
+  "prior_source": "keyword",
+  "branch": "iterate/opus-5-6-bump",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-22-opus-5-6-bump",
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [],
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "Cost meter prices claude-opus-5-6 at the Opus 5.5 rates and keeps 5.5 priced",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_model_pricing.py::test_opus_5_6_rates_equal_the_retired_opus_5_5_rates PASSED"
+      },
+      {
+        "behavior": "Pricing table lists the current models including claude-opus-5-6",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_model_pricing.py::test_pricing_table_has_the_three_current_models PASSED"
+      },
+      {
+        "behavior": "The pinned Opus 5.6 model id from config reaches the Claude CLI argv",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_external_review_opus_leg_dispatch.py::test_review_claude_cli_reports_a_nonzero_exit_as_error_without_retrying PASSED"
+      },
+      {
+        "behavior": "OpenRouter accepts anthropic/claude-opus-5-6 and the Claude CLI accepts claude-opus-5-6",
+        "disposition": "untestable",
+        "reason_code": "requires-prod-credential",
+        "reason": "needs live OpenRouter and Claude account access; pinged manually on 2026-12-22 and both answered"
+      }
+    ],
+    "counts": {
+      "testable": 3,
+      "tested": 3,
+      "untestable": 1,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  }
+}

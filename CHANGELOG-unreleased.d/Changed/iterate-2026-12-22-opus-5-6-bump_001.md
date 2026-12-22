@@ -1,0 +1,1 @@
+The Opus reviewer identity in external review and the cost meter now pins Opus 5.6 instead of Opus 5.5 (Claude CLI id claude-opus-5-6, OpenRouter id anthropic/claude-opus-5-6); Opus 5.5 stays priced for older transcripts.
