@@ -21,6 +21,12 @@ def test_pricing_table_has_the_three_current_models():
         assert model_id in mp.MODEL_PRICING
 
 
+def test_opus_5_6_rates_equal_the_retired_opus_5_5_rates():
+    assert mp.MODEL_PRICING["claude-opus-5-6"] == mp.MODEL_PRICING["claude-opus-5-5"]
+    assert mp.MODEL_PRICING["claude-opus-5-6"].input == 4.00
+    assert mp.MODEL_PRICING["claude-opus-5-6"].output == 20.00
+
+
 def test_opus_5_5_rates_match_current_models_table():
     price = mp.MODEL_PRICING["claude-opus-5-5"]
     assert price.input == 4.00
