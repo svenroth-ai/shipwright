@@ -1,0 +1,131 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-23-visual-review-chain",
+    "date": "2026-12-23",
+    "unit": {
+      "status": "passed",
+      "passed": 34203,
+      "skipped": 107,
+      "total": 34310
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "runner may spawn the visual reviewer",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-iterate/tests/test_runner_spawn_guard.py::test_the_runner_may_spawn_the_visual_reviewer_its_brief_requires"
+        },
+        {
+          "behavior": "capped visual review says fail the unit",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-iterate/tests/test_runner_spawn_guard.py::test_a_capped_visual_review_fails_the_unit_instead_of_being_delegated"
+        },
+        {
+          "behavior": "hook composes as a subprocess",
+          "disposition": "tested",
+          "evidence": "plugins/shipwright-iterate/tests/test_runner_spawn_guard_integration.py::test_a_runner_gets_three_visual_reviews_and_no_fourth",
+          "category": "integration"
+        },
+        {
+          "behavior": "refusal names field and rule",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_iterate_visual_evidence.py::test_a_refused_verdict_names_the_faulty_field_and_the_rule"
+        },
+        {
+          "behavior": "all faulty fields named at once",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_iterate_visual_evidence.py::test_every_faulty_field_of_a_verdict_is_named_at_once"
+        },
+        {
+          "behavior": "over-long screen state named",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_iterate_visual_evidence.py::test_an_overlong_screen_state_is_named_too"
+        },
+        {
+          "behavior": "reviewer is told the limit",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_iterate_visual_evidence.py::test_the_reviewer_is_told_the_limit"
+        },
+        {
+          "behavior": "helper imports installed package with typed callbacks",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_playwright_setup_browser_verify.py::test_the_helper_imports_the_package_the_setup_installs"
+        },
+        {
+          "behavior": "template change forces listing the old hash",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_playwright_setup_browser_verify.py::test_a_template_change_cannot_merge_without_listing_the_old_one"
+        },
+        {
+          "behavior": "absent helper created",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_playwright_setup_browser_verify.py::test_an_absent_helper_is_created"
+        },
+        {
+          "behavior": "untouched old copy replaced and reported",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_playwright_setup_browser_verify.py::test_an_untouched_old_copy_is_replaced_and_reported"
+        },
+        {
+          "behavior": "other content left alone and reported",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_playwright_setup_browser_verify.py::test_any_other_content_is_left_alone_and_said_so"
+        },
+        {
+          "behavior": "current copy silent, missing Node types noted",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_playwright_setup_browser_verify.py::test_a_current_copy_is_not_reported_and_missing_node_types_are"
+        }
+      ],
+      "counts": {
+        "testable": 13,
+        "tested": 13,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 2,
+        "covered_acs": 2
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run python .shipwright/runs/iterate-2026-12-23-visual-review-chain/f05_runner.py",
+      "exit_code": 0,
+      "tests_run": 55,
+      "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\visual-review-chain\\.shipwright\\runs\\iterate-2026-12-23-visual-review-chain\\surface_verification.log",
+      "timestamp": "2026-12-23T22:25:26.775Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-23-visual-review-chain",
+    "commit": "ce64c5faf5922887067f71e7ff5737beee663cf4",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}

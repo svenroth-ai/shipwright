@@ -3,7 +3,7 @@
 - **Run ID:** iterate-2026-12-23-visual-review-chain
 - **Type:** bug
 - **Complexity:** medium (cross_component: a hook changes)
-- **Status:** draft
+- **Status:** implemented
 
 ## Goal
 Make the visual delivery review usable end to end: a campaign runner can start the reviewer (#1347), a refused
@@ -20,17 +20,17 @@ check still passes where Node types are installed (#1348).
   project that already has it.
 
 ## Acceptance Criteria
-- [ ] The guard allows `visual-reviewer` from a runner, denies the 4th spawn, and its deny text for this
+- [x] The guard allows `visual-reviewer` from a runner, denies the 4th spawn, and its deny text for this
   reviewer says `status:"failed"` with `error` starting `visual_review_blocked:` and nothing committed,
   never `not_run`/3f-bis. The cap of 3 is a deliberate choice.
-- [ ] A refused verdict names the field and the rule (too long with the actual length and the limit, empty or
+- [x] A refused verdict names the field and the rule (too long with the actual length and the limit, empty or
   not text, missing key, unexpected key such as `differences` on a screen without a design).
-- [ ] `agents/visual-reviewer.md` states the 500 character limit.
-- [ ] The template imports from `@playwright/test`, types `msg` and `err`, and passes `tsc --strict` with only
+- [x] `agents/visual-reviewer.md` states the 500 character limit.
+- [x] The template imports from `@playwright/test`, types `msg` and `err`, and passes `tsc --strict` with only
   `@playwright/test`, `tsx` and Node types installed.
-- [ ] The setup replaces a copy that matches an earlier shipped template (line endings ignored) and leaves any
+- [x] The setup replaces a copy that matches an earlier shipped template (line endings ignored) and leaves any
   other content alone. Both outcomes are reported in `actions`, naming the file.
-- [ ] A test pins the current template's hash, so a template change cannot merge without listing the old one.
+- [x] A test pins the current template's hash, so a template change cannot merge without listing the old one.
 
 **Pre-build AC record (Step 2a):** restore FR-01.11/AC159, plus two added criteria under FR-01.11.
 
