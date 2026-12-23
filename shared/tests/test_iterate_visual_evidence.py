@@ -90,8 +90,10 @@ def test_a_refused_verdict_names_the_faulty_field_and_the_rule():
     view = lambda r: r["screens"]["board"]["desktop"]
     assert "board / desktop: unexpected key differences (this screen declares no design)" == _problem(
         lambda r: view(r).update(differences="none"))
-    assert "board / desktop: missing key usability" == _problem(lambda r: view(r).pop("usability"))
-    assert "board / desktop: missing key differences" == _problem(lambda r: view(r).pop("differences"), mockup=True)
+    without_usability = _problem(lambda r: view(r).pop("usability"))
+    assert without_usability == "board / desktop: missing key usability"
+    without_differences = _problem(lambda r: view(r).pop("differences"), mockup=True)
+    assert without_differences == "board / desktop: missing key differences"
 
 
 @pytest.mark.covers("FR-01.11/AC167")
@@ -119,7 +121,8 @@ def test_the_reviewer_is_told_the_limit():
 
 @pytest.mark.covers("FR-01.11/AC167")
 def test_a_wrong_top_level_shape_is_named_too():
-    assert _problem(lambda r: r.pop("scope")) == "verdict: missing key scope"
+    without_scope = _problem(lambda r: r.pop("scope"))
+    assert without_scope == "verdict: missing key scope"
     assert _problem(lambda r: r.update(notes="x")) == "verdict: unexpected key notes"
     assert _problem(lambda r: r.update(verdict="approved")) == "the verdict must be approve, reject or no-visible-effect"
     assert _problem(lambda r: r.update(verdict="reject", scope="Overflow")) == (
