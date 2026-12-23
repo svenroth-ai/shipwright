@@ -1,0 +1,37 @@
+{
+  "stage": "spec-compliance",
+  "reviewed_commit": "de1df4ebb92a57bf1a2d5c596c7602b993873db1",
+  "verdict": "REJECT",
+  "spec_citations": [
+    {
+      "spec_ref": ".shipwright/planning/iterate/2026-12-23-visual-review-chain.md:L26-L27 (AC 2: 'A refused verdict names the field and the rule (too long with the actual length and the limit, empty or not text, missing key, unexpected key ...)'); same promise in .shipwright/planning/01-adopted/spec.md:L1117 (AC167)",
+      "divergence": "Missing and unexpected keys are named only inside a per-viewport assessment. A verdict that lacks a top-level key (e.g. `scope` or `screens`) or carries an extra one is still refused with the generic 'missing or malformed independent visual review', which names neither the key nor the rule. The branch is reached from `iterate_visual.py record`, because `_read` only checks that the reply is a JSON object. No new test covers it. Fix: report the missing and unexpected top-level keys by name, as `_screen_review_problems` already does. In the same pass, these format faults also go unnamed: a missing or unknown screen id gives only 'every affected screen must be reviewed' (line 94), and an unknown `verdict` value such as 'approved' gives 'the independent reviewer did not approve' (line 87).",
+      "diff_location": "shared/scripts/lib/iterate_visual_evidence.py:83",
+      "kind": "unfaithful"
+    }
+  ],
+  "ac_verdicts": [
+    {
+      "ac": "FR-01.11.AC159",
+      "verdict": "matches",
+      "diff_location": "plugins/shipwright-iterate/scripts/hooks/runner_spawn_guard.py:41",
+      "reason": "A campaign runner can now start the independent reviewer (three spawns, the fourth fails the unit), and recording still refuses anything but a complete accepted verdict for both widths on the current revision.",
+      "weakens": false
+    },
+    {
+      "ac": "item-2",
+      "verdict": "diverges",
+      "diff_location": "shared/scripts/lib/iterate_visual_evidence.py:83",
+      "reason": "A verdict with a missing or unexpected top-level key is refused as 'missing or malformed independent visual review' without naming the field or the rule; the length limit is stated to the reviewer as promised.",
+      "weakens": false
+    },
+    {
+      "ac": "item-3",
+      "verdict": "matches",
+      "diff_location": "shared/scripts/playwright_setup.py:64",
+      "reason": "The template imports from the installed package with typed callbacks, and a copy matching the listed earlier template is replaced and reported; read from code only, I did not run tsc or check in git history that only one earlier template was ever shipped.",
+      "weakens": false
+    }
+  ],
+  "summary": "1 acceptance criterion not fully met (AC 2 / AC167): top-level missing or unexpected keys in a verdict are still refused with a generic message. The other five criteria (spawn guard and deny text, 500 character limit in the agent prompt, template, setup replacement and reporting, pinned hash) match the spec by reading; I ran no tests. Code-reviewer stays gated until this is fixed."
+}

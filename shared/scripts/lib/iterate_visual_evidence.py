@@ -79,23 +79,34 @@ def _screen_problem(screen: object) -> str | None:
 
 
 def _review_problem(review: object, capture: dict, screens: dict[str, bool]) -> str | None:
-    if not isinstance(review, dict) or set(review) != {"digest", "verdict", "scope", "screens"}:
+    if not isinstance(review, dict):
         return "missing or malformed independent visual review"
+    if problems := _key_problems("verdict", {"digest", "verdict", "scope", "screens"}, review):
+        return "; ".join(problems)
     if review["digest"] != evidence_digest(capture):
         return "the reviewer verdict is not for this capture"
-    if review["verdict"] not in ("approve", "no-visible-effect"):
+    if review["verdict"] == "reject":
         return "the independent reviewer did not approve"
+    if review["verdict"] not in ("approve", "no-visible-effect"):
+        return "the verdict must be approve, reject or no-visible-effect"
     problems = [_text_problem("scope", review["scope"])]
     checked = review["screens"]
     if review["verdict"] == "no-visible-effect":
         if checked != {}:
             problems.append("a no-visible-effect response must not carry layout approvals")
-    elif not screens or not isinstance(checked, dict) or checked.keys() != screens.keys():
+    elif not screens or not isinstance(checked, dict):
         problems.append("every affected screen must be reviewed")
+    elif checked.keys() != screens.keys():
+        problems += _key_problems("screens", set(screens), checked)
     else:
         for screen_id, design in screens.items():
             problems += _screen_review_problems(screen_id, design, checked[screen_id])
     return "; ".join(p for p in problems if p) or None
+
+
+def _key_problems(where: str, expected: set, found: dict) -> list[str]:
+    return ([f"{where}: missing key {key}" for key in sorted(expected - found.keys())]
+            + [f"{where}: unexpected key {key}" for key in sorted(found.keys() - expected)])
 
 
 def _screen_review_problems(screen_id: str, design: bool, views: object) -> list[str]:

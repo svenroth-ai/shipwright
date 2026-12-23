@@ -116,3 +116,13 @@ def test_the_reviewer_is_told_the_limit():
     agent = Path(__file__).resolve().parents[2] / "plugins/shipwright-iterate/agents/visual-reviewer.md"
     assert f"at most {NOTE_LIMIT} characters" in agent.read_text(encoding="utf-8")
 
+
+@pytest.mark.covers("FR-01.11/AC167")
+def test_a_wrong_top_level_shape_is_named_too():
+    assert _problem(lambda r: r.pop("scope")) == "verdict: missing key scope"
+    assert _problem(lambda r: r.update(notes="x")) == "verdict: unexpected key notes"
+    assert _problem(lambda r: r.update(verdict="approved")) == "the verdict must be approve, reject or no-visible-effect"
+    assert _problem(lambda r: r.update(verdict="reject")) == "the independent reviewer did not approve"
+    renamed = lambda r: r["screens"].update(bord=r["screens"].pop("board"))
+    assert _problem(renamed) == "screens: missing key board; screens: unexpected key bord"
+
