@@ -2042,8 +2042,8 @@ lifts it.
 #### `runner_spawn_guard.py`
 
 A `sub-iterate-runner` may spawn only `architecture-internal-reviewer`, `opus-plan-reviewer`,
-`spec-reviewer`, `code-reviewer`, `doubt-reviewer` (prefix `shipwright-*:` ignored; a missing
-`subagent_type` is denied), plus `panel-voice` for the panel unit Tq of a conversion campaign (cap
+`spec-reviewer`, `code-reviewer`, `doubt-reviewer`, `visual-reviewer` (prefix `shipwright-*:` ignored; a missing
+`subagent_type` is denied; past the cap a `visual-reviewer` deny fails the unit instead of delegating), plus `panel-voice` for the panel unit Tq of a conversion campaign (cap
 500, one per candidate). A 4th spawn of one other type per runner is denied (counts in
 `.shipwright/runtime/runner-spawns/<agent_id>.json`). Recognised from `agent_id` + `agent_type`;
 others are untouched. Fail-open; `SHIPWRIGHT_RUNNER_SPAWN_GUARD=off`. Cooperative enforcement, not

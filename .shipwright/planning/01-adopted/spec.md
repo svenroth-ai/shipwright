@@ -1114,6 +1114,10 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-15-intent-confirm-command)
 - (E) [AC166] Given the iterate skill text names a command line for a Shipwright script, when the test suite runs, then the suite fails if the script does not exist at that path, the sub-command is not one the script offers, or a flag the script requires is missing, so a session never learns an input shape from an error.
   (iterate-2026-12-15-skill-command-contract-test)
+- (E) [AC167] Given the independent reviewer's visual verdict breaks a format rule, when the shipwright-iterate skill records it, then the refusal names the faulty field and the broken rule, and the reviewer is told the length limit beforehand.
+  (iterate-2026-12-23-visual-review-chain)
+- (E) [AC168] Given a project with Node types installed, when the browser setup for the visual review has prepared it, then its strict type check still passes and an untouched helper written by an earlier Shipwright version is brought up to date.
+  (iterate-2026-12-23-visual-review-chain)
 
 <a id="fr-0112"></a>
 

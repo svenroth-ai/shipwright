@@ -1,0 +1,5 @@
+{"items": [
+ {"kind": "restore", "restores_ac": "FR-01.11.AC159"},
+ {"kind": "add", "owner_fr": "FR-01.11", "new_text": "Given the independent reviewer's visual verdict breaks a format rule, when the shipwright-iterate skill records it, then the refusal names the faulty field and the broken rule, and the reviewer is told the length limit beforehand."},
+ {"kind": "add", "owner_fr": "FR-01.11", "new_text": "Given a project with Node types installed, when the browser setup for the visual review has prepared it, then its strict type check still passes and an untouched helper written by an earlier Shipwright version is brought up to date."}
+]}

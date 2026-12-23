@@ -14,7 +14,8 @@ generated `playwright.config.ts` lives next to it.
 Actions (all idempotent):
 1. Creates e2e/ directory if absent
 2. Copies playwright.config.ts from template if absent
-3. Copies browser-verify.ts from template if absent
+3. Copies browser-verify.ts from template if absent, and replaces a copy that is
+   an untouched earlier template (any other content stays; commit a replaced file)
 4. Installs @playwright/test as devDependency if absent
 5. Installs Chromium browser if not installed
 
@@ -24,6 +25,7 @@ Output (JSON):
 """
 
 import argparse
+import hashlib
 import json
 import shutil
 import subprocess
@@ -36,6 +38,34 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lib.cmd_resolver import resolve_executable  # noqa: E402
 import sys as _sys, pathlib as _pl; _p = str(_pl.Path(__file__).resolve().parents[0] / "lib"); _a = _p not in _sys.path; _a and _sys.path.append(_p); import shipwright_paths as _sp; _a and _sys.path.remove(_p)  # noqa: E402
+
+
+#: SHA-256 (line endings as LF) of every earlier shipped browser-verify.ts.template.
+#: Add the outgoing hash whenever the template changes (a test pins the current one).
+_SUPERSEDED_VERIFY_SHA256 = frozenset({
+    "2bae4c59c29d911183d05c4d258d8b3497c3cc32245508d1f57fd614c6dac942",  # imported `playwright`
+})
+
+
+def _lf_sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def _install_verify_helper(template: Path, target: Path) -> str | None:
+    """Create or upgrade ``e2e/browser-verify.ts``; the returned action is ``None`` when nothing needs saying."""
+    if not template.exists():
+        return None
+    if not target.exists():
+        shutil.copy2(template, target)
+        return "Created e2e/browser-verify.ts from template"
+    found = _lf_sha(target)
+    if found == _lf_sha(template):
+        return None
+    if found in _SUPERSEDED_VERIFY_SHA256:
+        shutil.copyfile(template, target)
+        return "Updated e2e/browser-verify.ts from an earlier shipped template; commit it with this change"
+    return ("e2e/browser-verify.ts differs from every shipped template, left unchanged; "
+            "it should import chromium from '@playwright/test'")
 
 
 def _find_shared_dir() -> Path:
@@ -118,9 +148,8 @@ def setup(
     # 3. Copy browser-verify.ts
     verify_path = e2e_dir / "browser-verify.ts"
     template_verify = templates_dir / "browser-verify.ts.template"
-    if not verify_path.exists() and template_verify.exists():
-        shutil.copy2(template_verify, verify_path)
-        actions.append("Created e2e/browser-verify.ts from template")
+    if note := _install_verify_helper(template_verify, verify_path):
+        actions.append(note)
 
     # 4. Install @playwright/test if not in devDependencies
     npm = resolve_executable("npm")
@@ -164,6 +193,9 @@ def setup(
                 actions.append(f"WARN: tsx install failed (rc={r.returncode}); continuing")
         except (subprocess.TimeoutExpired, OSError):
             actions.append("WARN: tsx install raised; continuing")
+
+    if not _has_package(setup_dir, "@types/node"):
+        actions.append("NOTE: @types/node is not installed; a strict type check of e2e/browser-verify.ts needs it")
 
     # 6. Install Chromium browser
     try:

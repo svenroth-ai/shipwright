@@ -1,0 +1,7 @@
+Goal: Make the visual delivery review usable end to end
+Reason: GitHub issues 1347, 1350 and 1348: runner denied the reviewer, refusals named the wrong cause, setup broke a type check
+Reference: #1347
+AC item: {"confirmed": false, "decided_by": "code", "kind": "restore", "restores_ac": "FR-01.11.AC159"}
+AC item: {"confirmed": false, "decided_by": "code", "kind": "add", "new_text": "Given the independent reviewer's visual verdict breaks a format rule, when the shipwright-iterate skill records it, then the refusal names the faulty field and the broken rule, and the reviewer is told the length limit beforehand.", "owner_fr": "FR-01.11"}
+AC item: {"confirmed": false, "decided_by": "code", "kind": "add", "new_text": "Given a project with Node types installed, when the browser setup for the visual review has prepared it, then its strict type check still passes and an untouched helper written by an earlier Shipwright version is brought up to date.", "owner_fr": "FR-01.11"}
+AC decisions: [{"ac": "FR-01.11.AC159", "mode": "auto", "answer": "auto", "kind": "restore", "answered_via": "none", "decided_by": "code", "confirmed": false}, {"ac": "FR-01.11.new", "mode": "auto", "answer": "auto", "kind": "add", "answered_via": "none", "decided_by": "code", "confirmed": false}, {"ac": "FR-01.11.new", "mode": "auto", "answer": "auto", "kind": "add", "answered_via": "none", "decided_by": "code", "confirmed": false}]

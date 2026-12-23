@@ -2,10 +2,11 @@
 
 import copy
 import hashlib
+from pathlib import Path
 
 import pytest
 
-from lib.iterate_visual_evidence import evidence_digest, validate_evidence
+from lib.iterate_visual_evidence import NOTE_LIMIT, evidence_digest, validate_evidence
 
 RUN = "iterate-2026-12-10-visual-review"
 TREE = hashlib.sha256(b"application").hexdigest()
@@ -74,3 +75,44 @@ def test_no_visible_effect_keeps_the_frontend_browser_floor():
     value["review"]["digest"] = evidence_digest(value["capture"])
     assert validate_evidence(value, RUN, TREE, frontend=False) is None
     assert validate_evidence(value, RUN, TREE, frontend=True)
+
+
+def _problem(change, *, mockup=False):
+    value = proof(mockup=mockup)
+    change(value["review"])
+    return validate_evidence(value, RUN, TREE, frontend=True)
+
+
+@pytest.mark.covers("FR-01.11/AC167")
+def test_a_refused_verdict_names_the_faulty_field_and_the_rule():
+    assert _problem(lambda r: r.update(scope="x" * 503)) == "scope is 503 characters; the limit is 500"
+    assert "scope is empty or not text" in _problem(lambda r: r.update(scope="  "))
+    view = lambda r: r["screens"]["board"]["desktop"]
+    assert "board / desktop: unexpected key differences (this screen declares no design)" == _problem(
+        lambda r: view(r).update(differences="none"))
+    assert "board / desktop: missing key usability" == _problem(lambda r: view(r).pop("usability"))
+    assert "board / desktop: missing key differences" == _problem(lambda r: view(r).pop("differences"), mockup=True)
+
+
+@pytest.mark.covers("FR-01.11/AC167")
+def test_every_faulty_field_of_a_verdict_is_named_at_once():
+    def break_two(review):
+        review["scope"] = "x" * 501
+        review["screens"]["board"]["phone"]["layout"] = 7
+    message = _problem(break_two)
+    assert "scope is 501 characters" in message and "board / phone: layout is empty or not text" in message
+
+
+@pytest.mark.covers("FR-01.11/AC167")
+def test_an_overlong_screen_state_is_named_too():
+    value = proof()
+    value["capture"]["screens"][0]["state"] = "x" * 501
+    value["review"]["digest"] = evidence_digest(value["capture"])
+    assert "state is 501 characters; the limit is 500" in validate_evidence(value, RUN, TREE, frontend=True)
+
+
+@pytest.mark.covers("FR-01.11/AC167")
+def test_the_reviewer_is_told_the_limit():
+    agent = Path(__file__).resolve().parents[2] / "plugins/shipwright-iterate/agents/visual-reviewer.md"
+    assert f"at most {NOTE_LIMIT} characters" in agent.read_text(encoding="utf-8")
+

@@ -22,7 +22,7 @@ Code derives candidate scope from the application diff; `review_required: false`
 
    This binds the screen inventory and explicit references before capture. Do not declare anything for a PR outside visual scope. When the checker needs a scope judgment but not a browser capture, an empty manifest is valid. If the design is unavailable, preserve the declaration and stop; do not remove the reference to pass the check. Include the states that expose actions below the initial viewport, using existing in-page interactions to bring them into view.
 
-   For a non-empty manifest, prepare Playwright and Chromium before the capture, including in a fresh trivial or small worktree. If setup fails, stop; no review can replace a missing browser capture.
+   For a non-empty manifest, prepare Playwright and Chromium before the capture, including in a fresh trivial or small worktree. If setup fails, stop; no review can replace a missing browser capture. If the setup reports an updated `e2e/browser-verify.ts`, commit that file with the change.
 
    ```bash
    uv run "{shared_root}/scripts/playwright_setup.py" --cwd "{project_root}"

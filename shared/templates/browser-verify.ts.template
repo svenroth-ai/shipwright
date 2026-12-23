@@ -18,7 +18,7 @@
  *   }
  */
 
-import { chromium } from 'playwright';
+import { chromium, type ConsoleMessage } from '@playwright/test';
 import { writeFileSync, mkdirSync } from 'fs';
 import { resolve, dirname } from 'path';
 
@@ -47,14 +47,14 @@ async function verify(): Promise<VerifyResult> {
   const page = await browser.newPage();
 
   // Collect console errors
-  page.on('console', (msg) => {
+  page.on('console', (msg: ConsoleMessage) => {
     if (msg.type() === 'error') {
       consoleErrors.push(msg.text());
     }
   });
 
   // Collect uncaught exceptions
-  page.on('pageerror', (err) => {
+  page.on('pageerror', (err: Error) => {
     consoleErrors.push(`Uncaught: ${err.message}`);
   });
 
