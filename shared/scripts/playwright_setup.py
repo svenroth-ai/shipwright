@@ -55,6 +55,13 @@ def _install_verify_helper(template: Path, target: Path) -> str | None:
     """Create or upgrade ``e2e/browser-verify.ts``; the returned action is ``None`` when nothing needs saying."""
     if not template.exists():
         return None
+    try:
+        return _create_or_upgrade(template, target)
+    except OSError as e:  # the helper is not needed for the install steps that follow
+        return f"WARN: could not check or update e2e/browser-verify.ts: {e}; continuing"
+
+
+def _create_or_upgrade(template: Path, target: Path) -> str | None:
     if not target.exists():
         shutil.copy2(template, target)
         return "Created e2e/browser-verify.ts from template"
@@ -64,8 +71,8 @@ def _install_verify_helper(template: Path, target: Path) -> str | None:
     if found in _SUPERSEDED_VERIFY_SHA256:
         shutil.copyfile(template, target)
         return "Updated e2e/browser-verify.ts from an earlier shipped template; commit it with this change"
-    return ("e2e/browser-verify.ts differs from every shipped template, left unchanged; "
-            "it should import chromium from '@playwright/test'")
+    hint = "" if b"@playwright/test" in target.read_bytes() else "; it should import chromium from '@playwright/test'"
+    return "e2e/browser-verify.ts differs from every shipped template, left unchanged" + hint
 
 
 def _find_shared_dir() -> Path:
@@ -73,15 +80,14 @@ def _find_shared_dir() -> Path:
     return Path(__file__).resolve().parent.parent
 
 
-def _has_package(cwd: Path, package: str) -> bool:
-    """Check if a package is in package.json devDependencies."""
+def _has_package(cwd: Path, package: str, sections: tuple[str, ...] = ("devDependencies",)) -> bool:
+    """Check if a package is in one of these package.json sections."""
     pkg_json = cwd / "package.json"
     if not pkg_json.exists():
         return False
     try:
         data = json.loads(pkg_json.read_text(encoding="utf-8"))
-        dev_deps = data.get("devDependencies", {})
-        return package in dev_deps
+        return any(package in data.get(section, {}) for section in sections)
     except (json.JSONDecodeError, OSError):
         return False
 
@@ -194,7 +200,7 @@ def setup(
         except (subprocess.TimeoutExpired, OSError):
             actions.append("WARN: tsx install raised; continuing")
 
-    if not _has_package(setup_dir, "@types/node"):
+    if not _has_package(setup_dir, "@types/node", sections=("devDependencies", "dependencies")):
         actions.append("NOTE: @types/node is not installed; a strict type check of e2e/browser-verify.ts needs it")
 
     # 6. Install Chromium browser

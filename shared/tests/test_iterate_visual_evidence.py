@@ -123,6 +123,7 @@ def test_a_wrong_top_level_shape_is_named_too():
     assert _problem(lambda r: r.update(notes="x")) == "verdict: unexpected key notes"
     assert _problem(lambda r: r.update(verdict="approved")) == "the verdict must be approve, reject or no-visible-effect"
     assert _problem(lambda r: r.update(verdict="reject")) == "the independent reviewer did not approve"
+    assert _problem(lambda r: r["screens"]["board"].update(tablet={})) == "board: unexpected key tablet"
     renamed = lambda r: r["screens"].update(bord=r["screens"].pop("board"))
     assert _problem(renamed) == "screens: missing key board; screens: unexpected key bord"
 

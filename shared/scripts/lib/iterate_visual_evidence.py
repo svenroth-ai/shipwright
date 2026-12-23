@@ -110,8 +110,10 @@ def _key_problems(where: str, expected: set, found: dict) -> list[str]:
 
 
 def _screen_review_problems(screen_id: str, design: bool, views: object) -> list[str]:
-    if not isinstance(views, dict) or views.keys() != VIEWPORTS.keys():
+    if not isinstance(views, dict):
         return [f"{screen_id}: both desktop and phone must be reviewed"]
+    if problems := _key_problems(screen_id, set(VIEWPORTS), views):
+        return problems
     fields = {"layout", "usability"} | ({"differences"} if design else set())
     problems = []
     for name, judgment in views.items():

@@ -93,3 +93,29 @@ def test_a_current_copy_is_not_reported_and_missing_node_types_are(tmp_path, mon
     content, actions = _run(tmp_path, monkeypatch, TEMPLATE.read_bytes(), node_types=False)
     assert content == TEMPLATE.read_bytes()
     assert len(actions) == 1 and "@types/node" in actions[0]
+
+
+@pytest.mark.covers("FR-01.11/AC168")
+def test_a_customised_helper_with_the_right_import_gets_no_import_hint(tmp_path, monkeypatch):
+    content = b"// mine\nimport { chromium } from '@playwright/test';\n"
+    after, actions = _run(tmp_path, monkeypatch, content)
+    assert after == content and "left unchanged" in actions[0] and "should import" not in actions[0]
+
+
+@pytest.mark.covers("FR-01.11/AC168")
+def test_a_helper_that_cannot_be_read_does_not_stop_the_setup(tmp_path, monkeypatch):
+    (tmp_path / "e2e" / "browser-verify.ts").mkdir(parents=True)
+    (tmp_path / "package.json").write_text(
+        json.dumps({"dependencies": {"@types/node": "22"}, "devDependencies": {"@playwright/test": "1", "tsx": "4"}}),
+        encoding="utf-8")
+
+    class _Done:
+        returncode, stdout, stderr = 0, "", ""
+
+    monkeypatch.setattr(playwright_setup.subprocess, "run", lambda cmd, **kw: _Done())
+    monkeypatch.setattr(playwright_setup, "resolve_executable", lambda n: n)
+    result = playwright_setup.setup(tmp_path)
+    assert result["success"] is True
+    assert any(a.startswith("WARN: could not check or update") for a in result["actions"])
+    assert not any("@types/node" in a for a in result["actions"])
+
