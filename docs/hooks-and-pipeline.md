@@ -2042,12 +2042,11 @@ lifts it.
 #### `runner_spawn_guard.py`
 
 A `sub-iterate-runner` may spawn only `architecture-internal-reviewer`, `opus-plan-reviewer`,
-`spec-reviewer`, `code-reviewer`, `doubt-reviewer`, `visual-reviewer` (prefix `shipwright-*:` ignored; a missing
-`subagent_type` is denied; past the cap a `visual-reviewer` deny fails the unit instead of delegating), plus `panel-voice` for the panel unit Tq of a conversion campaign (cap
+`spec-reviewer`, `code-reviewer`, `doubt-reviewer`, `visual-reviewer` (prefix `shipwright-*:` ignored; no
+`subagent_type`: denied; a `visual-reviewer` over cap fails the unit), plus `panel-voice` for conversion unit Tq (cap
 500, one per candidate). A 4th spawn of one other type per runner is denied (counts in
 `.shipwright/runtime/runner-spawns/<agent_id>.json`). Recognised from `agent_id` + `agent_type`;
-others are untouched. Fail-open; `SHIPWRIGHT_RUNNER_SPAWN_GUARD=off`. Cooperative enforcement, not
-an adversarial boundary.
+Fail-open; `SHIPWRIGHT_RUNNER_SPAWN_GUARD=off`. Not an adversarial boundary.
 
 #### Intent confirmation hook (`intent_confirmation_hook.py`)
 
@@ -4301,7 +4300,7 @@ Every FEATURE/CHANGE/BUG iterate classifies spec impact at Step 2 (ADD / MODIFY 
 | Script | Self-healing | Details |
 |---|---|---|
 | `dev_server.py` | reads `dev_url` from `shipwright_build_config.json` only when no profile is named, the profile is a reserved sentinel (`generic`, `detecting`), or the profile declares neither `services` nor `dev_server` | an unknown, corrupt or too-new profile is an error (non-zero exit, `kind` in JSON), never this fallback |
-| `playwright_setup.py` | substitutes the build config's port into the template; creates `e2e/browser-verify.ts` or replaces an untouched earlier template of it (reported in `actions`) | no hardcoded port 3000, no overwrite of an edited helper |
+| `playwright_setup.py` | build config port into the template; creates/upgrades unedited `e2e/browser-verify.ts` | no hardcoded port 3000 |
 
 **Stack-profile reads.** Loaders never open `shared/profiles/<name>.json` themselves: they resolve the NAME through `shared/scripts/profile_resolver.py` (project `.shipwright/profiles/` > user `~/.shipwright/profiles/` > bundled, first file wins, no fall-through) via `shared/scripts/profile_consumer.py`. Each resolution logs `source=` (and a shadow warning for a reused bundled name) to stderr; the JSON carries `profile_source`. Skill prose uses `resolve_profile.py` or hands the name to a loader. Guards: `shared/tests/test_stack_profile_prose_guard.py` (markdown, `hooks.json`) and `shared/tests/test_stack_profile_py_guard.py` (no `*.py` builds a profile path; no resolver error is swallowed). `docs/stack-profiles.md`.
 
