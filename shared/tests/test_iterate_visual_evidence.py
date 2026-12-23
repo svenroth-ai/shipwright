@@ -122,7 +122,11 @@ def test_a_wrong_top_level_shape_is_named_too():
     assert _problem(lambda r: r.pop("scope")) == "verdict: missing key scope"
     assert _problem(lambda r: r.update(notes="x")) == "verdict: unexpected key notes"
     assert _problem(lambda r: r.update(verdict="approved")) == "the verdict must be approve, reject or no-visible-effect"
-    assert _problem(lambda r: r.update(verdict="reject")) == "the independent reviewer did not approve"
+    assert _problem(lambda r: r.update(verdict="reject", scope="Overflow")) == (
+        "the independent reviewer did not approve; blocking reason: Overflow")
+    assert _problem(lambda r: r.update(verdict="reject", scope="x" * 501)).endswith("limit is 500")
+    both = lambda r: (r["screens"]["board"].update(tablet={}), r["screens"]["board"]["desktop"].update(layout=""))
+    assert _problem(both) == "board: unexpected key tablet; board / desktop: layout is empty or not text"
     assert _problem(lambda r: r["screens"]["board"].update(tablet={})) == "board: unexpected key tablet"
     renamed = lambda r: r["screens"].update(bord=r["screens"].pop("board"))
     assert _problem(renamed) == "screens: missing key board; screens: unexpected key bord"

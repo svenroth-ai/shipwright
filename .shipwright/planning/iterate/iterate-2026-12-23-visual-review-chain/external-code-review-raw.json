@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "- **Category: spec**\n- **Severity: medium**\n- **File:line \u2014** `shared/scripts/lib/iterate_visual_evidence.py:88`\n- **Finding:** A `reject` verdict returns before `scope` is checked. A rejection with an empty, non-text, or 503-character `scope` receives the same generic refusal as a well-formed rejection. The reviewer prompt requires a concrete blocking reason in `scope` and applies the 500-character limit to it.\n- **Suggestion:** Validate `scope` before handling `reject`. Report the field violation for malformed rejections and include the blocking reason when `scope` is valid.\n\n- **Category: spec**\n- **Severity: medium**\n- **File:line \u2014** `shared/scripts/lib/iterate_visual_evidence.py:100`\n- **Finding:** A missing or unexpected screen key skips validation of every screen that is present. An unexpected viewport key also skips validation of the expected viewports. For example, adding `tablet` to `board` hides a 503-character `board / desktop / layout` finding. The aggregation test exercises two invalid text values but misses these combinations.\n- **Suggestion:** Accumulate key errors, then validate the expected screens and viewports that are present. Add a test combining an unexpected viewport with an invalid finding in a valid viewport.\n\n- **Category: bug**\n- **Severity: medium**\n- **File:line \u2014** `shared/scripts/playwright_setup.py:73`\n- **Finding:** The upgrade stages its write at the fixed path `e2e/browser-verify.ts.tmp`. If that file already exists, setup overwrites and consumes it. Concurrent setup runs can also write to the same staging file, defeating the atomic replacement.\n- **Suggestion:** Create a uniquely named temporary file in the target directory, close it before calling `os.replace`, and clean it up if replacement fails.\n\n**Ship-with-fixes.** The diff covers the runner allowlist and cap, the reviewer prompt, and the Playwright import change. Fix the remaining diagnostic gaps and staging-file collision before shipping.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "## Findings\n\n- Category: test\n- Severity: medium\n- File: `plugins/shipwright-iterate/tests/test_runner_spawn_guard.py:126-139` (and the interaction with the pre-existing panel-voice cap test)\n- Finding: The two new unit tests call `guard.handle_payload` directly in the process's current working directory. The integration test proves the guard persists spawn counts at `.shipwright/runtime/runner-spawns/<agent_id>.json` under the CWD. If the file has no autouse fixture that chdirs to a tmp dir (the diff shows none), these tests write a real count file for agent `it1` into the repo checkout \u2014 a second pytest run would start pre-capped and `test_a_capped_visual_review_fails_the_unit_instead_of_being_delegated` would fail at its first `assert ... is None`, and the repo tree is polluted by the test run.\n- Suggestion: Chdir (monkeypatch.chdir) to a tmp_path in these unit tests, or reset the runtime dir in a fixture, so spawn counts are per-run. Verify the pre-existing panel-voice test relies on such a fixture rather than luck.\n\n- Category: edge-case\n- Severity: low\n- File: `shared/scripts/lib/iterate_visual_evidence.py:113-116` (`_screen_review_problems`)\n- Finding: When a viewport key is missing or unexpected the function returns immediately, so a verdict that also has a bad `layout` text in the *other* viewport (or a too-long `differences`) reports only the key problem. This is inconsistent with the \"report all faulty fields at once\" behavior implemented at the review level, and a reviewer fixing the key fault could resubmit and hit a second refusal for a fault that was present but unreported.\n- Suggestion: Append the key problems and continue evaluating the shared viewports' assessments instead of returning early, or state that viewport-shape faults preempt field faults.\n\n- Category: edge-case\n- Severity: low\n- File: `plugins/shipwright-iterate/tests/test_runner_spawn_guard.py:124-127`\n- Finding: The test extracts the agent name by splitting the markdown on the literal `\"name: \"`. If `visual-reviewer.md` ever gains another earlier occurrence of that string (or reorders frontmatter), the test fails for a reason unrelated to the guard behavior it pins.\n- Suggestion: Parse the frontmatter block explicitly (first `name:` line) or just hardcode the expected literal `\"visual-reviewer\"` and assert the file declares it.\n\nI checked the rest against the spec: all six acceptance criteria are implemented (guard allows/denies with the `visual_review_blocked:` fail-unit text and no `not_run`/3f-bis for the visual reviewer; refusal messages name field, rule, actual length and limit; the reviewer prompt states 500; the template imports from `@playwright/test` with typed callbacks and the setup replaces only hash-matching old copies via tmp+`os.replace`, reporting both outcomes in `actions` naming the file; the pinned-hash test gates template changes; `@types/node` absence is disclosed as a NOTE). The `tsc --strict` claim matches the template change (chromium and `ConsoleMessage` are exported by `@playwright/test`). Error paths in `playwright_setup` now propagate accumulated `actions` on failure, and the OSError path is a WARN \u2014 both tested, including the npm-failure ordering. No security issues found.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-23-visual-review-chain",
+    "at": "2026-12-23T21:07:40.023290+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

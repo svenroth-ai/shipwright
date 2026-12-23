@@ -135,3 +135,6 @@ Verification command includes `plugins/shipwright-iterate/tests/test_runner_spaw
   failure result carries `actions`. (2) fixed - replaced via temporary file and `os.replace`. (3) rebutted -
   three visual reviews stay: the failure is closed and loud, the user can lift the guard, and the stated limit
   removes the main cause of wasted spawns. (4) fixed - `docs/hooks-and-pipeline.md` row.
+- External code review (openai=revise, glm=approve): fixed - a `reject` states its reason or its field fault; key
+  faults no longer hide field faults; unique temporary file. Rejected - test isolation (an autouse fixture already
+  redirects the spawn counter) and the name parsing in a test (frontmatter has one `name:`).

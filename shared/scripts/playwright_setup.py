@@ -31,6 +31,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -70,9 +71,13 @@ def _create_or_upgrade(template: Path, target: Path) -> str | None:
     if found == _lf_sha(template):
         return None
     if found in _SUPERSEDED_VERIFY_SHA256:
-        staged = target.with_name(target.name + ".tmp")
-        shutil.copyfile(template, staged)
-        os.replace(staged, target)  # never leave a half-written helper behind
+        handle, staged = tempfile.mkstemp(prefix=target.name, suffix=".tmp", dir=target.parent)
+        os.close(handle)
+        try:
+            shutil.copyfile(template, staged)
+            os.replace(staged, target)  # never leave a half-written helper behind
+        finally:
+            Path(staged).unlink(missing_ok=True)
         return "Updated e2e/browser-verify.ts from an earlier shipped template; commit it with this change"
     hint = "" if b"@playwright/test" in target.read_bytes() else "; it should import chromium from '@playwright/test'"
     return "e2e/browser-verify.ts differs from every shipped template, left unchanged" + hint
@@ -176,7 +181,8 @@ def setup(
                 "success": False,
                 "error": f"npm install -D @playwright/test failed (rc={r.returncode}): {tail}",
                 "setup_dir": str(setup_dir),
-            }
+            "actions": actions,
+        }
         actions.append("Installed @playwright/test")
 
     # 5. Install tsx for running browser-verify.ts (non-critical — log on failure
@@ -221,7 +227,8 @@ def setup(
             "success": False,
             "error": f"`npx playwright install chromium` failed (rc={r.returncode}): {tail}",
             "setup_dir": str(setup_dir),
-        }
+        "actions": actions,
+    }
     actions.append("Installed Chromium browser")
 
     if not actions:

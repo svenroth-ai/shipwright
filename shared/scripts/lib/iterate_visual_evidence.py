@@ -86,7 +86,8 @@ def _review_problem(review: object, capture: dict, screens: dict[str, bool]) -> 
     if review["digest"] != evidence_digest(capture):
         return "the reviewer verdict is not for this capture"
     if review["verdict"] == "reject":
-        return "the independent reviewer did not approve"
+        why = _text_problem("scope", review["scope"]) or f"blocking reason: {review['scope']}"
+        return f"the independent reviewer did not approve; {why}"
     if review["verdict"] not in ("approve", "no-visible-effect"):
         return "the verdict must be approve, reject or no-visible-effect"
     problems = [_text_problem("scope", review["scope"])]
@@ -96,11 +97,10 @@ def _review_problem(review: object, capture: dict, screens: dict[str, bool]) -> 
             problems.append("a no-visible-effect response must not carry layout approvals")
     elif not screens or not isinstance(checked, dict):
         problems.append("every affected screen must be reviewed")
-    elif checked.keys() != screens.keys():
-        problems += _key_problems("screens", set(screens), checked)
     else:
-        for screen_id, design in screens.items():
-            problems += _screen_review_problems(screen_id, design, checked[screen_id])
+        problems += _key_problems("screens", set(screens), checked)
+        for screen_id in screens.keys() & checked.keys():
+            problems += _screen_review_problems(screen_id, screens[screen_id], checked[screen_id])
     return "; ".join(p for p in problems if p) or None
 
 
@@ -112,11 +112,9 @@ def _key_problems(where: str, expected: set, found: dict) -> list[str]:
 def _screen_review_problems(screen_id: str, design: bool, views: object) -> list[str]:
     if not isinstance(views, dict):
         return [f"{screen_id}: both desktop and phone must be reviewed"]
-    if problems := _key_problems(screen_id, set(VIEWPORTS), views):
-        return problems
     fields = {"layout", "usability"} | ({"differences"} if design else set())
-    problems = []
-    for name, judgment in views.items():
+    problems = _key_problems(screen_id, set(VIEWPORTS), views)
+    for name, judgment in ((n, views[n]) for n in VIEWPORTS if n in views):
         where = f"{screen_id} / {name}"
         if not isinstance(judgment, dict):
             problems.append(f"{where}: the assessment is not an object")
