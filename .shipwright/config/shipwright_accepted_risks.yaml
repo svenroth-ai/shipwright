@@ -69,24 +69,6 @@
 schema: 1
 
 acceptances:
-  - id: ar-2026-06-22-otel-baggage-dev-only
-    target: trivy-ignore
-    rule: CVE-2026-54285
-    scope:
-      paths:
-        - "plugins/shipwright-test/scripts/perf/package-lock.json"
-    expires: 2026-12-22
-    rationale_ref: iterate-2026-06-22-trivy-risk-accept
-    statement: >-
-      @opentelemetry/core 1.30.1 unbounded memory allocation in W3C Baggage
-      propagation. Transitive and dev-only: it reaches this repo solely through
-      the Lighthouse perf-runner (lighthouse -> @sentry/node -> @opentelemetry/*),
-      whose Sentry OTel tracing is never initialized, and the runner drives Chrome
-      with no untrusted Baggage header input, so the vulnerable path is not
-      reachable. The only fix (2.8.0) is a MAJOR bump the pinned tree refuses.
-      Re-fix when lighthouse ships an OTel-2.x dependency tree. Operational entry
-      lives in .trivyignore.yaml (Trivy's --ignorefile input).
-
   - id: ar-2026-07-03-gh-owned-mutable-action-tags
     target: semgrep-policy-toggle
     rule: SHIPWRIGHT_SEMGREP_ACCEPT_GH_OWNED_ACTION_TAGS
