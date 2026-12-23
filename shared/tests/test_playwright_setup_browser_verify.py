@@ -119,3 +119,26 @@ def test_a_helper_that_cannot_be_read_does_not_stop_the_setup(tmp_path, monkeypa
     assert any(a.startswith("WARN: could not check or update") for a in result["actions"])
     assert not any("@types/node" in a for a in result["actions"])
 
+
+@pytest.mark.covers("FR-01.11/AC168")
+@pytest.mark.parametrize("failing", ["install", "chromium"])
+def test_a_failed_install_never_hides_a_replaced_helper(tmp_path, monkeypatch, failing):
+    """npm failing leaves the old helper; a later chromium failure still reports the replacement."""
+    deps = {} if failing == "install" else {"@playwright/test": "1", "tsx": "4"}
+    (tmp_path / "package.json").write_text(json.dumps({"devDependencies": deps}), encoding="utf-8")
+    helper = tmp_path / "e2e" / "browser-verify.ts"
+    helper.parent.mkdir()
+    helper.write_bytes(_old_template())
+
+    class _Failed:
+        returncode, stdout, stderr = 1, "", "boom"
+
+    monkeypatch.setattr(playwright_setup.subprocess, "run", lambda cmd, **kw: _Failed())
+    monkeypatch.setattr(playwright_setup, "resolve_executable", lambda n: n)
+    result = playwright_setup.setup(tmp_path)
+    assert result["success"] is False
+    if failing == "install":
+        assert helper.read_bytes() == _old_template()
+    else:
+        assert any("Updated e2e/browser-verify.ts" in a for a in result["actions"])
+

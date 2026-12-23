@@ -4301,7 +4301,7 @@ Every FEATURE/CHANGE/BUG iterate classifies spec impact at Step 2 (ADD / MODIFY 
 | Script | Self-healing | Details |
 |---|---|---|
 | `dev_server.py` | reads `dev_url` from `shipwright_build_config.json` only when no profile is named, the profile is a reserved sentinel (`generic`, `detecting`), or the profile declares neither `services` nor `dev_server` | an unknown, corrupt or too-new profile is an error (non-zero exit, `kind` in JSON), never this fallback |
-| `playwright_setup.py` | substitutes the build config's port into the template | no hardcoded port 3000 |
+| `playwright_setup.py` | substitutes the build config's port into the template; creates `e2e/browser-verify.ts` or replaces an untouched earlier template of it (reported in `actions`) | no hardcoded port 3000, no overwrite of an edited helper |
 
 **Stack-profile reads.** Loaders never open `shared/profiles/<name>.json` themselves: they resolve the NAME through `shared/scripts/profile_resolver.py` (project `.shipwright/profiles/` > user `~/.shipwright/profiles/` > bundled, first file wins, no fall-through) via `shared/scripts/profile_consumer.py`. Each resolution logs `source=` (and a shadow warning for a reused bundled name) to stderr; the JSON carries `profile_source`. Skill prose uses `resolve_profile.py` or hands the name to a loader. Guards: `shared/tests/test_stack_profile_prose_guard.py` (markdown, `hooks.json`) and `shared/tests/test_stack_profile_py_guard.py` (no `*.py` builds a profile path; no resolver error is swallowed). `docs/stack-profiles.md`.
 

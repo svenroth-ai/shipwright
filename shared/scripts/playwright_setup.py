@@ -27,6 +27,7 @@ Output (JSON):
 import argparse
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -69,7 +70,9 @@ def _create_or_upgrade(template: Path, target: Path) -> str | None:
     if found == _lf_sha(template):
         return None
     if found in _SUPERSEDED_VERIFY_SHA256:
-        shutil.copyfile(template, target)
+        staged = target.with_name(target.name + ".tmp")
+        shutil.copyfile(template, staged)
+        os.replace(staged, target)  # never leave a half-written helper behind
         return "Updated e2e/browser-verify.ts from an earlier shipped template; commit it with this change"
     hint = "" if b"@playwright/test" in target.read_bytes() else "; it should import chromium from '@playwright/test'"
     return "e2e/browser-verify.ts differs from every shipped template, left unchanged" + hint
@@ -151,12 +154,6 @@ def setup(
         config_path.write_text(content, encoding="utf-8")
         actions.append("Created playwright.config.ts from template")
 
-    # 3. Copy browser-verify.ts
-    verify_path = e2e_dir / "browser-verify.ts"
-    template_verify = templates_dir / "browser-verify.ts.template"
-    if note := _install_verify_helper(template_verify, verify_path):
-        actions.append(note)
-
     # 4. Install @playwright/test if not in devDependencies
     npm = resolve_executable("npm")
     npx = resolve_executable("npx")
@@ -170,7 +167,7 @@ def setup(
                 timeout=120,
             )
         except (subprocess.TimeoutExpired, OSError) as e:
-            return {"success": False, "error": f"Failed to spawn npm install: {e}", "setup_dir": str(setup_dir)}
+            return {"success": False, "error": f"Failed to spawn npm install: {e}", "setup_dir": str(setup_dir), "actions": actions}
         if r.returncode != 0:
             # Surface stderr tail so the operator can act — previously this was
             # silently swallowed and "Installed @playwright/test" was appended.
@@ -200,6 +197,10 @@ def setup(
         except (subprocess.TimeoutExpired, OSError):
             actions.append("WARN: tsx install raised; continuing")
 
+    # 3 (run here): browser-verify.ts, only once the package it imports is installed
+    if note := _install_verify_helper(templates_dir / "browser-verify.ts.template", e2e_dir / "browser-verify.ts"):
+        actions.append(note)
+
     if not _has_package(setup_dir, "@types/node", sections=("devDependencies", "dependencies")):
         actions.append("NOTE: @types/node is not installed; a strict type check of e2e/browser-verify.ts needs it")
 
@@ -213,7 +214,7 @@ def setup(
             timeout=300,
         )
     except (subprocess.TimeoutExpired, OSError) as e:
-        return {"success": False, "error": f"Failed to spawn `npx playwright install`: {e}", "setup_dir": str(setup_dir)}
+        return {"success": False, "error": f"Failed to spawn `npx playwright install`: {e}", "setup_dir": str(setup_dir), "actions": actions}
     if r.returncode != 0:
         tail = (r.stderr or r.stdout or "")[-600:]
         return {

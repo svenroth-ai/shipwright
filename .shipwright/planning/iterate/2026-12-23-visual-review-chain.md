@@ -127,3 +127,11 @@ External plan review (glm=approve, openai=revise): accepted - pin test, integrat
 command, `actions` note when `@types/node` is absent, pin comment naming `_SUPERSEDED_VERIFY_SHA256`.
 Rejected - a higher spawn cap (the reviewer agent spawns nothing, 3 is deliberate).
 Verification command includes `plugins/shipwright-iterate/tests/test_runner_spawn_guard_integration.py`.
+
+## Review round dispositions
+- Code review (3 low, all fixed): `@types/node` also looked up in `dependencies`; an I/O error on the helper is a
+  WARN action; the import hint only where the file lacks `@playwright/test`. Also: an extra viewport key is named.
+- Doubt review: (1, medium) fixed - the helper is touched only after `@playwright/test` is installed and every
+  failure result carries `actions`. (2) fixed - replaced via temporary file and `os.replace`. (3) rebutted -
+  three visual reviews stay: the failure is closed and loud, the user can lift the guard, and the stated limit
+  removes the main cause of wasted spawns. (4) fixed - `docs/hooks-and-pipeline.md` row.
