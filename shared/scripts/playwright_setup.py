@@ -14,7 +14,8 @@ generated `playwright.config.ts` lives next to it.
 Actions (all idempotent):
 1. Creates e2e/ directory if absent
 2. Copies playwright.config.ts from template if absent
-3. Copies browser-verify.ts from template if absent
+3. Copies browser-verify.ts from template if absent, and replaces a copy that is
+   an untouched earlier template (any other content stays; commit a replaced file)
 4. Installs @playwright/test as devDependency if absent
 5. Installs Chromium browser if not installed
 
@@ -24,10 +25,13 @@ Output (JSON):
 """
 
 import argparse
+import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -38,20 +42,60 @@ from lib.cmd_resolver import resolve_executable  # noqa: E402
 import sys as _sys, pathlib as _pl; _p = str(_pl.Path(__file__).resolve().parents[0] / "lib"); _a = _p not in _sys.path; _a and _sys.path.append(_p); import shipwright_paths as _sp; _a and _sys.path.remove(_p)  # noqa: E402
 
 
+#: SHA-256 (line endings as LF) of every earlier shipped browser-verify.ts.template.
+#: Add the outgoing hash whenever the template changes (a test pins the current one).
+_SUPERSEDED_VERIFY_SHA256 = frozenset({
+    "2bae4c59c29d911183d05c4d258d8b3497c3cc32245508d1f57fd614c6dac942",  # imported `playwright`
+})
+
+
+def _lf_sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def _install_verify_helper(template: Path, target: Path) -> str | None:
+    """Create or upgrade ``e2e/browser-verify.ts``; the returned action is ``None`` when nothing needs saying."""
+    if not template.exists():
+        return None
+    try:
+        return _create_or_upgrade(template, target)
+    except OSError as e:  # the helper is not needed for the install steps that follow
+        return f"WARN: could not check or update e2e/browser-verify.ts: {e}; continuing"
+
+
+def _create_or_upgrade(template: Path, target: Path) -> str | None:
+    if not target.exists():
+        shutil.copy2(template, target)
+        return "Created e2e/browser-verify.ts from template"
+    found = _lf_sha(target)
+    if found == _lf_sha(template):
+        return None
+    if found in _SUPERSEDED_VERIFY_SHA256:
+        handle, staged = tempfile.mkstemp(prefix=target.name, suffix=".tmp", dir=target.parent)
+        os.close(handle)
+        try:
+            shutil.copyfile(template, staged)
+            os.replace(staged, target)  # never leave a half-written helper behind
+        finally:
+            Path(staged).unlink(missing_ok=True)
+        return "Updated e2e/browser-verify.ts from an earlier shipped template; commit it with this change"
+    hint = "" if b"@playwright/test" in target.read_bytes() else "; it should import chromium from '@playwright/test'"
+    return "e2e/browser-verify.ts differs from every shipped template, left unchanged" + hint
+
+
 def _find_shared_dir() -> Path:
     """Find the shared/ directory relative to this script."""
     return Path(__file__).resolve().parent.parent
 
 
-def _has_package(cwd: Path, package: str) -> bool:
-    """Check if a package is in package.json devDependencies."""
+def _has_package(cwd: Path, package: str, sections: tuple[str, ...] = ("devDependencies",)) -> bool:
+    """Check if a package is in one of these package.json sections."""
     pkg_json = cwd / "package.json"
     if not pkg_json.exists():
         return False
     try:
         data = json.loads(pkg_json.read_text(encoding="utf-8"))
-        dev_deps = data.get("devDependencies", {})
-        return package in dev_deps
+        return any(package in data.get(section, {}) for section in sections)
     except (json.JSONDecodeError, OSError):
         return False
 
@@ -115,13 +159,6 @@ def setup(
         config_path.write_text(content, encoding="utf-8")
         actions.append("Created playwright.config.ts from template")
 
-    # 3. Copy browser-verify.ts
-    verify_path = e2e_dir / "browser-verify.ts"
-    template_verify = templates_dir / "browser-verify.ts.template"
-    if not verify_path.exists() and template_verify.exists():
-        shutil.copy2(template_verify, verify_path)
-        actions.append("Created e2e/browser-verify.ts from template")
-
     # 4. Install @playwright/test if not in devDependencies
     npm = resolve_executable("npm")
     npx = resolve_executable("npx")
@@ -135,7 +172,7 @@ def setup(
                 timeout=120,
             )
         except (subprocess.TimeoutExpired, OSError) as e:
-            return {"success": False, "error": f"Failed to spawn npm install: {e}", "setup_dir": str(setup_dir)}
+            return {"success": False, "error": f"Failed to spawn npm install: {e}", "setup_dir": str(setup_dir), "actions": actions}
         if r.returncode != 0:
             # Surface stderr tail so the operator can act — previously this was
             # silently swallowed and "Installed @playwright/test" was appended.
@@ -144,7 +181,8 @@ def setup(
                 "success": False,
                 "error": f"npm install -D @playwright/test failed (rc={r.returncode}): {tail}",
                 "setup_dir": str(setup_dir),
-            }
+            "actions": actions,
+        }
         actions.append("Installed @playwright/test")
 
     # 5. Install tsx for running browser-verify.ts (non-critical — log on failure
@@ -165,6 +203,13 @@ def setup(
         except (subprocess.TimeoutExpired, OSError):
             actions.append("WARN: tsx install raised; continuing")
 
+    # 3 (run here): browser-verify.ts, only once the package it imports is installed
+    if note := _install_verify_helper(templates_dir / "browser-verify.ts.template", e2e_dir / "browser-verify.ts"):
+        actions.append(note)
+
+    if not _has_package(setup_dir, "@types/node", sections=("devDependencies", "dependencies")):
+        actions.append("NOTE: @types/node is not installed; a strict type check of e2e/browser-verify.ts needs it")
+
     # 6. Install Chromium browser
     try:
         r = subprocess.run(
@@ -175,14 +220,15 @@ def setup(
             timeout=300,
         )
     except (subprocess.TimeoutExpired, OSError) as e:
-        return {"success": False, "error": f"Failed to spawn `npx playwright install`: {e}", "setup_dir": str(setup_dir)}
+        return {"success": False, "error": f"Failed to spawn `npx playwright install`: {e}", "setup_dir": str(setup_dir), "actions": actions}
     if r.returncode != 0:
         tail = (r.stderr or r.stdout or "")[-600:]
         return {
             "success": False,
             "error": f"`npx playwright install chromium` failed (rc={r.returncode}): {tail}",
             "setup_dir": str(setup_dir),
-        }
+        "actions": actions,
+    }
     actions.append("Installed Chromium browser")
 
     if not actions:

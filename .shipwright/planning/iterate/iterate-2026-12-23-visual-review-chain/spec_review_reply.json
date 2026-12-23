@@ -1,0 +1,30 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "reviewed_commit": "f015dad65f92a90f01d1141d125bc8137908a7b1",
+  "spec_citations": [],
+  "summary": "The earlier divergence is resolved: a wrong top-level verdict shape now names each missing or unexpected key, an unknown verdict value is distinguished from a reject, and wrong screen ids are named in both directions (shared/scripts/lib/iterate_visual_evidence.py:84-100, tested in test_a_wrong_top_level_shape_is_named_too). iterate_visual.py:198-200 prints the message unchanged. All six acceptance criteria are met by the diff. No new divergence found. Review was by reading only: I had no shell, so I did not run the tests, tsc, or recompute the template hashes. Non-blocking: (1) when a screen's viewport keys are wrong, line 114 names the screen and the rule (both desktop and phone) but not an extra key such as 'tablet'; (2) a non-object 'screens' value gets the generic 'every affected screen must be reviewed'. AC167/AC168 also exist under FR-01.28 in spec.md, but the new ones belong to FR-01.11 and the tests cite them with the FR prefix, so they do not clash.",
+  "ac_verdicts": [
+    {
+      "ac": "FR-01.11.AC159",
+      "verdict": "matches",
+      "diff_location": "plugins/shipwright-iterate/scripts/hooks/runner_spawn_guard.py:41",
+      "reason": "A campaign runner can now spawn the required visual reviewer, a capped review fails the unit instead of being delegated, and the validator still demands an approval with layout and usability for desktop and phone on the exact capture.",
+      "weakens": false
+    },
+    {
+      "ac": "item-2",
+      "verdict": "matches",
+      "diff_location": "shared/scripts/lib/iterate_visual_evidence.py:84",
+      "reason": "Refusals name the field and the rule at top level, screen and viewport-field level, and visual-reviewer.md states the 500 character limit; an extra viewport key is reported only by screen and rule, a minor doubt.",
+      "weakens": false
+    },
+    {
+      "ac": "item-3",
+      "verdict": "matches",
+      "diff_location": "shared/scripts/playwright_setup.py:58",
+      "reason": "The template imports the installed @playwright/test package with typed callbacks, and the setup replaces a copy whose LF-normalised hash matches the earlier shipped template; the strict tsc pass is taken from the spec's recorded probe, not re-run here.",
+      "weakens": false
+    }
+  ]
+}

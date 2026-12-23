@@ -1,0 +1,52 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "reviewed_commit": "2f4f61052b4455e8f596242ee760cd8a60ea2701",
+  "trigger": "irreversible operations (setup overwrites an existing project file); widened PreToolUse guard",
+  "doubts": [
+    {
+      "severity": "medium",
+      "lens": "reversibility / partial failure",
+      "claim_under_doubt": "A replaced e2e/browser-verify.ts is always reported in `actions`, so the caller knows to commit it (AC: 'Both outcomes are reported in actions, naming the file').",
+      "disproof_attempt": "setup() overwrites the helper in step 3 (line 157), before the npm install (step 4) and the Chromium install (step 6). All four failure returns (lines 173, 178-182, 216, 219-223) return only {success, error, setup_dir} and drop `actions`. Scenario: the project has the old helper, and `npx playwright install chromium` fails or hits its 300 s timeout. Run 1 overwrites the user's file and reports only the browser error. The operator fixes the network and re-runs. In run 2, `_lf_sha(target) == _lf_sha(template)`, so `_create_or_upgrade` returns None and says nothing. The overwrite is never reported in either run. visual-review.md tells the agent to commit the file only 'if the setup reports an updated' helper, so the change stays uncommitted in the worktree. Second consequence: if step 4 itself fails (for example npm run against a project it cannot install), the helper already imports '@playwright/test', which is not installed. A helper that worked through a direct `playwright` dependency is then broken by a failed setup. The new tests stub every subprocess call to return 0, so this path is untested.",
+      "file": "shared/scripts/playwright_setup.py",
+      "line": 157,
+      "what_would_resolve_it": "Include `actions` in every failure return. Preferably also move the replacement of an existing helper after the successful @playwright/test install. Add a test with an old helper plus a failing npm or npx call that asserts the update is reported."
+    },
+    {
+      "severity": "low",
+      "lens": "reversibility",
+      "claim_under_doubt": "An I/O error during the upgrade is harmless ('WARN ... continuing').",
+      "disproof_attempt": "shutil.copyfile opens the target for writing and truncates it before copying. If the copy is interrupted or fails midway (disk full, process killed), a truncated or empty helper remains. Its hash is neither current nor superseded, so every later setup says 'differs from every shipped template, left unchanged' and never heals it. The WARN text also does not say the file may be damaged. Impact is limited because a committed copy can be restored from git.",
+      "file": "shared/scripts/playwright_setup.py",
+      "line": 72,
+      "what_would_resolve_it": "Write to a temporary sibling and os.replace it (iterate_visual.py `_write` already does this), or rebut in writing that git restores the file."
+    },
+    {
+      "severity": "low",
+      "lens": "concurrency & ordering",
+      "claim_under_doubt": "Three visual reviews per runner are enough for the flow the brief prescribes.",
+      "disproof_attempt": "The cap counts spawns, not completed reviews: `_count_spawn` runs before the spawn, so a spawn that errors uses a slot. A reply refused by `record` (for example text over 500 characters) also needs a new spawn, because the implementer may not write the verdict. visual-review.md additionally requires capture, review and record again when a hook changes a relevant file or base integration changes the tested tree. Reject, then approve, then one refused reply after a base refresh uses all three; one more refresh fails a unit whose UI was already approved. Unlike the other reviewers there is no 3f-bis fallback. The spec calls the cap deliberate, but its stated reason ('the reviewer agent spawns nothing') does not address this consumption.",
+      "file": "plugins/shipwright-iterate/scripts/hooks/runner_spawn_guard.py",
+      "line": 113,
+      "what_would_resolve_it": "A written rebuttal is enough: the failure is closed and loud, the user can lift the guard, and stating the 500-character limit removes the main cause of wasted spawns. Otherwise give visual-reviewer its own entry in MAX_SPAWNS; note that the `why` text at line 116 is worded for panel-voice only."
+    },
+    {
+      "severity": "low",
+      "lens": "hidden coupling & blast radius",
+      "claim_under_doubt": "The documentation covers the changed behaviour.",
+      "disproof_attempt": "The setup now overwrites a file in the target project, and it is also called from build (section-builder.md, browser-verify.md), test (test-runner.md, step-3-playwright-e2e.md), adopt (step-b5-route-discovery.md) and iterate Browser Verify (design-and-testing.md). Only visual-review.md tells the agent to commit an updated helper; elsewhere the only cue is the `actions` string, which the first doubt shows can be lost. CLAUDE.md requires docs/hooks-and-pipeline.md to be updated in the same diff when what a plugin writes changes. That document was updated for the guard only; its one playwright_setup.py row (line 4304) covers just the port substitution.",
+      "file": "docs/hooks-and-pipeline.md",
+      "line": 4304,
+      "what_would_resolve_it": "Add one line on the helper upgrade to docs/hooks-and-pipeline.md, or rebut that this is not a tracked write surface."
+    }
+  ],
+  "attempted_without_finding": [
+    "Guard widening as an escape: only the exact bare name is added, other types are still denied, and the main session and other subagents are untouched. The prefix is ignored as it was before, so any plugin's `visual-reviewer` matches; this is consistent with the cooperative threat model.",
+    "Helper upgrade invalidating a visual capture: e2e/ is a test path (_surface_detect._TEST_SEGMENTS), so it is excluded from application_revision and from UI scope. Setup before or after capture does not make a receipt stale.",
+    "Validator refactor accepting something it refused before: I traced every branch of _review_problem and _screen_problem. Extra or missing keys, wrong viewports, an empty screens list with approve, reject, unknown verdicts and non-text values are all still refused. Only the messages change.",
+    "Overwriting a customised helper: this needs an exact SHA-256 match after CRLF normalisation, so edited copies are left alone. A BOM or reformatting falls on the safe side (left unchanged and reported)."
+  ],
+  "not_verified": "I had read and search tools only: no tests were run, and I did not recompute the superseded hash from git history or check that no other template version was ever shipped. If one was, those copies are left unchanged with a hint, not damaged.",
+  "summary": "4 doubts: 1 medium, 3 low. The medium one is a concrete defect: when a later install step fails, the setup has already overwritten the user's helper, drops the report, and stays silent on the re-run, which contradicts the acceptance criterion that a replacement is reported. Fix or rebut each in writing before commit. The guard widening and the validator refactor held up under the disproof attempts."
+}

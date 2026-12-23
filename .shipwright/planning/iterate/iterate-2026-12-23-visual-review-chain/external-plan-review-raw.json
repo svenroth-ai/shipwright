@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n**Category: edge-case | Severity: medium**\nFinding: The setup's hash-replacement only fixes files byte-identical to earlier shipped templates (LF/CRLF normalized). A project whose `browser-verify.ts` was lightly edited (comment, reordered import) still keeps the broken `playwright` import and fails `tsc` \u2014 the primary defect #1348 persists for exactly the projects most likely to have touched the file. The plan lists \"edited old copy\" as a test case but doesn't state what the user is told when it's left alone.\nSuggestion: When an existing file is not in the superseded set and still `import`s from `playwright` (a cheap substring check), say so explicitly in `actions`/`notes` \u2014 \"existing e2e/browser-verify.ts does not match known templates; verify it imports from @playwright/test\". That keeps the no-clobber rule while not silently leaving the known-broken import.\n\n**Category: approach | Severity: low**\nFinding: Step 1 says the deny reports `reason visual_review_blocked`, while the AC and the review additions require `error` starting `visual_review_blocked:` and forbid the `not_run` fallback. The two halves of the plan are consistent in intent but the message shape differs between sections; the deny text must match whatever failed-result schema the runner/verdict parsing consumes, which the opus review also flagged.\nSuggestion: Pick one message shape in the plan (error prefix per AC) and confirm it round-trips through the verdict reader in the integration test \u2014 assert on the parsed fields, not just raw text.\n\n**Category: risk | Severity: low**\nFinding: Adding `visual-reviewer` to the guard's `ALLOWED` with a cap of 3 makes spawn #4 fail for a reviewer that may legitimately need multiple tabs/pages. The cap is stated as deliberate but the plan doesn't check whether the visual-reviewer agent brief ever spawns more than 3 subagents; if it does, this change introduces a new failure mode at runtime.\nSuggestion: One sentence in the plan citing the agent file's actual spawn behavior (and the test asserting the agent name matches the file covers the linkage) is enough; if the brief spawns more, revisit the cap before merging.\n\n**Category: dependency | Severity: low**\nFinding: The `@types/node` precondition is disclosed twice but not enforced or reported at setup time. A target project that runs `playwright_setup.py` and then `tsc --strict` will hit a confusing error about Node globals with no pointer back to the cause.\nSuggestion: Since a probe project is already being created, have the setup's `actions`/`notes` mention that `@types/node` is required for the strict check (a one-line message, not an install).\n\n**Category: edge-case | Severity: low**\nFinding: `_text_problem` on screen `state`/`route` \u2014 the plan says the same helper is used, but doesn't state whether those fields share the 500-char limit or have their own limits. If they share `NOTE_LIMIT` by accident of reuse, that's a silent behavior change for existing passing evidence.\nSuggestion: Confirm existing limits for `state`/`route` before reuse, and pin each field's limit in the tests.\n\n**Category: approach | Severity: low**\nFinding: The hash pin test (\"template change cannot merge without listing the old one\") is good, but there are two hash sets that can drift independently: the superseded list and the pin on the current template. On the next template edit, both must be updated or the pin fails loudly while the superseded list silently grows stale (architecture review's finding).\nSuggestion: Make updating the superseded list part of the same manual step documented next to the pin test \u2014 a comment in the test pointing to `_SUPERSEDED_VERIFY_SHA256` suffices.\n\n## Overall assessment\n\nThe plan is sound and well-proportioned: it fixes the three root causes at their sources, the hash-replacement strategy is a reasonable minimal way to reach already-installed copies, and the test coverage (integration hook test, byte-level CRLF/non-UTF-8 cases, hash pinning) is thorough without over-production. The findings above are refinements \u2014 the edited-copy silent-failure case and the deny-message shape consistency are the only ones worth addressing before merge.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** \u2014 dependency \u00b7 **Severity** \u2014 medium  \n   **Finding** \u2014 Step 4 tests that the current template hash is absent from `_SUPERSEDED_VERIFY_SHA256`. That test still passes if someone edits the template and forgets to register the previous version, leaving existing projects on a stale helper.  \n   **Suggestion** \u2014 Pin the current template\u2019s LF-normalized digest in the test. When the template changes, require the previous digest to enter the superseded set before updating the pin. Keep the LF and CRLF migration cases.\n\n2. **Category** \u2014 risk \u00b7 **Severity** \u2014 medium  \n   **Finding** \u2014 The verification command omits `test_runner_spawn_guard_integration.py`, which is the planned check that the actual PreToolUse payload reaches the guard and receives the expected decision. The targeted run can pass without exercising that boundary.  \n   **Suggestion** \u2014 Add the integration file to the documented pytest command. Exercise both an allowed `visual-reviewer` spawn and the fourth-spawn denial, including the `visual_review_blocked:` error prefix.\n\nThe targeted allowlist change, field-specific diagnostics, and fingerprint-based template refresh fit the scope. Tighten the hash regression test and include the hook integration test in the verification command before sign-off.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-23-visual-review-chain",
+    "at": "2026-12-23T20:55:52.246639+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

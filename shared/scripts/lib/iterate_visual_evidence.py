@@ -15,6 +15,7 @@ import re
 
 SCHEMA_VERSION = 1
 VIEWPORTS = {"desktop": (1440, 900), "phone": (390, 844)}
+NOTE_LIMIT = 500  # per text field; agents/visual-reviewer.md states the same number
 _SHA = re.compile(r"[0-9a-f]{64}\Z")
 SCREEN_ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}\Z")
 
@@ -28,8 +29,12 @@ def evidence_digest(capture: dict) -> str:
     return hashlib.sha256(encoded.encode("ascii")).hexdigest()
 
 
-def _note(value: object) -> bool:
-    return isinstance(value, str) and 0 < len(value) <= 500 and bool(value.strip())
+def _text_problem(label: str, value: object) -> str | None:
+    if not isinstance(value, str) or not value.strip():
+        return f"{label} is empty or not text"
+    if len(value) > NOTE_LIMIT:
+        return f"{label} is {len(value)} characters; the limit is {NOTE_LIMIT}"
+    return None
 
 
 def _compare_shot(shot: object, width: int, design: bool) -> str | None:
@@ -51,11 +56,14 @@ def _compare_shot(shot: object, width: int, design: bool) -> str | None:
 def _screen_problem(screen: object) -> str | None:
     if (not isinstance(screen, dict) or set(screen) - {"design_ref", "design_inputs"} != {"id", "route", "state", "design", "shots"}
             or not isinstance(screen["id"], str) or not SCREEN_ID.fullmatch(screen["id"])
-            or not _note(screen["state"]) or not _note(screen["route"])
+            or not isinstance(screen["route"], str)
             or not screen["route"].startswith("/") or screen["route"].startswith("//")
             or "?" in screen["route"] or "#" in screen["route"]
             or type(screen["design"]) is not bool):
         return "invalid screen identity, route, state or mockup marker"
+    for field in ("state", "route"):
+        if problem := _text_problem(field, screen[field]):
+            return f"{screen['id']}: {problem}"
     if "design_ref" in screen and (not screen["design"] or not is_digest(screen["design_ref"])):
         return "declared mockup must have a matching design comparison"
     if screen["design"] != ("design_inputs" in screen) or (
@@ -71,28 +79,54 @@ def _screen_problem(screen: object) -> str | None:
 
 
 def _review_problem(review: object, capture: dict, screens: dict[str, bool]) -> str | None:
-    if not isinstance(review, dict) or set(review) != {"digest", "verdict", "scope", "screens"}:
+    if not isinstance(review, dict):
         return "missing or malformed independent visual review"
+    if problems := _key_problems("verdict", {"digest", "verdict", "scope", "screens"}, review):
+        return "; ".join(problems)
     if review["digest"] != evidence_digest(capture):
         return "the reviewer verdict is not for this capture"
+    if review["verdict"] == "reject":
+        why = _text_problem("scope", review["scope"]) or f"blocking reason: {review['scope']}"
+        return f"the independent reviewer did not approve; {why}"
     if review["verdict"] not in ("approve", "no-visible-effect"):
-        return "the independent reviewer did not approve"
-    if not _note(review["scope"]):
-        return "the reviewer has not explained the affected screen scope"
+        return "the verdict must be approve, reject or no-visible-effect"
+    problems = [_text_problem("scope", review["scope"])]
     checked = review["screens"]
     if review["verdict"] == "no-visible-effect":
-        return None if checked == {} else "a no-visible-effect response must not carry layout approvals"
-    if not screens or not isinstance(checked, dict) or checked.keys() != screens.keys():
-        return "every affected screen must be reviewed"
-    for screen_id, design in screens.items():
-        views = checked[screen_id]
-        if not isinstance(views, dict) or views.keys() != VIEWPORTS.keys():
-            return f"{screen_id}: both desktop and phone must be reviewed"
-        fields = {"layout", "usability"} | ({"differences"} if design else set())
-        for name, judgment in views.items():
-            if not isinstance(judgment, dict) or set(judgment) != fields or not all(map(_note, judgment.values())):
-                return f"{screen_id} / {name}: missing layout, usability or design assessment"
-    return None
+        if checked != {}:
+            problems.append("a no-visible-effect response must not carry layout approvals")
+    elif not screens or not isinstance(checked, dict):
+        problems.append("every affected screen must be reviewed")
+    else:
+        problems += _key_problems("screens", set(screens), checked)
+        for screen_id in screens.keys() & checked.keys():
+            problems += _screen_review_problems(screen_id, screens[screen_id], checked[screen_id])
+    return "; ".join(p for p in problems if p) or None
+
+
+def _key_problems(where: str, expected: set, found: dict) -> list[str]:
+    return ([f"{where}: missing key {key}" for key in sorted(expected - found.keys())]
+            + [f"{where}: unexpected key {key}" for key in sorted(found.keys() - expected)])
+
+
+def _screen_review_problems(screen_id: str, design: bool, views: object) -> list[str]:
+    if not isinstance(views, dict):
+        return [f"{screen_id}: both desktop and phone must be reviewed"]
+    fields = {"layout", "usability"} | ({"differences"} if design else set())
+    problems = _key_problems(screen_id, set(VIEWPORTS), views)
+    for name, judgment in ((n, views[n]) for n in VIEWPORTS if n in views):
+        where = f"{screen_id} / {name}"
+        if not isinstance(judgment, dict):
+            problems.append(f"{where}: the assessment is not an object")
+            continue
+        problems += [f"{where}: missing key {key}" for key in sorted(fields - judgment.keys())]
+        for key in sorted(judgment.keys() - fields):
+            why = " (this screen declares no design)" if key == "differences" else ""
+            problems.append(f"{where}: unexpected key {key}{why}")
+        for key in sorted(fields & judgment.keys()):
+            if problem := _text_problem(key, judgment[key]):
+                problems.append(f"{where}: {problem}")
+    return problems
 
 
 def validate_evidence(value: object, run_id: str, revision: str, *, frontend: bool) -> str | None:

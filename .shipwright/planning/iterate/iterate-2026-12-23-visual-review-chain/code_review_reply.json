@@ -1,0 +1,31 @@
+{
+  "section": "visual-review-chain",
+  "reviewed_commit": "f015dad65f92a90f01d1141d125bc8137908a7b1",
+  "review": [
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/scripts/playwright_setup.py",
+      "line": 197,
+      "finding": "The note '@types/node is not installed' relies on _has_package, which reads only devDependencies. A project that lists @types/node under dependencies gets a false statement on every setup run. Only the message is wrong; the setup result is unaffected.",
+      "suggestion": "Also look in `dependencies` for this check, or word it as '@types/node is not in devDependencies'. Do not change _has_package for the install steps as part of this."
+    },
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/scripts/playwright_setup.py",
+      "line": 61,
+      "finding": "An existing e2e/browser-verify.ts was never opened before; now it is always read, and possibly written. An OSError (locked, unreadable or read-only file, or a directory at that path) escapes setup() as a traceback instead of the documented JSON. That aborts the Playwright and Chromium install, although this helper is not needed for it.",
+      "suggestion": "Catch OSError around the read and replace in _install_verify_helper and return a 'WARN: could not check or update e2e/browser-verify.ts: ...' action, as the tsx step does."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "shared/scripts/playwright_setup.py",
+      "line": 67,
+      "finding": "The 'left unchanged' note always adds that the file should import chromium from '@playwright/test', even when the customised copy already does. A project with a correct customised helper is told on every run to fix something that is already right.",
+      "suggestion": "Append the import hint only when the file bytes do not contain '@playwright/test'. Keep the 'differs, left unchanged' part, which the acceptance criterion requires."
+    }
+  ],
+  "notes": "No blocking findings; all three are optional low-severity improvements. This was a read-only review: I ran no tests, no tsc and no git commands, and did not run the external LLM review. I read the working-tree files next to the diff and did not independently confirm that they equal the pinned commit.\n\nOverwrite path, checked closely: a file is replaced only when the SHA-256 of its full content (CRLF normalised to LF, nothing else) is in _SUPERSEDED_VERIFY_SHA256. An edited copy, including one with a BOM or changed whitespace, does not match and stays byte-identical. A current copy is a no-op. By reading, the tests cover LF and CRLF old copies, edited content, non-UTF-8 content, the current copy and an absent file. The test pins the current template hash and rebuilds the old template to check the listed hash. A replaced CRLF copy becomes LF, which is harmless. Not verified: that the listed hash is the only template version ever shipped, since that needs git history. If an earlier version is missing from the list, the effect is safe: the copy is left alone and reported.\n\nGuard: only the exact name visual-reviewer was added. The fourth spawn is denied with the fail-the-unit text, without not_run or 3f-bis. The fallback section and docs/hooks-and-pipeline.md agree with it.\n\nEvidence validator: I found no newly accepted invalid verdict; the acceptance conditions match the old ones and only the messages changed. AC167 and AC168 also exist under FR-01.28, but the ids are qualified by requirement, so they do not collide.\n\nArchitecture rules: the block is present once with paired markers and reports no rule problems; I found no violation in the diff. I did not compare the rule ids with the profile file. A search of the bloat baseline for the main touched files found no entries, so no recorded ceiling was raised for them; I did not measure file sizes."
+}

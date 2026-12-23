@@ -1,0 +1,1 @@
+{"goal": "Make the visual delivery review usable end to end", "reason": "GitHub issues 1347, 1350 and 1348: runner denied the reviewer, refusals named the wrong cause, setup broke a type check", "ref": "#1347", "run_id": "iterate-2026-12-23-visual-review-chain"}

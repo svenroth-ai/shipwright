@@ -22,7 +22,8 @@ Respond with one JSON object, no other text:
 {"digest":"exact bundle digest","verdict":"approve","scope":"why these screens and states cover the diff","screens":{"screen-id":{"desktop":{"layout":"finding","usability":"finding","differences":"finding"},"phone":{"layout":"finding","usability":"finding","differences":"finding"}}}}
 ```
 
-Omit `differences` only for screens with no design. `reject` with a concrete
+`scope` and every finding text are at most 500 characters each; a longer one is refused.
+Give `differences` exactly for screens with a design and omit it for all others. `reject` with a concrete
 blocking reason in `scope` and `screens: {}` is the fallback for incomplete
 coverage, illegible or missing files, defects, or inability to inspect images.
 Use `no-visible-effect` with a reason grounded in the diff and `screens: {}`

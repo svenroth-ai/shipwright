@@ -1,4 +1,4 @@
-"""``runner_spawn_guard.py`` -- a campaign runner may spawn only its five reviewers."""
+"""``runner_spawn_guard.py`` -- a campaign runner may spawn only its reviewers."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ def _denied(decision):
 
 @pytest.mark.covers("FR-01.11")
 @pytest.mark.parametrize("kind", sorted(guard.ALLOWED) + ["shipwright-build:spec-reviewer", "shipwright-plan:opus-plan-reviewer"])
-def test_runner_may_spawn_each_of_its_five_reviewers(kind):
+def test_runner_may_spawn_each_of_its_reviewers(kind):
     assert guard.handle_payload(_payload(kind)) is None
 
 
@@ -118,3 +118,19 @@ def test_the_panel_voice_has_its_own_cap_and_is_denied_one_past_it():
         assert guard.handle_payload(_payload("panel-voice")) is None
     assert _denied(guard.handle_payload(_payload("panel-voice")))
     assert guard.handle_payload(_payload("code-reviewer")) is None   # the other types keep their own count
+
+
+@pytest.mark.covers("FR-01.11/AC159")
+def test_the_runner_may_spawn_the_visual_reviewer_its_brief_requires():
+    agent = HOOKS.parent.parent / "agents" / "visual-reviewer.md"
+    name = agent.read_text(encoding="utf-8").split("name: ", 1)[1].split("\n", 1)[0].strip()
+    assert guard.handle_payload(_payload(f"shipwright-iterate:{name}")) is None
+
+
+@pytest.mark.covers("FR-01.11/AC159")
+def test_a_capped_visual_review_fails_the_unit_instead_of_being_delegated():
+    for _ in range(guard.MAX_SPAWNS_PER_TYPE):
+        assert guard.handle_payload(_payload("visual-reviewer")) is None
+    reason = guard.handle_payload(_payload("visual-reviewer"))["hookSpecificOutput"]["permissionDecisionReason"]
+    assert 'status:"failed"' in reason and "visual_review_blocked:" in reason
+    assert "not_run" not in reason and "3f-bis" not in reason

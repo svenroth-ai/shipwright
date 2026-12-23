@@ -6,7 +6,7 @@ runner stays under its line ceiling. The runner carries the `Agent` tool (a suba
 reviewers a standalone iterate would spawn. Where this file and `iteration-planning.md` /
 `iteration-reviews.md` disagree on the *review itself*, those files win; this one owns only what
 differs in a campaign unit. **Claude Code and Codextender only** — Codex Light is out of scope.
-Cost: up to five reviewer runs per unit (two arms + three cascade stages).
+Cost: up to five reviewer runs per unit (two arms + three cascade stages), plus the visual review of a visible change.
 
 ## Rules for every spawn
 
@@ -20,8 +20,8 @@ Cost: up to five reviewer runs per unit (two arms + three cascade stages).
 - **Record the instant the reply returns**, before any other reasoning or the next spawn: write the
   reply to its canonical payload file under `.shipwright/planning/iterate/{run_id}/` and call
   `record_review_pass.py record` (shapes: `iteration-reviews.md` → *Recording each review pass*).
-- **Spawn only these five `subagent_type`s** — `architecture-internal-reviewer`, `opus-plan-reviewer`,
-  `spec-reviewer`, `code-reviewer`, `doubt-reviewer` — never `sub-iterate-runner`, `section-builder`,
+- **Spawn only these `subagent_type`s** — `architecture-internal-reviewer`, `opus-plan-reviewer`,
+  `spec-reviewer`, `code-reviewer`, `doubt-reviewer`, and `visual-reviewer` for a visible change (`references/visual-review.md`) — never `sub-iterate-runner`, `section-builder`,
   `browser-fixer` or `general-purpose` (no recursion or fan-out; the CLAUDE.md grant covers reviewers only).
   **One more type, only in the conversion panel unit `Tq` (dfp-binding G12): `panel-voice`**, once per candidate test with the prompt text pasted inline as its whole input
   (a fixed prompt, the test source as data, no tools, a strict reply schema). It is not a review pass: nothing is recorded in `reviews.json` for it, and the
@@ -94,7 +94,7 @@ Leave the last rejection on record on cap exhaustion and STOP. The recorder has 
 below allows three spawns per type, and the standalone cascade stops for the operator after three fix rounds.
 
 **Enforced, not just asked.** The `runner_spawn_guard.py` PreToolUse hook denies any `Agent` spawn from a
-runner (recognised by the payload's `agent_type`, not by env) outside the five types, and a 4th spawn of one
+runner (recognised by the payload's `agent_type`, not by env) outside these types, and a 4th spawn of one
 type (first review + 2 re-reviews). `SHIPWRIGHT_RUNNER_SPAWN_GUARD=off` is the user's lever, not yours.
 
 **Known limits (disclosed, not solved here).** The guard is cooperative, like the worktree gate; it does not
@@ -113,7 +113,9 @@ Never write a verdict the reviewer did not give; an operator decision (`delibera
 
 ## Fallback — when a spawn cannot happen
 
-The `Agent` tool unavailable at runtime, erroring, or denied. Do not stop the unit:
+The `Agent` tool unavailable at runtime, erroring, or denied. Do not stop the unit, except for
+`visual-reviewer`: nothing covers it later, so write `status:"failed"` with an `error` starting
+`visual_review_blocked:`, commit nothing, and record no `reviews.json` row. For the others:
 
 - the two arms: `not_run --reason-code no-spawn-site`, disposition naming the failure. The
   orchestrator has no internal-arm spawn site, so these are never promoted;

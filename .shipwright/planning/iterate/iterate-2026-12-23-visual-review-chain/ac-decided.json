@@ -1,0 +1,79 @@
+{
+  "unattended": true,
+  "resolved_items": [
+    {
+      "kind": "restore",
+      "restores_ac": "FR-01.11.AC159",
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "kind": "add",
+      "owner_fr": "FR-01.11",
+      "new_text": "Given the independent reviewer's visual verdict breaks a format rule, when the shipwright-iterate skill records it, then the refusal names the faulty field and the broken rule, and the reviewer is told the length limit beforehand.",
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "kind": "add",
+      "owner_fr": "FR-01.11",
+      "new_text": "Given a project with Node types installed, when the browser setup for the visual review has prepared it, then its strict type check still passes and an untouched helper written by an earlier Shipwright version is brought up to date.",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "ac_decisions": [
+    {
+      "ac": "FR-01.11.AC159",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "restore",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "ac": "FR-01.11.new",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "ac": "FR-01.11.new",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "counts": {
+    "total": 3,
+    "auto": 2,
+    "asked": 0,
+    "exempt": 0,
+    "restore": 1,
+    "unchanged": 0,
+    "answered_inline": 0,
+    "unconfirmed": 0,
+    "exempt_share": 0.0,
+    "restore_share": 0.33
+  },
+  "status": "ok",
+  "ac_mode": {
+    "mode": "auto",
+    "source": "default (unattended)"
+  },
+  "run_id": "iterate-2026-12-23-visual-review-chain",
+  "bind_id": "iterate-2026-12-23-visual-review-chain",
+  "exemption_check": "tested against the current diff (7 file(s), 7 not observable)",
+  "surface": {
+    "observable": false,
+    "files": [],
+    "ignored": 7
+  }
+}

@@ -6,8 +6,9 @@
 """Claude Code hook: a campaign sub-iterate-runner may spawn only its reviewers (and, in the panel unit, the panel voice).
 
 ``sub-iterate-runner`` carries the ``Agent`` tool so it can run its own internal
-reviews (``references/campaign-step-3-7-internal-reviews.md``). The brief limits
-it to five ``subagent_type``s and two re-reviews per stage -- prose a model can
+reviews (``references/campaign-step-3-7-internal-reviews.md``) and the visual
+delivery review (``references/visual-review.md``). The brief limits
+it to those reviewer ``subagent_type``s and two re-reviews per stage -- prose a model can
 skip, and the Agent tool would otherwise let it recurse or fan out. This
 ``PreToolUse`` hook turns both limits into a deny.
 
@@ -37,6 +38,7 @@ _SPAWN_TOOLS = frozenset({"Agent", "Task"})  # Task = the pre-v2.1.63 name
 ALLOWED = frozenset({
     "architecture-internal-reviewer", "opus-plan-reviewer",
     "spec-reviewer", "code-reviewer", "doubt-reviewer",
+    "visual-reviewer",  # visual-review.md is binding for a unit with a visible change
     "panel-voice",   # the conversion panel unit Tq (G12): one spawn per candidate test
 })
 #: The first review plus the 2 re-review rounds the brief allows per stage.
@@ -51,13 +53,18 @@ def _bare(name: object) -> str:
     return name.rsplit(":", 1)[-1].strip() if isinstance(name, str) else ""
 
 
-def _deny(reason: str) -> dict:
+_DELEGATE = ("Record the pass `not_run --reason-code delegated-to-orchestrator` and let 3f-bis cover it")
+#: Nothing covers a missing visual review later: the unit ends here.
+_FAIL_UNIT = ('Write result.json with status:"failed" and an error starting `visual_review_blocked:`, '
+              "and do not commit")
+
+
+def _deny(reason: str, next_step: str = _DELEGATE) -> dict:
     return {"hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": "deny",
         "permissionDecisionReason": reason + (
-            " (campaign-step-3-7-internal-reviews.md). Record the pass "
-            "`not_run --reason-code delegated-to-orchestrator` and let 3f-bis cover it; "
+            f" (campaign-step-3-7-internal-reviews.md). {next_step}; "
             f"only the user can lift this guard ({_OFF_ENV}=off)."),
     }}
 
@@ -107,7 +114,8 @@ def handle_payload(payload: dict) -> dict | None:
     cap = MAX_SPAWNS.get(kind, MAX_SPAWNS_PER_TYPE)
     if n > cap:
         why = "(one per candidate and a few re-reads)" if kind in MAX_SPAWNS else "(first review + 2 re-review rounds)"
-        return _deny(f"{kind} was already spawned {cap} times by this runner {why}")
+        return _deny(f"{kind} was already spawned {cap} times by this runner {why}",
+                     _FAIL_UNIT if kind == "visual-reviewer" else _DELEGATE)
     return None
 
 

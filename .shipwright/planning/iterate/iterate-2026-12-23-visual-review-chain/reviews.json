@@ -1,0 +1,358 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-23-visual-review-chain",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-23T20:56:26.611992+00:00",
+      "disposition": "closed by reason_code independent-review-follows",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "independent-review-follows"
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "The setup's hash-replacement only fixes files byte-identical to earlier shipped templates (LF/CRLF normalized). A project whose `browser-verify.ts` was lightly edited (comment, reordered import) still keeps the broken `playwright` import and fails `tsc` — the primary defect #1348 persists for exactly the projects most likely to have touched the file. The plan lists \"edited old copy\" as a test case but doesn't state what the user is told when it's left alone.",
+          "suggestion": "When an existing file is not in the superseded set and still `import`s from `playwright` (a cheap substring check), say so explicitly in `actions`/`notes` — \"existing e2e/browser-verify.ts does not match known templates; verify it imports from @playwright/test\". That keeps the no-clobber rule while not silently leaving the known-broken import.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach |",
+          "file": null,
+          "line": null,
+          "finding": "Step 1 says the deny reports `reason visual_review_blocked`, while the AC and the review additions require `error` starting `visual_review_blocked:` and forbid the `not_run` fallback. The two halves of the plan are consistent in intent but the message shape differs between sections; the deny text must match whatever failed-result schema the runner/verdict parsing consumes, which the opus review also flagged.",
+          "suggestion": "Pick one message shape in the plan (error prefix per AC) and confirm it round-trips through the verdict reader in the integration test — assert on the parsed fields, not just raw text.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk |",
+          "file": null,
+          "line": null,
+          "finding": "Adding `visual-reviewer` to the guard's `ALLOWED` with a cap of 3 makes spawn #4 fail for a reviewer that may legitimately need multiple tabs/pages. The cap is stated as deliberate but the plan doesn't check whether the visual-reviewer agent brief ever spawns more than 3 subagents; if it does, this change introduces a new failure mode at runtime.",
+          "suggestion": "One sentence in the plan citing the agent file's actual spawn behavior (and the test asserting the agent name matches the file covers the linkage) is enough; if the brief spawns more, revisit the cap before merging.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency |",
+          "file": null,
+          "line": null,
+          "finding": "The `@types/node` precondition is disclosed twice but not enforced or reported at setup time. A target project that runs `playwright_setup.py` and then `tsc --strict` will hit a confusing error about Node globals with no pointer back to the cause.",
+          "suggestion": "Since a probe project is already being created, have the setup's `actions`/`notes` mention that `@types/node` is required for the strict check (a one-line message, not an install).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": null,
+          "line": null,
+          "finding": "_text_problem` on screen `state`/`route` — the plan says the same helper is used, but doesn't state whether those fields share the 500-char limit or have their own limits. If they share `NOTE_LIMIT` by accident of reuse, that's a silent behavior change for existing passing evidence.",
+          "suggestion": "Confirm existing limits for `state`/`route` before reuse, and pin each field's limit in the tests.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach |",
+          "file": null,
+          "line": null,
+          "finding": "The hash pin test (\"template change cannot merge without listing the old one\") is good, but there are two hash sets that can drift independently: the superseded list and the pin on the current template. On the next template edit, both must be updated or the pin fails loudly while the superseded list silently grows stale (architecture review's finding).",
+          "suggestion": "Make updating the superseded list part of the same manual step documented next to the pin test — a comment in the test pointing to `_SUPERSEDED_VERIFY_SHA256` suffices.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-23T20:56:25.998048+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] ## Findings\n\n**Category: edge-case | Severity: medium**\nFinding: The setup's hash-replacement only fixes files byte-identical to earlier shipped templates (LF/CRLF normalized). A project whose `browser-verify.ts` was lightly edited (comment, reordered import) still keeps the broken `playwright` import and fails `tsc` — the primary defect #1348 persists for exactly the projects most likely to have touched the file. The plan lists \"edited old copy\" as a test case but doesn't state what the user is told when it's left alone.\nSuggestion: When an existing file is not in the superseded set and still `import`s from `playwright` (a cheap substring check), say so explicitly in `actions`/`notes` — \"existing e2e/browser-verify.ts does not match known templates; verify it imports from @playwright/test\". That keeps the no-clobber rule while not silently leaving the known-broken import.\n\n**Category: approach | Severity: low**\nFinding: Step 1 says the deny reports `reason visual_review_blocked`, while the AC and the review additions require `error` starting `visual_review_blocked:` and forbid the `not_run` fallback. The two halves of the plan are consistent in intent but the message shape differs between sections; the deny text must match whatever failed-result schema the runner/verdict parsing consumes, which the opus review also flagged.\nSuggestion: Pick one message shape in the plan (error prefix per AC) and confirm it round-trips through the verdict reader in the integration test — assert on the parsed fields, not just raw text.\n\n**Category: risk | Severity: low**\nFinding: Adding `visual-reviewer` to the guard's `ALLOWED` with a cap of 3 makes spawn #4 fail for a reviewer that may legitimately need multiple tabs/pages. The cap is stated as deliberate but the plan doesn't check whether the visual-reviewer agent brief ever spawns more than 3 subagents; if it does, this change introduces a new failure mode at runtime.\nSuggestion: One sentence in the plan citing the a […truncated]\n\n[openai] 1. **Category** — dependency · **Severity** — medium  \n   **Finding** — Step 4 tests that the current template hash is absent from `_SUPERSEDED_VERIFY_SHA256`. That test still passes if someone edits the template and forgets to register the previous version, leaving existing projects on a stale helper.  \n   **Suggestion** — Pin the current template’s LF-normalized digest in the test. When the template changes, require the previous digest to enter the superseded set before updating the pin. Keep the LF and CRLF migration cases.\n\n2. **Category** — risk · **Severity** — medium  \n   **Finding** — The verification command omits `test_runner_spawn_guard_integration.py`, which is the planned check that the actual PreToolUse payload reaches the guard and receives the expected decision. The targeted run can pass without exercising that boundary.  \n   **Suggestion** — Add the integration file to the documented pytest command. Exercise both an allowed `visual-reviewer` spawn and the fourth-spawn denial, including the `visual_review_blocked:` error prefix.\n\nThe targeted allowlist change, field-specific diagnostics, and fingerprint-based template refresh fit the scope. Tighten the hash regression test and include the hook integration test in the verification command before sign-off.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "glm": "approve",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/playwright_setup.py",
+          "line": 197,
+          "finding": "The note '@types/node is not installed' relies on _has_package, which reads only devDependencies. A project that lists @types/node under dependencies gets a false statement on every setup run. Only the message is wrong; the setup result is unaffected.",
+          "suggestion": "Also look in `dependencies` for this check, or word it as '@types/node is not in devDependencies'. Do not change _has_package for the install steps as part of this.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/playwright_setup.py",
+          "line": 61,
+          "finding": "An existing e2e/browser-verify.ts was never opened before; now it is always read, and possibly written. An OSError (locked, unreadable or read-only file, or a directory at that path) escapes setup() as a traceback instead of the documented JSON. That aborts the Playwright and Chromium install, although this helper is not needed for it.",
+          "suggestion": "Catch OSError around the read and replace in _install_verify_helper and return a 'WARN: could not check or update e2e/browser-verify.ts: ...' action, as the tsx step does.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/playwright_setup.py",
+          "line": 67,
+          "finding": "The 'left unchanged' note always adds that the file should import chromium from '@playwright/test', even when the customised copy already does. A project with a correct customised helper is told on every run to fix something that is already right.",
+          "suggestion": "Append the import hint only when the file bytes do not contain '@playwright/test'. Keep the 'differs, left unchanged' part, which the acceptance criterion requires.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-23T21:04:26.691479+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "f015dad65f92a90f01d1141d125bc8137908a7b1",
+      "reviewer_notes": "No blocking findings; all three are optional low-severity improvements. This was a read-only review: I ran no tests, no tsc and no git commands, and did not run the external LLM review. I read the working-tree files next to the diff and did not independently confirm that they equal the pinned commit.\n\nOverwrite path, checked closely: a file is replaced only when the SHA-256 of its full content (CRLF normalised to LF, nothing else) is in _SUPERSEDED_VERIFY_SHA256. An edited copy, including one with a BOM or changed whitespace, does not match and stays byte-identical. A current copy is a no-op. By reading, the tests cover LF and CRLF old copies, edited content, non-UTF-8 content, the current copy and an absent file. The test pins the current template hash and rebuilds the old template to check the listed hash. A replaced CRLF copy becomes LF, which is harmless. Not verified: that the listed hash is the only template version ever shipped, since that needs git history. If an e […truncated]",
+      "payload_sha256": "afe25242125ed010e357c6fbdae95db3d00066c2eefdedf7a368f35d0d24f4cd",
+      "payload_reviewed_commit": "f015dad65f92a90f01d1141d125bc8137908a7b1"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "reversibility / partial failure",
+          "file": "shared/scripts/playwright_setup.py",
+          "line": 157,
+          "finding": "Claim under doubt: A replaced e2e/browser-verify.ts is always reported in `actions`, so the caller knows to commit it (AC: 'Both outcomes are reported in actions, naming the file'). — setup() overwrites the helper in step 3 (line 157), before the npm install (step 4) and the Chromium install (step 6). All four failure returns (lines 173, 178-182, 216, 219-223) return only {success, error, setup_dir} and drop `actions`. Scenario: the project has the old helper, and `npx playwright install chromium` fails or hits its 300 s timeout. Run 1 overwrites the user's file and reports only the browser error. The operator fixes the network and re-runs. In run 2, `_lf_sha(target) == _lf_sha(template)`, so `_create_or_upgrade` returns None and says nothing. The overwrite is never reported in either run. visual-review.md tells the agent to commit the file only 'if the setup reports an updated' helper, so the change stays uncommitted in the worktree. Second consequence: if step 4 itself fails (for example npm run against a project it cannot install), the helper already imports '@playwright/test', which is not installed. A helper that worked through a direct `playwright` dependency is then broken by a failed setup. The new tests stub every subprocess call to return 0, so this path is untested.",
+          "suggestion": "Include `actions` in every failure return. Preferably also move the replacement of an existing helper after the successful @playwright/test install. Add a test with an old helper plus a failing npm or npx call that asserts the update is reported.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "reversibility",
+          "file": "shared/scripts/playwright_setup.py",
+          "line": 72,
+          "finding": "Claim under doubt: An I/O error during the upgrade is harmless ('WARN ... continuing'). — shutil.copyfile opens the target for writing and truncates it before copying. If the copy is interrupted or fails midway (disk full, process killed), a truncated or empty helper remains. Its hash is neither current nor superseded, so every later setup says 'differs from every shipped template, left unchanged' and never heals it. The WARN text also does not say the file may be damaged. Impact is limited because a committed copy can be restored from git.",
+          "suggestion": "Write to a temporary sibling and os.replace it (iterate_visual.py `_write` already does this), or rebut in writing that git restores the file.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "concurrency & ordering",
+          "file": "plugins/shipwright-iterate/scripts/hooks/runner_spawn_guard.py",
+          "line": 113,
+          "finding": "Claim under doubt: Three visual reviews per runner are enough for the flow the brief prescribes. — The cap counts spawns, not completed reviews: `_count_spawn` runs before the spawn, so a spawn that errors uses a slot. A reply refused by `record` (for example text over 500 characters) also needs a new spawn, because the implementer may not write the verdict. visual-review.md additionally requires capture, review and record again when a hook changes a relevant file or base integration changes the tested tree. Reject, then approve, then one refused reply after a base refresh uses all three; one more refresh fails a unit whose UI was already approved. Unlike the other reviewers there is no 3f-bis fallback. The spec calls the cap deliberate, but its stated reason ('the reviewer agent spawns nothing') does not address this consumption.",
+          "suggestion": "A written rebuttal is enough: the failure is closed and loud, the user can lift the guard, and stating the 500-character limit removes the main cause of wasted spawns. Otherwise give visual-reviewer its own entry in MAX_SPAWNS; note that the `why` text at line 116 is worded for panel-voice only.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "hidden coupling & blast radius",
+          "file": "docs/hooks-and-pipeline.md",
+          "line": 4304,
+          "finding": "Claim under doubt: The documentation covers the changed behaviour. — The setup now overwrites a file in the target project, and it is also called from build (section-builder.md, browser-verify.md), test (test-runner.md, step-3-playwright-e2e.md), adopt (step-b5-route-discovery.md) and iterate Browser Verify (design-and-testing.md). Only visual-review.md tells the agent to commit an updated helper; elsewhere the only cue is the `actions` string, which the first doubt shows can be lost. CLAUDE.md requires docs/hooks-and-pipeline.md to be updated in the same diff when what a plugin writes changes. That document was updated for the guard only; its one playwright_setup.py row (line 4304) covers just the port substitution.",
+          "suggestion": "Add one line on the helper upgrade to docs/hooks-and-pipeline.md, or rebut that this is not a tracked write surface.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-23T21:07:39.338806+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "2f4f61052b4455e8f596242ee760cd8a60ea2701",
+      "payload_sha256": "f168ffde684f224b6248a9c439e12217d525d3c0cc44a070723cb8ba39c0487b",
+      "payload_reviewed_commit": "2f4f61052b4455e8f596242ee760cd8a60ea2701"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 6,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "plugins/shipwright-iterate/tests/test_runner_spawn_guard.py:126-139` (and the interaction with the pre-existing panel-voice cap test)",
+          "line": null,
+          "finding": "The two new unit tests call `guard.handle_payload` directly in the process's current working directory. The integration test proves the guard persists spawn counts at `.shipwright/runtime/runner-spawns/<agent_id>.json` under the CWD. If the file has no autouse fixture that chdirs to a tmp dir (the diff shows none), these tests write a real count file for agent `it1` into the repo checkout — a second pytest run would start pre-capped and `test_a_capped_visual_review_fails_the_unit_instead_of_being_delegated` would fail at its first `assert ... is None`, and the repo tree is polluted by the test run.",
+          "suggestion": "Chdir (monkeypatch.chdir) to a tmp_path in these unit tests, or reset the runtime dir in a fixture, so spawn counts are per-run. Verify the pre-existing panel-voice test relies on such a fixture rather than luck.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/iterate_visual_evidence.py:113-116` (`_screen_review_problems`)",
+          "line": null,
+          "finding": "When a viewport key is missing or unexpected the function returns immediately, so a verdict that also has a bad `layout` text in the other viewport (or a too-long `differences`) reports only the key problem. This is inconsistent with the \"report all faulty fields at once\" behavior implemented at the review level, and a reviewer fixing the key fault could resubmit and hit a second refusal for a fault that was present but unreported.",
+          "suggestion": "Append the key problems and continue evaluating the shared viewports' assessments instead of returning early, or state that viewport-shape faults preempt field faults.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-iterate/tests/test_runner_spawn_guard.py:124-127",
+          "line": null,
+          "finding": "The test extracts the agent name by splitting the markdown on the literal `\"name: \"`. If `visual-reviewer.md` ever gains another earlier occurrence of that string (or reorders frontmatter), the test fails for a reason unrelated to the guard behavior it pins.",
+          "suggestion": "Parse the frontmatter block explicitly (first `name:` line) or just hardcode the expected literal `\"visual-reviewer\"` and assert the file declares it.  I checked the rest against the spec: all six acceptance criteria are implemented (guard allows/denies with the `visual_review_blocked:` fail-unit text and no `not_run`/3f-bis for the visual reviewer; refusal messages name field, rule, actual length and limit; the reviewer prompt states 500; the template imports from `@playwright/test` with typed callbacks and the setup replaces only hash-matching old copies via tmp+`os.replace`, reporting both outcomes in `actions` naming the file; the pinned-hash test gates template changes; `@types/node` absence is disclosed as a NOTE). The `tsc --strict` claim matches the template change (chromium and `ConsoleMessage` are exported by `@playwright/test`). Error paths in `playwright_setup` now propagate accumulated `actions` on failure, and the OSError path is a WARN — both tested, including the npm-failure ordering. No security issues found.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line — `shared/scripts/lib/iterate_visual_evidence.py",
+          "line": 88,
+          "finding": "A `reject` verdict returns before `scope` is checked. A rejection with an empty, non-text, or 503-character `scope` receives the same generic refusal as a well-formed rejection. The reviewer prompt requires a concrete blocking reason in `scope` and applies the 500-character limit to it.",
+          "suggestion": "Validate `scope` before handling `reject`. Report the field violation for malformed rejections and include the blocking reason when `scope` is valid.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "line — `shared/scripts/lib/iterate_visual_evidence.py",
+          "line": 100,
+          "finding": "A missing or unexpected screen key skips validation of every screen that is present. An unexpected viewport key also skips validation of the expected viewports. For example, adding `tablet` to `board` hides a 503-character `board / desktop / layout` finding. The aggregation test exercises two invalid text values but misses these combinations.",
+          "suggestion": "Accumulate key errors, then validate the expected screens and viewports that are present. Add a test combining an unexpected viewport with an invalid finding in a valid viewport.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "line — `shared/scripts/playwright_setup.py",
+          "line": 73,
+          "finding": "The upgrade stages its write at the fixed path `e2e/browser-verify.ts.tmp`. If that file already exists, setup overwrites and consumes it. Concurrent setup runs can also write to the same staging file, defeating the atomic replacement.",
+          "suggestion": "Create a uniquely named temporary file in the target directory, close it before calling `os.replace`, and clean it up if replacement fails.  Ship-with-fixes. The diff covers the runner allowlist and cap, the reviewer prompt, and the Playwright import change. Fix the remaining diagnostic gaps and staging-file collision before shipping.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-23T21:09:20.818718+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: test\n- Severity: medium\n- File: `plugins/shipwright-iterate/tests/test_runner_spawn_guard.py:126-139` (and the interaction with the pre-existing panel-voice cap test)\n- Finding: The two new unit tests call `guard.handle_payload` directly in the process's current working directory. The integration test proves the guard persists spawn counts at `.shipwright/runtime/runner-spawns/<agent_id>.json` under the CWD. If the file has no autouse fixture that chdirs to a tmp dir (the diff shows none), these tests write a real count file for agent `it1` into the repo checkout — a second pytest run would start pre-capped and `test_a_capped_visual_review_fails_the_unit_instead_of_being_delegated` would fail at its first `assert ... is None`, and the repo tree is polluted by the test run.\n- Suggestion: Chdir (monkeypatch.chdir) to a tmp_path in these unit tests, or reset the runtime dir in a fixture, so spawn counts are per-run. Verify the pre-existing panel-voice test relies on such a fixture rather than luck.\n\n- Category: edge-case\n- Severity: low\n- File: `shared/scripts/lib/iterate_visual_evidence.py:113-116` (`_screen_review_problems`)\n- Finding: When a viewport key is missing or unexpected the function returns immediately, so a verdict that also has a bad `layout` text in the *other* viewport (or a too-long `differences`) reports only the key problem. This is inconsistent with the \"report all faulty fields at once\" behavior implemented at the review level, and a reviewer fixing the key fault could resubmit and hit a second refusal for a fault that was present but unreported.\n- Suggestion: Append the key problems and continue evaluating the shared viewports' assessments instead of returning early, or state that viewport-shape faults preempt field faults.\n\n- Category: edge-case\n- Severity: low\n- File: `plugins/shipwright-iterate/tests/test_runner_spawn_guard.py:124-127`\n- Finding: The test extracts the agent name by splitting the markdown on […truncated]\n\n[openai] - **Category: spec**\n- **Severity: medium**\n- **File:line —** `shared/scripts/lib/iterate_visual_evidence.py:88`\n- **Finding:** A `reject` verdict returns before `scope` is checked. A rejection with an empty, non-text, or 503-character `scope` receives the same generic refusal as a well-formed rejection. The reviewer prompt requires a concrete blocking reason in `scope` and applies the 500-character limit to it.\n- **Suggestion:** Validate `scope` before handling `reject`. Report the field violation for malformed rejections and include the blocking reason when `scope` is valid.\n\n- **Category: spec**\n- **Severity: medium**\n- **File:line —** `shared/scripts/lib/iterate_visual_evidence.py:100`\n- **Finding:** A missing or unexpected screen key skips validation of every screen that is present. An unexpected viewport key also skips validation of the expected viewports. For example, adding `tablet` to `board` hides a 503-character `board / desktop / layout` finding. The aggregation test exercises two invalid text values but misses these combinations.\n- **Suggestion:** Accumulate key errors, then validate the expected screens and viewports that are present. Add a test combining an unexpected viewport with an invalid finding in a valid viewport.\n\n- **Category: bug**\n- **Severity: medium**\n- **File:line —** `shared/scripts/playwright_setup.py:73`\n- **Finding:** The upgrade stages its write at the fixed path `e2e/browser-verify.ts.tmp`. If that file already exists, setup overwrites and consumes it. Concurrent setup runs can also write to the same staging file, defeating the atomic replacement.\n- **Suggestion:** Create a uniquely named temporary file in the target directory, close it before calling `os.replace`, and clean it up if replacement fails.\n\n**Ship-with-fixes.** The diff covers the runner allowlist and cap, the reviewer prompt, and the Playwright import change. Fix the remaining diagnostic gaps and staging-file collision before shipping.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-23T21:03:28.949215+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "f015dad65f92a90f01d1141d125bc8137908a7b1",
+      "ac_verdicts": [
+        {
+          "ac": "FR-01.11.AC159",
+          "verdict": "matches",
+          "diff_location": "plugins/shipwright-iterate/scripts/hooks/runner_spawn_guard.py:41",
+          "reason": "A campaign runner can now spawn the required visual reviewer, a capped review fails the unit instead of being delegated, and the validator still demands an approval with layout and usability for desktop and phone on the exact capture.",
+          "weakens": false
+        },
+        {
+          "ac": "item-2",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/iterate_visual_evidence.py:84",
+          "reason": "Refusals name the field and the rule at top level, screen and viewport-field level, and visual-reviewer.md states the 500 character limit; an extra viewport key is reported only by screen and rule, a minor doubt.",
+          "weakens": false
+        },
+        {
+          "ac": "item-3",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/playwright_setup.py:58",
+          "reason": "The template imports the installed @playwright/test package with typed callbacks, and the setup replaces a copy whose LF-normalised hash matches the earlier shipped template; the strict tsc pass is taken from the spec's recorded probe, not re-run here.",
+          "weakens": false
+        }
+      ],
+      "payload_sha256": "6d87f319899dc12ca9d1362dcb312cf27fac128cccc431792c6383a03e234041",
+      "payload_reviewed_commit": "f015dad65f92a90f01d1141d125bc8137908a7b1",
+      "superseded": [
+        {
+          "review_type": "spec",
+          "status": "not_run",
+          "findings_count": 1,
+          "findings": [
+            {
+              "severity": null,
+              "category": "unfaithful",
+              "file": "shared/scripts/lib/iterate_visual_evidence.py:83",
+              "line": null,
+              "finding": "Missing and unexpected keys are named only inside a per-viewport assessment. A verdict that lacks a top-level key (e.g. `scope` or `screens`) or carries an extra one is still refused with the generic 'missing or malformed independent visual review', which names neither the key nor the rule. The branch is reached from `iterate_visual.py record`, because `_read` only checks that the reply is a JSON object. No new test covers it. Fix: report the missing and unexpected top-level keys by name, as `_screen_review_problems` already does. In the same pass, these format faults also go unnamed: a missing or unknown screen id gives only 'every affected screen must be reviewed' (line 94), and an unknown `verdict` value such as 'approved' gives 'the independent reviewer did not approve' (line 87). — spec: .shipwright/planning/iterate/2026-12-23-visual-review-chain.md:L26-L27 (AC 2: 'A refused verdict names the field and the rule (too long with the actual length and the limit, empty or not text, missing key, unexpected key ...)'); same promise in .shipwright/planning/01-adopted/spec.md:L1117 (AC167)",
+              "suggestion": ".shipwright/planning/iterate/2026-12-23-visual-review-chain.md:L26-L27 (AC 2: 'A refused verdict names the field and the rule (too long with the actual length and the limit, empty or not text, missing key, unexpected key ...)'); same promise in .shipwright/planning/01-adopted/spec.md:L1117 (AC167)",
+              "source": "spec-reviewer"
+            }
+          ],
+          "provider": null,
+          "completed_at": "2026-12-23T21:02:02.625711+00:00",
+          "disposition": "closed by reason_code stage-1-rejected",
+          "recorded_by": "spec-reviewer",
+          "parse_status": "structured",
+          "raw_excerpt": "{\n  \"stage\": \"spec-compliance\",\n  \"reviewed_commit\": \"de1df4ebb92a57bf1a2d5c596c7602b993873db1\",\n  \"verdict\": \"REJECT\",\n  \"spec_citations\": [\n    {\n      \"spec_ref\": \".shipwright/planning/iterate/2026-12-23-visual-review-chain.md:L26-L27 (AC 2: 'A refused verdict names the field and the rule (too long with the actual length and the limit, empty or not text, missing key, unexpected key ...)'); same promise in .shipwright/planning/01-adopted/spec.md:L1117 (AC167)\",\n      \"divergence\": \"Missing and unexpected keys are named only inside a per-viewport assessment. A verdict that lacks a top-level key (e.g. `scope` or `screens`) or carries an extra one is still refused with the generic 'missing or malformed independent visual review', which names neither the key nor the rule. The branch is reached from `iterate_visual.py record`, because `_read` only checks that the reply is a JSON object. No new test covers it. Fix: report the missing and unexpected top-level keys by name, as `_screen_review_problems` already does. In the same pass, these format faults also go unnamed: a missing or unknown screen id gives only 'every affected screen must be reviewed' (line 94), and an unknown `verdict` value such as 'approved' gives 'the independent reviewer did not approve' (line 87).\",\n      \"diff_location\": \"shared/scripts/lib/iterate_visual_evidence.py:83\",\n      \"kind\": \"unfaithful\"\n    }\n  ],\n  \"ac_verdicts\": [\n    {\n      \"ac\": \"FR-01.11.AC159\",\n      \"verdict\": \"matches\",\n      \"diff_location\": \"plugins/shipwright-iterate/scripts/hooks/runner_spawn_guard.py:41\",\n      \"reason\": \"A campaign runner can now start the independent reviewer (three spawns, the fourth fails the unit), and recording still refuses anything but a complete accepted verdict for both widths on the current revision.\",\n      \"weakens\": false\n    },\n    {\n      \"ac\": \"item-2\",\n      \"verdict\": \"diverges\",\n      \"diff_location\": \"shared/scripts/lib/iterate_visual_evidence.py:83\",\n      \"reason\": \"A verdict with a missing or unexpected top-level key is refused as 'missing or malformed independent visual review' without naming the field or the rule; the length limit is stated to the reviewer as promised.\",\n      \"weakens\": false\n    },\n    {\n      \"ac\": \"item-3\",\n      \"verdict\": \"matches\",\n      \"diff_location\": \"shared/scripts/playwright_setup.py:64\",\n      \"reason\": \"The template imports from the installed package with typed callbacks, and a copy matching the listed earlier template is replaced and reported; read from code only, I did not run tsc or check in git history that only one earlier template was ever shipped.\",\n      \"weakens\": false\n    }\n  ],\n  \"summary\": \"1 acceptance criterion not fully met (AC 2 / AC167): top-level missing or unexpected keys in a verdict are still refused with a generic message. The other five criteria (spawn guard and deny text, 500 character limit in the agent prompt, template, setup replacement and reporting, pinned hash) match the spec by reading; I ran no tests. Code-reviewer stays gated until this is fixed.\"\n}",
+          "model_tier": "opus",
+          "reason_code": "stage-1-rejected",
+          "verdict": "reject",
+          "reviewed_commit": "de1df4ebb92a57bf1a2d5c596c7602b993873db1",
+          "payload_sha256": "ec390e96c1e89df74a238f54858327eb03bbbe08722e148dc637e4a8a31a3e9f",
+          "payload_reviewed_commit": "de1df4ebb92a57bf1a2d5c596c7602b993873db1",
+          "rejection_reply": "{\n  \"stage\": \"spec-compliance\",\n  \"reviewed_commit\": \"de1df4ebb92a57bf1a2d5c596c7602b993873db1\",\n  \"verdict\": \"REJECT\",\n  \"spec_citations\": [\n    {\n      \"spec_ref\": \".shipwright/planning/iterate/2026-12-23-visual-review-chain.md:L26-L27 (AC 2: 'A refused verdict names the field and the rule (too long with the actual length and the limit, empty or not text, missing key, unexpected key ...)'); same promise in .shipwright/planning/01-adopted/spec.md:L1117 (AC167)\",\n      \"divergence\": \"Missing and unexpected keys are named only inside a per-viewport assessment. A verdict that lacks a top-level key (e.g. `scope` or `screens`) or carries an extra one is still refused with the generic 'missing or malformed independent visual review', which names neither the key nor the rule. The branch is reached from `iterate_visual.py record`, because `_read` only checks that the reply is a JSON object. No new test covers it. Fix: report the missing and unexpected top-level keys by name, as `_screen_review_problems` already does. In the same pass, these format faults also go unnamed: a missing or unknown screen id gives only 'every affected screen must be reviewed' (line 94), and an unknown `verdict` value such as 'approved' gives 'the independent reviewer did not approve' (line 87).\",\n      \"diff_location\": \"shared/scripts/lib/iterate_visual_evidence.py:83\",\n      \"kind\": \"unfaithful\"\n    }\n  ],\n  \"ac_verdicts\": [\n    {\n      \"ac\": \"FR-01.11.AC159\",\n      \"verdict\": \"matches\",\n      \"diff_location\": \"plugins/shipwright-iterate/scripts/hooks/runner_spawn_guard.py:41\",\n      \"reason\": \"A campaign runner can now start the independent reviewer (three spawns, the fourth fails the unit), and recording still refuses anything but a complete accepted verdict for both widths on the current revision.\",\n      \"weakens\": false\n    },\n    {\n      \"ac\": \"item-2\",\n      \"verdict\": \"diverges\",\n      \"diff_location\": \"shared/scripts/lib/iterate_visual_evidence.py:83\",\n      \"reason\": \"A verdict with a missing or unexpected top-level key is refused as 'missing or malformed independent visual review' without naming the field or the rule; the length limit is stated to the reviewer as promised.\",\n      \"weakens\": false\n    },\n    {\n      \"ac\": \"item-3\",\n      \"verdict\": \"matches\",\n      \"diff_location\": \"shared/scripts/playwright_setup.py:64\",\n      \"reason\": \"The template imports from the installed package with typed callbacks, and a copy matching the listed earlier template is replaced and reported; read from code only, I did not run tsc or check in git history that only one earlier template was ever shipped.\",\n      \"weakens\": false\n    }\n  ],\n  \"summary\": \"1 acceptance criterion not fully met (AC 2 / AC167): top-level missing or unexpected keys in a verdict are still refused with a generic message. The other five criteria (spawn guard and deny text, 500 character limit in the agent prompt, template, setup replacement and reporting, pinned hash) match the spec by reading; I ran no tests. Code-reviewer stays gated until this is fixed.\"\n}"
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-23T20:55:50.898777+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-23T20:55:51.591450+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}
