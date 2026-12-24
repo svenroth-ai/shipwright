@@ -2,7 +2,7 @@
 
 The shapes: ``### FR-01.03 - Title`` (this repo and adopted repos), the greenfield generator's
 ``**FR-01.03: Title**`` and requirement-table rows; criteria ``- [AC05] ...`` / ``- (E) [AC05] ...`` (the marker is the
-id), unmarked ``- (E) ...`` and ``- [ ] ...`` (numbered by position, the order the id minter gives). A catalog that has
+id), unmarked ``- (E) ...``, ``- [ ] ...`` and, in an FR without ``[ACnn]`` criteria, ``- text`` (numbered by position). A catalog that has
 text but no readable FR is flagged ``unparsed`` so callers skip instead of asking or refusing. Stdlib only.
 """
 
@@ -20,6 +20,7 @@ _FR_BOLD = re.compile(r"^\*\*(FR-\d+\.\d+)\s*[:—–-]\s*(.*?)\*\*\s*$")  # "**
 _FR_ROW = re.compile(r"^\|\s*(FR-\d+\.\d+)\s*\|([^|]*)\|?")  # a requirements table row
 _AC_MARKED = re.compile(r"^-\s+(?:\([A-Z]\)\s+)?\[AC(\d+)\]")
 _AC_PLAIN = re.compile(r"^-\s+(?:\[[ xX]\]|\([A-Z]\))\s")  # "- [ ] text" (greenfield) or "- (E) text" (adopted, not yet minted)
+_AC_BARE = re.compile(r"^-\s+\S")  # "- text", as the adopt command writes a criterion
 _GENERIC_GROUPS = frozenset({"adopted"})  # what the adopt command writes for every FR of a brownfield repo: it names no part
 _STOP = frozenset("this that with from when then given have been will into than their there which what where while must does each also only more some such over under after before about other without within".split())
 
@@ -37,20 +38,37 @@ def ac_body(text: object) -> str:
     return re.sub(r"\s*\(iterate-[^)]*\)\s*$", "", body).strip().lower()
 
 
+def _numbered_frs(lines: list[str]) -> set[str]:
+    """The FRs that carry ``[ACnn]`` criteria of their own: beside those, a bare ``- text`` bullet is a note."""
+    found, fr = set(), ""
+    for line in lines:
+        h = _FR_HEAD.match(line) or _FR_BOLD.match(line)
+        if h:
+            fr = h.group(1)
+        elif line.startswith("## "):
+            fr = ""
+        elif fr and _AC_MARKED.match(line):
+            found.add(fr)
+    return found
+
+
 def parse_catalog(spec_text: str) -> tuple[dict[str, str], dict[str, str]]:
     """``(acs, frs)``: ``{"FR-01.03.AC05": text}`` and ``{"FR-01.03": title}`` for one ``spec.md``, in every shape the product writes.
 
     FR headings: ``### FR-01.03 - Title``, the greenfield ``**FR-01.03: Title**``, and table rows (``| FR-01.03 | ...``).
     Criteria: ``- [AC05] ...`` / ``- (E) [AC05] ...`` (the id is the marker), and unmarked ``- [ ] ...`` / ``- (E) ...``
-    (numbered by position, the order the id minter would give them).
+    (numbered by position, the order the id minter would give them). A bare ``- text`` bullet under an FR heading counts the
+    same way, unless that FR has ``[ACnn]`` criteria.
     """
     out: dict[str, str] = {}
     frs: dict[str, str] = {}
     fr, cur, last = "", "", 0
-    for line in (spec_text or "").splitlines():
+    lines = (spec_text or "").splitlines()
+    numbered = _numbered_frs(lines)
+    for line in lines:
         h = _FR_HEAD.match(line) or _FR_BOLD.match(line)
         row = _FR_ROW.match(line)
-        marked, plain = _AC_MARKED.match(line), _AC_PLAIN.match(line)
+        marked, plain = _AC_MARKED.match(line), _AC_PLAIN.match(line) or (fr not in numbered and _AC_BARE.match(line))
         if row:
             frs.setdefault(row.group(1), row.group(2).strip())
         if h or marked or plain or line.startswith("#"):
