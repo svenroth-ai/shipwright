@@ -175,7 +175,7 @@ def test_allow_shrink_waives_the_ratio_floor_and_records_that_it_did(compliance_
     assert allowed["status"] == "ok"
     assert payload
     # AC-5 / Stage-1 HIGH-2: WHICH documents, not merely that the flag was passed.
-    assert allowed["allow_shrink"] == {"waived": [DASHBOARD]}
+    assert allowed["allow_shrink"]["waived"] == [DASHBOARD] and set(allowed["allow_shrink"]["reasons"]) == {DASHBOARD}
 
 
 def test_allow_shrink_records_an_empty_waiver_when_nothing_shrank(
@@ -187,7 +187,7 @@ def test_allow_shrink_records_an_empty_waiver_when_nothing_shrank(
     result, _ = produce_mod.produce(
         compliance_refresh_repo, RUN, BASE, None, allow_shrink=True)
     assert result["status"] == "ok"
-    assert result["allow_shrink"] == {"waived": []}
+    assert result["allow_shrink"] == {"waived": [], "reasons": {}}
 
 
 def test_allow_shrink_never_waives_an_emptied_document(compliance_refresh_repo, monkeypatch):
