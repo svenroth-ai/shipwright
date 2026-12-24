@@ -11,8 +11,9 @@
 bullets, so an adopted project had requirements without criteria and every frozen criterion was reported as differing.
 
 ## Change
-A `- text` bullet under an FR heading counts as a criterion, numbered by position. In an FR that carries `[ACnn]` criteria
-it stays a note, so numbered specs read exactly as before.
+A `- text` bullet under an FR heading counts as a criterion, numbered by position. After an FR's first `[ACnn]` criterion it
+is a note, so numbered specs read as before. A bullet that is only a placeholder (`- TBD`) does not satisfy the
+"a Must requirement needs a criterion" gate.
 
 ## Acceptance Criteria
 - [ ] A criterion added as a plain bullet matches its frozen record.
@@ -21,5 +22,6 @@ it stays a note, so numbered specs read exactly as before.
       and after a bold `**FR-…**` line any heading does.
 
 ## Limits
-In a foreign project a note written as a plain bullet under an unnumbered FR is counted as a criterion. An FR that mixes
-old plain bullets with a later `[ACnn]` one reads only the numbered ones, as it did before this change.
+In a foreign project a note written as a plain bullet before the first numbered criterion of an FR is counted as a
+criterion, also by the gate above. In a list of `- [ ]` or `- (E)` criteria a plain note takes a position number and
+shifts the ones after it, as the id minter would number it.

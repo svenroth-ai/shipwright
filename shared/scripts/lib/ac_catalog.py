@@ -2,7 +2,7 @@
 
 The shapes: ``### FR-01.03 - Title`` (this repo and adopted repos), the greenfield generator's
 ``**FR-01.03: Title**`` and requirement-table rows; criteria ``- [AC05] ...`` / ``- (E) [AC05] ...`` (the marker is the
-id), unmarked ``- (E) ...``, ``- [ ] ...`` and, in an FR without ``[ACnn]`` criteria, ``- text`` (numbered by position). A catalog that has
+id), unmarked ``- (E) ...``, ``- [ ] ...`` and, before an FR's first ``[ACnn]`` criterion, ``- text`` (numbered by position). A catalog that has
 text but no readable FR is flagged ``unparsed`` so callers skip instead of asking or refusing. Stdlib only.
 """
 
@@ -38,35 +38,20 @@ def ac_body(text: object) -> str:
     return re.sub(r"\s*\(iterate-[^)]*\)\s*$", "", body).strip().lower()
 
 
-def _numbered_frs(lines: list[str]) -> set[str]:
-    """The FRs that carry ``[ACnn]`` criteria of their own: beside those, a bare ``- text`` bullet is a note."""
-    found, fr = set(), ""
-    for line in lines:
-        h = _FR_HEAD.match(line) or _FR_BOLD.match(line)
-        if h:
-            fr = h.group(1)
-        elif line.startswith("## "):
-            fr = ""
-        elif fr and _AC_MARKED.match(line):
-            found.add(fr)
-    return found
-
-
 def parse_catalog(spec_text: str) -> tuple[dict[str, str], dict[str, str]]:
     """``(acs, frs)``: ``{"FR-01.03.AC05": text}`` and ``{"FR-01.03": title}`` for one ``spec.md``, in every shape the product writes.
 
     FR headings: ``### FR-01.03 - Title``, the greenfield ``**FR-01.03: Title**``, and table rows (``| FR-01.03 | ...``).
     Criteria: ``- [AC05] ...`` / ``- (E) [AC05] ...`` (the id is the marker), and unmarked ``- [ ] ...`` / ``- (E) ...``
     (numbered by position, the order the id minter would give them). A bare ``- text`` bullet under an FR heading counts the
-    same way, unless that FR has ``[ACnn]`` criteria.
+    same way until the FR's first ``[ACnn]`` criterion; after that it is a note. One pass, so adding a marked criterion
+    never removes the plain ones above it from a base-to-head comparison.
     """
     out: dict[str, str] = {}
     frs: dict[str, str] = {}
     fr, cur, last = "", "", 0
     bare_below = 0  # a bare bullet counts until a heading of this level or higher: its own section has ended
-    lines = (spec_text or "").splitlines()
-    numbered = _numbered_frs(lines)
-    for line in lines:
+    for line in (spec_text or "").splitlines():
         h = _FR_HEAD.match(line) or _FR_BOLD.match(line)
         row = _FR_ROW.match(line)
         level = len(line) - len(line.lstrip("#"))
@@ -75,7 +60,9 @@ def parse_catalog(spec_text: str) -> tuple[dict[str, str], dict[str, str]]:
         elif level and level <= bare_below:
             bare_below = 0
         marked = _AC_MARKED.match(line)
-        plain = _AC_PLAIN.match(line) or (bare_below and fr not in numbered and _AC_BARE.match(line))
+        if marked:
+            bare_below = 0
+        plain = _AC_PLAIN.match(line) or (bare_below and _AC_BARE.match(line))
         if row:
             frs.setdefault(row.group(1), row.group(2).strip())
         if h or marked or plain or line.startswith("#"):

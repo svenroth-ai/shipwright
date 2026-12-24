@@ -69,11 +69,11 @@ _Source: tests._
 
 
 @pytest.mark.covers("FR-01.11/AC49")
-def test_plain_bullets_as_adopt_writes_them_are_criteria_unless_the_requirement_numbers_its_own():
+def test_plain_bullets_as_adopt_writes_them_are_criteria_until_the_requirement_numbers_one():
     acs, _ = cat.parse_catalog(_ADOPT_WRITES)
     assert set(acs) == {"FR-01.01.AC01", "FR-01.01.AC02", "FR-01.02.AC01", "FR-01.02.AC02"}
     assert "second line" in acs["FR-01.01.AC01"] and cat.ac_body(acs["FR-01.01.AC02"]) == "rejects a cycle of manages links"
-    assert "note" not in acs["FR-01.02.AC01"] + acs["FR-01.02.AC02"]  # beside numbered criteria a plain bullet is a note
+    assert "note" not in acs["FR-01.02.AC01"] + acs["FR-01.02.AC02"]  # after a numbered criterion a plain bullet is a note
 
 
 @pytest.mark.covers("FR-01.11/AC49")
@@ -81,6 +81,19 @@ def test_plain_bullets_as_adopt_writes_them_are_criteria_unless_the_requirement_
 def test_a_plain_bullet_under_a_later_heading_is_not_a_criterion_of_the_requirement_above(head, sub):
     acs, _ = cat.parse_catalog(f"{head}\n\n- first\n\n{sub}\n\n- a note\n")
     assert list(acs) == ["FR-01.01.AC01"] and "note" not in acs["FR-01.01.AC01"]
+
+
+@pytest.mark.covers("FR-01.11/AC49")
+def test_adding_a_marked_criterion_keeps_the_plain_ones_above_it():
+    base = "### FR-01.01 — A\n\n- one\n- two\n"
+    before, after = cat.catalog_texts(base), cat.catalog_texts(base + "- (E) [AC03] three\n")
+    assert list(before) == ["FR-01.01.AC01", "FR-01.01.AC02"] and {k: after[k] for k in before} == before and len(after) == 3
+
+
+@pytest.mark.covers("FR-01.11/AC49")
+def test_a_numbered_bullet_in_a_later_section_does_not_switch_off_the_plain_ones():
+    acs, _ = cat.parse_catalog("**FR-01.01: A**\n\n### Later\n\n- [AC07] elsewhere\n\n**FR-01.02: B**\n\n- kept\n")
+    assert "FR-01.02.AC01" in acs
 
 
 @pytest.mark.covers("FR-01.11/AC49")
