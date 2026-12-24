@@ -190,7 +190,7 @@ def _update_compliance(project_root: Path, run_id: str | None = None) -> list[st
              "--project-root", str(project_root),
              "--phase", "iterate",
              *(["--run-id", run_id] if run_id else [])],
-            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60,
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600,  # ~3 min on a large repo on Windows
         )
         if result.returncode == 0:
             compliance_dir = project_root / ".shipwright" / "compliance"

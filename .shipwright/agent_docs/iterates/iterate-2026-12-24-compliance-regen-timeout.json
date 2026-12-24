@@ -1,0 +1,43 @@
+{
+  "run_id": "iterate-2026-12-24-compliance-regen-timeout",
+  "date": "2026-12-24T12:45:53.648510Z",
+  "event_at": "2026-12-24T09:36:02.832203+00:00",
+  "type": "bug",
+  "complexity": "small",
+  "prior_source": "default",
+  "branch": "iterate/compliance-regen-timeout",
+  "spec": ".shipwright/planning/iterate/2026-12-24-compliance-regen-timeout.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-24-compliance-regen-timeout",
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [],
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "The generator gets at least 600 s",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_finalize_iterate_compliance_error_detail.py::test_the_regeneration_gets_time_for_a_large_repository"
+      }
+    ],
+    "counts": {
+      "testable": 1,
+      "tested": 1,
+      "untestable": 0,
+      "untested_testable": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run python .shipwright/runs/iterate-2026-12-24-compliance-regen-timeout/probe.py",
+    "exit_code": 0,
+    "tests_run": 1,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\compliance-regen-timeout\\.shipwright\\runs\\iterate-2026-12-24-compliance-regen-timeout\\surface_verification.log",
+    "timestamp": "2026-12-24T12:45:35.376Z",
+    "attempts": 1
+  }
+}

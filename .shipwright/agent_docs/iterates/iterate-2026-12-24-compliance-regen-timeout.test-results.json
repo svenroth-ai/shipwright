@@ -1,0 +1,66 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-24-compliance-regen-timeout",
+    "date": "2026-12-24",
+    "unit": {
+      "status": "passed",
+      "passed": 33170,
+      "skipped": 106,
+      "total": 33276
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "The generator gets at least 600 s",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_finalize_iterate_compliance_error_detail.py::test_the_regeneration_gets_time_for_a_large_repository"
+        }
+      ],
+      "counts": {
+        "testable": 1,
+        "tested": 1,
+        "untestable": 0,
+        "untested_testable": 0
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run python .shipwright/runs/iterate-2026-12-24-compliance-regen-timeout/probe.py",
+      "exit_code": 0,
+      "tests_run": 1,
+      "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\compliance-regen-timeout\\.shipwright\\runs\\iterate-2026-12-24-compliance-regen-timeout\\surface_verification.log",
+      "timestamp": "2026-12-24T12:45:35.376Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-24-compliance-regen-timeout",
+    "commit": "86e4c81f02c43287f620904ef8f51743a8616482",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}
