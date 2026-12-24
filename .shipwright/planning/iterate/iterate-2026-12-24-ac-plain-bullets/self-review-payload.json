@@ -1,0 +1,10 @@
+{"items": [
+ {"name": "Spec Compliance", "verdict": "pass", "note": "The three acceptance criteria are implemented; the placeholder filter in the scope check is named in the spec."},
+ {"name": "Error Handling", "verdict": "pass", "note": "Pure text parsing; empty or missing spec text still yields an empty catalog."},
+ {"name": "Security Basics", "verdict": "pass", "note": "No input reaches a shell, query or markup; no secrets."},
+ {"name": "Test Quality", "verdict": "pass", "note": "Tests assert the parsed ids and the gate result, including the negative cases."},
+ {"name": "Performance Basics", "verdict": "pass", "note": "Still one pass over the spec lines."},
+ {"name": "Naming & Structure", "verdict": "pass", "note": "Follows the module's existing patterns; all four changed files are under 300 lines."},
+ {"name": "Affected Boundaries", "verdict": "pass", "note": "Producer is the adopt spec writer, consumer the catalog reader; the test fixture reproduces the written shape, not a live adopt run."},
+ {"name": "Test Hygiene Probe", "verdict": "pass", "note": "scan_test_hygiene.py --diff reports no findings."}
+]}

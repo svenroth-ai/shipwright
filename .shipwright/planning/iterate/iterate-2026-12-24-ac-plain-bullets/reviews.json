@@ -4,16 +4,15 @@
   "reviews": {
     "self": {
       "review_type": "self",
-      "status": "not_applicable",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-24T09:19:22.761029+00:00",
-      "disposition": "closed by reason_code independent-review-follows",
-      "recorded_by": "none",
+      "completed_at": "2026-12-24T09:43:26.890234+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
       "parse_status": null,
-      "raw_excerpt": null,
-      "reason_code": "independent-review-follows"
+      "raw_excerpt": null
     },
     "plan": {
       "review_type": "plan",
