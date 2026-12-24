@@ -44,8 +44,8 @@ def parse_catalog(spec_text: str) -> tuple[dict[str, str], dict[str, str]]:
     FR headings: ``### FR-01.03 - Title``, the greenfield ``**FR-01.03: Title**``, and table rows (``| FR-01.03 | ...``).
     Criteria: ``- [AC05] ...`` / ``- (E) [AC05] ...`` (the id is the marker), and unmarked ``- [ ] ...`` / ``- (E) ...``
     (numbered by position, the order the id minter would give them). A bare ``- text`` bullet under an FR heading counts the
-    same way until the FR's first ``[ACnn]`` criterion; after that it is a note. One pass, so adding a marked criterion
-    never removes the plain ones above it from a base-to-head comparison.
+    same way until the FR's first ``[ACnn]`` criterion; after that it is a note. One pass, so a marked criterion added
+    below them under the next number does not remove the plain ones from a base-to-head comparison.
     """
     out: dict[str, str] = {}
     frs: dict[str, str] = {}
