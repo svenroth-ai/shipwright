@@ -4,15 +4,16 @@
   "reviews": {
     "self": {
       "review_type": "self",
-      "status": "pending",
+      "status": "not_applicable",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
-      "disposition": null,
-      "recorded_by": null,
+      "completed_at": "2026-12-24T01:31:50.188464+00:00",
+      "disposition": "closed by reason_code independent-review-follows",
+      "recorded_by": "none",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "reason_code": "independent-review-follows"
     },
     "plan": {
       "review_type": "plan",
@@ -151,27 +152,109 @@
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "pending",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
-      "disposition": null,
-      "recorded_by": null,
-      "parse_status": null,
-      "raw_excerpt": null
+      "completed_at": "2026-12-24T01:31:55.662785+00:00",
+      "disposition": "Final re-check, no open doubt. The first pass at c7d261492 raised 2 medium and 2 low (doubt_review_round1.json), fixed in f0010a72c; the second raised 1 high, stale tests, fixed in 9b14ee5f4 (doubt_review_recheck.json).",
+      "recorded_by": "doubt-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "9b14ee5f45945fd6df455cf3f28a2ec5016b2c17",
+      "payload_sha256": "44652e9effe2e29b64c9bd61a1f6e2a4890499ea1c51b548c05ee0b02e937f1c",
+      "payload_reviewed_commit": "9b14ee5f45945fd6df455cf3f28a2ec5016b2c17"
     },
     "external_code": {
       "review_type": "external_code",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
-      "provider": null,
-      "completed_at": null,
-      "disposition": null,
-      "recorded_by": null,
-      "parse_status": null,
-      "raw_excerpt": null
+      "status": "completed",
+      "findings_count": 8,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "test |",
+          "file": "shared/tests/test_compliance_refresh_shrink_only.py:31-33 (and plugins/.../tests/test_release_sync_shrink.py:49-58)",
+          "line": null,
+          "finding": "The AC \"a waived one names the documents it covered\" is only exercised against faked JSON. The release-side test fabricates `{\"allow_shrink\": {\"waived\": [...]}}`, and the produce-side test only checks `floor_violations`. Nothing in the diff shows or tests that `release_audit_candidate.run` / `compliance_refresh` actually emits a correct `waived` list when `allow_shrink` is a frozenset (the existing `waived` logic may be keyed on the boolean flag only), so a broken waived report would still pass every test here.",
+          "suggestion": "Add a test that runs the real `refresh_compliance_docs.py` (or `release_audit_candidate.run`) with `--allow-shrink-only <doc>` and asserts the emitted `allow_shrink.waived` names exactly that document.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case |",
+          "file": "shared/scripts/tools/compliance_refresh_produce.py:185-187",
+          "line": null,
+          "finding": "allow_shrink is True or (bool(allow_shrink) and rel in allow_shrink)` compares raw operator-supplied strings against `REFRESH_SET` relative paths. A document name spelled `\"./docs/change-history.md\"`, absolute, or with a trailing difference silently matches nothing: the rerun fails again with the same violation and `waived` stays empty, with no signal why. Same for the CLI pass-through in `release_sync.py`/`refresh_compliance_docs.py`.",
+          "suggestion": "Normalize `--allow-shrink-only` values to repository-relative POSIX paths (and reject ones outside `REFRESH_SET`) in `refresh_compliance_docs.py` before building the frozenset, or at least report unmatched names in the output.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "plugins/shipwright-changelog/scripts/release.py:64 and plugins/shipwright-changelog/scripts/lib/release_sync.py",
+          "line": 94,
+          "finding": "The operator-supplied `DOCUMENT` is forwarded verbatim as a bare argv element after `--allow-shrink-only`. A value beginning with `-` would be parsed by the refresh tool's argparse as an option (option injection). Operator-driven, so low risk, but cheap to close.",
+          "suggestion": "In `release_sync.py`, emit `--allow-shrink-only=<document>` (equals form) or reject values starting with `-` in the release CLI.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug |",
+          "file": "shared/scripts/lib/release_locks.py:44-48",
+          "line": null,
+          "finding": "In `-z` mode the rename/copy second-name handling checks `\"R\" in entry[:2] or \"C\" in entry[:2]`, which is correct, but the pairing is positional: if a lock entry is consumed as the second field of a preceding rename (a rename whose old path is the lock name), it is preserved — that is the intent — yet conversely, if the whole trailing content is a rename record at the very end, `next(fields, \"\")` appends `\"\"` and joins with a NUL, which is fine; however, when `drop` is non-empty and porcelain came from `git status -z` where the final NUL is stripped by the caller (commit path uses raw stdout, so trailing NUL exists — OK). No failure found, but the correctness of this helper depends on callers always passing raw `-z` stdout including the trailing NUL; a caller that pre-trims will mis-pair. Worth one comment/assert, not a blocking bug.",
+          "suggestion": "Document/enforce that `-z` input must be the untrimmed stdout, or detect a missing trailing separator.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test |",
+          "file": "plugins/shipwright-changelog/tests/test_release_p4_round2.py:113-121",
+          "line": null,
+          "finding": "The close-phase test only covers `CHANGELOG.md.lock`; `shipwright_events.jsonl.lock` is not exercised at the close-phase site (it is at the commit site). A typo scoped to one name in `release_locks.NAMES` usage in `release_close.py` would not be caught here — though `release_locks.NAMES` is a constant so the risk is small.",
+          "suggestion": "Parameterize the test over both names.  Notes on things that look right: the four checks (commit tree, candidate scope, release-audit scope, close-phase) all route through the one `release_locks.strip` predicate; the refused-sync path patches `events_pathspec` and restores manifests so the rerun releases (verified end-to-end on real git by `test_a_refused_shrink_leaves_a_tree_the_approved_rerun_can_release`, which goes through the real `commit_and_tag`); the per-document waiver reaches only `--allow-shrink-only`; empty-document and non-`??`/non-empty/other-name/other-folder lock states are all negatively tested with real git.  Overall: The change is sound and well-tested for the lock-file half; the shrink half needs the waived-list reporting tested against the real tool and input normalization for operator-supplied document paths before it fully meets the acceptance criteria. Ship-with-fixes.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "shared/scripts/lib/release_locks.py",
+          "line": 31,
+          "finding": "The helper’s second `git status` call honors `status.showUntrackedFiles=no`. The pre-commit and candidate checks explicitly use `-uall`, so they still see the empty sidecars, but the helper returns no entries to remove. A release can still be blocked by its own empty locks.",
+          "suggestion": "Pass `--untracked-files=all` in `_own_entries`. Add a real-Git test that sets `status.showUntrackedFiles=no` and verifies that both checks accept empty sidecars.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "plugins/shipwright-changelog/scripts/lib/release_close.py",
+          "line": 105,
+          "finding": "Close can report a clean tree when a sidecar gains content during the release. If `tree_before` recorded an empty untracked `CHANGELOG.md.lock`, its porcelain line is still `?? CHANGELOG.md.lock` after it gains content. The lock helper correctly retains the current entry, but the baseline comparison then discards it.",
+          "suggestion": "Keep current entries for the two project-root sidecars that survive lock filtering out of the baseline exemption. Test close with an empty sidecar recorded in `tree_before` and a nonempty sidecar at close.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "plugins/shipwright-changelog/tests/test_release_sync_shrink.py",
+          "line": 24,
+          "finding": "The refused-then-approved test scripts both refresh results and calls `release_sync.sync` directly. It verifies manifest rollback and event retention, but would still pass if the release CLI dropped the flag or the refresh CLI rejected the forwarded option.",
+          "suggestion": "Add a CLI-level test that invokes `release.py sync` with the real refresh tool against a committed oversized evidence document. Assert the initial refusal, the named waiver on retry, and the successful release commit.  Overall assessment: ship-with-fixes. The per-document waiver and shared lock filter are sound approaches, but the lock checks still fail in two concrete states and the waiver needs verification through the CLI.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "openrouter",
+      "completed_at": "2026-12-24T01:31:42.553610+00:00",
+      "disposition": "Findings of both reviewers addressed in f0010a72c.",
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] **Findings**\n\n- Category: test | Severity: medium\n- File: shared/tests/test_compliance_refresh_shrink_only.py:31-33 (and plugins/.../tests/test_release_sync_shrink.py:49-58)\n- Finding: The AC \"a waived one names the documents it covered\" is only exercised against faked JSON. The release-side test fabricates `{\"allow_shrink\": {\"waived\": [...]}}`, and the produce-side test only checks `floor_violations`. Nothing in the diff shows or tests that `release_audit_candidate.run` / `compliance_refresh` actually emits a correct `waived` list when `allow_shrink` is a frozenset (the existing `waived` logic may be keyed on the boolean flag only), so a broken waived report would still pass every test here.\n- Suggestion: Add a test that runs the real `refresh_compliance_docs.py` (or `release_audit_candidate.run`) with `--allow-shrink-only <doc>` and asserts the emitted `allow_shrink.waived` names exactly that document.\n\n- Category: edge-case | Severity: medium\n- File: shared/scripts/tools/compliance_refresh_produce.py:185-187\n- Finding: `allow_shrink is True or (bool(allow_shrink) and rel in allow_shrink)` compares raw operator-supplied strings against `REFRESH_SET` relative paths. A document name spelled `\"./docs/change-history.md\"`, absolute, or with a trailing difference silently matches nothing: the rerun fails again with the same violation and `waived` stays empty, with no signal why. Same for the CLI pass-through in `release_sync.py`/`refresh_compliance_docs.py`.\n- Suggestion: Normalize `--allow-shrink-only` values to repository-relative POSIX paths (and reject ones outside `REFRESH_SET`) in `refresh_compliance_docs.py` before building the frozenset, or at least report unmatched names in the output.\n\n- Category: edge-case | Severity: low\n- File: plugins/shipwright-changelog/scripts/release.py:64 and plugins/shipwright-changelog/scripts/lib/release_sync.py:94\n- Finding: The operator-supplied `DOCUMENT` is forwarded verbatim as a bare argv element after `--allow-s […truncated]\n\n[openai] - **Category:** spec\n- **Severity:** medium\n- **File:line:** `shared/scripts/lib/release_locks.py:31`\n- **Finding:** The helper’s second `git status` call honors `status.showUntrackedFiles=no`. The pre-commit and candidate checks explicitly use `-uall`, so they still see the empty sidecars, but the helper returns no entries to remove. A release can still be blocked by its own empty locks.\n- **Suggestion:** Pass `--untracked-files=all` in `_own_entries`. Add a real-Git test that sets `status.showUntrackedFiles=no` and verifies that both checks accept empty sidecars.\n\n- **Category:** spec\n- **Severity:** medium\n- **File:line:** `plugins/shipwright-changelog/scripts/lib/release_close.py:105`\n- **Finding:** Close can report a clean tree when a sidecar gains content during the release. If `tree_before` recorded an empty untracked `CHANGELOG.md.lock`, its porcelain line is still `?? CHANGELOG.md.lock` after it gains content. The lock helper correctly retains the current entry, but the baseline comparison then discards it.\n- **Suggestion:** Keep current entries for the two project-root sidecars that survive lock filtering out of the baseline exemption. Test close with an empty sidecar recorded in `tree_before` and a nonempty sidecar at close.\n\n- **Category:** test\n- **Severity:** medium\n- **File:line:** `plugins/shipwright-changelog/tests/test_release_sync_shrink.py:24`\n- **Finding:** The refused-then-approved test scripts both refresh results and calls `release_sync.sync` directly. It verifies manifest rollback and event retention, but would still pass if the release CLI dropped the flag or the refresh CLI rejected the forwarded option.\n- **Suggestion:** Add a CLI-level test that invokes `release.py sync` with the real refresh tool against a committed oversized evidence document. Assert the initial refusal, the named waiver on retry, and the successful release commit.\n\n**Overall assessment: ship-with-fixes.** The per-document waiver and shared lock filter are […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
     },
     "spec": {
       "review_type": "spec",

@@ -1,0 +1,27 @@
+[
+  {
+    "stage": "doubt",
+    "gating": "advisory-must-address",
+    "reviewed_commit": "f0010a72c210d95e86c32f8552867d424fb1851a",
+    "trigger": "irreversible operations (git restore of worktree and index), cross-plugin import, re-check of the fixes since c7d261492",
+    "doubts": [
+      {
+        "severity": "high",
+        "lens": "hidden-coupling",
+        "claim_under_doubt": "The fixes broke nothing",
+        "disproof_attempt": "produce() now returns `allow_shrink` as `{\"waived\": [...], \"reasons\": {...}}`. Two existing tests, not touched by the fix diff, compare that dict for exact equality: line 178 `assert allowed[\"allow_shrink\"] == {\"waived\": [DASHBOARD]}` and line 190 `assert result[\"allow_shrink\"] == {\"waived\": []}`. Both call the real produce() with allow_shrink=True and stub only converge, so the extra `reasons` key makes both comparisons false. By reading, test_allow_shrink_waives_the_ratio_floor_and_records_that_it_did and test_allow_shrink_records_an_empty_waiver_when_nothing_shrank fail at this commit. I had no way to execute them. The production behaviour itself is right; the tests are stale, but shared/tests goes red and blocks the merge.",
+        "file": "shared/tests/test_compliance_refresh_produce.py",
+        "what_would_resolve_it": "Update both assertions to the new shape (assert `waived`, and that `reasons` has an entry for DASHBOARD in the first and is empty in the second), then run shared/tests/test_compliance_refresh_produce.py and the affected roots green at the new commit."
+      }
+    ],
+    "summary": "1 open doubt (high): the new `reasons` key contradicts two exact-equality assertions in an existing test file. All four earlier doubts are resolved. (1) The restore compares bytes with what the manifest sync left, leaves edited files alone and names them; only a sub-second gap between comparison and restore remains, which I accept. (2) The approval is still bound to a path, not a size. The byte counts are now reported and the skill compares them before commit-and-tag, so this rests on the agent following the text; that meets the minimum I asked for. (3) events_pathspec is carried on a take-over. (4) -uall is passed in the lock helper. I also attacked the new rejection of unknown document names, the lock filter on tree_before in the close phase, and whether the waiver reasons survive the second delivery pass, and found no failure there. Static review only: no tests were run by me."
+  },
+  {
+    "stage": "doubt",
+    "gating": "advisory-must-address",
+    "reviewed_commit": "9b14ee5f45945fd6df455cf3f28a2ec5016b2c17",
+    "trigger": "re-check of the fix for the stale allow_shrink assertions (test-only diff since f0010a72c)",
+    "doubts": [],
+    "summary": "No open doubts. Both stale assertions now match what produce() returns: the first requires the waived document and a reason for exactly that document, the second requires both to be empty. The diff changes only these two lines in one test file, and my earlier search of all Python files found no other exact comparison of that dict. Static review only: I ran no tests. The 13 passes for that file are the implementer's report, and the whole shared/tests root has not been run at this commit, so the full F0 run still has to be green before merge. Two limits I accept rather than list as doubts: the shrink approval is bound to a path, with the size comparison left to the skill text, and a sub-second gap remains between the manifest byte comparison and the git restore."
+  }
+]
