@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from lib import release_runstate, release_sync
+import release
+from lib import release_concurrent, release_runstate, release_sync
 from lib.release_runner import CmdResult, Recorder, subprocess_runner
 
 from .test_release_stop3_commit import (  # noqa: F401 - `work` is the fixture
@@ -65,3 +66,36 @@ def test_the_override_reaches_the_refresh_only_for_the_named_documents(work, app
 
     release_sync.sync(Recorder(tools, work), PLUGIN, version=VERSION, allow_shrink=approved)
     assert [seen[i + 1] for i, a in enumerate(seen) if a == "--allow-shrink-only"] == list(approved) and "--allow-shrink" not in seen
+
+
+@pytest.mark.covers("FR-01.09/AC17")
+def test_a_manifest_edited_during_the_refresh_is_left_alone_and_named(work):
+    write(work, "package.json", '{\n  "name": "x",\n  "version": "1.2.0"\n}\n')
+    write(work, ".shipwright/config/shipwright_changelog_config.json", json.dumps({"published_manifests": [{"path": "package.json", "format": "package_json"}]}))
+    git(work, "add", "package.json", ".shipwright/config")
+    git(work, "commit", "-q", "-m", "chore: manifest", "--", "package.json", ".shipwright/config")
+    refused = sync_tools([{"status": "content_floor", "violations": {EVIDENCE: "under 50%"}}])
+
+    def tools(key, argv, cwd, **opts):
+        if key == "evidence":
+            write(Path(cwd), "package.json", "somebody's edit\n")
+        return refused(key, argv, cwd, **opts)
+
+    code, out = release_sync.sync(Recorder(tools, work), PLUGIN, version=VERSION)
+    assert code == 1 and out["manifests"]["restored"] is False and out["manifests"]["edited_meanwhile"] == ["package.json"]
+    assert (work / "package.json").read_text(encoding="utf-8") == "somebody's edit\n"
+
+
+@pytest.mark.covers("FR-01.09/AC17")
+def test_a_take_over_keeps_the_event_file_of_the_refused_sync():
+    new: dict = {}
+    release_concurrent.carry({"version": VERSION, "events_pathspec": [GRADE]}, new, version=VERSION, tag_exists=False, released=False)
+    assert new["events_pathspec"] == [GRADE]
+
+
+@pytest.mark.covers("FR-01.09/AC17")
+def test_the_command_line_hands_each_named_document_to_sync(monkeypatch, tmp_path):
+    seen: dict = {}
+    monkeypatch.setattr(release_sync, "sync", lambda rec, plugin_root, **kw: (seen.update(kw), (0, {"status": "ok"}))[1])
+    release.main(["sync", "--project-root", str(tmp_path), "--version", VERSION, "--allow-shrink", "a.md", "--allow-shrink", "b.md"])
+    assert seen["allow_shrink"] == ("a.md", "b.md")

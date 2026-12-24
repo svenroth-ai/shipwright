@@ -76,3 +76,12 @@ def test_the_line_form_drops_the_locks_however_git_spells_the_folder(tmp_path, f
     (root / "stray.txt").write_text("x", encoding="utf-8")
     left = release_locks.strip(_git(root, "status", "--porcelain"), root, sep="\n")
     assert "stray.txt" in left and ".lock" not in left
+
+
+def test_a_user_who_hides_untracked_files_is_still_not_blocked_by_the_locks(tmp_path):
+    root = _project(tmp_path)
+    _git(root, "config", "status.showUntrackedFiles", "no")
+    porcelain = _git(root, "status", "--porcelain", "-uall", "-z")
+    assert "CHANGELOG.md.lock" in porcelain
+    assert release_locks.strip(porcelain, root) == ""
+

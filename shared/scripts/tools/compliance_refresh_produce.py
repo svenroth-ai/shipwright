@@ -193,6 +193,15 @@ def floor_violations(
     return bad
 
 
+def approved_documents(values: list[str], reject) -> frozenset[str]:
+    """The ``--allow-shrink-only`` values as refresh-set paths; a name that would silently waive nothing is rejected."""
+    paths = {value.replace("\\", "/").removeprefix("./"): value for value in values}
+    unknown = sorted(value for path, value in paths.items() if path not in REFRESH_SET)
+    if unknown:
+        reject(f"--allow-shrink-only: not an evidence document: {', '.join(unknown)} (one of: {', '.join(sorted(REFRESH_SET))})")
+    return frozenset(paths)
+
+
 def produce(
     root: Path, run_id: str, base_sha: str, release: str | None, *,
     allow_shrink: bool | frozenset[str] = False,
@@ -269,7 +278,8 @@ def produce(
         # anyone's attention (Stage-1 spec review, HIGH-2). The strict re-run names
         # exactly the paths the lenient one forgave: the run reached here, so it
         # carries no unwaivable empty-floor violation.
-        result["allow_shrink"] = {"waived": sorted(floor_violations(root, payload))}
+        forgiven = floor_violations(root, payload)
+        result["allow_shrink"] = {"waived": sorted(forgiven), "reasons": forgiven}
     result["status"] = "ok"
     result["ci_security"] = ci_security_report(root, base_sha)
     if CI_SECURITY_SUMMARY in failed_paths(outcomes):

@@ -51,7 +51,7 @@ from tools.compliance_git import (  # noqa: E402
     write_back,
 )
 from tools.compliance_adopt_stamp import deliver_stamp_adopted  # noqa: E402
-from tools.compliance_refresh_produce import git, produce  # noqa: E402
+from tools.compliance_refresh_produce import approved_documents, git, produce  # noqa: E402
 from tools import release_audit_flow as audit_flow  # noqa: E402
 from tools import release_audit_candidate as candidate, release_dashboard  # noqa: E402
 
@@ -169,7 +169,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--allow-shrink-only", action="append", default=[], metavar="PATH",
                         help="waive it for this document only (repeatable)")
     args = parser.parse_args(argv)
-    shrink = args.allow_shrink or frozenset(args.allow_shrink_only)
+    shrink = args.allow_shrink or approved_documents(args.allow_shrink_only, parser.error)
     if args.release_audit and not args.verify_commit:
         parser.error("--release-audit requires --verify-commit (it gates the release "
                      "audit on a verified evidence commit)")

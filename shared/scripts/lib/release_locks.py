@@ -29,7 +29,7 @@ def _own_entries(root: Path, sep: str) -> set[str]:
     empty = [name for name in NAMES if _is_empty_file(Path(root) / name)]
     if not empty:
         return set()
-    argv = ["git", "status", "--porcelain", *(["-z"] if sep == "\0" else []), "--", *empty]
+    argv = ["git", "status", "--porcelain", "-uall", *(["-z"] if sep == "\0" else []), "--", *empty]  # -uall: beats status.showUntrackedFiles=no
     try:
         done = subprocess.run(argv, cwd=root, capture_output=True, text=True, encoding="utf-8", timeout=60)
     except (OSError, subprocess.SubprocessError):
@@ -40,7 +40,8 @@ def _own_entries(root: Path, sep: str) -> set[str]:
 
 
 def strip(porcelain: str, root: Path, *, sep: str = "\0") -> str:
-    """``git status --porcelain`` output (``-z``, or lines with ``sep="\n"``) without the release's own lock sidecars."""
+    """``git status --porcelain`` output (``-z``, or lines with ``sep="\n"``) without the release's own lock sidecars.
+    With ``-z`` pass git's output untrimmed: a rename record is two NUL-separated fields."""
     drop = _own_entries(root, sep)
     if not drop:
         return porcelain

@@ -98,9 +98,11 @@ def close_phase(rec: Recorder, plugin_root: Path, *, version: str, session_id: s
     if failed:
         return failed.exit or 1, {**out, "status": "failed", "reason": f"{failed.key}_failed", "commands": rec.as_json()}
     checks = release_verify.verify(rec, plugin_root, version=version, state=state, release_status=release_status, release_note=release_note)
-    before = set(state.get("tree_before") or [])  # what was already dirty when the release started is not the release's
     status = rec.run("tree-status", ["git", "status", "--porcelain"])
     locks = release_paths.shared_module(shared, "lib", "release_locks")  # the release's own lock sidecars are not its dirt
+    # What was already dirty when the release started is not the release's. A lock is not covered by that: the line of an
+    # empty one (ignored anyway) reads the same after it gained content.
+    before = {line for line in state.get("tree_before") or [] if not (line.startswith("?? ") and line.rstrip('"').endswith(locks.NAMES))}
     found = locks.strip(status.stdout, root, sep="\n").splitlines()
     dirty = "\n".join(line for line in found if line not in before and not line.rstrip().endswith(ADVISORY))
     if status.exit != 0:  # a status that failed is not a clean tree
