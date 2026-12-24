@@ -1,0 +1,10 @@
+{"items": [
+ {"name": "Spec Compliance", "verdict": "pass", "note": "Only the limit changed, as the spec says."},
+ {"name": "Error Handling", "verdict": "pass", "note": "A timeout is still caught and reported; it now comes later."},
+ {"name": "Security Basics", "verdict": "pass", "note": "No input handling touched."},
+ {"name": "Test Quality", "verdict": "pass", "note": "The test pins the limit handed to the subprocess; the real run on this repository took 234 s."},
+ {"name": "Performance Basics", "verdict": "pass", "note": "The generator stays slow; named as a limit in the spec."},
+ {"name": "Naming & Structure", "verdict": "pass", "note": "No line added to the oversized module."},
+ {"name": "Affected Boundaries", "verdict": "n/a", "note": "No serialized format changed."},
+ {"name": "Test Hygiene Probe", "verdict": "pass", "note": "No skip or marker added."}
+]}
