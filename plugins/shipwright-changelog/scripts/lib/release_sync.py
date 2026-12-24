@@ -69,7 +69,12 @@ def _release_paths(root: Path, version: str, manifests: list[str]) -> list[str]:
     return [*commit_pathspec(root, state)[2], AUDIT_REPORT, *release_event.record_paths()]
 
 
-def sync(rec: Recorder, plugin_root: Path, *, version: str) -> tuple[int, dict[str, Any]]:
+def _restore_manifests(rec: Recorder, paths: list[str]) -> bool:
+    """The manifests as they were before this call (its preflight required them clean), so that ``sync`` can be run again."""
+    return not paths or rec.run("restore-manifests", ["git", "restore", "--source=HEAD", "--staged", "--worktree", "--", *paths]).exit == 0
+
+
+def sync(rec: Recorder, plugin_root: Path, *, version: str, allow_shrink: tuple[str, ...] = ()) -> tuple[int, dict[str, Any]]:
     shared, root = release_paths.shared_root(plugin_root), rec.cwd
     tools = shared / "scripts/tools"
     fold = rec.run("fold-events", uv_script(tools / "fold_events_for_release.py", "--project-root", str(root)))
@@ -86,18 +91,26 @@ def sync(rec: Recorder, plugin_root: Path, *, version: str) -> tuple[int, dict[s
     audit_before = audit_path.read_bytes() if audit_path.is_file() else None  # U11: the audit's own report, which the evidence run stamps
     try:
         evidence = rec.run("evidence", uv_script(tools / "refresh_compliance_docs.py", "--project-root", str(root), "--stage",
-                                                 "--release", f"v{version}", *[a for p in mine for a in ("--release-path", p)]))
+                                                 "--release", f"v{version}", *[a for p in mine for a in ("--release-path", p)],
+                                                 *[a for d in allow_shrink for a in ("--allow-shrink-only", d)]))
     finally:
         _put_back(audit_path, audit_before)  # whatever the call did, the audit's file is as it was
     written = written_events(events_before, event_files(root))
     info = _json(evidence.stdout)
     out["evidence"] = {"status": info.get("status", "failed"), "pathspec": info.get("evidence_pathspec", [])}
+    if info.get("violations"):  # content_floor: which documents and why, so the operator can be asked about exactly these
+        out["evidence"]["violations"] = info["violations"]
+    if info.get("allow_shrink"):
+        out["evidence"]["waived"] = info["allow_shrink"].get("waived", [])
     if info.get("dashboard_problem"):  # the release goes on with the committed dashboard: say so
         out["evidence"]["dashboard_problem"] = info["dashboard_problem"]
-    if evidence.exit != 0 or info.get("status") != "ok":
-        return evidence.exit or 1, {**out, "status": "failed", "reason": "evidence_refresh_failed", "commands": rec.as_json()}
     kept = (release_runstate.stored(root, version) or {}).get("events_pathspec", [])  # a second sync keeps what the first one wrote
     out["events"] = {"pathspec": sorted({*kept, *written})}
+    if evidence.exit != 0 or info.get("status") != "ok":
+        if written:  # the refresh never takes an event back: the next sync has to know this one is the release's
+            release_runstate.patch(root, version, events_pathspec=out["events"]["pathspec"])
+        out["manifests"]["restored"] = _restore_manifests(rec, out["manifests"]["pathspec"])
+        return evidence.exit or 1, {**out, "status": "failed", "reason": "evidence_refresh_failed", "commands": rec.as_json()}
     release_runstate.patch(root, version, manifest_pathspec=out["manifests"]["pathspec"], evidence_pathspec=out["evidence"]["pathspec"],
                            events_pathspec=out["events"]["pathspec"])
     return 0, {**out, "status": "ok", "commands": rec.as_json()}

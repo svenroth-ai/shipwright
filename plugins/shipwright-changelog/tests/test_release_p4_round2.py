@@ -109,3 +109,15 @@ def test_the_summary_and_event_name_the_real_trunk(tmp_path, plugin_root):
     seed(tmp_path, mode="standalone", branch="develop", on_trunk=True, tree_before=[])
     _, out = close(tmp_path, plugin_root, Fake(**GOOD, **{"tree-status": {"stdout": ""}}))
     assert "Tag + develop pushed to origin" in out["summary"]
+
+
+@pytest.mark.covers("FR-01.09/AC18")
+def test_the_releases_own_lock_sidecars_do_not_fail_the_clean_tree_check(tmp_path, plugin_root):
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True, capture_output=True)
+    seed(tmp_path, mode="standalone", branch="release/x", on_trunk=False, pr_url="u", tree_before=[])
+    (tmp_path / "CHANGELOG.md.lock").write_text("", encoding="utf-8")
+    code, out = close(tmp_path, plugin_root, Fake(**GOOD, **{"tree-status": {"stdout": "?? CHANGELOG.md.lock\n"}}))
+    assert code == 0 and out["tree_clean"] is True
+    (tmp_path / "CHANGELOG.md.lock").write_text("held", encoding="utf-8")
+    code, out = close(tmp_path, plugin_root, Fake(**GOOD, **{"tree-status": {"stdout": "?? CHANGELOG.md.lock\n"}}))
+    assert code == 1 and out["tree_clean"] is False

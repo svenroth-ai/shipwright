@@ -246,3 +246,15 @@ def test_d22_aggregate_keeps_the_drops_it_consumed(work):
 
     code, _ = release_aggregate.aggregate(Recorder(tools, work), PLUGIN, version=VERSION)
     assert code == 0 and release_runstate.stored(work, VERSION)["consumed_drops"] == [DROP]
+
+
+@pytest.mark.covers("FR-01.09/AC18")
+@pytest.mark.parametrize("folder_content, committed", [("", True), ("held", False)])
+def test_the_releases_own_empty_lock_sidecars_do_not_stop_the_commit(work, folder_content, committed):
+    state(work)
+    for name in ("CHANGELOG.md.lock", "shipwright_events.jsonl.lock"):
+        write(work, name, folder_content)
+    code, out = commit_and_tag(work)
+    assert (code == 0) is committed, out
+    assert committed or out["reason"] == "unrelated_changes"
+    assert not git(work, "ls-files", "--", "*.lock")  # ignored for the check, never staged

@@ -179,13 +179,14 @@ def converge(
 
 
 def floor_violations(
-    root: Path, payload: dict[str, bytes], *, allow_shrink: bool = False,
+    root: Path, payload: dict[str, bytes], *, allow_shrink: bool | frozenset[str] = False,
 ) -> dict[str, str]:
     """Refresh paths whose regenerated content lost material content vs ``HEAD``."""
     bad: dict[str, str] = {}
     for rel in sorted(REFRESH_SET):
         why = content_floor_violation(
-            head_blob(root, rel), payload.get(rel), allow_shrink=allow_shrink,
+            head_blob(root, rel), payload.get(rel),
+            allow_shrink=allow_shrink is True or (bool(allow_shrink) and rel in allow_shrink),
         )
         if why:
             bad[rel] = why
@@ -194,7 +195,7 @@ def floor_violations(
 
 def produce(
     root: Path, run_id: str, base_sha: str, release: str | None, *,
-    allow_shrink: bool = False,
+    allow_shrink: bool | frozenset[str] = False,
 ) -> tuple[dict, dict[str, bytes]]:
     """Regenerate to a fixpoint and verify. Returns ``(result, payload)``.
 

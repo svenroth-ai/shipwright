@@ -154,7 +154,8 @@ def commit_and_tag(rec: Recorder, plugin_root: Path, *, version: str,
     tree = rec.run("tree-check", ["git", "status", "--porcelain", "-z", "-uall"])
     if tree.exit != 0:  # git could not say what is in the tree: stop before anything is staged (external review, stop 3)
         return _failed(rec, "tree_check_failed", tree.exit, message="git status failed; nothing was staged or committed")
-    unrelated = unrelated_changes(tree.stdout, paths, _show_prefix(root))
+    locks = release_paths.shared_module(shared, "lib", "release_locks")  # aggregate and the event writes leave sidecars
+    unrelated = unrelated_changes(locks.strip(tree.stdout, root), paths, _show_prefix(root))
     if unrelated:  # D25 (operator 2026-11-26): stop before anything is staged or committed, and name what is in the way
         return _failed(rec, "unrelated_changes", 1, unrelated=unrelated,
                        message="the working tree has changes that are not part of this release: " + ", ".join(unrelated)

@@ -166,7 +166,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--run-id", default="compliance-docs-refresh")
     parser.add_argument("--allow-shrink", action="store_true",
                         help="waive the ratio content floor for a legitimate large removal")
+    parser.add_argument("--allow-shrink-only", action="append", default=[], metavar="PATH",
+                        help="waive it for this document only (repeatable)")
     args = parser.parse_args(argv)
+    shrink = args.allow_shrink or frozenset(args.allow_shrink_only)
     if args.release_audit and not args.verify_commit:
         parser.error("--release-audit requires --verify-commit (it gates the release "
                      "audit on a verified evidence commit)")
@@ -242,7 +245,7 @@ def main(argv: list[str] | None = None) -> int:
     slot_before = audit_flow.promote(root)[1]  # the documents render the record the commit carries
     try:
         produced, payload = produce(
-            root, args.run_id, base_sha, release, allow_shrink=args.allow_shrink)
+            root, args.run_id, base_sha, release, allow_shrink=shrink)
         produced.update(result)
         produced["run_id"] = args.run_id
         if produced["status"] != "ok":
@@ -265,7 +268,7 @@ def main(argv: list[str] | None = None) -> int:
                 dashboard_before = release_dashboard.snapshot(root, git)
                 dashboard = release_dashboard.stage(root, release, git)   # C1: written before the audit and the commit
                 delivered = candidate.run(root, delivered, release=release, run_id=args.run_id, base_sha=base_sha, paths=args.release_path,
-                                          allow_shrink=args.allow_shrink, deliver=deliver_stage, spawn=spawn_compliance_audit,
+                                          allow_shrink=shrink, deliver=deliver_stage, spawn=spawn_compliance_audit,
                                           lifecycle=Path(__file__).resolve().parent / "audit_compliance_lifecycle.py")
                 delivered = release_dashboard.report(delivered, dashboard)   # after: the audit pass rebuilds the pathspec
         if delivered.get("status") != ("pr_opened" if args.pr else "ok"):

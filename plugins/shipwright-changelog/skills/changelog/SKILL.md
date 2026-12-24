@@ -154,7 +154,7 @@ to the closing summary, [event-fold.md](references/event-fold.md)), then syncs e
 ([manifest-sync.md](references/manifest-sync.md); no declared manifests is a no-op), then refreshes the seven compliance evidence
 documents ([compliance-evidence.md](references/compliance-evidence.md)). `status: "ok"` → proceed. **Anything else — stop, do not tag**
 (`reason`: `manifest_sync_failed` or `evidence_refresh_failed`; the JSON names each tool's own status). The pathspecs Step 6 commits are kept in the
-run state: copy nothing.
+run state: copy nothing. `content_floor`: the operator decides, never you ([compliance-evidence.md](references/compliance-evidence.md), "A document that shrank").
 
 ## Step 6: Commit and Tag
 

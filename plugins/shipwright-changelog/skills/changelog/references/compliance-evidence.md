@@ -75,9 +75,20 @@ frozen:
 | `content_floor` | a document lost material content against `HEAD`, for example a collector that returned nothing and rendered a well-formed document with no rows — which converges perfectly. |
 
 `--allow-shrink` waives the ratio floor (not the empty floor) for a legitimate
-large removal. The output's `allow_shrink.waived` **names the documents it
+large removal; `--allow-shrink-only <path>` (repeatable) waives it for that document
+alone. A release forwards only the second: `release.py sync --allow-shrink <path>`,
+after the operator approved exactly that document (SKILL.md Step 5.3). A refused
+`sync` puts the manifests it bumped back and keeps the event file it wrote, so the
+rerun is not stopped by the first attempt's leftovers. The output's `allow_shrink.waived` **names the documents it
 actually covered** — an empty list means the flag was passed and never mattered,
 which is a different fact from a document having halved.
+
+## A document that shrank (`content_floor` at Step 5.3)
+
+Show the operator each document in `evidence.violations` with its reason and ask whether it may be that much shorter. Only after a yes, rerun
+`sync` with `--allow-shrink "<document>"`, once per approved document. No answer is automatic (not in `auto` either): never add the switch on your
+own, and without an operator who can answer, stop and report the documents. Afterwards tell the operator what `evidence.waived` covered. If the
+refusal says `manifests.restored: false`, put those paths back with `git restore --source=HEAD --staged --worktree` before the rerun.
 
 ## `ci-security.json` is not like the other six
 

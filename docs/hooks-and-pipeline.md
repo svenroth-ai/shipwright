@@ -1469,12 +1469,12 @@ A missing, crashed or import-gated expected group is `missing` and leaves the ba
 #### Release audit before the release commit
 
 - `release.py sync` passes `--release-path` to `refresh_compliance_docs.py --stage --release vX`;
-  after the first regeneration and staging, `tools/release_audit_candidate.py` runs
+  after regeneration and staging, `tools/release_audit_candidate.py` runs
   `audit_compliance_lifecycle.py --scope candidate` (A-I on the working tree). That scope changes no
   triage item. It counts as not run without `--release-path` or when a dirty path is outside the
-  release pathspec (`lib/candidate_scope.py`). Group E compares with the staged index
-  (`audit_candidate.py`); the real staleness check is Group E after the commit. Group E only
-  compares bytes (`--fix` is off in every release audit).
+  release pathspec (`lib/candidate_scope.py`). Group E compares the staged index; the staleness
+  check is after the commit (`--fix` is off). Release tree checks skip its empty lock files
+  (`lib/release_locks.py`).
 - The result is the committed record (`base_commit` = the commit the release builds on;
   `previous_unverified` names the prior release if unverified; finding ids in `open_ids`). The
   documents are then regenerated and staged again so their banners name this release. No outcome
@@ -3533,7 +3533,7 @@ Harnesses:
 | `compliance_report.py` | link text, artifact rows; the copyleft warning points to `sbom.md` |
 | `shared/tests/_real_producer_fixtures.py` | body markers `\| Total commits \| 2 \|` and `requests` |
 | `compliance_refresh_produce.py` | the "git history could not be read" line in `change-history.md` and `dashboard.md` (`shared/scripts/history_marker.py`): refresh refused (`history_unavailable`), `--allow-shrink` included |
-| `compliance_refresh.py` (release, `--refresh-pr`) | body size: `content_floor_violation` refuses a regenerated file under half the committed one; a legitimate shrink (e.g. a report format change) needs one `--allow-shrink`, which names the waived paths |
+| `compliance_refresh.py` (release, `--refresh-pr`) | body size: `content_floor_violation` refuses a regenerated file under half the committed one; a legitimate shrink (e.g. a report format change) needs `--allow-shrink` (release: `sync --allow-shrink <doc>`), naming waived paths |
 | `derived_snapshots`, `churn_merge`, `artifact_migrations`, `update_compliance` | names in snapshot/regenerate lists, directory move |
 | adopt `dry_run_reporter.py`, security `pr_review_skip_safety.py` | write path, a comment; never the body |
 | WebUI `shipslog-docs-reader.ts` (e2e A16/A16b) | lists both by name, skips missing silently; fixtures seed their own bodies |

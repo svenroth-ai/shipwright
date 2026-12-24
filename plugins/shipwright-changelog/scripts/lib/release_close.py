@@ -100,7 +100,9 @@ def close_phase(rec: Recorder, plugin_root: Path, *, version: str, session_id: s
     checks = release_verify.verify(rec, plugin_root, version=version, state=state, release_status=release_status, release_note=release_note)
     before = set(state.get("tree_before") or [])  # what was already dirty when the release started is not the release's
     status = rec.run("tree-status", ["git", "status", "--porcelain"])
-    dirty = "\n".join(line for line in status.stdout.splitlines() if line not in before and not line.rstrip().endswith(ADVISORY))
+    locks = release_paths.shared_module(shared, "lib", "release_locks")  # the release's own lock sidecars are not its dirt
+    found = locks.strip(status.stdout, root, sep="\n").splitlines()
+    dirty = "\n".join(line for line in found if line not in before and not line.rstrip().endswith(ADVISORY))
     if status.exit != 0:  # a status that failed is not a clean tree
         dirty = f"git status failed (exit {status.exit}): {status.stderr[:120]}"
     if not pipeline:  # F10: a hand-invoked release ends with a clean tree (the advisory audit finding is not the release's write)

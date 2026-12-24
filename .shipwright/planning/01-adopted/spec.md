@@ -785,6 +785,9 @@ _Where the work detail lives_ at the end of this document.
   to start the release again.
 
 <a id="fr-0110"></a>
+- (E) [AC17] Given a release stops because a regenerated evidence document is far smaller than the committed one, when the operator has approved it and continues the release with the override, then the release goes on and names the documents the override covered. (iterate-2026-12-24-release-shrink-and-locks)
+- (E) [AC18] Given the release's own steps left empty lock files beside the changelog and the event log, when the release is committed, checked and closed, then those files do not stop it. (iterate-2026-12-24-release-shrink-and-locks)
+
 ### FR-01.10 — Audit-ready compliance evidence
 
 - (E) [AC01] Given a project under the framework, when the compliance phase runs, then

@@ -61,6 +61,8 @@ def _parser() -> argparse.ArgumentParser:
         p = sub.add_parser(name)
         p.add_argument("--project-root", default=".")
         p.add_argument("--version", required=name != "prepare", type=_version, help="X.Y.Z (a leading v is cut off)")
+    sub.choices["sync"].add_argument("--allow-shrink", action="append", default=[], metavar="DOCUMENT",
+                                    help="operator-approved: this evidence document may be far shorter than the committed one (repeatable)")
     sub.choices["prepare"].add_argument("--phase-task-id", type=_task_id)
     sub.choices["prepare"].add_argument("--take-over-release", action="store_true",
                                         help="start this hand release although an automatic one is in progress (recorded in the run state)")
@@ -118,7 +120,7 @@ def _dispatch(args: argparse.Namespace, rec: Recorder) -> tuple[int, dict]:
     elif args.command == "cancel":
         code, payload = release_cancel.cancel(rec, PLUGIN_ROOT, version=args.version)
     elif args.command == "sync":
-        code, payload = release_sync.sync(rec, PLUGIN_ROOT, version=args.version)
+        code, payload = release_sync.sync(rec, PLUGIN_ROOT, version=args.version, allow_shrink=tuple(args.allow_shrink))
     elif args.command == "commit-and-tag":
         code, payload = release_commit.commit_and_tag(rec, PLUGIN_ROOT, version=args.version)
     elif args.command == "pr-body":
