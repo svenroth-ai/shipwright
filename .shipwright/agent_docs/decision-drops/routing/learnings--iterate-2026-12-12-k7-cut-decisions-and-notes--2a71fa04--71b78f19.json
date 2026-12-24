@@ -1,0 +1,30 @@
+{
+  "file": "learnings--iterate-2026-12-12-k7-cut-decisions-and-notes--2a71fa04--71b78f19.md",
+  "target": "learnings",
+  "run_key": "iterate-2026-12-12-k7-cut-decisions-and-notes",
+  "text": "- (2026-12-12) K7 catalogue split: verify bare marker sources in changed test blobs as well as the production manifest, which keeps only the test identity and requirement for a bare binding.",
+  "proposal": "check",
+  "why": "it names a test or check, so code may be able to hold it",
+  "answer": "",
+  "rule_text": "",
+  "section": "",
+  "panel": {
+    "outcome": "operator",
+    "why": "the reviewers disagree",
+    "voices": {
+      "claude": {
+        "verdict": "keep",
+        "constitution": false
+      },
+      "gpt": {
+        "verdict": "keep",
+        "constitution": false
+      },
+      "glm": {
+        "verdict": "delete",
+        "constitution": false
+      }
+    },
+    "attempts": 1
+  }
+}

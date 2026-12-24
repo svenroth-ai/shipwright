@@ -5728,6 +5728,8 @@ shipwright/
 ---
 
 ### ADR-459: Local PR-review preflight (--base/--diff-file)
+- **Status:** superseded
+- **Superseded-by:** ADR-945
 - **Date:** 2026-09-12
 - **Section:** Iterate — change: local PR-review preflight
 - **Run-ID:** iterate-2026-09-12-pr-review-local-preflight
@@ -10278,3 +10280,2018 @@ shipwright/
 - **Consequences:** Merge ships 0.38.0 to marketplace users; the curated release, the machine-wide cache sync and the migration of webui and leadwright follow in a fixed order (spec: pre-flight, order and rollback). The ordinary test suite runs the legacy layout; a flipped CI run and retiring that branch belong to the tests campaign. Frozen manifest-sync.md and release_scratch.py are release-step items.
 - **Rejected:** A shim that keeps writing the root copy (two sources of truth); a per-plugin flip (plugins disagree about the layout in one session); keeping dual-read forever; deferring the flip.
 - **Details:** [2026-12-04-r3-flip4.md](../planning/iterate/2026-12-04-r3-flip4.md)
+
+---
+
+### ADR-819: The run harness finds its plugin through the conversion definition
+- **Date:** 2026-12-04
+- **Section:** Iterate - feature: run harness generic loader, dry, operator procedure
+- **Run-ID:** iterate-2026-12-04-g10b-harness-generic-loader
+- **Context:** The run harness moved into the testkit still named the changelog plugin, its seven scenario modules and skill folder in code, and the replay-only dry command had been left out.
+- **Decision:** A loader reads the plugin's conversion definition and finds scenario modules by the golden-root convention; dry is ported onto it; docs/harness-model-runs.md is the operator procedure.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The schema already carries every field needed, so no schema change; a CI test holds dry equal to the committed replay traces of four scenarios.
+- **Consequences:** A second plugin with a golden root of the changelog's shape loads without code edits; capture, prompts and evidence stay changelog-specific and the loader refuses a plugin that lacks them.
+- **Rejected:** Extending the schema with a module list, and a plugin-neutral rewrite of capture and prompts before a second plugin needs it.
+- **Details:** [iterate-2026-12-04-g10b-harness-generic-loader.md](../planning/adr/iterate-2026-12-04-g10b-harness-generic-loader.md)
+
+---
+
+### ADR-820: The release audit gets its own record file; a release is never stopped by an audit
+- **Date:** 2026-12-05
+- **Section:** Iterate — change: release audit record and banner (agent-docs A1a)
+- **Run-ID:** iterate-2026-12-05-a1a-audit-record-banner
+- **Context:** Compliance documents showed a stale on-demand audit date forever, and a failed or unfinished release audit stopped the tag.
+- **Decision:** A release-only record in its own committed file (compliance directory, outside the seven-file set), written post-commit to a gitignored local copy and carried by the next release producer; the banner names the audit of the latest recorded release. A failed, incomplete or mismatching audit tags anyway, files a card and records verified false.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Architecture review (glm approve, openai revise low, internal revise): option A, own file. Plan reviews led to fail-closed verification, a guarded run and slot restore on a refused stage.
+- **Consequences:** The documents of release N carry release N-1's audit until A1b moves the audit before the commit. The release producer and the documents-only --pr refresh carry the record. Iterate finalize does not, on purpose: an iterate commits no compliance evidence (derived-snapshot gate), so the brief's premise for it is wrong and needs a person's correction.
+- **Rejected:** Pending result inside release_state.json (rewritten whole after the tag, trusted by the release guard); a key in the compliance config (shared with on-demand runs); printing only (a fresh clone reads never run).
+- **Details:** [2026-12-05-a1a-audit-record-banner.md](../planning/iterate/2026-12-05-a1a-audit-record-banner.md)
+
+---
+
+### ADR-821: Adopt analyzer prunes excluded dirs before walking
+- **Status:** deprecated
+- **Date:** 2026-12-05
+- **Section:** Iterate â€” bug: adopt analyzer walk
+- **Run-ID:** iterate-2026-12-05-adopt-analyzer-prune-excluded-walk
+- **Context:** analyze_codebase crashed with FileNotFoundError on Python 3.11 because Path.rglob walks an excluded .worktrees dir before the filter runs; a path over 260 characters there broke verify_local's Contract surface gate.
+- **Decision:** The python route scan uses a pruned os.walk (excluded paths, node_modules, .venv, venv, .git, __pycache__ never entered, unreadable entries skipped) in place of rglob.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Filtering after the walk cannot protect against errors raised during the walk.
+- **Consequences:** The analyzer no longer depends on what sits inside excluded or vendored directories; the 500-file cap now counts only relevant files.
+- **Rejected:** Deleting the stale worktree only: the next stale or long path would crash the gate again.
+
+---
+
+### ADR-822: Adopt matches skipped folder names below the project, not the whole path
+- **Date:** 2026-12-05
+- **Section:** Iterate - bug: adopt skip folders by relative path
+- **Run-ID:** iterate-2026-12-05-adopt-inventory-relative-skip
+- **Context:** component_inventory and folder_introspector matched build, dist and similar names against the absolute path, so a project living under a folder with such a name (a CI checkout, ~/.cache/tmp) lost every component and reported 0 lines of code.
+- **Decision:** Both helpers match the names against the path relative to the scanned root (one helper in component_inventory, relative_to in folder_introspector); the unreachable fallback was dropped.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Only what lies inside the project says whether a folder is vendored output; the folders the project sits in say nothing.
+- **Consequences:** A project keeps its inventory wherever it lives; vendored and build folders below it are still skipped, and tests now place them where the scans reach.
+- **Rejected:** Keeping the absolute-path match and changing the test host paths: the bug would stay for every user who checks out under such a folder.
+
+---
+
+### ADR-823: A project's autonomy value counts only while the pipeline run is active
+- **Date:** 2026-12-05
+- **Section:** Iterate - bug: autonomy counts only while the run is active
+- **Run-ID:** iterate-2026-12-05-autonomy-only-while-run-active
+- **Context:** The run config keeps its autonomy value and brief_package after the pipeline ends. The design and plan checks and the autonomous-record tools read them, so a hand session in a finished project acted as an autonomous run (triage trg-10df61b8, D173).
+- **Decision:** is_autonomous_design_run returns False once the run config says status complete; the value is not reset at run end. A missing status, in_progress, needs_validation and failed stay active.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Option B was chosen by the operator over a reset at run end: a reset would not fire when a run crashes and never ends.
+- **Consequences:** A hand re-run of design or plan on a finished project is interactive again, including for a brief-package project. A new pipeline run sets in_progress and is autonomous again. Iterate calls none of these readers, so autonomous campaigns are unaffected. The plan skill reference step-9-completion.md line 175 still states the old rule; it is plugin prose bound to the conversion pins and is left for a separate delta.
+- **Rejected:** Option A, resetting the value when a run ends: breaks when a run never reaches its end.
+
+---
+
+### ADR-824: Root-files campaign BRIEF brought to its final state
+- **Status:** deprecated
+- **Date:** 2026-12-05
+- **Section:** Iterate — change: root-files BRIEF final state
+- **Run-ID:** iterate-2026-12-05-brief-root-files-final-state
+- **Context:** The BRIEF still read PREPARATION ONLY although R0-R3 shipped in release 0.38.0 and the cache was synced.
+- **Decision:** Status line replaced and a section 15 (final state, cutover verification, open R4 and follow-ups) appended; sections 1-14 unchanged.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The brief is the campaign record; stale status misleads the next session.
+- **Consequences:** A reader sees what shipped, what was verified on 2026-12-05 and what stays open, without reading the history.
+- **Rejected:** Rewriting sections 1-14: they are the binding preparation record.
+
+---
+
+### ADR-825: A state-based Stop guard holds an autonomous campaign orchestrator
+- **Date:** 2026-12-05
+- **Section:** Iterate - feature: campaign Stop guard
+- **Run-ID:** iterate-2026-12-05-campaign-stop-guard
+- **Context:** An autonomous campaign orchestrator could end a turn with a status line while units were open, because the standalone iterate guard stands down for campaigns by design.
+- **Decision:** A second Stop hook decides from durable state (session lock, loop_state.json, run pointer, Stop payload): block with the next step, wait for live work, or stop with one catalogued, logged reason; its own failures fail open.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Prompt text alone was measured as model dependent; a Stop block is enforced on both clients, so the decision must come from state and be bounded.
+- **Consequences:** Blockers, gate holds, finalized or stalled campaigns and a quiet lock each have a logged exit; a model that edits the state files can still end its own stop (accepted, visible in the log).
+- **Rejected:** Extending the standalone guard (breaks its PR contract), one dispatching hook (couples two failure domains), an outside watcher (not possible inside the session).
+- **Details:** [iterate-2026-12-05-campaign-stop-guard-campaign-stop-guard.md](../planning/adr/iterate-2026-12-05-campaign-stop-guard-campaign-stop-guard.md)
+
+---
+
+### ADR-826: The merge-strategy and pr-view tests move into their own test file
+- **Status:** deprecated
+- **Date:** 2026-12-05
+- **Section:** Iterate - change: gh stub test split, merge two
+- **Run-ID:** iterate-2026-12-05-gh-stub-split-move
+- **Context:** shared/tests/test_gh_stub.py was 363 lines. Merge one (#1205) created shared/tests/test_gh_stub_merge_strategies.py and listed it in shared/config/infra_test_paths.json.
+- **Decision:** Move the section of the squash, rebase and merge-commit tests and the three helpers they use (about 70 lines) into the new file, repeating the five fixtures and helpers it needs so it stands alone.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The moved tests share only fixtures with the rest, so the split follows the existing U3 section boundary; the catalog entry already exists at the merge-base.
+- **Consequences:** test_gh_stub.py drops to 293 lines; the new module builds its own scratch template once per run (about 15 git processes). Each moved test keeps its own covers_none marker.
+- **Rejected:** Moving the shared fixtures into a conftest or the testkit: a separate change, not needed for a pure move.
+
+---
+
+### ADR-827: The target file of the test_gh_stub split is created and cataloged first
+- **Status:** deprecated
+- **Date:** 2026-12-05
+- **Section:** Iterate - change: gh stub test split, merge one
+- **Run-ID:** iterate-2026-12-05-gh-stub-split-prep
+- **Context:** shared/tests/test_gh_stub.py is 363 lines. Its tests are covers_none infrastructure tests, and the test-tag gate grants that class only to files listed in shared/config/infra_test_paths.json at the merge-base.
+- **Decision:** Merge one creates shared/tests/test_gh_stub_merge_strategies.py (docstring and the covers_none marker, no tests) and lists it in the catalog; merge two moves the squash, rebase and merge-commit tests into it.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The gate reads the catalog at the merge-base by design, so listing and using a file in one merge cannot pass.
+- **Consequences:** The file is cataloged at the base of the second merge, so the moved tests are accepted as infrastructure tests without a per-test exemption; the empty module collects nothing meanwhile.
+- **Rejected:** Moving the tests and listing the file in one merge: the gate refuses new tests in a file that was not cataloged at the base.
+
+---
+
+### ADR-828: Opus CLI review leg uses --tools "" and classifies structured exit errors
+- **Status:** deprecated
+- **Date:** 2026-12-05
+- **Section:** Iterate — bug: Opus CLI leg tools flag and exit classification
+- **Run-ID:** iterate-2026-12-05-opus-leg-tools-flag
+- **Context:** A real one-turn review exited 1 with empty stderr; stdout JSON reported error_max_turns and stop_reason=tool_use. --allowedTools "" does not remove built-in tools, and the nonzero path read only stderr.
+- **Decision:** Launch with the explicit empty built-in set --tools "". On a nonzero exit, report allowlisted fields (subtype, stop_reason, is_error, terminal_reason) from the stdout JSON, enum-shaped values only, before the stderr fallback. Helper lives in external_review_opus_errors.py to hold the 300-LOC cap.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Allowlisting enum-shaped values (external OpenAI review finding) keeps free text out even from permitted fields.
+- **Consequences:** Reviews can no longer spend their single turn on a tool call, and a failure names its cause without logging review text or transcripts. The exit-0 is_error path still echoes result[:300] (pre-existing, out of scope).
+- **Rejected:** Parsing the whole payload or logging result text: leaks review output.
+
+---
+
+### ADR-829: Resolve --diff paths against the scan root
+- **Status:** deprecated
+- **Date:** 2026-12-05
+- **Section:** Iterate — bug: prompt-injection diff scan paths
+- **Run-ID:** iterate-2026-12-05-pis-changed-files-toplevel
+- **Context:** git diff --name-only prints paths relative to the repo top level; get_changed_files joined them onto --path, so a subfolder --path dropped every file, and quoted non-ASCII names were dropped too.
+- **Decision:** Call git with --relative and core.quotePath=false from cwd=scan root, so the printed paths join onto it.
+- **Commit:** (assigned post-merge)
+- **Rationale:** One git flag fixes both problems without a second rev-parse call.
+- **Consequences:** With a subfolder --path only changes below it are scanned. Scans at the repo root (CI) are unchanged.
+- **Rejected:** Joining onto git rev-parse --show-toplevel: would scan files outside --path.
+
+---
+
+### ADR-830: Plan agent and plan scripts state that autonomy counts only while the run is not complete
+- **Status:** deprecated
+- **Date:** 2026-12-05
+- **Section:** Iterate - change: plan autonomy clauses
+- **Run-ID:** iterate-2026-12-05-plan-autonomy-clauses
+- **Context:** After #1207 and #1215 the readers count autonomy and brief_package only while the run config is not complete. section-writer.md (lines 102, 104), generate-batch-tasks.py (line 83) and check-design-contradictions.py (docstring) still stated the old rule.
+- **Decision:** Added the clause 'only while the run is not complete' at each of the four places and pinned each in test_autonomous_plan_rules.py. No behavior changed.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Smallest edit that removes the last stale wording named in the follow-up of #1215.
+- **Consequences:** Plan agent text, batch-task text and script docstring match the readers, step-9-completion.md, guide.md and hooks-and-pipeline.md.
+- **Rejected:** Changing reader code: the readers already behave correctly; only wording was stale.
+
+---
+
+### ADR-831: Pin runner decodes the pytest output by hand
+- **Status:** deprecated
+- **Date:** 2026-12-05
+- **Section:** Iterate - bug: Popen text-mode arguments
+- **Run-ID:** iterate-2026-12-05-popen-decode-by-hand
+- **Context:** Semgrep python36-compatibility-Popen1 and -Popen2 flagged the errors and encoding arguments of Popen in conversion_pins._run_tree (alerts 1548 and 1549). They are false positives for a Python 3.11 repo.
+- **Decision:** _run_tree starts Popen without text-mode arguments and decodes the collected bytes itself (utf-8, bad bytes replaced), the pattern check_plugin_conversion.run_tree already uses.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Fixing the code removes the alert for good, and a suppression would hide the next real finding of that rule.
+- **Consequences:** Both alerts disappear without a suppression. Output is str as before; text mode's CRLF to LF translation no longer happens, which only changes the look of an error message.
+- **Rejected:** Suppressing the two rules or the file in the scanner: it hides future real findings; a Python 3.6 target does not exist here.
+
+---
+
+### ADR-832: Root-files follow-ups: changelog wording, migrated-project release test, link-state tests
+- **Status:** deprecated
+- **Date:** 2026-12-05
+- **Section:** Iterate — change: root-files follow-ups (shipwright)
+- **Run-ID:** iterate-2026-12-05-root-files-followups-shipwright
+- **Context:** The root-files campaign left three shipwright follow-ups open: SKILL.md line 45 named the old root file, no golden test released a migrated project, and link states of the new folder were unpinned.
+- **Decision:** Changed the SKILL.md wording with its approved golden delta, added a golden test that releases a project moved by the real migration tool, and added resolver tests for link states; the slow-git trigger list names the migration tool.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Pins the flipped layout where the release reads it, not only in the resolver tests.
+- **Consequences:** A regression in how a release reads a moved project now fails a test. The resolver behaviour for links is pinned; no resolver code changed.
+- **Rejected:** Re-running every golden scenario on a migrated scratch: 243 scenarios already pass with the flip on and one moved-project test covers the layout dimension.
+
+---
+
+### ADR-833: The injection scan and the behavior snapshot match skip folder names below the scan root
+- **Status:** deprecated
+- **Date:** 2026-12-05
+- **Section:** Iterate - bug: skip folder names below the scan root
+- **Run-ID:** iterate-2026-12-05-security-scan-skip-dirs-relative
+- **Context:** _is_excluded in prompt_injection_scan.py and measure_loc in behavior_snapshot.py matched skip names against the absolute path parts, so a project under build, dist, fixtures, tests or node_modules was skipped whole: the scan reported a clean tree it never read, and the snapshot counted zero lines. #1204 fixed the same class in adopt.
+- **Decision:** Both functions match against path.relative_to(root).parts. Nested skip folders and the self-reference exclusion stay; _is_excluded keeps its fallback for a path outside the root.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The skip names exist to leave out vendored and generated folders of the project, not the folders above it.
+- **Consequences:** A scan root inside a skip-named folder is now scanned. The CI scan (root = checkout) covers the same files as before. Seven further sites with the same pattern are listed in a triage card.
+- **Rejected:** Fixing all eight sites in one change: each needs its own regression test and the card keeps the iterates small.
+
+---
+
+### ADR-834: Five more functions match skip folder names below the project root
+- **Status:** deprecated
+- **Date:** 2026-12-05
+- **Section:** Iterate - bug: skip folder names below the project, more sites
+- **Run-ID:** iterate-2026-12-05-skip-names-relative-more-sites
+- **Context:** route_crawler.extract_static_routes, ui_consistency_check._discover_page_files, screenshot_check._playwright_dirs and the baseline-b verifiers (_prod_files, candidate_tests, import_owners) matched skip names against the absolute path parts, so a project or checkout under build, out, node_modules, .next, .venv or fixtures lost all its files. #1204 and #1209 fixed the same class elsewhere.
+- **Decision:** All five match against path.relative_to(root).parts. Nested skip folders stay skipped. suite_gating_paths.py:65 (__pycache__ only) and a test file were left on purpose: negligible.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The skip names exist to leave out vendored and generated folders of the project, not the folders above it.
+- **Consequences:** A project under a skip-named folder keeps its routes, pages and probes. The repo's own scans see the same files as before. Two source files that sit at their bloat baseline kept their exact length.
+- **Rejected:** Fixing suite_gating_paths and the test file in the same change: no realistic root sits under __pycache__.
+
+---
+
+### ADR-835: Plan skill reference states autonomy counts only while the run is not complete
+- **Status:** deprecated
+- **Date:** 2026-12-05
+- **Section:** Iterate - change: step-9 autonomy clause
+- **Run-ID:** iterate-2026-12-05-step9-autonomy-clause
+- **Context:** After #1207 the design and plan readers ignore autonomy and brief_package once the run config says status complete. step-9-completion.md line 175 still stated the old rule.
+- **Decision:** Added the clause 'only while the run is not complete' to the design-check sentence in step-9-completion.md. No code changed.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Smallest edit that brings the one named line in line with D173.
+- **Consequences:** The plan skill text matches the readers, guide.md and hooks-and-pipeline.md. The same old wording remains in section-writer.md, generate-batch-tasks.py and check-design-contradictions.py (separate follow-up).
+- **Rejected:** Fixing the other three places in this run: not requested, and one is script output text.
+
+---
+
+### ADR-836: Stop 2 dialogs: measured 1980-character limit, hook and gate kept as built
+- **Date:** 2026-12-05
+- **Section:** Iterate - change: Stop 2 confirmation dialogs and the measured display limit
+- **Run-ID:** iterate-2026-12-05-u2b-3-stop2-dialogs
+- **Context:** The operator confirmed all 33 intent elements in German dialogs; they showed that the terminal question panel displays only the first 2000 characters and that a long non-goal silently turned the pick-list into Accept / Reject.
+- **Decision:** VISIBLE_MAX_CHARS is 1980 (measured 5 December 2026 from the operator's screenshot of a 2043-character question) and the pick-list no longer depends on description length. The hook and gate stay as built: no subset-pick builder, no chat-based confirmation. A limit that builder and recorder share must reach the plugin cache before the dialogs that depend on it.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The AskUserQuestion payload is what gives the hook proof of what was shown, and a subset question would fail the group-wise recompute, which is a gate change outside this unit. The full text is in the question, so the description length is only a hint.
+- **Consequences:** The bilingual intent needs three dialogs (English two). The 24 unverified rows of the orchestrator session are superseded by 11 verified rows. SCN-01 to SCN-09 were confirmed again on an English question of 1819 characters (verified record in da279359-7513-403e-a254-c14843d77d04.campaign-intent-pyramid--U2b-3.jsonl) because the first SCN-01 to SCN-04 question had been cut by the panel.
+- **Rejected:** Chat-based confirmation, editing or deleting the unverified rows (tampering), a pick-specific-elements builder (needs a gate change), and loosening the gate.
+- **Details:** [iterate-2026-12-05-u2b-3-stop2-dialogs-stop2-display-limit.md](../planning/adr/iterate-2026-12-05-u2b-3-stop2-dialogs-stop2-display-limit.md)
+
+---
+
+### ADR-837: The confirmation hook decodes stdin bytes as strict UTF-8
+- **Date:** 2026-12-05
+- **Section:** Iterate - fix: confirmation hook reads its payload as UTF-8
+- **Run-ID:** iterate-2026-12-05-u2b-4-hook-utf8
+- **Context:** On Windows json.load(sys.stdin) decoded Claude Code's UTF-8 payload as cp1252, garbling German question text, so the recompute gate marked every record unverified.
+- **Decision:** Read sys.stdin.buffer and decode strictly as UTF-8 in read_payload; invalid bytes record nothing, print a stderr note and exit 0 (fail-open).
+- **Commit:** (assigned post-merge)
+- **Rationale:** The in-hook decode is the smallest fix and holds for every launch route; a subprocess test with a cp1252 console proves it and fails against the old code.
+- **Consequences:** German confirmation dialogs verify under any console code page. Eight sibling hooks still use json.load(sys.stdin); audited and reported, not changed.
+- **Rejected:** sys.stdin.reconfigure(encoding=utf-8) mutates global stream state; PYTHONUTF8=1 in hooks.json differs per shell and misses other launch routes.
+- **Details:** [iterate-2026-12-05-u2b-4-hook-utf8-hook-reads-utf8.md](../planning/adr/iterate-2026-12-05-u2b-4-hook-utf8-hook-reads-utf8.md)
+
+---
+
+### ADR-838: Drift reviewer: two agreeing readings, run on every change
+- **Date:** 2026-12-06
+- **Section:** Iterate - feature: drift reviewer (U3b)
+- **Run-ID:** iterate-2026-12-05-u3b-drift-ai
+- **Context:** Code can route a requirement whose criteria drifted but cannot say what they are about; a single model reading flagged a clean requirement about once in three.
+- **Decision:** Two isolated Sonnet calls make one reading; a card needs two independent readings naming the same theme (code decides), run on every change for the requirements it touches (F1b, advisory), card severity low.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Agreement removes unstable flags at about twice the calls for flagged requirements only; touching by diff keeps cost bounded (max 12, deadline, circuit breaker) while reaching the change that introduces a drift.
+- **Consequences:** A theme named once is dropped. Fresh sample: 4 cards on 17 requirements, all read as real (strict 24 percent); known cases 15 of 15. Stable false alarms on short descriptions remain (replay 3 of 16). One card per requirement for good; untouched drift waits.
+- **Rejected:** Routing only by the code check (reached 1 of 5 known cases); reviewing the whole inventory (cost, noise); one call seeing criteria and requirement (anchors the reading).
+- **Details:** [iterate-2026-12-05-u3b-drift-ai-drift-reviewer-two-isolated-calls.md](../planning/adr/iterate-2026-12-05-u3b-drift-ai-drift-reviewer-two-isolated-calls.md)
+
+---
+
+### ADR-839: Intent first in the project phase, written and confirmed through code
+- **Date:** 2026-12-05
+- **Section:** Iterate - feature: project phase asks for intent first
+- **Run-ID:** iterate-2026-12-05-u4-project-design
+- **Context:** The project phase wrote requirements first; intent.md was never produced there, so nothing existed to check requirements against.
+- **Decision:** Step 1b drafts intent.md through intent_write.py (statuses forced to assumption); Step 4 shows a page plus two dialogs; code sets confirmed at Step 8 from hook records and exits 1 on unresolved problems; Step 6 needs the ready guard and a Capability column; check_intent_first warns.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Code owns ids, statuses and the guard; confirm reuses the F11 evaluate rule per element so no second trust path exists; confirm runs last because a confirmed draft is frozen.
+- **Consequences:** Every new project carries an intent before its first FR; gate P is green on two briefs; legacy projects only get warnings; non-interactive runs leave elements assumption.
+- **Rejected:** Prompt-only writing; folding --summary into intent_write.py; a blocking project check (U11); the adopt template (U5).
+- **Details:** [iterate-2026-12-05-u4-project-design-intent-first-project-phase.md](../planning/adr/iterate-2026-12-05-u4-project-design-intent-first-project-phase.md)
+
+---
+
+### ADR-840: Adopt writes intent.md as assumptions only
+- **Date:** 2026-12-05
+- **Section:** Iterate — feature: adopt derives product intent as assumptions
+- **Run-ID:** iterate-2026-12-05-u5-adopt
+- **Context:** Onboarding produced requirements but no intent layer, so every adopted repo started the intent pyramid empty.
+- **Decision:** An optional intent block in enrichment.json becomes intent.md (all assumption), a Capability column, Scenario paths and one question per element; an existing intent.md is never rewritten.
+- **Commit:** (assigned post-merge)
+- **Rationale:** What code does is what exists, not what is wanted, so only a person may confirm it.
+- **Consequences:** Adopted repos get an intent layer to confirm later; gate P can check them; nothing adopt writes is ever confirmed.
+- **Rejected:** Write nothing and draft intent later; a separate adopt command; a plain import of the shared parser (lib collision).
+- **Details:** [iterate-2026-12-05-u5-adopt-intent-as-assumptions.md](../planning/adr/iterate-2026-12-05-u5-adopt-intent-as-assumptions.md)
+
+---
+
+### ADR-841: RTM becomes a one-page capability view; traceability manifest fixture 4.1
+- **Date:** 2026-12-05
+- **Section:** Iterate - feature: RTM rework by capability (U6a1)
+- **Run-ID:** iterate-2026-12-05-u6a1-rtm-rework
+- **Context:** The matrix printed 11 columns with whole requirement paragraphs, COVERED next to a MISSING layer mark, and every event of the project as a timeline. The intent pyramid needs requirements read by capability.
+- **Decision:** Rows group by capability then requirement (title only), with one status in plain words; history folds per requirement (newest 10). The manifest gains optional capability and scenarios keys; the contract fixture moves 4.0 to 4.1 while schema_version stays the integer 4.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A fixture minor bump is the smallest bump the contract gate accepts for additive keys and leaves the WebUI major check untouched. A layer that is tagged but not yet run is not a gap, so only a layer with no tagged test or a recorded failure changes the status.
+- **Consequences:** The RTM summary is about 55 lines today and grows one line per requirement and capability, so under 60 is a snapshot. Events naming no declared requirement no longer appear in the RTM; the event log keeps them. A project with no events keeps the legacy view the commit gate reads.
+- **Rejected:** A schema major bump to 5 (breaks the WebUI reader for no gain); keeping the 11-column table with a capability column; deriving capability in every reader instead of the manifest.
+
+---
+
+### ADR-842: test-evidence.md keeps its path; body becomes drill-down plus real full suites
+- **Date:** 2026-12-05
+- **Section:** Iterate — change: test-evidence.md stays as per-requirement drill-down
+- **Run-ID:** iterate-2026-12-05-u6a2-test-evidence-merge
+- **Context:** The report repeated the RTM timeline and listed subset runs as full suites; the WebUI and several verifiers read the file by path or header.
+- **Decision:** Keep the file and its provenance header; render a per-requirement drill-down from the RTM's build_rows and list only runs reaching half of the largest run.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A path and header contract is all any reader uses, so the body can change freely; one source (build_rows) keeps RTM and report consistent.
+- **Consequences:** No reader breaks; the WebUI is untouched. Dropping the file later needs a WebUI iterate first (A16/A16b, COMPLIANCE_DOCS), then one Shipwright iterate for the readers and snapshot lists.
+- **Rejected:** Deleting the file now (breaks the WebUI listing and e2e); keeping the per-event table (duplicates the RTM); an explicit full-suite marker (needs a producer change, follow-up).
+- **Details:** [iterate-2026-12-05-u6a2-test-evidence-merge-test-evidence-stays-as-drilldown.md](../planning/adr/iterate-2026-12-05-u6a2-test-evidence-merge-test-evidence-stays-as-drilldown.md)
+
+---
+
+### ADR-843: Dashboard page one and a published intent-report.json
+- **Date:** 2026-12-05
+- **Section:** Iterate - feature: intent report
+- **Run-ID:** iterate-2026-12-05-u6b-report
+- **Context:** The dashboard was a long list of tables: no capability view, and a grade of A could hide a stale or failed cross-check. A later WebUI iterate needs the same view as data.
+- **Decision:** Page one (at most 40 lines, line budget in code) opens with the computed grade-line contradiction and a capability table; other sections fold. The same numbers go to intent-report.json (published schema, additive) read via contracts/compliance.py.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The operator's brief names the JSON, the contract and the reader as scope; the WebUI (U9) and leadwright (U10) are planned units of this campaign. Both external architecture reviewers advised deferring them; rebuttal and option B recorded in the spec file.
+- **Consequences:** intent-report.json is derived, gitignored, in DERIVED_SNAPSHOTS and not RESTORABLE_SNAPSHOTS, excluded from the pinned seven-file refresh set. Open for U6c: must the report be committed on the default branch. The contract is a standing compatibility promise.
+- **Rejected:** Option B: page one only, defer JSON, schema and reader until the WebUI consumes it (glm revise, openai reject). Widening the refresh set to commit the report (operator-pinned, ripples into U6c).
+- **Details:** [iterate-2026-12-05-u6b-report-intent-report.md](../planning/adr/iterate-2026-12-05-u6b-report-intent-report.md)
+
+---
+
+### ADR-844: Release drift sweep as information; intent in the grade as a line, not a field
+- **Date:** 2026-12-05
+- **Section:** Iterate - feature: release drift sweep and grade intent (U6c)
+- **Run-ID:** iterate-2026-12-05-u6c-release-grade
+- **Context:** A release went out without a look at criteria drift, and the grade said nothing about a missing intent; U6b left open whether the release path must carry intent-report.json.
+- **Decision:** release.py prepare runs a read-only sweep over the audit's I11 code and reports it as a notice; the grade prints an Intent line beside the model; the release path does not produce or commit intent-report.json.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Nothing on the release path reads the report, its reader returns None when absent, and the audit run would write a tracked record and dirty the tree.
+- **Consequences:** A sweep fault never stops a release; no trace moved; the WebUI shows no intent status because the model got no field; the refresh set stays seven files.
+- **Rejected:** Running the full audit from prepare; a new grade model field; committing intent-report.json.
+- **Details:** [iterate-2026-12-05-u6c-release-grade-drift-sweep-and-grade-intent.md](../planning/adr/iterate-2026-12-05-u6c-release-grade-drift-sweep-and-grade-intent.md)
+
+---
+
+### ADR-845: Report cleanup: change activity block, deduplicated CycloneDX SBOM, questions-first audit report
+- **Date:** 2026-12-05
+- **Section:** Iterate - change: report cleanup (change history, SBOM, audit report)
+- **Run-ID:** iterate-2026-12-05-u6d-report-cleanup
+- **Context:** Intent pyramid unit U6d reshapes three compliance reports; the brief wanted change-history and the SBOM dropped as documents.
+- **Decision:** Both files stay at their paths with short bodies because the WebUI lists and seeds them by name; change activity becomes a dashboard fold, the SBOM is deduplicated once in the collector and written as CycloneDX 1.5 beside a 10-line summary, the audit report opens with questions and shows failures as found, why, fix.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A WebUI iterate must first expect the list without them; keeping the files keeps every inventoried reader green and the shape change reversible.
+- **Consequences:** The first release after this needs --allow-shrink once for change-history.md; sbom.cdx.json is derived, gitignored and local; deleting the two documents is a later cross-repo step.
+- **Rejected:** Dropping both files now (breaks the WebUI Ship's Log and its e2e fixtures); committing sbom.cdx.json (widens the operator-pinned refresh set).
+- **Details:** [iterate-2026-12-05-u6d-report-cleanup-reports-after-cleanup.md](../planning/adr/iterate-2026-12-05-u6d-report-cleanup-reports-after-cleanup.md)
+
+---
+
+### ADR-846: Split FR-01.01 three ways (intent pyramid U7)
+- **Status:** deprecated
+- **Date:** 2026-12-05
+- **Section:** Iterate — change: split FR-01.01 into pipeline, profile selection and architecture rules
+- **Run-ID:** iterate-2026-12-05-u7-split-fr
+- **Context:** FR-01.01 held 32 criteria, 23 about technology profiles rather than the pipeline; D1 routed it as drifting and CAP-06 Extend had no requirement of its own.
+- **Decision:** fr_split.py cut AC09-12 into FR-01.25 Technology profile selection (CAP-01) and AC13-22, AC30-38 into FR-01.26 Architecture rules per technology profile (CAP-06); FR-01.01 keeps AC01-08, AC39. SCN-05 passes FR-01.25 and FR-01.26, SCN-02 also FR-01.25.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The brief names AC09-12 as profile selection and AC13-38 as architecture rules; the existing conservation-checked tool makes the cut safe. AC23-29 never existed in FR-01.01.
+- **Consequences:** Criteria moved byte-for-byte with ids kept; 22 test files re-pointed, AC-Move-Map recorded; D1 no longer routes FR-01.01. Next candidates: FR-01.11, FR-01.03.
+- **Rejected:** Hand-editing the spec (no conservation check); splitting AC30-33 (plugin profile) out as a third part (kept with rules, as the brief's AC13-38 range).
+- **Details:** [iterate-2026-12-05-u7-split-fr-split-fr-01-01.md](../planning/adr/iterate-2026-12-05-u7-split-fr-split-fr-01-01.md)
+
+---
+
+### ADR-847: Scenario marker and per-change scenario selection
+- **Date:** 2026-12-05
+- **Section:** Iterate - feature: scenario marker and selection
+- **Run-ID:** iterate-2026-12-05-u8a-bind-select
+- **Context:** Key scenarios of intent.md had no bound tests and nothing said which scenarios a change can reach; the operator wants at most 2 scenarios and 5 minutes per change, measured first.
+- **Decision:** A pytest scenario mark read by AST, a reach graph over the names a change carries, and select_scenarios.py picking at most 2 within 5 measured minutes, with a binding check; not wired into F0 yet.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The mark cannot drift from its test like a list can; reusing F0's name reading keeps both selections agreeing; measuring before wiring avoids committing to a target the data does not support.
+- **Consequences:** On the last 20 merged PRs 11 reach more than 2 of 7 bound scenarios (the cap truncates), 8 reach none: a ranked shortlist, not proof of coverage.
+- **Rejected:** A hand-kept scenario to test list; a per-scenario level inside the F0 root selection; running all scenarios only in the release suite.
+- **Details:** [iterate-2026-12-05-u8a-bind-select-scenario-marker-and-selection.md](../planning/adr/iterate-2026-12-05-u8a-bind-select-scenario-marker-and-selection.md)
+
+---
+
+### ADR-848: The release audit runs before the release commit and its record rides in that commit
+- **Date:** 2026-12-06
+- **Section:** Iterate - change: release audit before the release commit (A1b)
+- **Run-ID:** iterate-2026-12-06-a1b-audit-before-commit
+- **Context:** A1a left a release's documents naming the audit of the release before it, because the audit ran after the commit. Group E has no snapshot commit for the release yet.
+- **Decision:** refresh_compliance_docs.py --stage --release runs a candidate lifecycle scope (A-I on the working tree, Group E against the staged index, never mirrors), writes release-audit.json with open_ids, renders again and stages both; the post-commit audit compares ids read from the release commit.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Inside --stage both frozen drivers reach the same trace without a harness edit; the record carries the ids so no side file can go stale, as both architecture reviewers advised.
+- **Consequences:** Documents name their own release's audit; one extra audit and render per release; 29 golden traces gain the record file (FC-1); a difference only tags unverified with a card, and the next banner says previous release audit unverified.
+- **Rejected:** A gitignored memo of the ids (redundant copy); a second call from release sync (needs a replay driver edit); a follow-up commit (record not in the tagged commit).
+
+---
+
+### ADR-849: ac_drift_review.main restores sys.path and its plugin imports
+- **Status:** deprecated
+- **Date:** 2026-12-06
+- **Section:** Iterate - bug: ac_drift_review in-process import leak
+- **Run-ID:** iterate-2026-12-06-ac-drift-test-order-leak
+- **Context:** Running ac_drift_review.main() in a pytest process put the compliance plugin first on sys.path and cached its scripts and lib packages, so a later test file importing scripts.lib got the plugin's package and failed.
+- **Decision:** main() now wraps _main() and restores sys.path and removes newly imported scripts* and lib* modules in a finally block; a subprocess regression test runs the two files in the failing order.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Fixing the tool at the source protects every in-process caller, while a test fixture would only protect the one file that happens to exist today.
+- **Consequences:** The CLI behaviour is unchanged; in-process callers no longer leak state, so test order no longer matters for this tool.
+- **Rejected:** An autouse fixture in the test file: leaves the tool unsafe for any other in-process caller.
+
+---
+
+### ADR-850: agent-docs brief carries a Frozen changes table (FC-1..FC-3)
+- **Status:** deprecated
+- **Date:** 2026-12-06
+- **Section:** Iterate - change: frozen-changes table in the agent-docs brief
+- **Run-ID:** iterate-2026-12-06-agent-docs-brief-frozen-changes
+- **Context:** The agent-docs units A1b, B1 and C1 change changelog golden traces on purpose; the F11 frozen-authority gate needs an FC row of a brief on the base commit.
+- **Decision:** Add the table to the brief, one row per unit, glob plugins/shipwright-changelog/tests/golden/*.trace.json. The unit cell is `*` because a campaign wave exports a sentinel as the unit id; the decision text names the unit. The operator approved the rows for A1b, B1 and C1 only. Guard files and SKILL.md stay out and need chat authority.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Mirrors the table shape of docs/frozen-file-approval.md exactly (_FC_ROW).
+- **Consequences:** The three units can cite brief_decision refs #FC-1..#FC-3 for trace changes. The gate does not check which unit cites a row, so the PR review does. The rows stay valid for any run until struck, so they are to be struck when C1 merges.
+- **Rejected:** Unit-bound rows (A1b, B1, C1 in the unit cell): the gate compares the unit with SHIPWRIGHT_LOOP_UNIT_ID, which a campaign wave sets to a sentinel, so they can never resolve in a campaign.
+
+---
+
+### ADR-851: One 80,000-byte ceiling for always-loaded agent docs, report only unless a project turns blocking on
+- **Date:** 2026-12-06
+- **Section:** Iterate - feature: size ceiling for always-loaded docs (C2)
+- **Run-ID:** iterate-2026-12-06-c2-size-ceiling
+- **Context:** conventions.md, architecture.md and decision_log_index.md are 143-359 KB, beyond what one Read returns, and nothing reported it.
+- **Decision:** conventions.json (shipped) holds max_bytes 80000, blocking false and the five docs; a stat-only tool reports bytes per doc and 'read about K of N bytes'; iterate's loader step 1a runs it first; a project turns blocking on in its iterate config.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Shipped config cannot block customers; the override lives in the project-owned file. A loader-time report is where the silent truncation happens, unlike an F11 check.
+- **Consequences:** Agents see the shortfall at load time; consumers are never stopped by default; this repo stays report only until B4 has distilled the docs, then B4 sets blocking.
+- **Rejected:** Extending the line-based coverage tool (conflates two checks); an F11 verifier only (silent at read time); passing the loader's paths to the tool (a second list that can drift).
+- **Details:** [2026-12-06-c2-size-ceiling.md](../planning/iterate/2026-12-06-c2-size-ceiling.md)
+
+---
+
+### ADR-852: Test removal in plugin conversions goes through a three-voice panel and a re-run eligibility check
+- **Date:** 2026-12-06
+- **Section:** Iterate - feature: campaign brief for the binding check and test disposition
+- **Run-ID:** iterate-2026-12-06-conversion-binding-check
+- **Context:** The operator wants converted plugins to leave a wired chain from intent to test and fewer tests without a reason, but cannot judge individual tests. Programme rule P18 only lets ordinary tests leave through the orphan list.
+- **Decision:** Brief dfp-binding (G11 to G13) amends P17a and P18 as decision D1: candidates no class can place get a proposal from the internal reviewer, GPT/Codex and GLM; all three must agree, else later. A Wt unit removes a test only if the eligibility check passes again on the merge tree.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Three model families share no blind spot as easily as repeated passes of one; the code re-check keeps a forged or stale record from deleting a test.
+- **Consequences:** Operator decides content and the canary only. Few or no candidates are expected on grade; the brief says so. Wt stays out of the lock-exempt id patterns. External payload class needs the operator's yes before the first panel run.
+- **Rejected:** Repeating one Opus panel until it agrees (a vote of persistence); a yes/no for the whole removal list by the operator (contradicts the decision that the operator judges content, kept as an option).
+- **Details:** [iterate-2026-12-06-conversion-binding-check.md](../planning/adr/iterate-2026-12-06-conversion-binding-check.md)
+
+---
+
+### ADR-853: Approvals of frozen-file changes carry a code-checked authority
+- **Date:** 2026-12-06
+- **Section:** Iterate - change: frozen-file approval authority
+- **Run-ID:** iterate-2026-12-06-frozen-file-authority
+- **Context:** approved_deltas.json only needed a non-empty approver text, so every campaign touching the converted changelog plugin needed a hand-written approval the run could also write itself.
+- **Decision:** Every new entry carries authority {kind, ref}; the F11 claim check check_frozen_authority resolves it against the base commit (campaign brief FC table), or the run's AC record; four classes by path: prose, behaviour, guard, intent (left to the U2c guard); it also recomputes the sha256 of every changed frozen file, so a switched-off freeze test hides nothing.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Operator decisions 2026-12-06: start now, class 2 automatic from brief or signed answer, harness code counts as class 2; the AC record cannot serve unattended units (AC mode auto, unconfirmed).
+- **Consequences:** Campaigns get approval from the brief table once; a changed guard file (also a re-pin) needs a chat entry with the operator's words; the check is not part of the frozen file set, moving it into the freeze test is a later class-4 change.
+- **Rejected:** A lock-file-only rule inside golden_trace.freeze_problems (a class-4 edit of a frozen file); trusting the approver text; accepting any file on the base commit as a brief.
+
+---
+
+### ADR-854: Binding analysis classifies tests and checks the requirement-to-test chain
+- **Date:** 2026-12-06
+- **Section:** Iterate - feature: binding analysis and test classes
+- **Run-ID:** iterate-2026-12-06-g11-binding-analysis
+- **Context:** A conversion needs to know which tests protect a promise, and gate 1 could pass with a requirement without capability or a criterion without a running test.
+- **Decision:** Static AST analysis gives each test one class and builds the chain; binding writes binding.json, gate 1 refuses on a gap, a stamp keeps older campaigns unchanged.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Reading instead of running keeps repo code unexecuted; shielding on doubt makes errors safe.
+- **Consequences:** T0 has five outputs; stamped campaigns need binding.json; the classes only shield tests from later removal proposals (G12).
+- **Rejected:** Extending the coverage command (separate import graph needed); model-judged sorting (not evidence); doing nothing (skipped tests read as covered).
+- **Details:** [iterate-2026-12-06-g11-binding-analysis-binding-analysis-and-classes.md](../planning/adr/iterate-2026-12-06-g11-binding-analysis-binding-analysis-and-classes.md)
+
+---
+
+### ADR-855: Panel of three voices proposes removal of unplaced tests; only unanimity plus the code check removes
+- **Date:** 2026-12-06
+- **Section:** Iterate - feature: panel unit Tq for plugin conversions
+- **Run-ID:** iterate-2026-12-06-g12-panel
+- **Context:** After a conversion some tests are placed by no rule; the operator declined to judge single tests (decision D1 of the dfp-binding brief).
+- **Decision:** Unit Tq after T0: internal, GPT and GLM answer once per candidate; remove needs all three plus the shared eligibility check; else later. Sealed record in the gate-1 check code; outside voices only under an authorization committed on origin/main.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A removal must not rest on model opinion alone; unanimity plus a code veto keeps the default at keep. Both external architecture reviewers rejected it for option C, overruled because the approved brief decided it.
+- **Consequences:** Every new campaign carries Tq; a failed Tq holds the loop as panel not run; campaigns without the stamp read unchanged and never extend with a removal; D1 amends P17a and P18.
+- **Rejected:** Option C (operator deletes by hand) returns the judgement he declined; one model alone breaks the never-opinion-alone rule.
+- **Details:** [iterate-2026-12-06-g12-panel-panel-unit-and-eligibility.md](../planning/adr/iterate-2026-12-06-g12-panel-panel-unit-and-eligibility.md)
+
+---
+
+### ADR-856: Strip only the client's own JSON quoting of a ticked label
+- **Status:** deprecated
+- **Date:** 2026-12-07
+- **Section:** Iterate - bug: intent multi-select quotes
+- **Run-ID:** iterate-2026-12-06-intent-multiselect-quotes
+- **Context:** Claude Code writes a multi-select item holding ', ' or a double quote as a JSON string. The recorder removed the label but not its quotes, read the rest as typed text and recorded edit, so ticked non-goals stayed unconfirmed.
+- **Decision:** _split_answer removes the JSON-encoded form of a label when the label holds ', ' or a quote and that form is present, else the bare label. The accept-or-reject non-goal question no longer asks to tick.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The format was read in the 2.1.337 client and matches a live answer.
+- **Consequences:** A client that changes its quoting yields an edit (re-ask), never a false select. A typed comment is still stored in its encoded form. A dialog built with the old wording and answered after the update is recorded unverified once.
+- **Rejected:** Decoding the whole answer into items would also stop a comment that names another label from marking it ticked, but redesigns parsing; such an answer is an edit and confirms nothing. Stripping every quote would swallow typed quotes.
+
+---
+
+### ADR-857: SCN-01 runs as an offline golden-trace scenario test
+- **Date:** 2026-12-06
+- **Section:** Iterate - feature: SCN-01 golden-trace harness
+- **Run-ID:** iterate-2026-12-06-u8b-iterate-harness
+- **Context:** The key scenario SCN-01 (one-sentence change to a merged pull request) had no executable test, so the per-change scenario selection could never pick it.
+- **Decision:** integration-tests/test_scn01_iterate_golden_trace.py drives the real iterate tools on a scratch project with the gh stub, compares a normalised trace with a committed golden trace over three fresh runs and is bound with pytest.mark.scenario(SCN-01); SCN-01 left unbound in scenario_selection.json (0.76 min).
+- **Commit:** (assigned post-merge)
+- **Rationale:** External plan review (GLM revise, OpenAI revise): three independent runs, relationships asserted before normalisation, canned steps marked: all fixed. Architecture review (GLM revise: assert outcomes instead of a golden file; OpenAI approve): rejected, the unit asks for a golden trace and outcome assertions run next to it. deliver_pr via stub rejected: the stub has no checks API.
+- **Consequences:** A tool change that alters the iterate flow shows as golden drift (regen via _scn01_trace.py --regen, with a reason). Limits: host checks green is canned, deliver_pr.py not run, legacy root-file layout, reviews.json.lock is committed (known product defect, golden freezes it).
+- **Rejected:** Replay of recorded model transcripts; marking existing unit tests as SCN-01 (proves no end-to-end behaviour); running deliver_pr.py against the stub (no checks api).
+
+---
+
+### ADR-858: Release suite gate: slower than 30 minutes is red
+- **Date:** 2026-12-06
+- **Section:** U8c release suite
+- **Run-ID:** iterate-2026-12-06-u8c-pipeline-harness
+- **Context:** SCN-02 and SCN-09 had no deterministic test and nothing stopped a release while a key scenario was broken.
+- **Decision:** Two harnesses plus a suite runner gate release.py prepare in Shipwright's own repo. The 30 minute budget is a deadline: the tree is killed, the scenario is timeout and red; skip only with a recorded reason.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A warning leaves a broken scenario releasable; CI alone depends on GitHub.
+- **Consequences:** A release cannot go out with a red key scenario without a recorded skip; consumers are unaffected. Gaps (fail-open config, dirty tree, no host pool slot, open skip flag) are listed in the spec-ref file.
+- **Rejected:** Warn only; CI only; VM install; reuse of a green suite by HEAD.
+- **Details:** [iterate-2026-12-06-u8c-pipeline-harness-release-suite-gate.md](../planning/adr/iterate-2026-12-06-u8c-pipeline-harness-release-suite-gate.md)
+
+---
+
+### ADR-859: A decision can replace earlier ones and the index lists only what is in force
+- **Date:** 2026-12-07
+- **Section:** Iterate - feature: ADR superseded status and in-force index
+- **Run-ID:** iterate-2026-12-07-a2-adr-superseded-index
+- **Context:** Agents load the decision index before they work. It listed every decision ever made at 142 KB, and nothing could mark one as replaced.
+- **Decision:** Both decision writers take --supersedes and mark each target superseded with its successor, or refuse the whole write. The index lists decisions in force in short rows; the rest go to a second file.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A replaced entry is read by grepping its heading, so it has to say itself that it no longer holds.
+- **Consequences:** The index of this repository is about 70 KB. A release keeps and reports a drop it cannot apply. The WebUI does not yet show the new key of a pending drop.
+- **Rejected:** A forward-only link on the new entry; one index with a replaced marker; writing the entry anyway when its target is already replaced.
+- **Details:** [iterate-2026-12-07-a2-adr-superseded-index-supersede-and-index.md](../planning/adr/iterate-2026-12-07-a2-adr-superseded-index-supersede-and-index.md)
+
+---
+
+### ADR-860: The decision log is repaired by a reviewed plan, and replaced entries are marked only with evidence
+- **Date:** 2026-12-07
+- **Section:** Iterate — change: decision log repair
+- **Run-ID:** iterate-2026-12-07-a3-adr-repair
+- **Context:** ADR-001 to ADR-008 sat inside unclosed code blocks, ten entries were copies and replaced decisions still read as in force. See iterate spec 2026-12-07-a3-adr-repair.
+- **Decision:** scripts/repair_decision_log.py applies a committed plan: close two fences, stub ten copies, mark eight pairs where nothing of the older decision stays in force. Partial or doubtful pairs stay unmarked. F11's direct-write error is accepted once for A3 and A4 (operator answer relayed by the coordinator); no verifier changes.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A scripted repair is repeatable and testable; hand edits of a 1.3 MB file are not. Marking only complete replacements keeps rules that still hold in force.
+- **Consequences:** Every ADR number stays. F11 reports one error for this run. Reviews: internal architecture approve; external GLM revise, other approve on architecture; internal plan medium; external code both revise, fixes applied; spec review removed two pairs, the re-check a third.
+- **Rejected:** Changing the F11 gate (denied by the harness permission check). Marking the brief's whole chain 397 to 731: ADR-397 and ADR-400 are still in force and ADR-507 only partly replaced. Deleting copies instead of stubs.
+
+---
+
+### ADR-861: A record of finished work is not a decision
+- **Date:** 2026-12-07
+- **Section:** agent-docs campaign A4
+- **Run-ID:** iterate-2026-12-07-a4-adr-retention
+- **Context:** The decision log mixed decisions with records of finished work. Agents read its index before they work.
+- **Decision:** Records of finished work and replaced entries are cut to field-only stubs, number and title kept. Both decision writers print the rule; a rule that still holds is a decision and keeps its text.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Internal reviews: plan review moved 12 entries back to full text; architecture review (revise) asks for a write-time marker, left to the maintainer. External architecture review: both approve.
+- **Consequences:** 66 entries stubbed, 32 unsure ones kept; index 70231 to 64664 bytes. About 175 more lines fit under 80000, roughly five weeks, unless later runs retire entries or a write-time marker is built.
+- **Rejected:** Deleting entries; an archive file; automatic retirement at release; a write-time marker in this unit.
+- **Details:** [2026-12-07-a4-adr-retention.md](../planning/iterate/2026-12-07-a4-adr-retention.md)
+
+---
+
+### ADR-862: Adopt runs its scripts with uv --project; incomplete compliance seeding exits 3
+- **Status:** deprecated
+- **Date:** 2026-12-08
+- **Section:** Iterate — bug: adopt scripts run in the plugin environment
+- **Run-ID:** iterate-2026-12-07-adopt-script-env
+- **Context:** Adopt runs inside the target repo, so plain 'uv run <script>' used the target's environment: yaml and jsonschema were missing and the seeder still exited 0.
+- **Decision:** Every documented adopt Python call carries --project for the plugin, except dev_server.py, which starts the target's server. The seeder exits 3 on any failed phase or skipped report.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The plugin already declares the dependencies; pointing uv at it fixes every script at once.
+- **Consequences:** First adopt run creates the plugin's virtual environment. A partial evidence set now stops onboarding at Step F. A guard test keeps new adopt commands on the plugin environment.
+- **Rejected:** Per-script inline dependency headers (a second list to keep in sync) and uv --with on each call. Exit 0 when the second pass recovers a failure: strict is the safe direction.
+
+---
+
+### ADR-863: A release routes the doc inbox instead of folding notes into the agent docs
+- **Date:** 2026-12-07
+- **Section:** Iterate — agent docs
+- **Run-ID:** iterate-2026-12-07-b1-inbox-routing
+- **Context:** conventions.md and architecture.md had become mostly history because every release copied all dated notes into them.
+- **Decision:** Notes wait in decision-drops/bullets/. A release proposes rule, check, delete or constitution per note and applies only answered ones. The dated update and learnings lists are closed; no code writes into them.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Docs every agent reads must hold rules and current state; only a person can tell which note is a rule.
+- **Consequences:** A release applies only answered notes and answers nothing itself, so the inbox grows until someone answers it. A release never edits a constitution file. Installed plugins older than this still fold notes.
+- **Rejected:** Dropping notes altogether; letting a model decide each note at release time; one shared answer file (merge conflicts).
+- **Details:** [iterate-2026-12-07-b1-inbox-routing-doc-inbox-routing.md](../planning/adr/iterate-2026-12-07-b1-inbox-routing-doc-inbox-routing.md)
+
+---
+
+### ADR-864: Reviewers without tools decide waiting doc notes at a release
+- **Date:** 2026-12-07
+- **Section:** Iterate — feature: reviewers decide doc notes
+- **Run-ID:** iterate-2026-12-07-b1b-note-panel
+- **Context:** Since B1 a release applies only answered doc notes, so unanswered notes piled up until the operator answered each one.
+- **Decision:** release.py asks a Claude reviewer plus the configured GPT and GLM routes. All keep adds the note's words as a rule, all delete removes it; split, constitution flag or unsendable note goes to the operator; a missing answer retries next release.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The operator wants agents to decide and to be asked only on disagreement; code, not a model, resolves the votes.
+- **Consequences:** Note and rules text can leave the machine over configured routes (switch doc_note_panel.external). No release waits; a real release with notes takes up to seven minutes longer.
+- **Rejected:** A new agent definition (the release is a script), model-written rule text, and a smaller panel when a configured voice fails.
+- **Details:** [iterate-2026-12-07-b1b-note-panel-reviewers-decide-doc-notes.md](../planning/adr/iterate-2026-12-07-b1b-note-panel-reviewers-decide-doc-notes.md)
+
+---
+
+### ADR-865: The architecture document states current state, not history
+- **Date:** 2026-12-07
+- **Section:** Iterate — change: distil the architecture update list
+- **Run-ID:** iterate-2026-12-07-b2-distil-architecture
+- **Context:** The document every agent loads was mostly a list of 375 dated change lines (180 KB), far over what one read returns (agent-docs B2).
+- **Decision:** Code decides what it can per line, a model judges the rest, code proves one disposition per line; the structure sections are rewritten once with a Rules section, and a committed ledger records every removed line.
+- **Commit:** (assigned post-merge)
+- **Rationale:** History is already in git and the decision log; a ledger lets a reviewer sample the deletions.
+- **Consequences:** A change that alters structure edits the section it touches; release-routed rules land under Rules. B4 retires the section gates and removes the two maintainer scripts.
+- **Rejected:** Keeping the closed list; cutting it by hand without a per-line trace; moving it to an archive file.
+- **Details:** [iterate-2026-12-07-b2-distil-architecture.md](../planning/adr/iterate-2026-12-07-b2-distil-architecture.md)
+
+---
+
+### ADR-866: The conventions document states rules, and this repository merges it normally
+- **Date:** 2026-12-07
+- **Section:** Iterate — change: distil the Convention Updates
+- **Run-ID:** iterate-2026-12-07-b3-distil-conventions
+- **Context:** The document every agent loads carried 319 dated change lines (about 100 KB) beside its rules (agent-docs B3).
+- **Decision:** Surviving lines are merged into 65 rules and 2 constitution proposals under Rules, with a per-line ledger. This repository overrides ADR-191's union merge with merge=text for conventions.md, as B2 did for architecture.md.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Nothing appends dated lines to either document, so union only combines edits silently or brings back removed lines.
+- **Consequences:** Parallel edits of one rule conflict. Managed repositories keep union. B2 added three maintainer scripts, not two as its record says; B4 removes them.
+- **Rejected:** Keeping the closed list; moving it to an archive file; deleting it without extracting rules.
+- **Details:** [iterate-2026-12-07-b3-distil-conventions.md](../planning/adr/iterate-2026-12-07-b3-distil-conventions.md)
+
+---
+
+### ADR-867: Doc checks judge waiting notes, not documents; the 80,000-byte ceiling is required here
+- **Date:** 2026-12-07
+- **Section:** Iterate — change: dated lists removed, size ceiling required
+- **Run-ID:** iterate-2026-12-07-b4-distil-learnings
+- **Context:** The agents' always-read documents outgrew one read. The learnings list was the last history list, and two finishing checks still judged list content in every project.
+- **Decision:** The length and form checks read only the notes waiting in the doc inbox; a new dated line in a closed list is still refused. This repository removed its lists and sets the size ceiling to blocking; a repository test runs it.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The lists are closed, so judging their content only fails projects for text nobody will rewrite.
+- **Consequences:** A customer project with old lists is never failed for them and keeps its long documents. An undated line added by hand to a closed list is no longer judged. The --since flag of both checks is gone.
+- **Rejected:** Deleting both checks; judging list content forward-only; changing the merge driver of managed projects in this unit.
+- **Details:** [iterate-2026-12-07-b4-distil-learnings.md](../planning/adr/iterate-2026-12-07-b4-distil-learnings.md)
+
+---
+
+### ADR-868: Three evidence rules are constitution rules
+- **Date:** 2026-12-07
+- **Section:** Iterate — change: constitution evidence rules
+- **Run-ID:** iterate-2026-12-07-b4b-constitution-rules
+- **Context:** Three rules that hold for any project stood only in this repository's conventions, waiting for the operator's answer; the answer was yes.
+- **Decision:** They are ALWAYS rules of the shared constitution, declared instruction-only in the register, and no longer stated in the conventions document.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Cross-cutting agent discipline is stated once, in the constitution.
+- **Consequences:** Every project's agents read them; nothing enforces them in code.
+- **Rejected:** Keeping them as repository rules; folding them into existing rules.
+- **Details:** [iterate-2026-12-07-b4b-constitution-rules.md](../planning/adr/iterate-2026-12-07-b4b-constitution-rules.md)
+
+---
+
+### ADR-869: Local views stay untracked, the release writes the dashboard
+- **Date:** 2026-12-08
+- **Section:** Iterate — change: stale snapshots
+- **Run-ID:** iterate-2026-12-07-c1-stale-snapshots
+- **Context:** Three generated views were committed on the main branch and refreshed by nobody (campaign agent-docs, unit C1, decision 6c-6).
+- **Decision:** The handover note and triage inbox view are gitignored and their removal is staged, never committed, in consumer projects. The release writes the activity dashboard, naming its version, into the release commit.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A committed snapshot nobody refreshes reads as current. The release is the one point where one branch and one reviewed pull request make the dashboard correct.
+- **Consequences:** Pulling the removal deletes the two files in other checkouts until a producer rewrites them. The dashboard on the main branch shows the last release. Committed compliance links update at the next release.
+- **Rejected:** A silent commit in consumer repositories; warning only; blocking a release when the dashboard cannot be built; deriving the dashboard on iterate branches.
+- **Details:** [iterate-2026-12-07-c1-stale-snapshots-local-views-and-release-dashboard.md](../planning/adr/iterate-2026-12-07-c1-stale-snapshots-local-views-and-release-dashboard.md)
+
+---
+
+### ADR-870: Run scope comes from the F0 record; unreadable history blocks a refresh
+- **Date:** 2026-12-08
+- **Section:** Iterate — change: compliance and release hygiene
+- **Run-ID:** iterate-2026-12-07-compliance-release-hygiene
+- **Context:** Evidence did not tell a diff-selected run from a full one, and a release could commit a document saying git history was unreadable.
+- **Decision:** Finalization stamps tests.scope (full or diff) from the newest retained F0 manifest, never typed. The refresh refuses a document carrying the shared unavailable-history line, with no waiver.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The runner's own record is the only source an agent cannot restate; evidence that says it is incomplete must not be committed as release proof.
+- **Consequences:** Diff runs are never counted as full suites. The marker is absent when no record is retained. A git log slower than 30 s blocks a release refresh until it succeeds.
+- **Rejected:** A value typed by the agent; a waiver flag for the refusal; passing the producer's state alongside the documents (the producer is a subprocess whose only output is the documents).
+
+---
+
+### ADR-871: Test-removal units are judged by code on the main branch, never by the unit that removes
+- **Date:** 2026-12-07
+- **Section:** iterate -- conversion campaigns
+- **Run-ID:** iterate-2026-12-07-g13-wave-report
+- **Context:** The conversion panel proposes tests for removal. A deletion is hard to notice afterwards, and the unit doing it writes its own records.
+- **Decision:** One Wt-T-nn unit per proposed test. The checker reads git only: the test must still qualify on origin/main, the change removes exactly it, and step 3g judges the merged tree again on the pinned head. Anything else is recorded as later.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Nothing the unit says about itself is a fact, so a wrong or careless runner cannot widen a removal.
+- **Consequences:** Removals merge one at a time and a refused one stops the campaign. Analysis is static; an outside pull request landing between check and merge is not seen.
+- **Rejected:** Trusting the panel record alone; letting the unit merge main into its branch before the merge, which moves the reviewed head.
+- **Details:** [iterate-2026-12-07-g13-wave-report-test-removal-units.md](../planning/adr/iterate-2026-12-07-g13-wave-report-test-removal-units.md)
+
+---
+
+### ADR-872: Grade conversion definition is checked against the tree, not copied from the fixture
+- **Status:** deprecated
+- **Date:** 2026-12-07
+- **Section:** Iterate - change: grade conversion definition
+- **Run-ID:** iterate-2026-12-07-grade-conversion-definition
+- **Context:** The grade plugin conversion needs a definition file; the worked fixture is pinned to an older commit and held facts that did not hold: clone depth, gh commands, a CI match found only in a YAML comment, and one uncovered truth-table cell.
+- **Decision:** plugins/shipwright-grade/conversion_definition.json corrects those facts, adds scenarios S4 (non-github.com host) and S5 (private repository), two guards that pin the SKILL.md text, and names the second axis github_enrichment because cloning a remote uses the network either way.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The loader checks a match against file text while the weight inventory reads parsed YAML, so a comment-only match validated and listed nothing.
+- **Consequences:** A generated grade conversion campaign sees the CI job that runs the contract check and must keep the pinned SKILL.md contract section. The fixture stays as it is.
+- **Rejected:** Copying the fixture unchanged; adding a repository-visibility axis, since the private-repository criterion already has its own test.
+
+---
+
+### ADR-873: The panel asks GPT through a Codex program that has no tool
+- **Date:** 2026-12-07
+- **Section:** Iterate - change: panel voices work, GPT through Codex
+- **Run-ID:** iterate-2026-12-07-panel-voices-codex
+- **Context:** The internal panel voice could not start, and the operator's instruction is GPT through the Codex CLI, which is an agent with tools while the dossier is untrusted test source.
+- **Decision:** panel-voice has an empty tool list. Codex runs with its tool surface removed, a local check refuses before any reservation when a tool or extra context remains, and any other event item discards the answer.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Feature switches alone left code execution and sub-agents; only removing the tools closes the path from untrusted text to local files.
+- **Consequences:** Supersedes G12's OpenRouter-only statement for GPT. A Codex update or a global AGENTS.md makes the panel refuse until fixed; the operator needs a separate Codex home on this machine.
+- **Rejected:** GPT on the chat API; the code-review Codex leg; event check alone; copying the login into a private home.
+- **Details:** [iterate-2026-12-07-panel-voices-codex-locked-down-codex-voice.md](../planning/adr/iterate-2026-12-07-panel-voices-codex-locked-down-codex-voice.md)
+
+---
+
+### ADR-874: Inventory of shipwright-grade recorded before its conversion
+- **Status:** deprecated
+- **Date:** 2026-12-07
+- **Section:** Iterate - change: grade conversion inventory
+- **Run-ID:** iterate-2026-12-07-t0-grade-inventory
+- **Context:** The dfp-grade conversion may change how the plugin works, never what it does, so today's behaviour is recorded first (unit T0).
+- **Decision:** Five tool outputs and a findings file with 16 findings were added; no plugin, shared code or requirement text changed. Architecture review: both external reviewers approved.
+- **Commit:** (assigned post-merge)
+- **Consequences:** The operator answers the findings at the first gate. The recorded pin count of 0 misses ten shared tests (finding F-11).
+- **Details:** [iterate-2026-12-07-t0-grade-inventory.md](../planning/adr/iterate-2026-12-07-t0-grade-inventory.md)
+
+---
+
+### ADR-875: Test panel of shipwright-grade sealed with no candidate
+- **Status:** deprecated
+- **Date:** 2026-12-07
+- **Section:** Iterate - change: grade conversion test panel
+- **Run-ID:** iterate-2026-12-07-tq-grade-panel
+- **Context:** The dfp-grade conversion may remove a test only on a recorded panel decision, so unit Tq records one before the first gate.
+- **Decision:** No test is a candidate, so the panel record is sealed empty and no voice was asked. Architecture review: both external reviewers approved.
+- **Commit:** (assigned post-merge)
+- **Consequences:** The conversion removes no test of shipwright-grade through the panel. Whether the class rules shield too much stays open for the binding rules.
+- **Details:** [iterate-2026-12-07-tq-grade-panel.md](../planning/adr/iterate-2026-12-07-tq-grade-panel.md)
+
+---
+
+### ADR-876: A fixed card is a dismissal with fixRef, and does not silence its finding
+- **Date:** 2026-12-08
+- **Section:** Iterate — feature: close a triage card as fixed
+- **Run-ID:** iterate-2026-12-07-triage-resolved-by-fix
+- **Context:** A card whose fix shipped could only be dismissed, which reads like a false positive and mutes the finding for good (trg-71bbdb84).
+- **Decision:** triage_cli resolve stores status dismissed plus an optional fixRef. A card with fixRef suppresses a re-report only on the commit it was filed on, and never blocks a producer from reopening its own card.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Readers skip statuses they do not know, so a new status would leave the card open in the Command Center and in older plugin caches. A fix that did not hold must surface again.
+- **Consequences:** A regression files a new card. Producers that send no commit file one new card on their next run if the fix is not yet on the branch they read. The Command Center does not show fixRef yet (trg-6c1f196a).
+- **Rejected:** A new status resolved; a reason code on dismiss only; keeping the permanent suppression of dismiss for fixed cards.
+
+---
+
+### ADR-877: A decision drop says what it replaces and whether it is a decision
+- **Date:** 2026-12-08
+- **Section:** Iterate - change: required answers on a decision drop (agent-docs A5)
+- **Run-ID:** iterate-2026-12-08-a5-supersede-answer
+- **Context:** The supersedes flag was optional, so replaced decisions piled up again and records of finished work entered the in-force index.
+- **Decision:** The drop writer and finalize bundle require --supersedes (ids or none) and --kind (decision or finished-work). Finished work is folded as deprecated; older drops fold as decisions.
+- **Commit:** (assigned post-merge)
+- **Consequences:** Every caller must answer both. Finished work keeps its text but has no in-force line. Whether an answer is right stays with review.
+- **Rejected:** Warning only; deriving the kind in code; an escape hatch for old callers.
+- **Details:** [iterate-2026-12-08-a5-supersede-answer-required-answers.md](../planning/adr/iterate-2026-12-08-a5-supersede-answer-required-answers.md)
+
+---
+
+### ADR-878: The anti-ratchet also refuses a file a change newly pushes over its limit unlisted
+- **Date:** 2026-12-08
+- **Section:** Iterate - change: size gate refuses newly over-long files
+- **Run-ID:** iterate-2026-12-08-anti-ratchet-new-oversize
+- **Context:** 13 over-long files reached main without a baseline entry (compliance finding H1). The commit hook blocked only growth of entries that already existed.
+- **Decision:** The existing checker gets a second rule: files in the diff (plus dropped entries) that are over the limit, unlisted and not already so in a parent are refused. Staged compares with HEAD and MERGE_HEAD, CI with the merge-base of the event base.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Judging only the diff blocks no existing repository retroactively. Internal reviews: plan and architecture approve; spec, code and doubt findings addressed.
+- **Consequences:** New debt needs a split or a listed exception. Old unlisted debt is untouched; reverting its deletion counts as new. build/ now skips whole directories only; three old files are listed.
+- **Rejected:** A second checker; blocking every unlisted over-long file. External plan finding that deleting the baseline bypasses: hook and CI already pass --require-baseline.
+
+---
+
+### ADR-879: Self-review is mandatory for trivial and small changes only
+- **Date:** 2026-12-08
+- **Section:** Iterate — change: dated hook texts and mechanics
+- **Run-ID:** iterate-2026-12-08-audit-hook-texts-mechanics
+- **Context:** A harness audit found hook texts and mechanics written for older models: a tool-count pause, a keyword router that rarely suggested the right phase, and a self-review beside five independent reviewers.
+- **Decision:** From medium size the self row may close independent-review-follows beside an evidenced code review; the tool count and phase-keyword routing are removed; reviewers default to medium effort.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Independent fresh-context reviewers check the same diff, and hooks are kept for rules without exceptions.
+- **Consequences:** One review step fewer from medium upwards. The effort pin is a default a call or environment variable can override. The retired counter file stays as a no-op for two releases.
+- **Rejected:** Dropping the self row entirely (readers expect it); removing the self-review at all sizes (trivial and small have no other review).
+
+---
+
+### ADR-880: shared contracts locate their plugin in the cache as well as in the checkout
+- **Date:** 2026-12-08
+- **Section:** Iterate — bug: installed-layout plugin contracts
+- **Run-ID:** iterate-2026-12-08-boundary-report-target-import
+- **Context:** The boundary report aborted in a target project: `shared` was not importable, and shared.contracts only knew <base>/plugins/<name>.
+- **Decision:** The report puts the directory holding shared/ on sys.path. Contracts use find_plugin_beside_shared: installed version first, then <base>/plugins/<name>. The contracts package imports nothing eagerly.
+- **Commit:** (assigned post-merge)
+- **Consequences:** The report runs from the cache. A target project with its own regular package named shared still shadows ours; this is the existing shared.* import pattern and fails loudly.
+- **Rejected:** Relying on the cache mirror under plugins/: the healer refreshes it only when files are missing, so it can be stale.
+
+---
+
+### ADR-881: The hooks and pipeline reference is looked up, not read first
+- **Date:** 2026-12-08
+- **Section:** Iterate — change: lookup rule for the hooks and pipeline reference
+- **Run-ID:** iterate-2026-12-08-c3-hooks-doc-sections
+- **Context:** docs/hooks-and-pipeline.md is far larger than one read returns, so 'ALWAYS read it first' could not be followed (campaign agent-docs, unit C3). Attempt 0 built the section script the brief names; the external architecture review answered openai reject, glm revise: existing search and read tools do the job.
+- **Decision:** Operator decision 2026-12-08: text only, no section script, no index. Before any change under plugins/, shared/, scripts/ or .github/workflows/, agents search the reference for every changed file name, read each hit section and use headings for the rest. The update duty covers what a plugin reads or writes.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A script would be a standing interface for a lookup the agents' tools already support. A narrow trigger and search-only-when-unclear missed sections (doubt review): CI gates, the F0 runner, F11 checks and the Codex shim are documented there too.
+- **Consequences:** Departs from the brief's C3 Done-when (a tool prints every section; a test fails on an unknown heading): neither is built. A test pins the wording only. Shortening the document is left to unit C4. Two low review points are accepted as they stand: files outside the four trigger trees (test config, root conftest) do not trigger the search, and the update duty stays the narrower list.
+- **Rejected:** A section script (built in attempt 0, then dropped); splitting the document; a committed index with line ranges.
+
+---
+
+### ADR-882: The hooks and pipeline reference states what is in force and has a size ceiling
+- **Date:** 2026-12-08
+- **Section:** Iterate — change: hooks reference states only what is in force
+- **Run-ID:** iterate-2026-12-08-c4-hooks-doc-shorten
+- **Context:** docs/hooks-and-pipeline.md doubled in 90 days to about 784,000 bytes, mostly history and reasons that agents then read when looking something up.
+- **Decision:** State only what fires when, who reads and writes what, rules, limits and known gaps; history and reasons stay in decision records and git. A test caps the file (620,000 bytes after the first half; unit C4b lowers it).
+- **Commit:** (assigned post-merge)
+- **Rationale:** A ceiling is the only thing that stops regrowth; the bloat gate does not measure plain docs.
+- **Consequences:** Hook and pipeline changes add short statements; a needed addition at the ceiling is paid by shortening nearby text, or the ceiling is raised with a stated reason.
+- **Rejected:** No test (regrowth unchecked); a bloat-baseline entry (plain docs are outside its scope); deleting only lines with run ids (history is woven into sentences).
+- **Details:** [iterate-2026-12-08-c4-hooks-doc-shorten-hooks-reference.md](../planning/adr/iterate-2026-12-08-c4-hooks-doc-shorten-hooks-reference.md)
+
+---
+
+### ADR-883: Two files stay over the size limit as recorded exceptions
+- **Date:** 2026-12-08
+- **Section:** Iterate — change: close compliance findings G4 and H1
+- **Run-ID:** iterate-2026-12-08-compliance-g4-h1
+- **Context:** The audit found 13 oversize files missing from the bloat baseline and one closed triage card whose status event sat only in the local outbox.
+- **Decision:** Split or shorten 11 files; record golden/driver_replay.py (frozen) and shipwright_paths.py (single root-file registry) as exceptions at their measured size.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Baselining all 13 would turn the limit into a log of whatever grew.
+- **Consequences:** H1 and G4 pass. Re-open the exceptions at the next approved frozen-file change and at R4 of the root-files campaign; the missing commit-time gate is trg-138d66c6.
+- **Rejected:** All 13 as exceptions; raising the limit.
+- **Details:** [iterate-2026-12-08-compliance-g4-h1-bloat-exceptions.md](../planning/adr/iterate-2026-12-08-compliance-g4-h1-bloat-exceptions.md)
+
+---
+
+### ADR-884: D2 accepts retired requirement ids
+- **Date:** 2026-12-09
+- **Section:** Iterate — bug: retired requirement ids in the D2 check
+- **Run-ID:** iterate-2026-12-08-d2-removed-fr-refs
+- **Context:** The event reference check compared recorded changes against live requirements only, so history recorded before a requirement was retired failed the audit for good.
+- **Decision:** D2 accepts every id the split specs list, live or under Removed Requirements, and still reports ids they do not list.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A recorded change is history and stays true after the requirement is retired.
+- **Consequences:** Retiring a requirement no longer reddens the audit. A reference written after the retirement is accepted too.
+- **Rejected:** Accepting a retired id only for events older than its retirement: the spec records no retirement date.
+
+---
+
+### ADR-885: dfp-grade brief records the golden-file permission without machine authority
+- **Status:** deprecated
+- **Date:** 2026-12-08
+- **Section:** Iterate - change: record of the golden-file permission in the dfp-grade brief
+- **Run-ID:** iterate-2026-12-08-grade-frozen-changes
+- **Context:** The dfp-grade fix wave changes grade golden files on purpose and the operator was asked for permission. shipwright-grade has no golden.lock.json, so the F11 frozen-authority gate has nothing to resolve for these files.
+- **Decision:** Record the question, the operator's answer and the limits in the campaign brief. No frozen-changes table. Guard and lock files are not covered. The record ends with the campaign.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A table nothing resolves would only look like authority.
+- **Consequences:** The permission is a plain record that a reader checks; no gate reads it. Once the grade golden lock is written, docs/frozen-file-approval.md applies.
+- **Rejected:** Unit-bound FC rows (refused under the campaign-wave unit id) and rows with unit * (authority for any run, with nothing to resolve yet).
+
+---
+
+### ADR-886: The command guard keeps no recursive-delete rule of its own
+- **Date:** 2026-12-08
+- **Section:** Iterate - bug: command guard substitutions and delete rule
+- **Run-ID:** iterate-2026-12-08-guard-substitution-delete-scope
+- **Context:** The forced-push check missed a push run by a quoted command substitution. The delete rule blocked harmless folders, missed other spellings, and repeated Claude Code's own critical-path check.
+- **Decision:** Read substitutions in a second pass after the line reader. Remove the delete rule in both shells and record never-recursive-delete-root as unimplemented.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A narrower copy of the host's check costs friction and upkeep without adding real protection.
+- **Consequences:** Folders below home are no longer blocked. Claude Code's check covers root, drives, their children, home and the working folder; other agents may have none.
+- **Rejected:** One parsed delete rule for both shells; keeping the text match.
+
+---
+
+### ADR-887: The build hook stops a hard git reset and skipped git hooks
+- **Date:** 2026-12-08
+- **Section:** Iterate - feature: command guard (agent-docs K1)
+- **Run-ID:** iterate-2026-12-08-k1-command-guard
+- **Context:** Both are forbidden by the constitution only as prose, and a hard reset destroys uncommitted work for good.
+- **Decision:** git_bypass_guard.py in the build plugin's Bash hook blocks both, on by default, off per project via command_guard.enabled=false. The two instructions that asked for a hard reset use git reset --keep.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Argument-level parsing keeps quoted text and heredoc messages free of false alarms; --keep needs no allowlist.
+- **Consequences:** Active in every project with the build plugin after the update. A deny list over shell text, not a sandbox: aliases, core.hooksPath, scripts and PowerShell are not seen.
+- **Rejected:** Allowlisting the exact reset commands; folding the rules into force_push_guard.py; harness deny patterns.
+- **Details:** [iterate-2026-12-08-k1-command-guard-command-guard.md](../planning/adr/iterate-2026-12-08-k1-command-guard-command-guard.md)
+
+---
+
+### ADR-888: CI checks the commit line that lands on main
+- **Date:** 2026-12-08
+- **Section:** Iterate - feature: commit checks
+- **Run-ID:** iterate-2026-12-08-k2-commit-checks
+- **Context:** Three written rules (Conventional Commits, no .env, rollback file per migration) had no check. The repository merges by squash only, so intermediate commit subjects never reach main.
+- **Decision:** One script behind commit-msg, pre-commit, one pull_request CI step and verify_local. CI judges the PR title (several commits) or the single subject, a deviation from the brief that the operator approved.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Checking every PR commit would force history rewrites for lines that never land.
+- **Consequences:** A badly titled pull request is red until the title is fixed and the request reopened. A title edited after the run is not re-checked. The .env and rollback rules are local only.
+- **Rejected:** Checking all PR commits; a new trigger, permission or API read in CI.
+- **Details:** [iterate-2026-12-08-k2-commit-checks-landed-line.md](../planning/adr/iterate-2026-12-08-k2-commit-checks-landed-line.md)
+
+---
+
+### ADR-889: The register lists a check only where it guards something
+- **Date:** 2026-12-08
+- **Section:** Iterate - change: enforcement register
+- **Run-ID:** iterate-2026-12-08-k3-register-backlog
+- **Context:** The command guard and the commit checks landed, but the enforcement register still said these rules had no check. The register ships to projects, while the commit checks run in the Shipwright repository only.
+- **Decision:** Hard reset and skipped hooks are declared as hook; commit format and env files as validator marked monorepo-only; the rollback-file rule stays prompt-only because its check has no migrations folder to guard.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A register that claims more than is enforced is worse than one that says prompt-only.
+- **Consequences:** A test fails when a repository-only check is listed without the monorepo-only marker. The remaining mechanisable rules are backlog cards, one per behaviour; the browser check rule points at the card already open for it.
+- **Rejected:** Listing the rollback-file check as validator with a note; putting card ids into the shipped register. CI workflow not listed as mechanism: it would make the conversion baseline cite the rule on every CI job; the CI step is named in the note.
+
+---
+
+### ADR-890: Shipped migration rules and hook table follow the constitution
+- **Status:** deprecated
+- **Date:** 2026-12-08
+- **Section:** Iterate — bug: rollback location in shipped rules and hook table
+- **Run-ID:** iterate-2026-12-08-rollback-template-and-enforcement-table
+- **Context:** The shipped migration rules showed the rollback file beside the forward migration, and the constitution's hook table omitted two git blocks.
+- **Decision:** The rules now put Supabase rollback files in supabase/migrations/_rollback/ and the table names the hard-reset and no-verify blocks, as the operator approved.
+- **Commit:** (assigned post-merge)
+- **Consequences:** Newly scaffolded projects get the corrected rule; rule files already copied into existing projects are not rewritten.
+
+---
+
+### ADR-891: Shell hooks judge PowerShell through a POSIX rewrite
+- **Date:** 2026-12-08
+- **Section:** Iterate — change: shell guards cover both shells
+- **Run-ID:** iterate-2026-12-08-shell-guards-both-shells
+- **Context:** Harness audit F1, F2, L2: the command guard and the commit and deploy gates were registered for Bash only, three of four blocks sent no reason on stderr, and a second unregistered guard copy was shipped.
+- **Decision:** Register Bash|PowerShell, rewrite PowerShell text to the POSIX spelling the existing readers parse, add a recursive-delete rule, route every block through one function that writes stderr, delete the unused copy.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A rewrite keeps one set of git guards instead of a second PowerShell implementation.
+- **Consequences:** Both shells share one policy. It stays a denylist over shell text, not a sandbox; variables, .NET calls, cmd /c and pipelines into Remove-Item are not seen. A new Bash hook must also name PowerShell or be listed as an exception.
+- **Rejected:** Changing only the matcher (backtick continuation and script blocks bypassed it); judging raw and rewritten text (blocks commit messages); blocking every PowerShell call when the rewrite fails.
+
+---
+
+### ADR-892: Grade baseline is recorded outputs through the two existing seams
+- **Status:** deprecated
+- **Date:** 2026-12-08
+- **Section:** Iterate - change: golden traces of shipwright-grade
+- **Run-ID:** iterate-2026-12-08-t1-grade-trace-harness
+- **Context:** The deterministic-first conversion of shipwright-grade must keep behaviour 1:1, and no test recorded the whole observable behaviour.
+- **Decision:** Five scenarios replay the prescribed command through the gh and clone seams; traces, per-criterion oracles and prose coverage live in the plugin's test root. No file the plugin runs changed.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Property tests alone would let an unlisted change pass a one-to-one conversion.
+- **Consequences:** A report, exit code or GitHub call that changes now fails a test. Session questions and the licence line are not covered: a unit changing them first adds a scenario.
+- **Rejected:** Relying on the existing unit tests; a new input seam for the session questions.
+- **Details:** [iterate-2026-12-08-t1-grade-trace-harness.md](../planning/adr/iterate-2026-12-08-t1-grade-trace-harness.md)
+
+---
+
+### ADR-893: The grade skill names one call, not the steps inside it
+- **Status:** deprecated
+- **Date:** 2026-12-08
+- **Section:** Iterate - change: grade skill calls its one command
+- **Run-ID:** iterate-2026-12-08-t2-grade-extract-cli
+- **Context:** The grade skill restated in prose the steps grade.py already performs.
+- **Decision:** The two mechanic sections are one call of grade.py with its exit codes; no second entry point or golden driver is added.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The command already did all of it; a second layer would only duplicate it.
+- **Consequences:** Traces and promise lock are unchanged. The frozen inventory still lists the removed section.
+- **Rejected:** A separate CLI driver for the golden tests: it would run the same command as the replay driver.
+- **Details:** [iterate-2026-12-08-t2-grade-extract-cli-one-call.md](../planning/adr/iterate-2026-12-08-t2-grade-extract-cli-one-call.md)
+
+---
+
+### ADR-894: Grade promises are judged only through the replay driver
+- **Date:** 2026-12-08
+- **Section:** Iterate — change: grade promise tests
+- **Run-ID:** iterate-2026-12-08-tp-grade-promise-tests
+- **Context:** The grade plugin is to be restructured with unchanged behaviour; its unit tests call internals and some pass although a criterion is not kept.
+- **Decision:** Every FR-01.18 criterion gets black-box tests through the golden driver, a promise list and a promise lock; consent is judged from recorded calls. Findings stay unfixed and unproven parts are named.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Tests that only see printed output, files and outgoing calls survive the restructure.
+- **Consequences:** A change in what a criterion promises needs a lock re-write. The trace freeze is not written yet. Review findings and recorder limits are in the ADR file.
+- **Rejected:** Locking the existing unit tests; relying on the recorded traces alone.
+- **Details:** [iterate-2026-12-08-tp-grade-promise-tests-grade-promise-tests.md](../planning/adr/iterate-2026-12-08-tp-grade-promise-tests-grade-promise-tests.md)
+
+---
+
+### ADR-895: The prompt-mechanics ratchet keys a uv run --project command by its script
+- **Date:** 2026-12-08
+- **Section:** dfp-grade Tr
+- **Run-ID:** iterate-2026-12-08-tr-grade-ratchet
+- **Context:** Registering the grade skill: its one command starts with uv run --project <dir>, and the gate cut the key at the first flag, so any script would have passed as 'uv run'.
+- **Decision:** command_key reads a leading --project <dir> through, and keys otherwise as before, so the registered key is the whole usage line with its bracketed options. The grade command block writes --format <format>; the four values stand below it. No escape; escape_budget stays 0.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A ratchet that accepts any script keeps nothing converted.
+- **Consequences:** The registered key names grade.py. Any other flag before the script still yields 'uv run', which no skill registers, so it is refused.
+- **Rejected:** An escapes entry for the block (raises the budget, which only falls); registering the bare key 'uv run'.
+
+---
+
+### ADR-896: Grade test seams are in-process runner parameters only
+- **Date:** 2026-12-08
+- **Section:** Iterate - change: shipwright-grade test seams
+- **Run-ID:** iterate-2026-12-08-ts-grade-test-seams
+- **Context:** The plugin conversion needs its scenarios to run without the nine outward calls, and the grader reads untrusted repositories.
+- **Decision:** grade.run() takes optional gh and clone_git runners; the command-line entry point passes none.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Unset means the same callables as before, and only code that calls run() can set one.
+- **Consequences:** A trace harness needs its own launcher; no flag, environment variable or file can redirect or fake an outward call.
+- **Rejected:** An environment variable holding a command prefix (as the release scripts use); no product change with module-attribute patching.
+- **Details:** [iterate-2026-12-08-ts-grade-test-seams-in-process-seams.md](../planning/adr/iterate-2026-12-08-ts-grade-test-seams-in-process-seams.md)
+
+---
+
+### ADR-897: The grade skill is the thin contract plus two references
+- **Status:** deprecated
+- **Date:** 2026-12-08
+- **Section:** Iterate - change: thin grade skill
+- **Run-ID:** iterate-2026-12-08-tw-grade-thin-skill
+- **Context:** The grade skill mixed what every run needs with explanation a run rarely needs.
+- **Decision:** SKILL.md keeps the contract, mode, command, targets and consent, and the questions; explanation and safety detail live in two references one level down.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The skill must stay readable for consent and exit codes while the rest is read on demand.
+- **Consequences:** No behaviour changes. The conversion definition and frozen inventory still name SKILL.md only.
+- **Rejected:** Moving the cross-repo contract out as well: its tests and maintainers expect it in SKILL.md.
+- **Details:** [iterate-2026-12-08-tw-grade-thin-skill-thin-contract.md](../planning/adr/iterate-2026-12-08-tw-grade-thin-skill-thin-contract.md)
+
+---
+
+### ADR-898: Grade joins the existing conversion checker
+- **Status:** deprecated
+- **Date:** 2026-12-08
+- **Section:** Iterate - change: grade conversion check
+- **Run-ID:** iterate-2026-12-08-tz-grade-conversion-check
+- **Context:** The grade plugin was converted; nothing showed repeatably that no step stayed in prose, nothing was lost and a seeded fault is caught.
+- **Decision:** Register shipwright-grade in the existing checker, require its trace and coverage tests in the report, and add four seeded regressions outside the frozen golden folder.
+- **Commit:** (assigned post-merge)
+- **Rationale:** One checker and one definition of converted; no second script.
+- **Consequences:** The registry entry must follow changes of the grade skill or command. The bundle check proves presence and start only (finding F-18).
+- **Rejected:** A grade-only check script, or a hand-written one-off report.
+- **Details:** [iterate-2026-12-08-tz-grade-conversion-check-conversion-check.md](../planning/adr/iterate-2026-12-08-tz-grade-conversion-check-conversion-check.md)
+
+---
+
+### ADR-899: Script calls made from a target project bring their own packages
+- **Date:** 2026-12-08
+- **Section:** Iterate — bug: script environment in target projects
+- **Run-ID:** iterate-2026-12-08-uv-run-plugin-env
+- **Context:** A plain uv run takes its environment from the current directory. Skills run in the target project, so compliance, grade, delivery and Codex review lacked declared packages; grade and review_via_codex crashed.
+- **Decision:** Plugin scripts are called with --project, shared scripts declare inline dependencies, and the lifecycle audit runs quietly in the compliance environment. A test probes every documented call.
+- **Commit:** (assigned post-merge)
+- **Rationale:** --with jsonschema cannot resolve offline from a cold uv cache; the compliance environment is already provisioned and locked.
+- **Consequences:** The probe sees module-level imports only; late imports are pinned case by case. deliver_pr.py docstring was condensed to keep its line budget. boundary_coverage_report.py stays broken for another reason (trg-444046f7).
+- **Rejected:** Adding --project to every call: most scripts need the standard library only, and some must keep the target environment.
+
+---
+
+### ADR-900: A finding-fix wave unit may commit its plugin's refreshed promise export
+- **Date:** 2026-12-08
+- **Section:** Iterate - bug: wave export refresh
+- **Run-ID:** iterate-2026-12-08-wave-export-refresh
+- **Context:** The conversion check needs the registered export to equal the promise list, but the wave checker refused every write of it under the first unit's folder, so a fix that changes a criterion could pass only one of the two gates.
+- **Decision:** A Wf unit may write exactly its own plugin's registered export, only when check_export accepts it at the checked commit, with the registry read at the branch point. Ww and Wt units are unchanged.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Equality with the generator output is checkable by code, so the exception opens nothing a person could write by hand.
+- **Consequences:** A finding fix regenerates the export with check_plugin_conversion.py --write-export and commits it. A hand-edited, stale or deleted export stays refused. The merge-time check is for Wt units only and never runs this rule.
+- **Rejected:** Allowing the file unconditionally (a hand edit would pass), and moving the export out of the folder (changes the generator and every registry entry).
+
+---
+
+### ADR-901: One visibility question to GitHub needs only the first consent
+- **Date:** 2026-12-08
+- **Section:** FR-01.18/AC08 (dfp-grade F-01)
+- **Run-ID:** iterate-2026-12-08-wf-f01-grade
+- **Context:** FR-01.18/AC08 promised that nothing about a non-public repository leaves without two consents, but learning whether it is public already sends owner and name to GitHub after one.
+- **Decision:** Operator decision at gate 1: that single question stays and the criterion names it as the exception. Behaviour is unchanged. The new wording was written unattended and is unconfirmed.
+- **Commit:** (assigned post-merge)
+- **Consequences:** The promise is narrower than before. Owner and name of a private repository reach GitHub with one consent. Non-github.com remotes are not covered by this exception (finding F-02).
+- **Rejected:** Asking for the second consent before the visibility question.
+
+---
+
+### ADR-902: Only a github.com remote is ever asked about
+- **Date:** 2026-12-08
+- **Section:** FR-01.18/AC08 (dfp-grade F-02)
+- **Run-ID:** iterate-2026-12-08-wf-f02-grade
+- **Context:** The grade read owner and name from any address containing 'github' and asked github.com, so a company repository's name left the machine and a stranger's data could enter its grade.
+- **Decision:** Only a literal github.com remote is enriched, and gh is pinned to github.com. The AC08 wording was written unattended and is unconfirmed.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The finding proposed it; it adds no host taken from an untrusted address and no new credential.
+- **Consequences:** Company GitHub servers and alias spellings of github.com get no GitHub data, even with the network flag.
+- **Rejected:** Passing the remote's own host to every gh call; documenting the old behaviour.
+- **Details:** [iterate-2026-12-08-wf-f02-grade-github-com-only.md](../planning/adr/iterate-2026-12-08-wf-f02-grade-github-com-only.md)
+
+---
+
+### ADR-903: A typed github.com address is the first consent of the grade
+- **Date:** 2026-12-08
+- **Section:** FR-01.18/AC08 (dfp-grade F-03)
+- **Run-ID:** iterate-2026-12-08-wf-f03-grade
+- **Context:** The help said the private-repository switch needs the network switch, but for a github.com address given as the target it works alone.
+- **Decision:** Operator at gate 1: the typed address is the first consent. Behaviour stays; help, skill text, guide and criterion say so. The AC08 wording was written unattended and is unconfirmed.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The address is sent to github.com to fetch it anyway.
+- **Consequences:** For such an address the private switch alone enriches a private repository; a local folder still needs both switches.
+- **Rejected:** Requiring both switches for a web address.
+
+---
+
+### ADR-904: Classify the waiting decision drops without kind
+- **Status:** deprecated
+- **Date:** 2026-12-09
+- **Section:** Iterate — change: classify waiting decision drops
+- **Run-ID:** iterate-2026-12-09-agent-docs-classify-drops
+- **Context:** 80 waiting drops carried no kind and would all have counted as decisions in the in-force index.
+- **Decision:** Each was marked decision (54) or finished-work (26) by the operator's list; nothing else in the drops changed.
+- **Commit:** (assigned post-merge)
+- **Consequences:** The next release folds the 26 finished-work drops as deprecated with no index row.
+
+---
+
+### ADR-905: Retire 55 old log entries that record finished work
+- **Status:** deprecated
+- **Date:** 2026-12-09
+- **Section:** Iterate — change: retire old decision log entries
+- **Run-ID:** iterate-2026-12-09-agent-docs-retire-old-entries
+- **Context:** 55 old entries recorded finished work (file splits, baselines, wrap-ups, upkeep, clarifications) and still held a line in the in-force index.
+- **Decision:** Each was cut to a stub and marked deprecated by the maintainer tool from a reviewed plan; the cut text stays in git history.
+- **Commit:** (assigned post-merge)
+- **Consequences:** The in-force index drops from 741 to 686 rows and from 65,413 to 59,865 bytes; the stubs keep number, date, run id and links.
+
+---
+
+### ADR-906: Remove the agent-docs frozen-change pre-approvals
+- **Status:** deprecated
+- **Date:** 2026-12-09
+- **Section:** Iterate — change: remove finished campaign pre-approvals
+- **Run-ID:** iterate-2026-12-09-agent-docs-strike-fc
+- **Context:** The agent-docs campaign is finished, and its rows FC-1 to FC-3 carried a wildcard unit.
+- **Decision:** The three rows were removed from the campaign brief.
+- **Commit:** (assigned post-merge)
+- **Consequences:** No new approved delta can cite them; existing entries stay as they are.
+
+---
+
+### ADR-907: The hook's coarse check reads a large command whole
+- **Date:** 2026-12-09
+- **Section:** Iterate — bug: command hook coarse check
+- **Run-ID:** iterate-2026-12-09-build-hook-test-retry
+- **Context:** The coarse fallback of the command hook piped the command into a quiet grep under pipefail. For a large command grep stopped at its first match, the writer got SIGPIPE and the check passed the command, at random. A 93 KB prose fence in the campaign instructions showed it as a flaky red in the hook-text test.
+- **Decision:** The checks read the command through a here-string, so the verdict does not depend on timing; the test sends only the one known prose fence past the real hook.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The acceptance criterion says the coarse fallback errs towards stopping; passing at random broke it.
+- **Consequences:** A large command with a force-push to main or a database drop is now stopped every time when the precise guard cannot decide. A residual path is left open: a here-string of a large value needs a writable temp directory.
+- **Rejected:** Repeating the hook run in the test: it would hide the over-block and leave the fail-open in place.
+
+---
+
+### ADR-908: The second half of the hooks reference states what is in force
+- **Status:** deprecated
+- **Date:** 2026-12-09
+- **Section:** Iterate — change: shorten the hooks reference
+- **Run-ID:** iterate-2026-12-09-c4b-hooks-doc-shorten
+- **Context:** The reference carried history and reasons that every lookup had to read.
+- **Decision:** Shortened the second half to what is in force and lowered the existing size ceiling from 620,000 to 465,000 bytes.
+- **Commit:** (assigned post-merge)
+- **Consequences:** The document went from 596,309 to 449,731 bytes; history stays in decision records and git.
+- **Details:** [iterate-2026-12-09-c4b-hooks-doc-shorten-hooks-reference-second-half.md](../planning/adr/iterate-2026-12-09-c4b-hooks-doc-shorten-hooks-reference-second-half.md)
+
+---
+
+### ADR-909: Rewrite plugin-root paths in bundled skill markdown and ship each plugin's project files
+- **Date:** 2026-12-09
+- **Section:** Iterate - bug: Codex bundle skill command paths
+- **Run-ID:** iterate-2026-12-09-codex-bundle-skill-paths
+- **Context:** The Codex bundle moves a plugin's scripts to origin/<plugin>/ and shared/ to the bundle root, but skill markdown kept the source-tree paths, so the grade skill's own command line pointed at nothing (dfp-grade F-18).
+- **Decision:** The builder applies the existing hook-command rewrite to every markdown file of every bundled skill, except paths into the skill tree, and copies each plugin's pyproject.toml and uv.lock to origin/<plugin>/. Added as FR-01.21 AC07.
+- **Commit:** (assigned post-merge)
+- **Rationale:** One deterministic rule already exists for hook commands and a test can prove every concrete path and the grade command; it needs no change to any plugin source or the frozen grade prose pin.
+- **Consequences:** Skill lines using the plugin-root variable resolve inside the bundle for all 14 plugins; running one from a live bundle makes uv create a .venv there. Open: Codex exporting the variable to skill shells is not verified live, and the plugin_root and SHIPWRIGHT_PLUGIN_ROOT shapes are not covered.
+- **Rejected:** A Codex-specific command line per skill: it would fork 14 skills' text and drift from the source.
+
+---
+
+### ADR-910: CAP-10 and SCN-18 are confirmed by the operator
+- **Status:** deprecated
+- **Date:** 2026-12-09
+- **Section:** Iterate - change: confirm CAP-10 and SCN-18
+- **Run-ID:** iterate-2026-12-09-confirm-cap10-scn18
+- **Context:** CAP-10 and SCN-18 were added as assumptions. The operator answered the confirmation dialog and the hook recorded both answers as verified for digest fe210b.
+- **Decision:** intent_write.py confirm changed both elements from [assumption] to [confirmed]; the hook's record file is committed unchanged. No other element, requirement or test changed.
+- **Commit:** (assigned post-merge)
+- **Consequences:** Both elements are now frozen: a change needs a recorded confirmation. The intent-first check still warns that CAP-10 has no requirement or scenario path until the campaign fr-split-cuts unit K3 runs.
+
+---
+
+### ADR-911: The conversion generator can retire a rule instead of converting it
+- **Date:** 2026-12-09
+- **Section:** Iterate - change: conversion generator retire step and dfp-grade learnings
+- **Run-ID:** iterate-2026-12-09-conversion-generator-retire-and-learnings
+- **Context:** A 1:1 conversion turned rules that protect no promise into code, traced, tested and locked them, only to remove them later; dfp-grade also showed review-order, measurement and closing gaps.
+- **Decision:** A finding of severity retire (four reasons, evidence) gets its own gate-1 block and an Rt-F-nn unit before Ts/T1; the final report names tests it removed; the rest of the dfp-grade learnings are code and unit text.
+- **Commit:** (assigned post-merge)
+- **Rationale:** It extends the existing findings, decisions, gate-1 and unit machinery instead of adding a panel or an answer file, as the architecture review confirmed.
+- **Consequences:** Campaigns without retire findings are unchanged (presence-gated, no version file); units rendered after this change carry the runner rules; a closing unit inside the loop stays a follow-up.
+- **Rejected:** Retiring by hand before the campaign (no trace in decisions and report); a new panel with its own checker (duplicates decision handling).
+
+---
+
+### ADR-912: A finding fix needs an ac-at-start item only when it changes something an item authorizes
+- **Date:** 2026-12-09
+- **Section:** Iterate - bug: wave checker item rule
+- **Run-ID:** iterate-2026-12-09-conversion-wave-no-change-unit
+- **Context:** The fix-wave checker refused every Wf unit without a change or remove item, so dfp-grade Wf-F-09, whose promise tests already existed and whose only change was the disposition line, could not pass (exit 1, fallback_later false).
+- **Decision:** The item is required only when the unit moves or touches something it authorizes: moves, deltas, dropped deltas, removals, gone gates, required_dropped, a REQUIRED file edited in place, the refreshed promise export or any file of the golden folder. The exemption covers Wf and conditional rows falling back to later; empty Ww gate units stay refused.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The item exists to authorize a lock change; without one, requiring it forces a vacuous record.
+- **Consequences:** A finding fix with nothing to authorize passes the checker. An empty Wf passes check and is held by the closure check and review. A criterion reworded only in spec.md is held by the iterate AC record, not by this checker.
+- **Rejected:** Exempting every unit type (an empty gate unit would pass and the final report would call a promise written)
+
+---
+
+### ADR-913: Check the commit footer, not the whole message, before merging a test removal
+- **Date:** 2026-12-09
+- **Section:** Iterate: conversion removal run IDs
+- **Run-ID:** iterate-2026-12-09-conversion-wave-run-id-footer
+- **Context:** Git does not report Run-ID when a blank line separates it from the co-author paragraph. Replaying 165 commits on 25 dfp-grade unit branches found 17 such footers and no refusal; the campaign had no Wt units.
+- **Decision:** Keep native Git trailers and supplement them only immediately before terminal co-author metadata. Refuse every footer value that differs from the orchestrator's run ID, while a commit without a footer supplies no evidence.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The footer is a cross-check of the orchestrator's ID, not an alternative source of identity. The test-removal rules and merge pin stay unchanged.
+- **Consequences:** The merge-time check catches stacked foreign and malformed footers without treating a quoted body line as an identity claim. No campaign state, acceptance criteria, or procedure changed.
+- **Rejected:** Scanning every line would treat a quoted old Run-ID in the body as the unit's own metadata. Requiring an ID on every commit would reject 27 unstamped commits in the replay sample.
+
+---
+
+### ADR-914: Close the dfp-grade final report: findings lines, after_wave measurement, guide
+- **Status:** deprecated
+- **Date:** 2026-12-09
+- **Section:** Iterate - change: close the open points of the dfp-grade final report
+- **Run-ID:** iterate-2026-12-09-dfp-grade-closing-a
+- **Context:** conversion_wave.py final for dfp-grade exited 1: the F-17 and F-18 disposition lines were malformed (a semicolon inside the note reads as a value separator), savings.json had no after_wave record, and the guide still described the grade skill as it was before F-15 to F-18.
+- **Decision:** Replaced the two semicolons by commas, recorded after_wave measured like Tz (tests 641 JUnit cases, test_seconds 120.492 JUnit time, prompt_lines 294 = SKILL.md plus two references, gates 5 weight entries, pins 0, orphans 0) and rewrote the /shipwright-grade guide entry plus one conversion-check sentence to match the skill.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Data and prose only; the measurement method was reconstructed from the Tz ADR, the Tz F0 reports and conversion_closure.py.
+- **Consequences:** The final report can close. test_seconds comes from a WSL F0 run under parallel load, Tz recorded the Windows host (277.1 s), so the report's time change is not like for like; a repeat F0 gave 90.9 s, so the figure also varies by load.
+- **Rejected:** Measuring on the Windows host outside f0.py: heavy test runs must go through the F0 host pool.
+
+---
+
+### ADR-915: Freeze the shipwright-grade golden folder with golden.lock.json
+- **Status:** deprecated
+- **Date:** 2026-12-09
+- **Section:** Iterate - change: freeze the shipwright-grade golden folder
+- **Run-ID:** iterate-2026-12-09-dfp-grade-closing-b
+- **Context:** The fix wave of the dfp-grade conversion is closed (F-01 to F-18); the last conversion step is the freeze, and three comments in the golden folder still described behaviour the wave changed.
+- **Decision:** Corrected the stale comments in oracle.py, scenarios.py and test_promise_consent.py (text only), then wrote golden.lock.json with golden_lock.py; --check exits 0 and promise.lock.json did not move. The frozen-file gate does not fire because the base commit holds no grade golden.lock.json.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Doubt review: operator stop-2 authorization is stated in the PR and left to the PR review; the freeze-test docstring is a guard file the recorded permission excludes, so it was left alone.
+- **Consequences:** From the merge on, any change to a grade golden file, trace or the shared harness needs an approved delta; test_trace_freeze.py keeps a pre-freeze docstring that only an operator-approved delta can reword now.
+- **Rejected:** Rewording test_trace_freeze.py in this change: the operator permission of the brief excludes the freeze test.
+
+---
+
+### ADR-916: WSL copy-back returns cards filed into the tracked triage log
+- **Date:** 2026-12-09
+- **Section:** Iterate — bug: WSL F0 loses triage cards
+- **Run-ID:** iterate-2026-12-09-f0-wsl-triage-copyback
+- **Context:** The WSL F0 copy-back returned only untracked files, so a card the suite run appended to the tracked triage log in the mirror never reached the Windows tree, while F0 reported it as committed with the run.
+- **Decision:** The copy-back script now reads the lines added to the tracked triage log in the mirror and appends the unseen ones to the Windows log.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The log is append-only, so appending lines is the one safe merge.
+- **Consequences:** A card filed during a WSL F0 run ships with the PR. Existing entries are never replaced or duplicated; a rewritten line would arrive as a second line with the same id.
+- **Rejected:** Copying the whole file back: it would overwrite entries filed on Windows meanwhile.
+
+---
+
+### ADR-917: Curated agent docs merge as text, not union
+- **Date:** 2026-12-09
+- **Section:** Iterate — change: curated agent docs merge as text
+- **Run-ID:** iterate-2026-12-09-gitattributes-merge-text
+- **Context:** Since agent-docs B4 nothing appends lines to architecture.md and conventions.md; merge=union only works in local merges and silently keeps both versions of a sentence edited in two branches.
+- **Decision:** The shipped attribute template declares merge=text for both docs; the self-heal appends a later merge=text line (checked with git check-attr, never over another driver) instead of re-adding union. The two JSONL logs keep union.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Union had no job left and hid contradictory text; a later line wins in git, so appending keeps the never-clobber contract.
+- **Consequences:** A same-sentence edit in two branches now conflicts. Old projects need no more than the appended line, since their dated lists are closed. Sync the plugin cache right after the merge.
+- **Rejected:** Deleting the union lines in existing projects: rewrites user-owned lines and the self-heal would re-add them.
+- **Details:** [2026-12-09-gitattributes-merge-text-curated-docs.md](../planning/iterate/2026-12-09-gitattributes-merge-text-curated-docs.md)
+
+---
+
+### ADR-918: Grade safety text made true: hardened reader git log, JSON stripped
+- **Date:** 2026-12-09
+- **Section:** Iterate - bug: grade safety text matches the code
+- **Run-ID:** iterate-2026-12-09-grade-f17-safety-text
+- **Context:** Finding F-17: the safety reference claimed every git call is hardened and capped and every output stripped; the reused compliance reader's git log was neither, and the JSON output was not stripped.
+- **Decision:** The compliance reader takes an optional git runner, the grade hands it its hardened runner with the log cap, the bounded runner enforces its time limit, strip_tree cleans the JSON, and the texts and FR-01.18/AC01 say so.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A code fix keeps the strong text true, the change is additive and tested; narrowing the sentences would have left the real gaps.
+- **Consequences:** An older compliance plugin stops the grade with a message instead of an unhardened git call. The unbounded branch of the git runner and the byte-cap path still kill only the launcher on Windows (follow-up, existing behaviour).
+- **Rejected:** Narrowing the three sentences only. External code review (second reviewer revise): rejected-with-reason a fallback to an estimate on an older reader (a silent downgrade) and cap-path tree cleanup (existing behaviour).
+
+---
+
+### ADR-919: Hold the intent enters the product intent as an assumption
+- **Date:** 2026-12-09
+- **Section:** Iterate - change: add CAP-10 and SCN-18 to the product intent
+- **Run-ID:** iterate-2026-12-09-intent-cap10-scn18
+- **Context:** The campaign fr-split-cuts needs a capability and a scenario for holding confirmed intent, so its requirements can point at them. Both are new assumptions and no requirement changes.
+- **Decision:** CAP-10 and SCN-18 are added as [assumption] at the end of their sections, with German lines. SCN-18 is listed unbound. The English capabilities question may now be two questions.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The display limit already splits the German form in two, so the English form follows it; every question stays within the limit and every capability stays shown (checked by CAP id).
+- **Consequences:** The intent-first check warns that CAP-10 has no requirement and no scenario path yet; expected until campaign fr-split-cuts unit K3 runs. Ten capabilities exceed the 1980 character display limit in one question.
+- **Rejected:** Shortening CAP-10 to fit one question (the text was given verbatim and would still be over), and waiting for K3 (K3 needs CAP-10 first).
+
+---
+
+### ADR-920: A lost test-to-requirement link needs a move or tag-misfit plus a code-reviewer verdict
+- **Date:** 2026-12-09
+- **Section:** Iterate — change: F11 tag gate lost links (campaign test-binding-classes S1a)
+- **Run-ID:** iterate-2026-12-09-s1a-tag-misfit
+- **Context:** The F11 tag gate saw a tag go only when a test became untagged; a swap, a dropped second tag or a deleted test lost links silently.
+- **Decision:** A pass diffs the (test, requirement) links of both manifests; a loss needs a one-to-one move or an author tag-misfit exemption plus an accept verdict in reviews.json; coverage holes and a share above tag_binding.lost_link_share_max (no minimum count) need an operator record.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Reuses exemption-record schema, the infra pass's uncovered rule and review_attestation commit binding; no second mechanism beside covers_none.
+- **Consequences:** Deleting or re-pointing a tagged test now needs records; a verdict or operator record is as trustworthy as the 3f-bis attestation of the code review row it is bound to, with no separate source check (operator decision of 9 December 2026, option A; disclosed residual risk; a real source check is a separate unit). The share threshold has no minimum count; its unit is one rule (numerator: every lost link as 1 plus the live criterion tags it carried, plus 1 per criterion drop of a kept link; denominator: merge-base (test, requirement) links plus the criterion tags they carry). The F11 detail lists every lost link, one line each, never cut (data["lost_links"] is for programmatic callers).
+- **Rejected:** Drop the verdict and the share threshold (OpenAI architecture reviewer, internal architect): both are binding spec clauses. Free-text AI judgement: breaks code decides.
+
+---
+
+### ADR-921: Declared proves-no-requirement classes: shipped vocabulary, per-repo catalog, TS/JS marker
+- **Date:** 2026-12-09
+- **Section:** Iterate - feat: declared test classes for consumer repos
+- **Run-ID:** iterate-2026-12-09-s1b-declared-classes
+- **Context:** The F11 tag gate had one escape for tests that prove no requirement: a Python marker honoured for files in a catalog inside Shipwright's own repo. Consumer repos with TS tests had no checkable way to declare such tests.
+- **Decision:** Generalise covers_none: shipped vocabulary shared/config/test_classes.json (plugin root, missing = hard failure), per-repo catalog .shipwright/config/shipwright_test_classes.json read at the merge-base only, and a // @covers-none marker for TS/JS. A same-change entry grants nothing: untagged-added plus a warning.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Extends the existing checked mechanism instead of a second one; code decides, rules live in code keyed by the shipped class name, a repo mapping cannot redefine a rule.
+- **Consequences:** Legacy catalog is read only in the one migration change. Residual: inside the monorepo the vocabulary is read from the running tree, so an edit there is honoured; CODEOWNERS guards it. Traceability reporting and the ratchet follow in S1c.
+- **Rejected:** Per-test exemptions only (a record per edit, pushes authors to mis-tagging); repo-defined classes (the project would supply its own rules); registry-only vocabulary and no rule engine (plan text requires a shipped file and checkable rules).
+
+---
+
+### ADR-922: Traceability reports declared-class tests; ratchet on the set of classed test ids
+- **Date:** 2026-12-09
+- **Section:** Iterate - feat: classed tests in the traceability report, ratchet on the set
+- **Run-ID:** iterate-2026-12-09-s1c-classed-reporting
+- **Context:** S1b let tests declare a class, but the traceability output still listed them as untagged gaps and nothing stopped the classed set from drifting (a count cannot see a swap).
+- **Decision:** The report and the new F11 ratchet read the gate's own honoured result (class_set over classify). The ratchet keeps file::test ids with written reasons in a baseline; rename = body-verified move, swap refused.
+- **Commit:** (assigned post-merge)
+- **Rationale:** One decision for gate, ratchet and report so they cannot disagree; a set ratchet catches the swap a count misses. Reviews: external plan GLM+GPT revise (move body check, retired history, red-before statements adopted), architecture GLM+GPT approve, internal architecture approve (F1 one-file-vs-two kept: catalog grants, baseline records), opus plan revise (adopted).
+- **Consequences:** Product repos adopt S1b together with the baseline (F11 fails until seeded). Residuals: reasons are self-asserted (trust = 3f-bis attestation, no signature); this repo's baseline is seeded with one bootstrap reason; on a branch the report regenerates the merge-base manifest.
+- **Rejected:** Collector parses markers itself (second reader can drift); count-only ratchet (blind to swaps); folding the baseline into the catalog (the catalog grants at the merge-base, the baseline records the set); doing nothing.
+
+---
+
+### ADR-923: Pin: setup stages exactly the views the committed gitignore covers
+- **Status:** deprecated
+- **Date:** 2026-12-09
+- **Section:** Iterate - test: pin local-view staging at worktree setup
+- **Run-ID:** iterate-2026-12-09-s2-setup-view-files
+- **Context:** A sibling repo self-test assumes the two local views stay tracked; Shipwright setup stages their removal only under a committed rule (decision 6c-6).
+- **Decision:** Added one parametrized test over run_canon_and_outbox_sweeps (both, one, none covered, local exclude only) comparing the whole staged set. No production change.
+- **Commit:** (assigned post-merge)
+- **Consequences:** Green on main by design; a mutation dropping committed_rule_covers turns the local-exclude case red (run by hand against this commit). Plan review: architecture reviewers approve/revise (partial case added), no reject.
+
+---
+
+### ADR-924: A (T) pointer correction passes the criterion-shape check
+- **Date:** 2026-12-09
+- **Section:** Iterate - change: pointer corrections
+- **Run-ID:** iterate-2026-12-09-s3-pointer-corrections
+- **Context:** Correcting a (T) line whose test moved was blocked: any changed criterion text counted as new and needed Given/When/Then.
+- **Decision:** A (T) line equal to a lost base line after masking its one path::name token passes I7 when the new token names a module-level test function (Python) or title (TS/JS) in an eligible test file at HEAD, outside pruned directories; a traversal or absolute path never resolves; each lost line explains one new line; a missing target is its own finding.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Smallest change inside the existing I7 check; no new standing mechanism.
+- **Consequences:** Only format is excepted; whether the test covers the requirement stays with the binding gate (S1a). Class-qualified and parametrised tokens fail closed; class methods and nested helpers do not resolve; data-fixture exclusion by configuration is an accepted approximation.
+- **Rejected:** Exempting every (T) line (lets filler through); doing nothing (authors rewrite pointers as Given/When/Then).
+
+---
+
+### ADR-925: Test hygiene scan diff mode skips deleted paths
+- **Date:** 2026-12-09
+- **Section:** Iterate - bug: test hygiene scan skips deleted paths
+- **Run-ID:** iterate-2026-12-09-scan-skip-deleted-paths
+- **Context:** scan_test_hygiene.py --diff listed deleted files from git diff --name-only, so a change that removed a test made the scan report each removed path as missing and exit non-zero.
+- **Decision:** _diff_files passes --diff-filter=d to git diff in both the branch and working-tree forms, so deleted paths are never collected.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Filtering at the source keeps the downstream scanners free of existence checks.
+- **Consequences:** A change that deletes a test no longer fails the hygiene scan. Renamed files still appear under their new name. Explicit --files input is unchanged.
+- **Rejected:** Filtering with Path.exists() after the diff: hides a real missing file in other cases and adds a filesystem call per path.
+
+---
+
+### ADR-926: One recording wrapper lists every outgoing request
+- **Date:** 2026-12-09
+- **Section:** Iterate - change: grade report names everything sent off the machine (F-04)
+- **Run-ID:** iterate-2026-12-09-wf-f04-grade
+- **Context:** The report listed a gh call only when it scored, never the visibility question or the clone, and the own-records path dropped the list (dfp-grade F-04).
+- **Decision:** Record every request in one wrapper (recording_gh) at the moment it is made, answered or not, and the fetch of an address. network_enrichments keeps its shape and now holds request names and the fetch.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The field is documented as exactly what left the machine. One seam cannot miss a new signal, per-signal record calls could.
+- **Consequences:** Entries name request kinds once per repository, so one kind can show both an answered and a no-answer line. A run that ends without a report has no list. The Command Center shows the list only when network_enabled is true; that needs a change there.
+- **Rejected:** Per-signal record calls; a second new report field; counting every repeated call.
+
+---
+
+### ADR-927: Misfiled grade promises fold into existing grade criteria
+- **Date:** 2026-12-09
+- **Section:** Iterate - change: grade criteria filed under FR-01.18
+- **Run-ID:** iterate-2026-12-09-wf-f05-grade
+- **Context:** Two grade criteria sat under FR-01.19 untested (finding F-05). A new criterion number under FR-01.18 would need a new locked promise test, and the promise lock may not change in this campaign.
+- **Decision:** State each once: report limits in FR-01.18/AC01, what was sent stays in AC08; remove FR-01.19/AC09 and AC10. Drop the clause that the grade recommends nothing: the HTML report offers next steps.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Changing criterion text needs no lock rewrite, a new number does. 'Names everything sent' (AC08) is accepted as the strength of the old 'exactly what was fetched'.
+- **Consequences:** The limits wording is tested by an unlocked test, not by the promise lock; moving it into a locked promise test needs a recorded lock approval.
+- **Rejected:** New AC numbers with a lock rewrite; removing the call to action from the report (a product change outside this finding).
+
+---
+
+### ADR-928: An enriched grade is stated as time-bound, scoring stays
+- **Date:** 2026-12-09
+- **Section:** Iterate - change: what an enriched repository grade rests on
+- **Run-ID:** iterate-2026-12-09-wf-f06-grade
+- **Context:** A web address is enriched from GitHub by default, so one commit can grade differently on another day or machine (finding F-06), against FR-01.18/AC02.
+- **Decision:** Keep what is scored. The network note of a run with enrichment on says the grade rests on GitHub's answers at that moment; AC02 promises sameness only for runs without enrichment.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Scoring changes are outside a 1:1 conversion fix wave. One external architecture reviewer preferred a headline grade free of GitHub data; that stays open to the operator.
+- **Consequences:** The sameness promise is narrower than before and awaits the operator's confirmation. The sentence is checked by an unlocked test, not by the promise lock. The JSON report shape is unchanged.
+- **Rejected:** Headline grade without GitHub data, shown beside it; enrichment off by default for web addresses; a new report field.
+
+---
+
+### ADR-929: A repository grade is made from the commit, not from the folder
+- **Date:** 2026-12-09
+- **Section:** Iterate - bug: one commit, one grade (dfp-grade F-07)
+- **Run-ID:** iterate-2026-12-09-wf-f07-grade
+- **Context:** A local folder was graded with its uncommitted and untracked files and its full history, a web address from a clone cut at 500 steps, so one commit could get two grades (finding F-07, FR-01.18/AC02).
+- **Decision:** A local folder is graded from a throwaway checkout of its commit that borrows the folder's objects; a web address is cloned with every commit and one commit's files (--filter=tree:0). Installed packages are still read from the named folder, and the report names what stays with the machine. The compliance dependency collector takes the installed packages from an optional second root.
+- **Commit:** (assigned post-merge)
+- **Rationale:** More determinism without changing scoring; a clean checkout grades as before. Review findings were fixed before delivery. Accepted as they are: no size cap on the local checkout beyond its timeout; the web clone checks out under the user git settings (as before); Windows line endings can differ between copy and clone next to byte caps; long paths can stay behind on a network temp folder.
+- **Consequences:** Uncommitted, untracked and git-ignored files, submodule contents and large-file content no longer count; for a Shipwright project the grader can differ from a dashboard that reads ignored files. Very long histories can exceed the clone time and size caps. A repository without a commit, or a folder the commit does not hold, is graded as it lies and says so. The new AC02 wording awaits the operator's confirmation.
+- **Rejected:** A deeper but still fixed clone depth (still differs by merges); a full clone; grading the working folder and only labelling it; scoring dependency hygiene without installed packages; a new report field.
+
+---
+
+### ADR-930: The event log is chosen by its newest recorded event, not by file date
+- **Date:** 2026-12-09
+- **Section:** Iterate - bug: one commit, one event log (dfp-grade F-08)
+- **Run-ID:** iterate-2026-12-09-wf-f08-grade
+- **Context:** A project holding an old single event log and newer per-run event files was read from one or the other depending on file modification times, which a fresh clone sets anew, so one commit could be graded from its records or by estimate (finding F-08, FR-01.18/AC02).
+- **Decision:** A new module reads the newest ts inside each candidate (bounded tail, parsed instants, bad records skipped) and the file holding the newest event wins; the old log keeps a tie and a log without timestamps, per-run files tie by name. No file date is read.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Plan review (GLM, GPT): timestamp parsing, mixed candidates and a skipped bad record are tested; a separate module is kept because routing.py sits at 297 of 300 lines; natural sort of run ids rejected, the file names carry a unique hash; spec delta in a fix unit is what F-07 did. Architecture review: both approve. Doubt review rebuttals: (1) staleness reading only the chosen file predates this change and does not differ between a folder and a clone; (2) a legacy log beside drops is frozen after migration, so its newest event stays inside the 64 KB tail, and the same bytes give the same choice in a folder and a clone; (3) the timestamp parser mirrors the shared reader for what Shipwright writes. Code review lows (read cost, directory order above 5001 files) accepted as bounded and pre-existing. External code review (GLM, GPT: revise): no OSError regression, since the tail reader returns an empty text on an unreadable file; the tail bound is the append-only log tail and the 5001 cap is the old bound (accepted, see above); no further change.
+- **Consequences:** A per-run file whose newest event is older than the old log's no longer wins; per-run files that carry no timestamp never beat the old log. The shortlist of at most 5001 files per folder still comes from directory order past that bound. The new AC02 wording awaits the operator's confirmation.
+- **Rejected:** Always prefer per-run files; compare only the newest work_completed; report that the choice depends on file dates.
+
+---
+
+### ADR-931: F-09 needs no new test
+- **Status:** deprecated
+- **Date:** 2026-12-09
+- **Section:** Iterate - change: close finding F-09 of the grade conversion
+- **Run-ID:** iterate-2026-12-09-wf-f09-grade
+- **Context:** Finding F-09 asked for promise tests that record every outgoing call and compare a second clone of one commit.
+- **Decision:** Nothing was added: the golden consent tests, golden/test_promise_report and test_same_commit_same_grade already do both; only the disposition line changed.
+- **Commit:** (assigned post-merge)
+- **Consequences:** The wave checker accepts a finding fix that locks nothing (FR-01.11/AC145).
+
+---
+
+### ADR-932: F-10 needs no new test
+- **Status:** deprecated
+- **Date:** 2026-12-09
+- **Section:** Iterate - change: close finding F-10 of the grade conversion
+- **Run-ID:** iterate-2026-12-09-wf-f10-grade
+- **Context:** Finding F-10 asked for one promise test that hashes every file around a whole grading run for both grading paths.
+- **Decision:** Nothing was added: golden/test_promise_report already snapshots every file, .git included, of a heuristic and an authoritative repository around a full run; only the disposition line changed.
+- **Commit:** (assigned post-merge)
+- **Consequences:** The wave checker accepts a finding fix that locks nothing (FR-01.11/AC145).
+
+---
+
+### ADR-933: The grade skill text's contract section is pinned as text that must stay
+- **Date:** 2026-12-09
+- **Section:** Iterate - change: contract section of the grade skill text (dfp-grade F-11)
+- **Run-ID:** iterate-2026-12-09-wf-f11-grade
+- **Context:** Ten shared tests read the grade skill text's cross-repo contract section, but the conversion's pin search covers only the plugin's own tests and lists none (finding F-11). A wave unit may not edit the definition or T0's pins.json.
+- **Decision:** FR-01.18/AC01 names the section as text that stays; a plugin test checks its markers inside the section and that the ten shared tests still exist and read the grade skill. pins.json stays at 0 files.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Doubt review rebuttals: AC01 not FR-01.15/AC07 because the wave unit's change item must sit in this plugin's FR and the guarantee is about this skill text surviving a thinning, which AC07 does not say; the covers mark stays because the unit's brief requires a test naming the AC (the pin does not claim to prove behaviour). Code and doubt lows accepted as drift-guard limits.
+- **Consequences:** Thinning the skill text now turns a plugin test red until the section stays or the ten tests move with it. The gate document still shows 0 pinned tests (a generator learning, fixed outside the wave). The AC01 wording awaits the operator's confirmation.
+- **Rejected:** Editing the definition's test_roots and regenerating pins.json (refused for a wave unit); a new FR-01.18/AC10 (the checker needs a change or remove item).
+
+---
+
+### ADR-934: Grade skill text says where the grading script runs and what a relative path means
+- **Date:** 2026-12-09
+- **Section:** Iterate - change: grade skill says where the script runs
+- **Run-ID:** iterate-2026-12-09-wf-f12-grade
+- **Context:** Finding F-12: the usage line was read as running from the plugin folder, so a dot would grade the plugin. PR 1254 already calls the script by its plugin path.
+- **Decision:** The usage section says the command runs in the session's folder, a dot is the project, a relative path is read from there, and name/name with no folder is a GitHub shorthand; FR-01.18/AC01 names it and a test holds it.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The text is what the model follows, so stating where uv run --project leaves the working folder removes the wrong reading.
+- **Consequences:** No code changes; the shorthand effect stays as described and is settled by F-15.
+- **Rejected:** Changing resolve_target for the shorthand here, because F-15 owns that behaviour.
+
+---
+
+### ADR-935: A grade session asks no optional questions
+- **Date:** 2026-12-09
+- **Section:** Iterate - change: drop the optional questions of a grade session (dfp-grade F-13)
+- **Run-ID:** iterate-2026-12-09-wf-f13-grade
+- **Context:** The grade skill let a session ask up to two clarifying questions and promised stamped answers and an override mode, but the grading script has no input that takes an answer.
+- **Decision:** Drop the two optional questions and the promise; FR-01.18 AC01 says a session asks none and a test in the plugin holds it. The gate-1 operator answer chose dropping over giving the answer a place in the report.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A question whose answer changes nothing is noise, and giving the answer a defined place would be a new feature, not a 1:1 conversion.
+- **Consequences:** The skill text offers no question beyond finding the target and giving the consents; the script and every report stay as they were.
+- **Rejected:** Give the answer a place in the report (a new input and report field), left to a later decision.
+
+---
+
+### ADR-936: Grade skill text, safety reference and help corrected to match the code
+- **Date:** 2026-12-09
+- **Section:** Iterate - change: grade texts say what the code does
+- **Run-ID:** iterate-2026-12-09-wf-f14-grade
+- **Context:** Finding F-14: sentences about the git runner, the first consent, local-path-only targets, the event log places and the always-an-estimate header no longer matched the code. Earlier units had already moved or fixed some of them.
+- **Decision:** The opening sentence, usage help, header, safety reference, SKILL authoritative bullet, git_exec and routing headers now say what the code does, FR-01.18/AC01 names it and a test runs each statement against the code.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The text is what a model follows, so a false sentence is a defect. Running each statement against the code stops the same drift from coming back.
+- **Consequences:** No behaviour changes. A log kept only as .shipwright/events.jsonl passes the healthy-records check but the compliance reader does not read it, so the grade is read without any event and only when requirements exist, otherwise it is an estimate; the text now says so and the mismatch is left for the operator.
+- **Rejected:** Making the compliance reader read .shipwright/events.jsonl, because the unit changes no behaviour. External code review (GLM approve, second reviewer revise): rejected-with-reason that the P21 item and disposition were missing (they are in the records the reviewer did not see), rejected-with-reason a stronger events.jsonl test (the no-spec case already proves no event is read), and left the owner/repo wording of the resolve_target header as is.
+
+---
+
+### ADR-937: Only a web address written in full is fetched; the owner/repo shorthand is dropped
+- **Date:** 2026-12-09
+- **Section:** Iterate - change: a name/name input is never fetched
+- **Run-ID:** iterate-2026-12-09-wf-f15-grade
+- **Context:** Finding F-15: with the grade command run from the session folder, a mistyped relative path shaped name/name was read as a GitHub name, cloned and graded with enrichment on and no flag, so a stranger's project could be graded as the user's.
+- **Decision:** A name/name input that is no folder stops with an error saying the path does not exist where the command runs and that a web address must be written in full; only https, ssh and git@host: addresses are fetched. FR-01.18/AC01 names it and tests record every outgoing call.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The operator decided at gate 1 that the shorthand is dropped: a flag-gated shorthand would add a permanent option for a case already given up, and an error is cheap and visible.
+- **Consequences:** A user who typed owner/repo now gets an error and must write https://github.com/owner/repo. Scenario S3 shorthand ends with exit 2 and no call; S3 and S4 traces were re-recorded within the recorded operator permission.
+- **Rejected:** Fetching name/name only with a flag (a standing option nobody asked for) and keeping the warning sentence in the skill text (the stranger's project would still be graded). Architecture review: both approve; plan review: GLM approve, GPT revise, taken in the tests (file, three address forms, incomplete address).
+
+---
+
+### ADR-938: F-16 is carried by a consent matrix test, not a table axis
+- **Status:** deprecated
+- **Date:** 2026-12-09
+- **Section:** Iterate - change: close finding F-16 of the grade conversion
+- **Run-ID:** iterate-2026-12-09-wf-f16-grade
+- **Context:** Finding F-16: the behaviour table has no consent axis, so a change in what is sent without consent would not show. The operator chose that the promise tests alone carry FR-01.18/AC08.
+- **Decision:** Added plugins/shipwright-grade/tests/test_consent_matrix.py: 32 cases over consent flags, target (local, github.com address, company server) and visibility, judged from every call the launcher recorded. The definition and the golden folder are untouched. Open for the closing iterate: lock the private-flag-alone web address case in a promise test (the matrix sits outside the lock), and a consent axis.
+- **Commit:** (assigned post-merge)
+- **Consequences:** A change in what is sent without consent now fails a plugin test. The matrix is unlocked, so a later unit could edit its expectations without an item; the doubt reviewer named this and it is handed to the closing iterate.
+
+---
+
+### ADR-939: External-review Codex leg shares the panel's Codex home rule
+- **Date:** 2026-12-10
+- **Section:** Iterate - change: Codex review leg runs in the panel's empty Codex home
+- **Run-ID:** iterate-2026-12-10-external-review-codex-home
+- **Context:** codex exec sends the global AGENTS.md of its Codex home with every question, so the operator's private instructions could reach an outside reviewer through the external-review Codex leg.
+- **Decision:** The leg resolves its home through one shared resolver (lib/codex_review_home.py) used by the conversion panel too, refuses a home with a global AGENTS.md (leg unavailable, existing fallback), and sets only CODEX_HOME in an otherwise unchanged environment.
+- **Commit:** (assigned post-merge)
+- **Rationale:** One resolver means panel and review cannot drift apart; the AC keeps the Codex program otherwise started exactly as before.
+- **Consequences:** Operators without a private AGENTS.md see no change; those with one must name a separate empty home. Not covered, left open: the note panel GPT voice, the Codex-host transport, and the panel's extra lock-down flags.
+- **Rejected:** Copying the panel's lock-down flags into the review leg (beyond the stated AC); a second resolver in the leg.
+
+---
+
+### ADR-940: Recognise a recorded criterion move in the tag gate
+- **Status:** deprecated
+- **Date:** 2026-12-10
+- **Section:** Iterate - bug: recorded criterion moves
+- **Run-ID:** iterate-2026-12-10-k0-criterion-moves-delivery
+- **Context:** A requirement split changes the link key although the same test can still prove the same criterion.
+- **Decision:** Implemented the existing signed criterion decision using strict direct move proof and the same test before loss accounting.
+- **Commit:** (assigned post-merge)
+- **Consequences:** Unproven and independent losses still need existing records. The published manifest and unaffected rename behavior remain unchanged.
+- **Details:** [iterate-2026-12-10-k0-criterion-moves-delivery-proof.md](../planning/adr/iterate-2026-12-10-k0-criterion-moves-delivery-proof.md)
+
+---
+
+### ADR-941: Reuse reviewer transcript and Codex home boundaries
+- **Date:** 2026-12-10
+- **Section:** Iterate - bug: review reply recovery and dispatch
+- **Run-ID:** iterate-2026-12-10-review-handback-and-panel-home
+- **Context:** Reviewers return structured answers through more than one transport. Configured note review routes must honor their existing dispatch policy.
+- **Decision:** Share one subagent transcript reader across the stop hooks and reuse the established Codex home checks while retaining the note voice environment allowlist.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Keep selection and validation at the boundaries already responsible for the data.
+- **Consequences:** The orchestrator still owns review validation and recording. A refused note voice cannot silently switch providers.
+- **Rejected:** Orchestrator-only recovery and separate home policy would leave a stop-time gap and duplicate the selection rule.
+
+---
+
+### ADR-942: Bind visual evidence to the application revision
+- **Date:** 2026-12-10
+- **Section:** Iterate: responsive visual review
+- **Run-ID:** iterate-2026-12-10-visual-ui-gate
+- **Context:** Functional tests passed on web screens that were difficult to use. A referenced design could be overlooked without blocking delivery.
+- **Decision:** Require current browser evidence at both widths and an independent visual review where visible UI changes. Pilot the shared receipt validator on GitHub without changing branch protection.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Image similarity does not measure usability. A reviewer judges the running screen and the verifier confirms scope, completeness and freshness.
+- **Consequences:** Nonvisual PRs need no visual receipt. Screenshots stay local. Before making the advisory status required, validate it live and authenticate the reviewer independently of the PR author.
+- **Rejected:** A pixel threshold misses usability. Replacing normal GitHub Auto-Merge with a local merge changes an unrelated contract.
+
+---
+
+### ADR-943: Separate delivery dependencies from operator decisions
+- **Date:** 2026-12-11
+- **Section:** Iterate — Delivery
+- **Run-ID:** iterate-2026-12-11-blocker-reason-taxonomy
+- **Context:** Autonomous runs classified defects in other work and denied actions as operator decisions.
+- **Decision:** Add a dependency reason requiring an existing triage reference at the CLI; keep the existing persistent blocker and clear behavior. Explain why denied actions and fixable checks are not decisions.
+- **Commit:** (assigned post-merge)
+- **Consequences:** A separate fix can be reported and awaited while independent work continues. The review recorder keeps its existing validation and the fixed filenames are visible before use.
+- **Rejected:** Do not add a watcher, an automatic clear path, or classify operator intent from detail text.
+
+---
+
+### ADR-944: F0 checkpoints staged iterate work before the full suite
+- **Date:** 2026-12-11
+- **Section:** Iterate: F0 checkpoint recovery
+- **Run-ID:** iterate-2026-12-11-f0-dirty-checkpoint
+- **Context:** The maintainer WSL executor fetches a committed tree, but the iterate writes final delivery evidence only after its full test run.
+- **Decision:** On explicit iterate opt-in, the wrapper commits staged files with normal hooks after exit 76 in a linked iterate worktree and retries once. The checkpoint stays on the branch; F6 records delivery evidence and F11 squash-merges.
+- **Commit:** (assigned post-merge)
+- **Rationale:** F11 already sees the merge-base diff over multiple commits. Reusing the existing Git handoff keeps the same snapshot and review boundaries.
+- **Consequences:** Callers must stage intended paths, including new tests. Native fallback rechecks the live checkout and does not issue a WSL certificate. The existing receipt namespace requires unique run IDs.
+- **Rejected:** Automatic staging could capture unintended files; a detached native fallback would need a second artifact transfer. Rewriting the branch to fold the checkpoint locally is unnecessary.
+
+---
+
+### ADR-945: PR Review governs merge, not push
+- **Date:** 2026-12-11
+- **Section:** Iterate finalization
+- **Run-ID:** iterate-2026-12-11-f11-remove-pr-review-preflight
+- **Supersedes:** ADR-459
+- **Context:** The pre-push copy of PR Review can require maintainer sign-off before a pull request exists.
+- **Decision:** Use existing iterate push authorization after the deterministic local guards. The required GitHub PR Review remains the merge gate; the manual diagnostic CLI remains available.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The review result belongs to the pull request and cannot confer or revoke branch push authority.
+- **Consequences:** F11 needs no review-provider key for push. A failed review is diagnosed at delivery and does not reopen push authorization.
+- **Rejected:** Keeping the local copy as a warning still duplicates the model call and its credential requirement.
+
+---
+
+### ADR-946: Give plugin conversion its own requirement
+- **Date:** 2026-12-12
+- **Section:** Iterate - Change: Separate plugin conversion criteria
+- **Run-ID:** iterate-2026-12-11-k1-cut-plugin-conversion
+- **Context:** The ongoing-change requirement combines generic iteration with deterministic-first plugin conversion. Conversion needs a single owner in the catalog before the next plugin conversion.
+- **Decision:** Move 26 existing criteria verbatim from FR-01.11 to FR-01.27 and preserve their test identities and append-only move records. FR-01.27 belongs to CAP-09; no confirmed scenario describes maintainer-led plugin conversion.
+- **Commit:** (assigned post-merge)
+- **Rationale:** CAP-09 directly covers the conversion checks, locks and approval gates that make existing promises enforceable. Inventory and replay fit only indirectly; this is not a new product promise or scenario.
+- **Consequences:** Keep generic controls in FR-01.11 and the unchanged local test-pool note outside the acceptance blocks so both strict readers can see the criteria. The scoped obsolete panel link requires the separate independent code verdict.
+- **Rejected:** Leaving the conversion criteria as a subsection of FR-01.11 would keep ownership mixed and would not give traceability checks a distinct requirement.
+
+---
+
+### ADR-947: Use the existing read-only PR signal for the visual pilot
+- **Date:** 2026-12-11
+- **Section:** Iterate: visual review pilot startup
+- **Run-ID:** iterate-2026-12-11-visual-pilot-startup
+- **Context:** The new advisory workflow never reached a job because GitHub blocks pull_request_target by default for public repositories.
+- **Decision:** Trigger from completion of PR Review Prepare and resolve the current PR through the API. Run only trusted default-branch code and read candidate Git objects at the verified head.
+- **Commit:** (assigned post-merge)
+- **Rationale:** This matches the existing PR review event pattern without granting credentials to candidate code.
+- **Consequences:** The status and evidence contract remain unchanged. The upstream verdict and artifacts are not trusted, and no repository policy is relaxed.
+- **Rejected:** Enabling pull_request_target at repository scope widens event policy for more than this pilot.
+
+---
+
+### ADR-948: Scope offline report exceptions to the official repository
+- **Date:** 2026-12-11
+- **Section:** Iterate: Visual review scope
+- **Run-ID:** iterate-2026-12-11-visual-review-markdown-anchors
+- **Context:** K0 was classified as web UI because an unchanged Markdown anchor was present in a touched generator. The new visual gate introduced this false positive when it searched entire changed source files without distinguishing their output destinations.
+- **Decision:** Both inline HTML probes exclude only verified offline document paths when local Git origin identifies the official repository.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A project-scoped exact list preserves markup-only server render helpers while keeping receipt validation and declared scope independent.
+- **Consequences:** The same paths in other projects still trigger normal detection. Revisit the exact exception if any listed generator begins feeding a live UI.
+- **Rejected:** Route-only heuristics miss render helpers; a no-visible-effect declaration cannot and should not override detected browser source.
+
+---
+
+### ADR-949: Validate criterion form before freezing and preserve approved promises
+- **Date:** 2026-12-12
+- **Section:** Iterate - bug: acceptance criterion sentence form
+- **Run-ID:** iterate-2026-12-12-ac-sentence-form
+- **Context:** A malformed criterion survived planning and failed the sentence-form check only during finalization.
+- **Decision:** Use the same form checker before freezing. Append verified form-only corrections; bind approval for other replacements to the current record and exact proposal.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Code validates everything it can check without interpreting the prose. The existing pre-build assignment rules still apply to the initial freeze.
+- **Consequences:** The review of meaning is separate from validation of form. An unavailable or inconclusive review cannot change a freeze.
+- **Rejected:** Waiting for finalization wastes build and test time. A caller-declared form-only label is not evidence that the promise stayed the same.
+
+---
+
+### ADR-950: Persist freeze revisions before refreshing the readable plan
+- **Date:** 2026-12-12
+- **Section:** Iterate - bug: acceptance criterion sentence form
+- **Run-ID:** iterate-2026-12-12-ac-sentence-form
+- **Context:** A wording review can outlast another writer, and a failure between file writes can leave the readable plan out of date.
+- **Decision:** Recheck the authoritative record under a per-run lock, append the revision atomically, then refresh the plan. A retry of the same revision repairs only the plan.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The record is the authority; the plan is its projection.
+- **Consequences:** Readers can recover the exact prior text and approvals from the record even when the plan refresh fails.
+- **Rejected:** Publishing the plan first would show a promise that the record does not authorize.
+
+---
+
+### ADR-951: F11 counts browser executions separately from traceability identities
+- **Date:** 2026-12-12
+- **Section:** Iterate - Bug: Browser execution counts
+- **Run-ID:** iterate-2026-12-12-f11-browser-execution-count
+- **Context:** F11 compared the runner's passing browser execution count with the number of passing file-and-title identities. The staged report in the incident contains 173 passing executions behind 126 identities.
+- **Decision:** Derive both verdicts and execution counts from the same staged Playwright report snapshot. Retain file-and-title identities, named path filtering and the existing retry, skip and failure rules.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The runner and the verifier need the same counting unit, but the traceability index needs stable identities.
+- **Consequences:** Multiple passing viewport cases satisfy a matching execution claim without changing test-to-requirement links. The original report now verifies with 173 passing cases behind 126 identities.
+- **Rejected:** Changing traceability keys would break existing test links. Counting Playwright summary totals would bypass named paths and the staged result checks.
+
+---
+
+### ADR-952: Give unattended campaigns one requirement owner
+- **Date:** 2026-12-12
+- **Section:** Iterate - Change: Campaign requirement ownership
+- **Run-ID:** iterate-2026-12-12-k2-cut-campaign-flow
+- **Context:** Campaign execution and ongoing single-change work shared one requirements owner. The campaign scenarios need a distinct traceable owner without any runtime change.
+- **Decision:** Move ten unchanged criteria into FR-01.28 under CAP-05. Assign SCN-13 to FR-01.28 and add FR-01.28 alongside FR-01.01 on SCN-14; leave SCN-01 and SCN-12 unchanged.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The plan-review count and mixed-binding concerns are resolved by one new catalog row, the exact ten criterion IDs, strict rejection of shared-test mixing, and full merge-base verification of append-only mapping and complete test bindings.
+- **Consequences:** No structural impact. The strict split needed no exception; previous move rows and every criterion test link survive. The two external architecture reviewers approved the existing split mechanism.
+- **Rejected:** A descriptive subgroup within FR-01.11 would not give the campaign scenarios an independently traceable requirement.
+
+---
+
+### ADR-953: Give independent review of ongoing changes its own requirement
+- **Date:** 2026-12-12
+- **Section:** Iterate - Change: Separate independent review criteria
+- **Run-ID:** iterate-2026-12-12-k4-cut-independent-review
+- **Context:** FR-01.11 mixes general iteration control with the stages, routing, and evidence of independent review.
+- **Decision:** Move the 22 scoped criteria verbatim to FR-01.29 under CAP-02. Add FR-01.29 to SCN-01 and retain FR-01.11 there. Preserve confirmed intent, criterion numbers and test identities.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The review workflow has distinct traceability from both code-host verification and post-merge recovery.
+- **Consequences:** FR-01.17 still governs independent checks on the code host before merge; FR-01.19 still governs restoring the shared branch after merge. No runtime behavior changes. AC158 stays in FR-01.11 because it is outside the K4 cut.
+- **Rejected:** Fold the criteria into a code-host or recovery requirement; neither owns the local review stages and records.
+
+---
+
+### ADR-954: Delivery through merge has its own requirement
+- **Date:** 2026-12-12
+- **Section:** Iterate change: K5 delivery ownership
+- **Run-ID:** iterate-2026-12-12-k5-cut-delivery-merge
+- **Context:** The general iterate requirement mixed delivery with change sizing, while independent host verification and post-merge recovery already had separate owners.
+- **Decision:** Move the nine finished-change delivery criteria to FR-01.30 under CAP-02 and add it to SCN-01 and SCN-07. Keep FR-01.17 and FR-01.19 unchanged.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Delivery consumes host results and ends at merge. Keeping landed work while refreshing a pending change is not post-merge recovery. Internal and external plan findings were reflected in the per-criterion plan and checked with the full collector.
+- **Consequences:** Wording, numbers, exact bindings and intent are preserved. No runtime, architecture, branch policy or merge behavior changes.
+- **Rejected:** Keep the mixed scope, or assign delivery to host verification or shared-branch recovery; neither owns the lifecycle through merge.
+
+---
+
+### ADR-955: Separate local test verification criteria
+- **Status:** deprecated
+- **Date:** 2026-12-12
+- **Section:** Iterate: local verification ownership
+- **Run-ID:** iterate-2026-12-12-k6-cut-local-test-gate
+- **Context:** Local verification promises were grouped with unrelated ongoing-change rules.
+- **Decision:** Move the 20 local verification criteria to FR-01.31 under CAP-02 and SCN-01 only; keep the four finish-time tag and compliance criteria at FR-01.11.
+- **Commit:** (assigned post-merge)
+- **Consequences:** All text and earlier catalog ownership survive unchanged. Production collection remapped 234 criterion links without losing or creating any links; bare requirement links stayed in place.
+
+---
+
+### ADR-956: Separate decision records and agent guidance
+- **Status:** deprecated
+- **Date:** 2026-12-12
+- **Section:** Iterate: decision records and agent guidance
+- **Run-ID:** iterate-2026-12-12-k7-cut-decisions-and-notes
+- **Context:** The ongoing-change requirement also owned evidence and guidance agents use across changes and releases.
+- **Decision:** Record 20 existing criteria under FR-01.32 and CAP-04; keep AC130 and AC131 with generated local views at FR-01.11.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Decision history, the active index and reviewed guidance explain what changed and what is still in force. CAP-05 describes handling the change itself.
+- **Consequences:** No runtime, scenario or intent changes. The exact-tree comparison remaps 238 links and preserves 3,999 bare links, all criterion wording and all prior move rows.
+- **Rejected:** Leaving ownership as is conflates ongoing change handling with guidance; two new requirements would divide one document lifecycle.
+
+---
+
+### ADR-957: Project quality controls own the commit, deploy and startup promises
+- **Date:** 2026-12-12
+- **Section:** Iterate - change: separate project quality controls
+- **Run-ID:** iterate-2026-12-12-k8-move-fr-01-10-enforcement
+- **Context:** FR-01.10 conflated audit evidence with live quality controls; the internal architecture review and both external architecture legs approved separating their owners without adding a mechanism.
+- **Decision:** Move AC15, AC16, AC17, AC28 and AC30 unchanged to FR-01.33 under CAP-02. FR-01.10 retains SCN-10, and no scenario or runtime changes.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Commit and deploy guards, their coverage inputs, profile check integrity and informational startup notices are live quality controls. Audit evidence keeps its production, presentation, provenance and checks.
+- **Consequences:** The catalog and existing test markers name the new owner. Architecture guidance stays unchanged; the run plan records the review dispositions and exact-tree checks.
+- **Rejected:** Independent host testing, local pre-finish testing and scans each own a different outcome; folding the criteria into these existing requirements would blur the distinction.
+
+---
+
+### ADR-958: Classify Python string literals by command shape, ignore docstrings and comments
+- **Date:** 2026-12-15
+- **Section:** Iterate - bug: Python prose is not inline HTML in visual scope
+- **Run-ID:** iterate-2026-12-14-visual-python-html
+- **Context:** The inline-HTML probe read the docstring text 'git show <base>:<spec>' as the base element, so a change with no user interface was declared visual and blocked finalization and the advisory visual status.
+- **Decision:** Python is parsed with ast: docstrings and comments are skipped, string literals are tested. A bare void-tag placeholder is exempt only when the literal is a command synopsis (leading command words, then only <name> or <a>:<b> placeholders) or a whole-literal revspec; br and hr always count. Unparsable or oversized source still requires review.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Text rules alone cannot separate command help from markup; the parse tree removes the documentation case and a narrow shape rule handles the rest.
+- **Consequences:** A literal such as 'Search <input>' (command word plus one placeholder) is exempt by decision though it could be HTML; the error direction elsewhere is a needless visual review. Other languages keep the text scan.
+- **Rejected:** Judging by how the Python code uses the string (argparse or help text): large detector for little gain.
+
+---
+
+### ADR-959: One command confirms open intent elements and delivers them
+- **Date:** 2026-12-15
+- **Section:** Iterate - feature: confirm open intent elements from any session
+- **Run-ID:** iterate-2026-12-15-intent-confirm-command
+- **Context:** An intent element was added as an assumption in one iterate and confirmed in a second, because the recorder writes into the worktree the run pointer names and intent.md sits on a protected main. The operator needed a new session per step.
+- **Decision:** A new command prepares its own worktree and pointer for the calling session, asks only the assumption elements (builder --open-only), lets the unchanged hook record the answer, runs the existing confirm step, and delivers a PR holding only intent.md and the records. The recorder's recompute accepts the open-only view next to the full group; nothing else in the recorder, chain or F11 rule changed.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Keeps the recorder per the 2026-12-05 decision; changes only where it demanded a session or working copy.
+- **Consequences:** Confirming no longer needs an iterate or a particular session. The recompute now accepts one more builder view of the same file (judgement call for the operator: the alternative, one diff question per element, was rejected as clumsy). Refuses while the session sits inside another unfinished run.
+- **Rejected:** Filtering by diff questions (one dialog per element, assistant-supplied OLD file); letting the hook record into main (never delivered).
+
+---
+
+### ADR-960: Keep one current review and retain evidenced rejection rounds
+- **Date:** 2026-12-15
+- **Section:** Iterate — fix: review round recovery
+- **Run-ID:** iterate-2026-12-15-review-round-history
+- **Context:** The review recorder conflated re-recording after a rejection with correcting a closed result. A completed internal review also needed a verifiable native verdict and reply.
+- **Decision:** Keep one active row per review type, append replaced rejections to a flat history, and publish accepted native replies under the record lock. Bind campaign recovery to its original review range.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Additive history preserves existing readers. Verifying the reply and Git subject independently stops an unrelated or stale verdict from reaching delivery.
+- **Consequences:** Content-distinct descendants advance normally with matching proof. Existing PASS records, explicit corrections and pipeline retry caps keep their roles. A standalone F11 checks ancestry only.
+- **Rejected:** A list of active rows would break readers. Requiring every shipped file to be reviewed in a standalone run would fail runs that write E2E specs or docs after review.
+
+---
+
+### ADR-961: Skill command lines are checked against their scripts by a static read
+- **Date:** 2026-12-16
+- **Section:** Iterate - feature: skill command contract test
+- **Run-ID:** iterate-2026-12-15-skill-command-contract-test
+- **Context:** Sessions guessed input shapes and script paths because the iterate skill text did not state them, and each guess cost an error and a denied correction.
+- **Decision:** A test reads every uv run line of the iterate skill and agents and checks script path, exact sub-command and required flags against the scripts argparse declarations, read statically with ast; script-locations.md states where each script lives.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Code decides what code can decide: the text and the tool are held together by a test, so a session never has to learn an input shape from an error.
+- **Consequences:** A new or changed command line in the skill text fails the suite when it omits a required flag; positional arguments, option values and mutually exclusive groups stay unchecked.
+- **Rejected:** Importing each script to run its parser: it executes arbitrary module code and needs every dependency; a prose reminder in the skill: nothing enforces it.
+
+---
+
+### ADR-962: F5 test results come from a script, not from typed numbers
+- **Date:** 2026-12-15
+- **Section:** Iterate - change: build the F5 test results from report files
+- **Run-ID:** iterate-2026-12-15-test-results-writer
+- **Context:** F5 told the agent to write the test-results record by hand. An auto-mode classifier read the hand-built ledger as fabricated results and blocked unattended runs twice.
+- **Decision:** build_test_results.py derives iterate_latest from the staged report files (provenance must name the run), the F0.5 block and the agent's ledger judgement rows; counts are computed, rows are checked with the F11 rules, cited tests must have passed. append_iterate_entry --blocks-from-results (and the bundle flag) copies the blocks into the F5c entry.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Code checks what code can check; only the judgement of which behaviors are tested or untestable stays with the agent.
+- **Consequences:** No count is typed by the agent any more; a missing, foreign or red report stops F5 with exit 1 and writes nothing. The ledger rows stay the agent's judgement. Parts 1 and 2 of the brief (review verdicts, campaign status commands) follow as separate iterates.
+- **Rejected:** Teaching the classifier to allow hand-written results (weakens the control); a second hand-written record with a checksum (still typed numbers).
+
+---
+
+### ADR-963: A runner renews its own F5c entry with --replace; gate scripts stay untouched
+- **Date:** 2026-12-16
+- **Section:** Iterate - change: runner contract gaps
+- **Run-ID:** iterate-2026-12-16-runner-contract-gaps
+- **Context:** A campaign runner ran further fix rounds after review findings, its F5c entry kept the earlier test count, and the immutable evidence file refused new bytes, so the operator ran a replacement script by hand three times; a runner also removed a blocked lease check from a gate script.
+- **Decision:** append_iterate_entry.py gets an explicit --replace (requires --blocks-from-results) that swaps this run's own evidence only while it is not on the remote default branch, failing closed when that branch cannot be resolved; the runner contract names the four fix-round steps, forbids editing or skipping a gate, and ends a runner whose lease was revoked.
+- **Commit:** (assigned post-merge)
+- **Consequences:** Renewal needs no operator script and merged evidence stays final. The gate and lease rules are contract text only; code enforcement and binding the count to the commit under test are follow-ups.
+
+---
+
+### ADR-964: Salvage a SubagentHandback verdict; keep a per-run iterate pointer
+- **Date:** 2026-12-18
+- **Section:** Iterate — bug: review handback salvage and per-run pointer
+- **Run-ID:** iterate-2026-12-18-review-handback-and-pointer
+- **Context:** The review salvage hook read only last_assistant_message, so a reviewer answering through SubagentHandback left nothing to record, and a second iterate in one session overwrote the first run's session pointer.
+- **Decision:** The hook takes the final turn's last SubagentHandback message byte-unchanged; write_run_pointer also writes iterate_active/by_run/<run_id>.json, used only by review_unit_root as a fallback.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Only the salvage hook knows the run id, so a run-keyed copy fixes it without changing six other readers.
+- **Consequences:** One extra file per run, removed by prune, retirement and confirmation teardown; the session pointer stays last-writer-wins for every other reader.
+- **Rejected:** A multi-run session pointer (every reader changes) and a registry scan (changes campaign attribution; drops the session binding).
+
+---
+
+### ADR-965: Pin Opus 5.6 as the Opus reviewer identity
+- **Status:** deprecated
+- **Date:** 2026-12-22
+- **Section:** Iterate — change: bump pinned Opus review model to 5.6
+- **Run-ID:** iterate-2026-12-22-opus-5-6-bump
+- **Context:** Opus 5.6 is the current Opus model (OpenRouter listing 2026-12-21, same $4/$20 per MTok as 5.5), and the identity-locked review pins still named 5.5.
+- **Decision:** Replace claude-opus-5-5 with claude-opus-5-6 (Claude CLI) and anthropic/claude-opus-5-6 (OpenRouter) in the external review config, routing, llm_review defaults, cost tables, guide prose and tests; the retired 5.5 entries stay priced for old transcripts.
+- **Commit:** (assigned post-merge)
+- **Consequences:** Internal Claude reviews and the external Opus leg run on 5.6; both ids were pinged live on 2026-12-22 before the change.
+
+---
+
+### ADR-966: Visual review works for campaign runners and after a strict type check
+- **Date:** 2026-12-23
+- **Section:** shipwright-iterate / visual review
+- **Run-ID:** iterate-2026-12-23-visual-review-chain
+- **Context:** Three reports on the visual review: runners could not spawn visual-reviewer (#1347), refusals named the wrong cause (#1350), the copied browser-verify helper broke a type check under pnpm (#1348).
+- **Decision:** The spawn guard allows visual-reviewer under the cap of 3. Evidence refusals name field and rule. The template imports from @playwright/test with types, and setup replaces only a byte-identical earlier copy.
+- **Commit:** (assigned post-merge)
+- **Rationale:** The cap limits cost; replacing only known hashes protects user edits.
+- **Consequences:** A runner that needs a fourth visual review fails the unit. Edited helpers are never overwritten and only get a hint.
+- **Rejected:** No cap for visual-reviewer; always overwriting the helper; adding playwright as a dependency.
+
+---
+
+### ADR-967: Plain bullets are acceptance criteria until a numbered one
+- **Date:** 2026-12-24
+- **Section:** shared/scripts/lib/ac_catalog.py
+- **Run-ID:** iterate-2026-12-24-ac-plain-bullets
+- **Context:** The adopt command writes each criterion as a plain bullet, but the catalog reader only read numbered, parenthesised and checkbox bullets, so adopted projects showed requirements without criteria (issue 1349).
+- **Decision:** A plain bullet in a requirement's own section counts as a criterion until that requirement's first numbered one; after it, it is a note. The criterion gate ignores placeholder-only bullets.
+- **Commit:** (assigned post-merge)
+- **Rationale:** One pass keeps a base-to-head comparison free of false removals when a numbered criterion is appended.
+- **Consequences:** Numbered specs read as before. In other projects a note written as a plain bullet before the first numbered criterion is counted.
+- **Rejected:** Deciding per requirement whether it is numbered: appending a marked criterion then reported the plain ones as removed.
+
+---
+
+### ADR-968: The evidence regeneration may run for ten minutes
+- **Status:** deprecated
+- **Date:** 2026-12-24
+- **Section:** shared/scripts/tools/finalize_iterate.py
+- **Run-ID:** iterate-2026-12-24-compliance-regen-timeout
+- **Context:** The regeneration takes about three minutes on this repository and was stopped after one, so iterates skipped it and the 0.39.0 release could not tag.
+- **Decision:** The limit is 600 s.
+- **Commit:** (assigned post-merge)
+- **Consequences:** A hanging generator is noticed later. The generator itself stays slow.
+
+---
+
+### ADR-969: A release passes an operator-approved evidence shrink and its own lock files
+- **Date:** 2026-12-24
+- **Section:** Iterate - bug: release sync shrink and lock files
+- **Run-ID:** iterate-2026-12-24-release-shrink-and-locks
+- **Context:** A legitimately shorter evidence document and the release's own empty .lock files each stopped a release with no way forward (#1346, #1351).
+- **Decision:** release.py sync takes --allow-shrink per document, asked of the operator; a refused sync restores unedited manifests; the two named empty untracked lock files are ignored by the four release checks.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A blanket switch would also waive documents nobody looked at; lock files are named one by one so anything else still stops the release.
+- **Consequences:** FR-01.09 gains AC17 and AC18, proven in the frozen changelog harness. The approval is bound to a path; the skill compares the reported sizes before committing.
+- **Rejected:** Automatic waiver; ignoring every .lock file; deleting the lock files.

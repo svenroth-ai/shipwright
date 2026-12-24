@@ -1,1 +1,0 @@
-The guide entry for `/shipwright-grade` now states what an authoritative grade needs, that only a github.com address written in full is the first consent (the short form `owner/repo` is not accepted), and what `--allow-network` does for a local path.

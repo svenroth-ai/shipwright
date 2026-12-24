@@ -1,1 +1,0 @@
-- **iterate-2026-12-15-intent-confirm-command** (2026-12-15): Convention — Confirming open intent elements needs no iterate: /shipwright-intent-confirm prepares its own worktree, asks only assumption elements (--open-only) and delivers intent.md plus the records as its own PR. → decision_log (ADR via Run-ID: iterate-2026-12-15-intent-confirm-command)

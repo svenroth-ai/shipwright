@@ -1,0 +1,30 @@
+{
+  "file": "learnings--iterate-2026-12-05-a1a-audit-record-banner--ab995d24--4b6525af.md",
+  "target": "learnings",
+  "run_key": "iterate-2026-12-05-a1a-audit-record-banner",
+  "text": "- (2026-12-05) iterate — a frozen golden test that assumed a blocking release audit fails once the audit stops blocking; the chain then runs on to the event commit, so check HEAD-based oracles first. [→ iterate-2026-12-05-a1a-audit-record-banner]",
+  "proposal": "check",
+  "why": "it names a test or check, so code may be able to hold it",
+  "answer": "",
+  "rule_text": "",
+  "section": "",
+  "panel": {
+    "outcome": "operator",
+    "why": "the reviewers disagree",
+    "voices": {
+      "claude": {
+        "verdict": "keep",
+        "constitution": false
+      },
+      "gpt": {
+        "verdict": "keep",
+        "constitution": false
+      },
+      "glm": {
+        "verdict": "delete",
+        "constitution": false
+      }
+    },
+    "attempts": 1
+  }
+}

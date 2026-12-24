@@ -1,0 +1,30 @@
+{
+  "file": "learnings--iterate-2026-12-07-b1b-note-panel--a041533a--aae1c66c.md",
+  "target": "learnings",
+  "run_key": "iterate-2026-12-07-b1b-note-panel",
+  "text": "- (2026-12-07) iterate - codex exec reports an attempted tool call only in its stderr log, not in the JSON event stream: a tool-less call must check both. -> iterate-2026-12-07-b1b-note-panel",
+  "proposal": "check",
+  "why": "it names a test or check, so code may be able to hold it",
+  "answer": "",
+  "rule_text": "",
+  "section": "",
+  "panel": {
+    "outcome": "undecided",
+    "why": "a reviewer flagged another note of the same batch",
+    "voices": {
+      "claude": {
+        "verdict": "keep",
+        "constitution": false
+      },
+      "gpt": {
+        "verdict": "keep",
+        "constitution": false
+      },
+      "glm": {
+        "verdict": "keep",
+        "constitution": false
+      }
+    },
+    "attempts": 1
+  }
+}

@@ -1,1 +1,0 @@
-- **iterate-2026-12-12-ac-sentence-form** (2026-12-12): Data-flow — Freeze revisions serialize on a per-run lock, publish to the acceptance record first, and then refresh the readable plan. → decision_log (ADR via Run-ID: iterate-2026-12-12-ac-sentence-form)

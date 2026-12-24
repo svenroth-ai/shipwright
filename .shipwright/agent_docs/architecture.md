@@ -399,6 +399,18 @@ Standing rules for changes to this structure.
 - An F11 gate that asks what the branch changed reads git_helpers._iterate_changed_paths (merge-base to HEAD), never one commit.
 - Resolve a project file through shared/scripts/lib/shipwright_paths (path, path_for_write, rel_at, known_rels); never join its file name by hand.
 - Write .shipwright/reminders.jsonl only through shared/scripts/tools/reminder_cli.py; no other code, and not the WebUI, appends to it.
+- A campaign Stop guard (shared/scripts/lib/campaign_stop_guard.py, state in campaign_stop_state.py) holds an autonomous orchestrator from durable state (session lock, loop_state.json, run pointer, Stop payload); it writes a counters file and a bounded decision log under .shipwright/runtime/campaign-stop-guard/.
+- adopt Step E writes .shipwright/planning/intent.md (assumption only, never over an existing file), a Capability column and Scenario paths in spec.md, and .shipwright/adopt/intent-questions.json from the optional enrichment intent block (intent_artifacts.py).
+- RTM one-page view: _rtm_capability_view (rows by capability, one status), _rtm_status (event and triage lookups), _rtm_timeline (history folded per requirement, newest 10); test_links manifest carries optional capability and scenarios keys (contract fixture 4.1).
+- (2026-12-06) Release audit before the commit (A1b): refresh_compliance_docs.py --stage --release runs audit_compliance_lifecycle.py --scope candidate (A-I on the working tree, Group E against the staged index, never mirrors), writes release-audit.json with open_ids, renders the documents again and stages both; the post-commit audit reads the record from the release commit and only compares. [-> iterate-2026-12-06-a1b-audit-before-commit].
+- the conversion panel asks GPT through a locked-down Codex CLI (shared/scripts/lib/conversion_panel_codex*.py: local no-tool check before any reservation, event-stream backstop) and GLM through OpenRouter; panel-voice has an empty tool list.
+- finalize_iterate reads the retained F0 manifest (tools/f0_run_scope.py) into work_completed.tests.scope; compliance reports treat scope=diff as not a full suite.
+- Reviewer stop hooks share transcript selection and reply parsing; the orchestrator still records reviews. The doc-note Codex voice shares the checked review home without inheriting the review-leg environment.
+- Iterate delivery validates the application-bound visual receipt produced by the Test capture worker and independent review; the monorepo GitHub pilot reads the exact PR head without checking it out.
+- The advisory visual review pilot uses the read-only PR Review Prepare completion signal and verifies the exact candidate with trusted default-branch code.
+- Freeze revisions serialize on a per-run lock, publish to the acceptance record first, and then refresh the readable plan.
+- Native reviewer replies are staged separately from accepted proof; the recorder publishes the accepted reply under its lock and keeps each replaced rejection in the row's flat history, while campaign recovery binds each reviewed range before dispatch.
+- Review salvage resolves a run's worktree through iterate_active/by_run/<run_id>.json when the session pointer was replaced; the hook also takes the final turn's SubagentHandback message.
 
 ## See also
 

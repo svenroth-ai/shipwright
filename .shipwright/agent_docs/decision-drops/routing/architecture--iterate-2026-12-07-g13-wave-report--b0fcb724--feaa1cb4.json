@@ -1,0 +1,30 @@
+{
+  "file": "architecture--iterate-2026-12-07-g13-wave-report--b0fcb724--feaa1cb4.md",
+  "target": "architecture",
+  "run_key": "iterate-2026-12-07-g13-wave-report",
+  "text": "- **iterate-2026-12-07-g13-wave-report** (2026-12-07): Component — Test-removal units Wt-T-nn of a plugin conversion: extend builds them from the hashed panel record; conversion_wave.py check judges each on origin/main (lib/conversion_wave_removal.py); final reports test counts, removals and frozen-file approvals; unit id shapes live in lib/conversion_ids.py. → decision_log (ADR via Run-ID: iterate-2026-12-07-g13-wave-report)",
+  "proposal": "check",
+  "why": "it names a test or check, so code may be able to hold it",
+  "answer": "",
+  "rule_text": "",
+  "section": "",
+  "panel": {
+    "outcome": "undecided",
+    "why": "a reviewer flagged another note of the same batch",
+    "voices": {
+      "claude": {
+        "verdict": "keep",
+        "constitution": false
+      },
+      "gpt": {
+        "verdict": "keep",
+        "constitution": false
+      },
+      "glm": {
+        "verdict": "keep",
+        "constitution": false
+      }
+    },
+    "attempts": 1
+  }
+}

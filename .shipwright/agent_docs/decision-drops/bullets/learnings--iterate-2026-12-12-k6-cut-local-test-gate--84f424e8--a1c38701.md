@@ -1,1 +1,0 @@
-- Catalog-only ownership changes need no architecture update. Compare criterion and bare requirement bindings separately: only criterion bindings follow a recorded move.

@@ -1,0 +1,30 @@
+{
+  "file": "learnings--iterate-2026-12-16-runner-contract-gaps--d335d700--9811e5d9.md",
+  "target": "learnings",
+  "run_key": "iterate-2026-12-16-runner-contract-gaps",
+  "text": "- (2026-12-16) F5c - a replace flag on an immutable write must validate everything that can fail BEFORE it swaps the old bytes; autouse stubs of install_current_evidence must accept new keyword arguments. [→ iterate-2026-12-16-runner-contract-gaps]",
+  "proposal": "rule",
+  "why": "no cheaper handling was detected",
+  "answer": "",
+  "rule_text": "",
+  "section": "",
+  "panel": {
+    "outcome": "operator",
+    "why": "the reviewers disagree",
+    "voices": {
+      "claude": {
+        "verdict": "keep",
+        "constitution": false
+      },
+      "gpt": {
+        "verdict": "keep",
+        "constitution": false
+      },
+      "glm": {
+        "verdict": "delete",
+        "constitution": false
+      }
+    },
+    "attempts": 1
+  }
+}

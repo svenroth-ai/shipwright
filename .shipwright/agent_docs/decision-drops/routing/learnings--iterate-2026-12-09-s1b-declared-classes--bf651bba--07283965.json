@@ -1,0 +1,30 @@
+{
+  "file": "learnings--iterate-2026-12-09-s1b-declared-classes--bf651bba--07283965.md",
+  "target": "learnings",
+  "run_key": "iterate-2026-12-09-s1b-declared-classes",
+  "text": "- (2026-12-09) iterate S1b - classify_complexity read the bare word \"migration\" in a catalog-move amendment as a large estimate and a touches_migrations flag; the declared medium floor and the diff re-check decided. [-> iterate-2026-12-09-s1b-declared-classes]",
+  "proposal": "check",
+  "why": "it names a test or check, so code may be able to hold it",
+  "answer": "",
+  "rule_text": "",
+  "section": "",
+  "panel": {
+    "outcome": "operator",
+    "why": "the reviewers disagree",
+    "voices": {
+      "claude": {
+        "verdict": "keep",
+        "constitution": false
+      },
+      "gpt": {
+        "verdict": "keep",
+        "constitution": false
+      },
+      "glm": {
+        "verdict": "delete",
+        "constitution": false
+      }
+    },
+    "attempts": 1
+  }
+}

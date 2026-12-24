@@ -1,0 +1,30 @@
+{
+  "file": "learnings--iterate-2026-12-12-k2-cut-campaign-flow--c892f6a4--33bb068b.md",
+  "target": "learnings",
+  "run_key": "iterate-2026-12-12-k2-cut-campaign-flow",
+  "text": "- (2026-12-12) Requirements split: place the new heading in numeric order after the last requirement and before independent prose; the strict split tool inserts after the previous owner. No structural architecture changed.",
+  "proposal": "rule",
+  "why": "no cheaper handling was detected",
+  "answer": "",
+  "rule_text": "",
+  "section": "",
+  "panel": {
+    "outcome": "operator",
+    "why": "the reviewers disagree",
+    "voices": {
+      "claude": {
+        "verdict": "keep",
+        "constitution": false
+      },
+      "gpt": {
+        "verdict": "keep",
+        "constitution": false
+      },
+      "glm": {
+        "verdict": "delete",
+        "constitution": false
+      }
+    },
+    "attempts": 1
+  }
+}
