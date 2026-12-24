@@ -72,6 +72,21 @@ def test_non_json_stderr_failure_still_surfaces(
     assert "uv: command not found" in captured.err
 
 
+@pytest.mark.covers("FR-01.09")
+def test_the_regeneration_gets_time_for_a_large_repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """It took about three minutes on this repository; a 60 s limit blocked the 0.39.0 release."""
+    seen: dict = {}
+
+    class _Result:
+        returncode = 1
+        stdout = stderr = ""
+
+    monkeypatch.setattr(finalize_iterate.subprocess, "run", lambda *a, **k: seen.update(k) or _Result())
+    finalize_iterate._update_compliance(tmp_path, "some-run-id")
+
+    assert seen["timeout"] >= 600
+
+
 @pytest.mark.parametrize("malformed_generator_errors", ["failure", [None], [42]])
 def test_malformed_generator_errors_falls_back_to_stderr_without_raising(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture,
