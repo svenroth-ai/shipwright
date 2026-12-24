@@ -401,7 +401,7 @@
           "FR-01.09 — Release notes and changelog",
           "AC16"
         ],
-        "content_hash": "2dfc74b9c58aefef65b6c100105fb4cfc6666dff446e622ed364c08ca201625f"
+        "content_hash": "e8da62f9212d01ba6fc2e9790323736ca6363296d6de94f4457ba08aff496392"
       },
       "class": "outward command",
       "check": {
@@ -416,6 +416,46 @@
       ],
       "status": "passing",
       "decision": "Replayed since D116 (unit U8b): the replay runs the live Step 7 (merge-ready, then the pinned merge line); scenarios S2a and S2u merge with a merge commit, S2s squashes on a squash-only host, S2m stops on a moved base and S2h on a request that changed before the merge check (the host-side refusal of a head that moves after the check is the L1 test of merge-ready). The wording of the restart message and the guard are pinned by L1 tests of merge-ready (test_release_merge_ready*.py).",
+      "oracle": "test"
+    },
+    {
+      "id": "FR-01.09/AC17",
+      "sentence": "A release stopped on a far smaller evidence document goes on once the operator approved it, and names the approved documents.",
+      "source": {
+        "file": ".shipwright/planning/01-adopted/spec.md",
+        "heading_path": [
+          "FR-01.09 — Release notes and changelog",
+          "AC17"
+        ],
+        "content_hash": "a2b7c4fffb0dae76aa96f1b772fbd45b6a118844e49c3664176d2e543542d5b9"
+      },
+      "class": "mechanic",
+      "check": {
+        "kind": "test",
+        "id": "plugins/shipwright-changelog/tests/golden/test_promise_release.py::test_ac17_a_far_smaller_evidence_document_the_operator_approved_is_released_and_named"
+      },
+      "status": "passing",
+      "decision": "Added by the release-sync fix (#1346, #1351) with the operator's approval of the frozen-file change.",
+      "oracle": "test"
+    },
+    {
+      "id": "FR-01.09/AC18",
+      "sentence": "The release's own empty lock files do not stop it from being committed, checked and closed.",
+      "source": {
+        "file": ".shipwright/planning/01-adopted/spec.md",
+        "heading_path": [
+          "FR-01.09 — Release notes and changelog",
+          "AC18"
+        ],
+        "content_hash": "f87fba14926f68d4a36ec326206d623164e34fe004050657d5a78fe2b03237d3"
+      },
+      "class": "mechanic",
+      "check": {
+        "kind": "test",
+        "id": "plugins/shipwright-changelog/tests/golden/test_promise_release.py::test_ac18_the_releases_own_empty_lock_files_do_not_stop_it"
+      },
+      "status": "passing",
+      "decision": "Added by the release-sync fix (#1346, #1351) with the operator's approval of the frozen-file change.",
       "oracle": "test"
     },
     {
@@ -528,7 +568,7 @@
         "heading_path": [
           "Step 5.3: Fold Old Event Files"
         ],
-        "content_hash": "68e9e53a130ea94aac0813619c729ca90e467978f2cb8956b3bc3b46ee1bde0b"
+        "content_hash": "ce445784eb454fcf93f535b5a1c46482c5c920e65dcdbb15bf7310140fc54d1a"
       },
       "class": "mechanic",
       "check": {

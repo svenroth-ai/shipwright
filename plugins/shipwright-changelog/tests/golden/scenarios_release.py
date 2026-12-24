@@ -219,7 +219,45 @@ def _check_s16(kind: str):
     return check
 
 
+SHRUNK = ".shipwright/compliance/change-history.md"
+
+
+def _s20(make_project, layout: str) -> Run:
+    """AC17: the committed change history is far larger than what the project's history regenerates."""
+    s = ss.ready_release(make_project)
+    ss.commit(s, SHRUNK, "# Change history\n\n" + "| old | row |\n" * 4000, "chore: a long committed history")
+    driver = ReplayDriver()
+    version = driver.run_step("prepare", s).output["version"]
+    results = [driver.run_step(step, s, **params) for step, params in (
+        ("aggregate", {"version": version}), ("fold-events", {}), ("sync", {"version": version}), ("evidence", {"version": version}),
+        ("evidence", {"version": version, "allow_shrink": (SHRUNK,)}), ("commit-and-tag", {"version": version}))]
+    return Run(s, driver, results, {"version": version})
+
+
+def _check_s20(run: Run) -> None:
+    refused, approved = run.step("evidence").output, run.step("evidence", 1).output
+    oracle.check_ac17_approved_shrink(SHRUNK, refused, approved, f"v{run.ctx['version']}" in run.scratch.git("tag").split())
+
+
+def _s21(make_project, layout: str) -> Run:
+    """AC18: a project whose ignore file does not name the lock sidecars."""
+    s = ss.ready_release(make_project)
+    ignored = [line for line in (s.repo / ".gitignore").read_text(encoding="utf-8").splitlines() if line not in ss.ROOT_LOCKS]
+    ss.commit(s, ".gitignore", "\n".join(ignored) + "\n", "chore: lock files are not ignored here")
+    driver = ReplayDriver()
+    return Run(s, driver, release_flow(driver, s, close=True))
+
+
+def _check_s21(run: Run) -> None:
+    s = run.scratch
+    seen = [line[3:] for line in s.git("status", "--porcelain", "-uall").splitlines() if line.startswith("?? ") and line.endswith(".lock")]
+    oracle.check_ac18_own_locks({name: (s.repo / name).read_text(encoding="utf-8") for name in seen},
+                                [(r.step, r.exit_code) for r in run.results], "v1.3.0" in s.git("tag").split())
+
+
 SCENARIOS = {
+    "S20": Scenario("S20", ("legacy",), _s20, _check_s20, acs=("FR-01.09/AC17",)),
+    "S21": Scenario("S21", ("legacy",), _s21, _check_s21, acs=("FR-01.09/AC18",)),
     "S1": Scenario("S1", ("legacy", "drops"), _s1, _check_s1, acs=("FR-01.09/AC01", "FR-01.09/AC04")),
     "S1d": Scenario("S1d", ("legacy",), _s1d, _check_s1d, acs=("FR-01.09/AC01",)),
     "S1t": Scenario("S1t", ("legacy",), _s1t, _check_s1t, acs=("FR-01.09/AC01",)),

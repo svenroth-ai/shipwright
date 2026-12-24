@@ -11,6 +11,8 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+from . import release_locks
+
 
 def _covers(spec: str, path: str) -> bool:
     return path == spec.rstrip("/") or path.startswith(spec.rstrip("/") + "/")
@@ -51,7 +53,7 @@ def refusal(root: Path, specs: list[str]) -> str | None:
     if status.returncode != 0:
         return "git could not say what is in the working tree"
     prefix = (_git(root, "rev-parse", "--show-prefix").stdout or "").strip()
-    stray = outside(status.stdout, specs, prefix)
+    stray = outside(release_locks.strip(status.stdout, root), specs, prefix)
     if stray:
         return "the working tree has changes outside the release: " + ", ".join(stray[:10])
     return None

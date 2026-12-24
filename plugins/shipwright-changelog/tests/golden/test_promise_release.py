@@ -201,3 +201,30 @@ def test_ac16_when_the_main_line_moved_or_the_request_changed_after_the_check_no
     s, _, results, _, merges = _merging_release(make_project, squash_only=moved, moved=moved, late=late)
     assert results[-1].step == "merge-pr" and results[-1].exit_code != 0  # the flow ends at the merge: no tag, no page
     oracle.check_ac16_nothing_merged(merges, [p["state"] for p in s.gh_state()["prs"]])
+
+
+@pytest.mark.covers("FR-01.09/AC17")
+def test_ac17_a_far_smaller_evidence_document_the_operator_approved_is_released_and_named(make_project):
+    s = scenario_support.ready_release(make_project)
+    document = ".shipwright/compliance/change-history.md"
+    scenario_support.commit(s, document, "# Change history\n\n" + "| old | row |\n" * 4000, "chore: a long committed history")
+    driver = ReplayDriver()
+    version = driver.run_step("prepare", s).output["version"]
+    driver.run_step("aggregate", s, version=version)
+    driver.run_step("fold-events", s)
+    driver.run_step("sync", s, version=version)
+    refused = driver.run_step("evidence", s, version=version).output
+    approved = driver.run_step("evidence", s, version=version, allow_shrink=(document,)).output
+    driver.run_step("commit-and-tag", s, version=version)
+    oracle.check_ac17_approved_shrink(document, refused, approved, _tag_made(s, version))
+
+
+@pytest.mark.covers("FR-01.09/AC18")
+def test_ac18_the_releases_own_empty_lock_files_do_not_stop_it(make_project):
+    s = scenario_support.ready_release(make_project)
+    ignored = [line for line in (s.repo / ".gitignore").read_text(encoding="utf-8").splitlines() if line not in scenario_support.ROOT_LOCKS]
+    scenario_support.commit(s, ".gitignore", "\n".join(ignored) + "\n", "chore: lock files are not ignored here")
+    _, results = _flow(s, close=True)
+    seen = [line[3:] for line in s.git("status", "--porcelain", "-uall").splitlines() if line.startswith("?? ") and line.endswith(".lock")]
+    oracle.check_ac18_own_locks({name: (s.repo / name).read_text(encoding="utf-8") for name in seen},
+                                [(r.step, r.exit_code) for r in results], _tag_made(s))

@@ -251,8 +251,9 @@ def main(argv: list[str] | None = None) -> int:
                 # but the committed tree; a dirty release tree at the right
                 # HEAD sha would otherwise let uncommitted content feed that
                 # same convergence (doubt review round 5, MEDIUM).
-                dirty = _git(root, "status", "--porcelain")
-                if dirty.returncode or dirty.stdout.strip():
+                from lib import release_locks
+                dirty = _git(root, "status", "--porcelain", "-z")
+                if dirty.returncode or release_locks.strip(dirty.stdout, root).strip("\0"):
                     raise RuntimeError("release audit refuses a dirty working tree")
             result = run(a.scope, root, main_root, commit=sha, run_id=a.run_id)
         if a.summary_out:

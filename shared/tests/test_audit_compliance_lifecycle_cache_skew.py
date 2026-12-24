@@ -88,3 +88,14 @@ def test_release_scope_refuses_a_dirty_working_tree(git_origin_repo, monkeypatch
                         lambda *a, **kw: (_ for _ in ()).throw(AssertionError("must not audit")))
     assert lifecycle_tool.main(["--scope", "release", "--project-root", str(work),
                                "--commit", sha]) == 1
+
+
+@pytest.mark.covers("FR-01.09/AC18")
+def test_release_scope_is_not_refused_by_the_releases_own_lock_sidecars(git_origin_repo, monkeypatch, capsys):
+    work, _ = git_origin_repo
+    monkeypatch.setattr(lifecycle_tool, "resolve_main_repo_root", lambda _: None)
+    monkeypatch.setattr(lifecycle_tool, "_release_commit_verified", lambda *_: True)
+    monkeypatch.setattr(lifecycle_tool, "run", lambda *a, **k: {"coverage": {"complete": True}})
+    (work / "CHANGELOG.md.lock").write_text("", encoding="utf-8")
+    assert lifecycle_tool.main(["--scope", "release", "--project-root", str(work)]) == 0
+    assert "dirty working tree" not in capsys.readouterr().err

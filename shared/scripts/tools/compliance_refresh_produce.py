@@ -179,22 +179,32 @@ def converge(
 
 
 def floor_violations(
-    root: Path, payload: dict[str, bytes], *, allow_shrink: bool = False,
+    root: Path, payload: dict[str, bytes], *, allow_shrink: bool | frozenset[str] = False,
 ) -> dict[str, str]:
     """Refresh paths whose regenerated content lost material content vs ``HEAD``."""
     bad: dict[str, str] = {}
     for rel in sorted(REFRESH_SET):
         why = content_floor_violation(
-            head_blob(root, rel), payload.get(rel), allow_shrink=allow_shrink,
+            head_blob(root, rel), payload.get(rel),
+            allow_shrink=allow_shrink is True or (bool(allow_shrink) and rel in allow_shrink),
         )
         if why:
             bad[rel] = why
     return bad
 
 
+def approved_documents(values: list[str], reject) -> frozenset[str]:
+    """The ``--allow-shrink-only`` values as refresh-set paths; a name that would silently waive nothing is rejected."""
+    paths = {value.replace("\\", "/").removeprefix("./"): value for value in values}
+    unknown = sorted(value for path, value in paths.items() if path not in REFRESH_SET)
+    if unknown:
+        reject(f"--allow-shrink-only: not an evidence document: {', '.join(unknown)} (one of: {', '.join(sorted(REFRESH_SET))})")
+    return frozenset(paths)
+
+
 def produce(
     root: Path, run_id: str, base_sha: str, release: str | None, *,
-    allow_shrink: bool = False,
+    allow_shrink: bool | frozenset[str] = False,
 ) -> tuple[dict, dict[str, bytes]]:
     """Regenerate to a fixpoint and verify. Returns ``(result, payload)``.
 
@@ -268,7 +278,8 @@ def produce(
         # anyone's attention (Stage-1 spec review, HIGH-2). The strict re-run names
         # exactly the paths the lenient one forgave: the run reached here, so it
         # carries no unwaivable empty-floor violation.
-        result["allow_shrink"] = {"waived": sorted(floor_violations(root, payload))}
+        forgiven = floor_violations(root, payload)
+        result["allow_shrink"] = {"waived": sorted(forgiven), "reasons": forgiven}
     result["status"] = "ok"
     result["ci_security"] = ci_security_report(root, base_sha)
     if CI_SECURITY_SUMMARY in failed_paths(outcomes):

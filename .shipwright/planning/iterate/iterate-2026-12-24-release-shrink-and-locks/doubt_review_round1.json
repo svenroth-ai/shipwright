@@ -1,0 +1,41 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "reviewed_commit": "c7d261492a956ff3512bb93e8deeffdd70395149",
+  "trigger": "irreversible operations (git restore of worktree and index), cross-plugin import (changelog plugin loads shared/scripts/lib/release_locks.py)",
+  "doubts": [
+    {
+      "severity": "medium",
+      "lens": "reversibility",
+      "claim_under_doubt": "Restoring the manifests from HEAD loses nothing, because the preflight required them clean",
+      "disproof_attempt": "The clean check runs once, at the start of sync_release_manifests.py. The evidence refresh then runs before the restore, with a runner timeout of 600 s. If a person, IDE or parallel session edits package.json or pyproject.toml in that window (e.g. adds a dependency) and the refresh is refused, `git restore --source=HEAD --staged --worktree` discards the edit from index and worktree with no copy, and the output says only `restored: true`. This runs on every evidence failure (producer_failed, not_converged, history_unavailable, timeout, unparsable JSON), not only content_floor. Before this change the file was left in place. The manual instruction in compliance-evidence.md for `restored: false` has the same effect without telling the operator to look at the diff first.",
+      "file": "plugins/shipwright-changelog/scripts/lib/release_sync.py",
+      "what_would_resolve_it": "Record each manifest's bytes right after the manifest sync. Restore only the files that still hold those bytes; otherwise leave the file, report `restored: false` and name the path. Add a test where the fake evidence step edits the manifest. In the reference, tell the operator to check `git diff HEAD -- <path>` first. Or rebut in writing why the window is acceptable."
+    },
+    {
+      "severity": "medium",
+      "lens": "boundary-contract",
+      "claim_under_doubt": "The waiver covers what the operator approved",
+      "disproof_attempt": "The approval is bound to a path, not to the result that was shown. The operator sees 'regenerated to N bytes, under 50%' and approves. The rerun regenerates from scratch, and floor_violations then waives the ratio floor for that path at any non-empty size. If a collector returns nothing on the rerun and renders a well-formed document with no rows (the case the floor exists for), the file passes although the operator approved a much larger one. The same waiver goes to the second produce pass in release_audit_candidate.run. `evidence.waived` lists paths only, no sizes, so the closing report does not reveal the difference.",
+      "file": "shared/scripts/tools/compliance_refresh_produce.py",
+      "what_would_resolve_it": "At minimum, report the reason with byte counts for each waived document (floor_violations already returns it) and have the skill compare it with the approved figure before commit-and-tag. Stronger: bind the approval to the approved size. Or rebut in writing that a path-level approval is the accepted contract."
+    },
+    {
+      "severity": "low",
+      "lens": "hidden-coupling",
+      "claim_under_doubt": "A refused sync keeps its event file in the run state, so a rerun is not stopped by the first attempt's leftovers",
+      "disproof_attempt": "The new code patches `events_pathspec` on refusal, but release_concurrent.CARRIED (line 30), the list a take-over of the same version copies, holds consumed_drops, tree_before, evidence_pathspec, manifest_pathspec and routing_paths, not events_pathspec. Sequence: an automatic release is refused with content_floor, which this change says must stop without an operator; the operator then runs `prepare --take-over-release` and an approved sync. The first attempt's grade_snapshot drop is already in events_before, so it is not counted as written, and the kept list is empty. commit-and-tag then stops with unrelated_changes on that drop. The omission predates this change, but the new refuse-then-approve flow leads into it. Found by reading, not executed.",
+      "file": "plugins/shipwright-changelog/scripts/lib/release_concurrent.py",
+      "what_would_resolve_it": "Add events_pathspec to CARRIED with a test of refused sync, take-over, approved sync, commit. Or show that a take-over cannot follow a refused sync."
+    },
+    {
+      "severity": "low",
+      "lens": "boundary-contract",
+      "claim_under_doubt": "An empty untracked lock file does not stop any of the four checks",
+      "disproof_attempt": "commit_and_tag and candidate_scope.refusal run `git status` with `-uall`, but release_locks._own_entries runs its own `git status` without it. With `status.showUntrackedFiles=no` in the user's git config, the caller lists the locks while the helper gets no entries and drops nothing, so commit-and-tag still stops with unrelated_changes on CHANGELOG.md.lock. It fails closed, so there is no safety loss, but #1351 stays open for those users. Found by reading, not executed.",
+      "file": "shared/scripts/lib/release_locks.py",
+      "what_would_resolve_it": "Pass `-uall` in _own_entries (the pathspec is already limited to the two root files, so callers without -uall are unaffected in the normal case) and add a test with that config set. Or rebut as out of scope."
+    }
+  ],
+  "summary": "4 doubts: 2 medium, 2 low, no high. Static review only; no tests were run. The restore can silently discard a manifest edit made while the evidence refresh runs, and the shrink approval is bound to a path rather than to the size the operator saw. Attacked along reversibility, concurrency and ordering, boundary and contract, and hidden coupling. No failure found in: the lock exemption letting real work through (content, tracked, other name, other folder and rename second names all stay findings), subfolder path prefixes, the waiver reaching the empty floor, or unapproved documents being waived. Implementer must fix or rebut each before commit."
+}

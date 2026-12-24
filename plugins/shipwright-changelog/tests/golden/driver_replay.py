@@ -30,7 +30,7 @@ from typing import Any, Sequence
 
 import golden_trace as gt
 
-from .replay_commands import CITES, COMMIT_AND_TAG, EVENT_MAIN, EVENT_PR, PLUGIN, SHARED, fill
+from .replay_commands import CITES, COMMIT_AND_TAG, EVENT_MAIN, EVENT_PR, PLUGIN, SHARED, fill, own_lock, shrink_args, shrink_said
 
 STEPS = frozenset({"prepare", "aggregate", "preview", "fold-events", "sync", "evidence", "commit-and-tag",
                    "push-branch", "open-pr", "record-event", "merge-pr", "push-tags", "release-page", "close-phase"})
@@ -222,16 +222,16 @@ class ReplayDriver:
         return gt.StepResult("sync", done.returncode, {"status": info.get("status", "failed"), "version": info.get("version"),
                                                        "pathspec": self.state["manifests"]})
 
-    def step_evidence(self, scratch: Any, version: str) -> gt.StepResult:
+    def step_evidence(self, scratch: Any, version: str, allow_shrink: Sequence[str] = ()) -> gt.StepResult:
         before = _event_bytes(scratch.repo)
         done = self._run("evidence", scratch, _uv(SHARED / "scripts/tools/refresh_compliance_docs.py", "--project-root",
-                                                  str(scratch.repo), "--stage", "--release", f"v{version}"))
+                                                  str(scratch.repo), "--stage", "--release", f"v{version}", *shrink_args(allow_shrink)))
         after = _event_bytes(scratch.repo)  # stop 3 (D23): the event files this call wrote (its `grade_snapshot`)
         self.state["events"] = sorted({*self.state.get("events", []), *(p for p, h in after.items() if before.get(p) != h)})
         info = _json(done.stdout)
         self.state["evidence"] = info.get("evidence_pathspec", [])
-        return gt.StepResult("evidence", done.returncode, {"status": info.get("status", "failed"),
-                                                           "pathspec": self.state["evidence"]})
+        said = shrink_said(info.get("violations"), info.get("allow_shrink", {}).get("waived", []), allow_shrink)
+        return gt.StepResult("evidence", done.returncode, {"status": info.get("status", "failed"), "pathspec": self.state["evidence"], **said})
 
     # ---- Step 6 ----------------------------------------------------------------------------
     def _release_pathspec(self, scratch: Any) -> tuple[list[str], list[str], list[str]]:
@@ -249,7 +249,7 @@ class ReplayDriver:
     def _unrelated(self, scratch: Any, paths: Sequence[str]) -> list[str]:
         """D25 (operator 2026-11-26): the changed paths (staged, unstaged, untracked) no release path covers."""
         prefix = scratch.run(["git", "rev-parse", "--show-prefix"]).stdout.strip()  # status names paths from the work tree's top
-        changed = [line[3:] for line in scratch.run(["git", "status", "--porcelain", "-uall"]).stdout.splitlines() if len(line) > 3]
+        changed = [line[3:] for line in scratch.run(["git", "status", "--porcelain", "-uall"]).stdout.splitlines() if len(line) > 3 and not own_lock(scratch.repo, line)]
         return [side for path in changed for side in path.split(" -> ")
                 if not side.startswith(prefix) or not any(_under(spec, side[len(prefix):]) for spec in paths)]
 

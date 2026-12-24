@@ -114,3 +114,20 @@ def fill(script: str, **values: str) -> str:
     if left:
         raise KeyError(f"unfilled replay markers: {left}")
     return script
+
+
+def own_lock(repo: Path, line: str) -> bool:
+    """AC18 (#1351): an untracked, empty lock sidecar the release itself leaves at the project root is no unrelated change."""
+    name = line[3:]
+    return line.startswith("?? ") and name in ("CHANGELOG.md.lock", "shipwright_events.jsonl.lock") and (repo / name).stat().st_size == 0
+
+
+def shrink_args(approved) -> list[str]:
+    """AC17: the refresh flag, once per document the operator approved."""
+    return [a for document in approved for a in ("--allow-shrink-only", document)]
+
+
+def shrink_said(violations, waived, approved) -> dict:
+    """What an evidence step says about shrunk documents. Nothing on an ordinary run, so its trace is as it was."""
+    said = {"named": sorted(violations)} if violations else {}
+    return {**said, "waived": waived} if approved else said

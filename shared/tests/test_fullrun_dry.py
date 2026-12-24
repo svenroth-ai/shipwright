@@ -81,11 +81,11 @@ def _build(tmp_path, home, monkeypatch, scenario: str, layout: str | None = None
 EQUAL = [("S1", "legacy"), ("S1", "drops"), ("S1d", None), ("S1t", None), ("S2g", "legacy"), ("S2g", "drops"), ("S2a", "legacy"),
          ("S2a", "drops"), ("S2u", "legacy"), ("S2u", "drops"), ("S5a", None), ("S5b", None), ("S11a", None), ("S12a", None),
          ("S12b", None), ("S12c", None), ("S14a", None), ("S14b", None), ("S14c", None), ("S14d", None), ("S14e", None),
-         ("S15", None), ("S16a", None), ("S16b", None), ("S16c", None), ("S16d", None)]
+         ("S15", None), ("S16a", None), ("S16b", None), ("S16c", None), ("S16d", None), ("S21", None)]
 _STEP = "built at a single step (the scenario's own test drives the steps one by one): dry refuses it"
 _HOOK = "a fault hook runs between two steps in the golden test and cannot be rebuilt from run.json: dry refuses it"
 BY_DESIGN = {**{i: _STEP for i in ("S3", "S3b", "S3c", "S4", "S6", "S7a", "S7b", "S7c", "S8", "S8b", "S9", "S10",
-                                   "S17a", "S17b", "S18a", "S18b", "S18c", "S19")},
+                                   "S17a", "S17b", "S18a", "S18b", "S18c", "S19", "S20")},
              **{i: _HOOK for i in ("S2h", "S2m", "S2s", "S11b", "S16e", "S16f")},
              "S13": "a dispatched run that waits for a person's merge and resumes in a second pass: dry replays one pass"}
 

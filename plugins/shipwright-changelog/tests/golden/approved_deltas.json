@@ -889,5 +889,173 @@
       "reason": "gebe es dir frei",
       "ref": "chat 2026-12-08, campaign agent-docs unit A5, run iterate-2026-12-08-a5-supersede-answer"
     }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/skills/changelog/SKILL.md",
+    "field": "sha256",
+    "before": "56a36b8edc09f7c15a4aecf508d566320860bf3f4bdd69ada6ec8b1b38b27de4",
+    "after": "6177de55107dda7a0a6df8c9381deae31aeae9aa8795a4181e7a60fd25b1e96c",
+    "approver": "operator, in chat, answering 'Gibst du die Änderung der eingefrorenen Prüfdateien so frei?': \"Ja\"",
+    "date": "2026-12-24",
+    "source": "iterate-2026-12-24-release-shrink-and-locks",
+    "authority": {
+      "kind": "chat",
+      "reason": "Ja (to: change the frozen changelog check files for AC17 and AC18: two new test flows, and the two changed instruction texts)",
+      "ref": "chat 2026-12-24, run iterate-2026-12-24-release-shrink-and-locks"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/skills/changelog/references/compliance-evidence.md",
+    "field": "sha256",
+    "before": "eaf617435c3c9c72d3c5e5edd41e6e324de33254e7b1e54d16a8514bb54d9f18",
+    "after": "99f028e94d586315811f8aa69c8c9890abf7b1c6e6ab67f08a4df1fd230cd9c8",
+    "approver": "operator, in chat, answering 'Gibst du die Änderung der eingefrorenen Prüfdateien so frei?': \"Ja\"",
+    "date": "2026-12-24",
+    "source": "iterate-2026-12-24-release-shrink-and-locks",
+    "authority": {
+      "kind": "chat",
+      "reason": "Ja (to: change the frozen changelog check files for AC17 and AC18: two new test flows, and the two changed instruction texts)",
+      "ref": "chat 2026-12-24, run iterate-2026-12-24-release-shrink-and-locks"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/driver_cli.py",
+    "field": "sha256",
+    "before": "cdb5e4440c19b127ebc4a1e2e481706b0f015ccf2707df19d8c1307d654c502a",
+    "after": "cf3b7b003e680cff0f70315f9397e881f5099578efd0eb7041785b8f505eca18",
+    "approver": "operator, in chat, answering 'Gibst du die Änderung der eingefrorenen Prüfdateien so frei?': \"Ja\"",
+    "date": "2026-12-24",
+    "source": "iterate-2026-12-24-release-shrink-and-locks",
+    "authority": {
+      "kind": "chat",
+      "reason": "Ja (to: change the frozen changelog check files for AC17 and AC18: two new test flows, and the two changed instruction texts)",
+      "ref": "chat 2026-12-24, run iterate-2026-12-24-release-shrink-and-locks"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/driver_replay.py",
+    "field": "sha256",
+    "before": "bc433c170fc74f9eacf557b1f385f2f03ffc13b9460983f3b0758f7c10ba21b0",
+    "after": "0df0dd1d75a5ab9f4f3f8c374636b6883ee476a245f21f613ba6c68620c7f62b",
+    "approver": "operator, in chat, answering 'Gibst du die Änderung der eingefrorenen Prüfdateien so frei?': \"Ja\"",
+    "date": "2026-12-24",
+    "source": "iterate-2026-12-24-release-shrink-and-locks",
+    "authority": {
+      "kind": "chat",
+      "reason": "Ja (to: change the frozen changelog check files for AC17 and AC18: two new test flows, and the two changed instruction texts)",
+      "ref": "chat 2026-12-24, run iterate-2026-12-24-release-shrink-and-locks"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/oracle.py",
+    "field": "sha256",
+    "before": "2c7623aebaf036cb50c621787b8a709bd95fb3b18fb1f538ff61feeab6ed6a28",
+    "after": "5170c942d9a1f158028f653337359b31e7f819525553281b78c18aff22cc0f56",
+    "approver": "operator, in chat, answering 'Gibst du die Änderung der eingefrorenen Prüfdateien so frei?': \"Ja\"",
+    "date": "2026-12-24",
+    "source": "iterate-2026-12-24-release-shrink-and-locks",
+    "authority": {
+      "kind": "chat",
+      "reason": "Ja (to: change the frozen changelog check files for AC17 and AC18: two new test flows, and the two changed instruction texts)",
+      "ref": "chat 2026-12-24, run iterate-2026-12-24-release-shrink-and-locks"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/promise.lock.json",
+    "field": "sha256",
+    "before": "6baae342f7c7c217ce88dc82682b1852e00462dcd72dce96c956ab097506e77a",
+    "after": "c4f27a435634f436b51780e757caf99517164d0326702fab911be622e5bf29ad",
+    "approver": "operator, in chat, answering 'Gibst du die Änderung der eingefrorenen Prüfdateien so frei?': \"Ja\"",
+    "date": "2026-12-24",
+    "source": "iterate-2026-12-24-release-shrink-and-locks",
+    "authority": {
+      "kind": "chat",
+      "reason": "Ja (to: change the frozen changelog check files for AC17 and AC18: two new test flows, and the two changed instruction texts)",
+      "ref": "chat 2026-12-24, run iterate-2026-12-24-release-shrink-and-locks"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/replay_commands.py",
+    "field": "sha256",
+    "before": "afcac88101ea3f602434fe549a634821127ea7812d859fa272c8f76348972eb9",
+    "after": "0706778949d9b5b440678251141d5df11ad7af428c0ccd8b1549d53acd8494e4",
+    "approver": "operator, in chat, answering 'Gibst du die Änderung der eingefrorenen Prüfdateien so frei?': \"Ja\"",
+    "date": "2026-12-24",
+    "source": "iterate-2026-12-24-release-shrink-and-locks",
+    "authority": {
+      "kind": "chat",
+      "reason": "Ja (to: change the frozen changelog check files for AC17 and AC18: two new test flows, and the two changed instruction texts)",
+      "ref": "chat 2026-12-24, run iterate-2026-12-24-release-shrink-and-locks"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/scenarios_release.py",
+    "field": "sha256",
+    "before": "4441d8b8e57d9f98106f6781ac3633f48655c57de4b674b0e8e10307d1db9456",
+    "after": "8fd5b7823e1af3545ea44a8d7cd033699e58959713009b15e4d250a48d30708c",
+    "approver": "operator, in chat, answering 'Gibst du die Änderung der eingefrorenen Prüfdateien so frei?': \"Ja\"",
+    "date": "2026-12-24",
+    "source": "iterate-2026-12-24-release-shrink-and-locks",
+    "authority": {
+      "kind": "chat",
+      "reason": "Ja (to: change the frozen changelog check files for AC17 and AC18: two new test flows, and the two changed instruction texts)",
+      "ref": "chat 2026-12-24, run iterate-2026-12-24-release-shrink-and-locks"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/test_promise_release.py",
+    "field": "sha256",
+    "before": "2a14cd3e4022d2599587437cb534f2250c3828222dff58c26e9d5df7a3ac2a1c",
+    "after": "76296bc4de303426d2d1392ed66848ef969e82660bd910431f20a5450f8acb19",
+    "approver": "operator, in chat, answering 'Gibst du die Änderung der eingefrorenen Prüfdateien so frei?': \"Ja\"",
+    "date": "2026-12-24",
+    "source": "iterate-2026-12-24-release-shrink-and-locks",
+    "authority": {
+      "kind": "chat",
+      "reason": "Ja (to: change the frozen changelog check files for AC17 and AC18: two new test flows, and the two changed instruction texts)",
+      "ref": "chat 2026-12-24, run iterate-2026-12-24-release-shrink-and-locks"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/test_scenario_index.py",
+    "field": "sha256",
+    "before": "eaf027d5ca0caa938773c75cbd1691abd14db6f1cb7b020b42007670d07a45bb",
+    "after": "8c88557869f346311f65318bd28e931fb0c3a9fe808591c65cabb2ebec17b14a",
+    "approver": "operator, in chat, answering 'Gibst du die Änderung der eingefrorenen Prüfdateien so frei?': \"Ja\"",
+    "date": "2026-12-24",
+    "source": "iterate-2026-12-24-release-shrink-and-locks",
+    "authority": {
+      "kind": "chat",
+      "reason": "Ja (to: change the frozen changelog check files for AC17 and AC18: two new test flows, and the two changed instruction texts)",
+      "ref": "chat 2026-12-24, run iterate-2026-12-24-release-shrink-and-locks"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/test_scenarios_release.py",
+    "field": "sha256",
+    "before": "05b8fadb9813361d57155eb58dc3de180b187d8bcf12d8795f342b0afb65d047",
+    "after": "d72d558a33d5ad93dfd71b2969a0612369803aa15bef8e347204d6ca21dc22ca",
+    "approver": "operator, in chat, answering 'Gibst du die Änderung der eingefrorenen Prüfdateien so frei?': \"Ja\"",
+    "date": "2026-12-24",
+    "source": "iterate-2026-12-24-release-shrink-and-locks",
+    "authority": {
+      "kind": "chat",
+      "reason": "Ja (to: change the frozen changelog check files for AC17 and AC18: two new test flows, and the two changed instruction texts)",
+      "ref": "chat 2026-12-24, run iterate-2026-12-24-release-shrink-and-locks"
+    }
+  },
+  {
+    "scenario": "plugins/shipwright-changelog/tests/golden/golden.lock.json",
+    "field": "sha256",
+    "before": "87a66579fda531f0368ae9b13b6187c94630a004ff3e95b73f447db1f9466a80",
+    "after": "4a20bec453db69e30e2172a16478010b9da5930252a0d470de5f58fefa739247",
+    "approver": "operator, in chat, answering 'Gibst du die Änderung der eingefrorenen Prüfdateien so frei?': \"Ja\"",
+    "date": "2026-12-24",
+    "source": "iterate-2026-12-24-release-shrink-and-locks",
+    "authority": {
+      "kind": "chat",
+      "reason": "Ja (to: change the frozen changelog check files for AC17 and AC18: two new test flows, and the two changed instruction texts)",
+      "ref": "chat 2026-12-24, run iterate-2026-12-24-release-shrink-and-locks"
+    }
   }
 ]

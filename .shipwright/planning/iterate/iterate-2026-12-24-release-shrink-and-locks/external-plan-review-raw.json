@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "## Findings\n\n- **Category: approach / Severity: medium**\n  **Finding:** `release_commit.commit_and_tag` is loaded \"by file path, as the plugin does for other shared modules\" \u2014 this implies the release script already has a pattern for that, but if `commit_and_tag` lives in a tool that imports shared modules via its own path resolution, ensure the loader handles the new module consistently. If any of the four call sites can't import `release_locks` the same way (e.g., `candidate_scope` or the audit run from a different working directory), the strip silently won't happen and checks regress to failing on locks again \u2014 the failure mode is invisible.\n  **Suggestion:** Centralize the import (single import helper or package-relative import) and add a test that exercises each of the four checks from a realistic working directory, not just the repo root.\n\n- **Category: edge-case / Severity: medium**\n  **Finding:** The helper strips entries by matching `?? <prefix><name>` in porcelain output. `git status --porcelain` output for untracked files varies (`?? path` with trailing spaces, quoting of paths with special characters, `--porcelain=v1` vs `v1 -z`). The spec explicitly names \"both separators,\" so the plan must parse correctly for both; the mini-plan doesn't mention the `-z`/NUL case or quoted paths. Also \"empty\" needs a defined meaning: zero bytes vs. whitespace/newline-only \u2014 the lock helper's writer will determine which.\n  **Suggestion:** State which porcelain format each caller uses; define empty as exactly 0 bytes; test with `-z` if any caller uses it.\n\n- **Category: risk / Severity: medium**\n  **Finding:** For `release_close` the plan says \"with the work-tree prefix,\" implying path prefixes differ per call site (project root vs. work tree). Any mismatch between the prefix passed and the actual location git reports causes the strip to miss (lock still blocks) or, worse, if the match is too loose, to strip a lock that is *not* at the root \u2014 violating the acceptance criterion \"another folder still stops them.\"\n  **Suggestion:** Make the helper itself compute the path relative to the tree root from the porcelain entry and the cwd, rather than trusting each caller's prefix string.\n\n- **Category: approach / Severity: low**\n  **Finding:** \"non-symlink\" check is good, but TOCTOU: the file could be written between the stat and the check's decision. Low impact for this tool, but if a concurrent refresh holds a real lock, the check may pass while the lock has content moments later.\n  **Suggestion:** Acceptable as-is; note it in a comment. Alternatively re-stat after stripping decisions.\n\n- **Category: risk / Severity: low**\n  **Finding:** `--allow-shrink` flows into `refresh_compliance_docs.py` \u2014 the plan says \"put `violations` and `allow_shrink.waived` into the sync output\" but doesn't state that the CLI switch must be strictly opt-in everywhere (no config/env default). An environment variable or config fallback would let an unattended release silently shrink.\n  **Suggestion:** Confirm the flag is CLI-only with no persisted default; add a test asserting the default path is unchanged.\n\n- **Category: dependency / Severity: low**\n  **Finding:** The acceptance criterion \"A lock file with content... still stops them\" and \"a tracked one still stops them\" are listed but the test plan says \"each of the four checks\" \u2014 ensure the tests cover the *negative* cases (content, tracked, wrong name, wrong dir) for all four call sites, not just the happy path. Four call sites \u00d7 six lock states is the real test matrix.\n  **Suggestion:** Enumerate the matrix explicitly in the test plan to avoid only the empty-untracked case being tested.\n\n- **Category: edge-case / Severity: low**\n  **Finding:** The skill instruction says unattended runs stop on `content_floor`. If `release.py sync` is ever run in CI or automation, there's no documented non-interactive answer \u2014 that's correct behavior per spec, but the sync output should make the stop reason machine-readable (it does \u2014 `violations`), so verify the skill and any automation docs agree on that contract.\n  **Suggestion:** Document the `violations` field shape in `references/compliance-evidence.md` alongside the prose.\n\n## Overall assessment\n\nThe approach is sound: a single, narrowly-scoped strip helper plus a clean flag pass-through matches the acceptance criteria, and the rejected alternative is rightly rejected. The main risks are around porcelain parsing variants and per-call-site path/prefix handling \u2014 tighten those and enumerate the full test matrix, and this is ready to ship.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "1. **Category** risk \u00b7 **Severity** medium  \n   **Finding.** A refused evidence refresh may exit nonzero before `release_sync` reaches its JSON parsing or output code. Adding `violations` to the success payload alone would leave operators without the document names and reasons they need to decide whether to approve a waiver.  \n   **Suggestion.** Parse and surface structured diagnostics on the refusal path while preserving the failed sync status. Test the CLI with a nonzero `content_floor` response and a successful waiver response, asserting the document names and refusal reasons where applicable.\n\n2. **Category** edge-case \u00b7 **Severity** medium  \n   **Finding.** When a check runs from the repository root and the project lives in a subdirectory, Git\u2019s default untracked reporting can collapse a wholly untracked directory into one entry. The filter then never sees the lock path, and the check can still fail if the lock is the only untracked file in that directory.  \n   **Suggestion.** Use `--untracked-files=all` wherever a prefixed check can receive collapsed entries. Add a real-Git test with a nested project, then add an unrelated file alongside the empty lock and verify that the check refuses the tree.\n\n3. **Category** approach \u00b7 **Severity** medium  \n   **Finding.** The `strip(porcelain, root, prefix, sep)` contract leaves record parsing underspecified. In NUL-delimited porcelain, a rename or copy has a second pathname field. Treating each separator-delimited field as an independent status entry can drop that pathname if it looks like `?? CHANGELOG.md.lock`.  \n   **Suggestion.** Reuse an existing porcelain parser if available. Otherwise, preserve both fields of NUL-delimited rename and copy records and filter only actual untracked records. Verify that newline-delimited output handles Git-quoted paths for nested project prefixes.\n\nThe explicit shrink override and shared lock filter are proportionate to the change. Verify refusal diagnostics through the CLI and preserve Git\u2019s record boundaries before shipping. I reviewed the supplied plan because workspace inspection was blocked.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-24-release-shrink-and-locks",
+    "at": "2026-12-24T00:55:22.478361+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

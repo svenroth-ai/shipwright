@@ -1,0 +1,4 @@
+{"items": [
+ {"kind": "add", "owner_fr": "FR-01.09", "new_text": "Given a release stops because a regenerated evidence document is far smaller than the committed one, when the operator has approved it and continues the release with the override, then the release goes on and names the documents the override covered."},
+ {"kind": "add", "owner_fr": "FR-01.09", "new_text": "Given the release's own steps left empty lock files beside the changelog and the event log, when the release is committed, checked and closed, then those files do not stop it."}
+]}

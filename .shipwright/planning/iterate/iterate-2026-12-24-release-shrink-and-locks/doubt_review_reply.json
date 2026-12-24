@@ -1,0 +1,8 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "reviewed_commit": "9b14ee5f45945fd6df455cf3f28a2ec5016b2c17",
+  "trigger": "re-check of the fix for the stale allow_shrink assertions (test-only diff since f0010a72c)",
+  "doubts": [],
+  "summary": "No open doubts. Both stale assertions now match what produce() returns: the first requires the waived document and a reason for exactly that document, the second requires both to be empty. The diff changes only these two lines in one test file, and my earlier search of all Python files found no other exact comparison of that dict. Static review only: I ran no tests. The 13 passes for that file are the implementer's report, and the whole shared/tests root has not been run at this commit, so the full F0 run still has to be green before merge. Two limits I accept rather than list as doubts: the shrink approval is bound to a path, with the size comparison left to the skill text, and a sub-second gap remains between the manifest byte comparison and the git restore."
+}

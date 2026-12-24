@@ -1,0 +1,1 @@
+{"run_id": "iterate-2026-12-24-release-shrink-and-locks", "goal": "A release passes a legitimate evidence shrink after the operator's yes and is not stopped by its own lock files", "reason": "Both stopped real releases with no way forward through the release tool", "ref": "#1346, #1351"}
