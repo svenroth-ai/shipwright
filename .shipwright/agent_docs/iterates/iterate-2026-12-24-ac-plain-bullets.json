@@ -1,0 +1,63 @@
+{
+  "run_id": "iterate-2026-12-24-ac-plain-bullets",
+  "date": "2026-12-24T09:36:00.823883Z",
+  "event_at": "2026-12-24T07:36:52.137129+00:00",
+  "type": "bug",
+  "complexity": "small",
+  "prior_source": "keyword",
+  "branch": "iterate/ac-plain-bullets",
+  "spec": ".shipwright/planning/iterate/2026-12-24-ac-plain-bullets.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-24-ac-plain-bullets",
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [],
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "Plain bullets count as criteria until the first numbered one",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_ac_catalog_shapes.py::test_plain_bullets_as_adopt_writes_them_are_criteria_until_the_requirement_numbers_one"
+      },
+      {
+        "behavior": "A criterion added as a plain bullet matches its frozen record",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_ac_catalog_shapes.py::test_a_criterion_added_as_a_plain_bullet_matches_its_frozen_record"
+      },
+      {
+        "behavior": "Adding a marked criterion keeps the plain ones above it",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_ac_catalog_shapes.py::test_adding_a_marked_criterion_keeps_the_plain_ones_above_it"
+      },
+      {
+        "behavior": "A subsection inside a requirement keeps its plain bullets",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_ac_catalog_shapes.py::test_a_subsection_inside_a_requirement_keeps_its_plain_bullets"
+      },
+      {
+        "behavior": "A placeholder bullet does not satisfy the Must-requirement gate",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_fr_scope_check.py::test_a_placeholder_bullet_does_not_count_as_the_criterion_a_must_requirement_needs"
+      }
+    ],
+    "counts": {
+      "testable": 5,
+      "tested": 5,
+      "untestable": 0,
+      "untested_testable": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run python .shipwright/runs/iterate-2026-12-24-ac-plain-bullets/probe.py",
+    "exit_code": 0,
+    "tests_run": 2,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\ac-plain-bullets\\.shipwright\\runs\\iterate-2026-12-24-ac-plain-bullets\\surface_verification.log",
+    "timestamp": "2026-12-24T09:34:31.905Z",
+    "attempts": 1
+  }
+}

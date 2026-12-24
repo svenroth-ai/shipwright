@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-24-ac-plain-bullets",
+  "date": "2026-12-24",
+  "section": "shared/scripts/lib/ac_catalog.py",
+  "title": "Plain bullets are acceptance criteria until a numbered one",
+  "context": "The adopt command writes each criterion as a plain bullet, but the catalog reader only read numbered, parenthesised and checkbox bullets, so adopted projects showed requirements without criteria (issue 1349).",
+  "decision": "A plain bullet in a requirement's own section counts as a criterion until that requirement's first numbered one; after it, it is a note. The criterion gate ignores placeholder-only bullets.",
+  "consequences": "Numbered specs read as before. In other projects a note written as a plain bullet before the first numbered criterion is counted.",
+  "rationale": "One pass keeps a base-to-head comparison free of false removals when a numbered criterion is appended.",
+  "rejected": "Deciding per requirement whether it is numbered: appending a marked criterion then reported the plain ones as removed.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

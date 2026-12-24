@@ -46,6 +46,72 @@ _ADOPTED = """### FR-01.01 — Org-chart validation
 _TABLE_ONLY = "| FR-01.01 | The system SHALL initialize a project | Must |\n| FR-01.02 | The system SHALL connect to a database | Must |\n\n- [ ] All tables use a prefix\n"
 
 
+_ADOPT_WRITES = """## Constraints
+
+- **C-01**: no constraint is a criterion
+
+## Acceptance Criteria
+
+### FR-01.01 — Org-chart validation
+
+_Source: tests._
+
+- Given a document declaring version two, when it is validated, then it is accepted.
+  It continues on a second line.
+- rejects a cycle of manages links
+
+### FR-01.02 — Task detail
+
+- (E) [AC01] Given a viewer, when opened, then three panes show.
+- A note about the panes.
+- (E) [AC02] Given a viewer, when closed, then the list shows.
+"""
+
+
+@pytest.mark.covers("FR-01.11/AC49")
+def test_plain_bullets_as_adopt_writes_them_are_criteria_until_the_requirement_numbers_one():
+    acs, _ = cat.parse_catalog(_ADOPT_WRITES)
+    assert set(acs) == {"FR-01.01.AC01", "FR-01.01.AC02", "FR-01.02.AC01", "FR-01.02.AC02"}
+    assert "second line" in acs["FR-01.01.AC01"] and cat.ac_body(acs["FR-01.01.AC02"]) == "rejects a cycle of manages links"
+    assert "note" not in acs["FR-01.02.AC01"] + acs["FR-01.02.AC02"]  # after a numbered criterion a plain bullet is a note
+
+
+@pytest.mark.covers("FR-01.11/AC49")
+@pytest.mark.parametrize(("head", "sub"), [("### FR-01.01 — A", "### Open questions"), ("**FR-01.01: A**", "### Open questions"), ("**FR-01.01: A**", "#### Open questions")])
+def test_a_plain_bullet_under_a_later_heading_is_not_a_criterion_of_the_requirement_above(head, sub):
+    acs, _ = cat.parse_catalog(f"{head}\n\n- first\n\n{sub}\n\n- a note\n")
+    assert list(acs) == ["FR-01.01.AC01"] and "note" not in acs["FR-01.01.AC01"]
+
+
+@pytest.mark.covers("FR-01.11/AC49")
+def test_adding_a_marked_criterion_keeps_the_plain_ones_above_it():
+    base = "### FR-01.01 — A\n\n- one\n- two\n"
+    before, after = cat.catalog_texts(base), cat.catalog_texts(base + "- (E) [AC03] three\n")
+    assert list(before) == ["FR-01.01.AC01", "FR-01.01.AC02"] and {k: after[k] for k in before} == before and len(after) == 3
+
+
+@pytest.mark.covers("FR-01.11/AC49")
+def test_a_numbered_bullet_in_a_later_section_does_not_switch_off_the_plain_ones():
+    acs, _ = cat.parse_catalog("**FR-01.01: A**\n\n### Later\n\n- [AC07] elsewhere\n\n**FR-01.02: B**\n\n- kept\n")
+    assert "FR-01.02.AC01" in acs
+
+
+@pytest.mark.covers("FR-01.11/AC49")
+def test_a_subsection_inside_a_requirement_keeps_its_plain_bullets():
+    acs, _ = cat.parse_catalog("### FR-01.01 — A\n\n#### Errors\n\n- first\n")
+    assert list(acs) == ["FR-01.01.AC01"]
+
+
+@pytest.mark.covers("FR-01.11/AC49")
+def test_a_criterion_added_as_a_plain_bullet_matches_its_frozen_record():
+    base = "### FR-01.01 — Org\n\n- Given a file, when read, then it is shown.\n"
+    added = "Given a saved draft, when the app restarts, then the draft survives a restart"
+    before, after = cat.catalog_texts(base), cat.catalog_texts(base + f"- {added}\n")
+    changed = {k: v for k, v in after.items() if before.get(k) != v}
+    assert list(changed) == ["FR-01.01.AC02"]
+    assert ar.freeze_differences([{"kind": "add", "new_text": added}], changed, set(), before) == []
+
+
 @pytest.mark.covers("FR-01.11/AC49")
 def test_the_parser_reads_this_repos_shape_the_greenfield_shape_adopted_repos_and_table_only_specs():
     acs, frs = cat.parse_catalog(_BASE_SPEC)

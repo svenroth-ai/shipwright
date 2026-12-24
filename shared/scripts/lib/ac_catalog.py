@@ -2,7 +2,7 @@
 
 The shapes: ``### FR-01.03 - Title`` (this repo and adopted repos), the greenfield generator's
 ``**FR-01.03: Title**`` and requirement-table rows; criteria ``- [AC05] ...`` / ``- (E) [AC05] ...`` (the marker is the
-id), unmarked ``- (E) ...`` and ``- [ ] ...`` (numbered by position, the order the id minter gives). A catalog that has
+id), unmarked ``- (E) ...``, ``- [ ] ...`` and, before an FR's first ``[ACnn]`` criterion, ``- text`` (numbered by position). A catalog that has
 text but no readable FR is flagged ``unparsed`` so callers skip instead of asking or refusing. Stdlib only.
 """
 
@@ -20,6 +20,7 @@ _FR_BOLD = re.compile(r"^\*\*(FR-\d+\.\d+)\s*[:—–-]\s*(.*?)\*\*\s*$")  # "**
 _FR_ROW = re.compile(r"^\|\s*(FR-\d+\.\d+)\s*\|([^|]*)\|?")  # a requirements table row
 _AC_MARKED = re.compile(r"^-\s+(?:\([A-Z]\)\s+)?\[AC(\d+)\]")
 _AC_PLAIN = re.compile(r"^-\s+(?:\[[ xX]\]|\([A-Z]\))\s")  # "- [ ] text" (greenfield) or "- (E) text" (adopted, not yet minted)
+_AC_BARE = re.compile(r"^-\s+\S")  # "- text", as the adopt command writes a criterion
 _GENERIC_GROUPS = frozenset({"adopted"})  # what the adopt command writes for every FR of a brownfield repo: it names no part
 _STOP = frozenset("this that with from when then given have been will into than their there which what where while must does each also only more some such over under after before about other without within".split())
 
@@ -42,15 +43,26 @@ def parse_catalog(spec_text: str) -> tuple[dict[str, str], dict[str, str]]:
 
     FR headings: ``### FR-01.03 - Title``, the greenfield ``**FR-01.03: Title**``, and table rows (``| FR-01.03 | ...``).
     Criteria: ``- [AC05] ...`` / ``- (E) [AC05] ...`` (the id is the marker), and unmarked ``- [ ] ...`` / ``- (E) ...``
-    (numbered by position, the order the id minter would give them).
+    (numbered by position, the order the id minter would give them). A bare ``- text`` bullet under an FR heading counts the
+    same way until the FR's first ``[ACnn]`` criterion; after that it is a note. One pass, so a marked criterion added
+    below them under the next number does not remove the plain ones from a base-to-head comparison.
     """
     out: dict[str, str] = {}
     frs: dict[str, str] = {}
     fr, cur, last = "", "", 0
+    bare_below = 0  # a bare bullet counts until a heading of this level or higher: its own section has ended
     for line in (spec_text or "").splitlines():
         h = _FR_HEAD.match(line) or _FR_BOLD.match(line)
         row = _FR_ROW.match(line)
-        marked, plain = _AC_MARKED.match(line), _AC_PLAIN.match(line)
+        level = len(line) - len(line.lstrip("#"))
+        if h:
+            bare_below = level or 6  # the bold form has no level: any heading ends it
+        elif level and level <= bare_below:
+            bare_below = 0
+        marked = _AC_MARKED.match(line)
+        if marked:
+            bare_below = 0
+        plain = _AC_PLAIN.match(line) or (bare_below and _AC_BARE.match(line))
         if row:
             frs.setdefault(row.group(1), row.group(2).strip())
         if h or marked or plain or line.startswith("#"):

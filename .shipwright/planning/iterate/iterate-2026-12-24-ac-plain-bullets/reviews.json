@@ -1,0 +1,185 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-24-ac-plain-bullets",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-24T09:43:26.890234+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-24T09:19:23.412430+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-24T09:19:58.228613+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "5e067d523a599f37deb5352236f52c055de4c547",
+      "reviewer_notes": "Basis of the attestation: I read the files in the worktree while the branch ref iterate/ac-plain-bullets pointed to this commit. At this commit I re-read parse_catalog in shared/scripts/lib/ac_catalog.py and the placeholder filter in shared/scripts/lib/fr_scope_check.py line 91. The tests and the plan's Limits section I read at f7ff677685faedb20645d0429eb2518aeed2f4b9; that only the parse_catalog docstring changed since then is the coordinator's statement. I had no way to run git or tests, so I did not confirm that the worktree was clean or compare the two commits. All findings from my earlier rounds are closed; no open findings.",
+      "payload_sha256": "62d26174ef1a80b62863e106381022257af67427889d3489839f75ee62b4a068",
+      "payload_reviewed_commit": "5e067d523a599f37deb5352236f52c055de4c547"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-24T09:19:23.068072+00:00",
+      "disposition": "closed by reason_code diff-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/lib/ac_catalog.py` — `_numbered_frs` (new helper)",
+          "line": null,
+          "finding": "The helper resets `fr` only on lines starting with `## `, but the main loop's per-line heading handling resets on any heading. So a spec like `### FR-01.01 — A` … `### Open questions` … `- [AC02] something` attributes that marked bullet to FR-01.01 in `_numbered_frs`, potentially marking an FR \"numbered\" (suppressing its bare bullets) based on criteria that live in a sibling section. A `# Top` heading also fails to reset (`#` doesn't start with `## `).",
+          "suggestion": "Reset `fr` on any line whose stripped form starts with `#` (matching the main loop's heading semantics), not just `## `.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/lib/ac_catalog.py` — `level = len(line) - len(line.lstrip(\"#\"))",
+          "line": null,
+          "finding": "For an indented heading (`  ### Sub`, legal in some Markdown), `lstrip(\"#\")` doesn't strip the leading spaces, so `level` computes to 0 and the heading never ends a bare-bullet section — its bullets keep counting toward the FR above. Also a level-7 heading wouldn't end a bold-FR section (`7 > 6`), though that's marginal.",
+          "suggestion": "Compute the level from the lstripped line: `stripped = line.lstrip(); level = len(stripped) - len(stripped.lstrip(\"#\"))`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/lib/ac_catalog.py` — `_FR_ROW` branch",
+          "line": null,
+          "finding": "A table row sets `fr` but never sets `bare_below`, so bare bullets under a table-row FR are never read as criteria. (Marked and `- [ ]` bullets were read before regardless of `bare_below`, so this only affects the newly supported shape.) If adopt ever writes table-shaped FRs this is a gap; if not, it's acceptable — but worth confirming against adopt's actual output.",
+          "suggestion": "If table-row FRs can carry bare bullets, set `bare_below = 6` on a row match too; otherwise note it as a known limit.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "shared/tests/test_ac_catalog_shapes.py",
+          "line": null,
+          "finding": "Acceptance criterion 2 (\"a spec with numbered criteria yields the same catalog as before; 510 before, 510 after\") is not verified anywhere in the diff. Nothing pins the repo's own spec to a stable catalog size or content, so a regression in how numbered specs parse would go undetected by this test file.",
+          "suggestion": "Add a test that parses this repo's real `spec.md` (or a committed fixture) and asserts the AC key count (510) — or at least that no bare-bullet note anywhere in it is misread as a criterion.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/ac_catalog.py` — `plain = _AC_PLAIN.match(line) or (bare_below and ...)",
+          "line": null,
+          "finding": "In an FR that has `[ACnn]` criteria, an unmarked `- (E) text` bullet is still read as a numbered-by-position criterion (the `_AC_PLAIN` branch fires before the `numbered` check), while a bare `- text` bullet is not. The spec's Limits section says such an FR \"reads only the numbered ones, as it did before,\" which this preserves — but the asymmetry between the two unmarked shapes inside the same FR is surprising and untested. Confirm this is the intended reading of \"as it did before.\"",
+          "suggestion": "If intended, add a one-line test pinning it (FR with `[AC01]` + `- (E) note` → only AC01 read); if not, apply the `fr not in numbered` guard to the `_AC_PLAIN` branch as well.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "shared/scripts/lib/ac_catalog.py",
+          "line": 47,
+          "finding": "_numbered_frs()` does not respect the section boundaries introduced in `parse_catalog()`. For example, an unnumbered `### FR-01.01` containing a plain criterion, followed by `### Open questions` containing an `[AC01]` bullet, incorrectly classifies the FR as numbered and suppresses its legitimate criterion.",
+          "suggestion": "Apply the same heading-level boundary logic in both parsing passes. Add regression tests covering numbered bullets outside both heading-style and bold-style FR sections.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "shared/tests/test_ac_catalog_shapes.py",
+          "line": 68,
+          "finding": "The tests do not verify the explicit acceptance criterion that the repository's existing 510 numbered criteria produce an unchanged catalog. The synthetic fixture cannot detect regressions involving other formatting patterns in the actual specification.",
+          "suggestion": "Compare the complete catalog against a baseline captured before the change, including criterion IDs and text.  Overall assessment: Ship-with-fixes. The primary adoption behavior is implemented, but inconsistent section boundaries can suppress valid criteria, and numbered-catalog compatibility remains unverified.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-24T09:19:47.890724+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Review\n\nI traced the new `bare_below` level-tracking logic against all three acceptance criteria and the stated limits, and read the tests for whether they'd catch a broken implementation.\n\n### Findings\n\n- **Category: bug**\n  **Severity: low**\n  File: `shared/scripts/lib/ac_catalog.py` — `_numbered_frs` (new helper)\n  **Finding:** The helper resets `fr` only on lines starting with `## `, but the main loop's per-line heading handling resets on any heading. So a spec like `### FR-01.01 — A` … `### Open questions` … `- [AC02] something` attributes that marked bullet to FR-01.01 in `_numbered_frs`, potentially marking an FR \"numbered\" (suppressing its bare bullets) based on criteria that live in a sibling section. A `# Top` heading also fails to reset (`#` doesn't start with `## `).\n  **Suggestion:** Reset `fr` on any line whose stripped form starts with `#` (matching the main loop's heading semantics), not just `## `.\n\n- **Category: bug**\n  **Severity: low**\n  File: `shared/scripts/lib/ac_catalog.py` — `level = len(line) - len(line.lstrip(\"#\"))`\n  **Finding:** For an indented heading (`  ### Sub`, legal in some Markdown), `lstrip(\"#\")` doesn't strip the leading spaces, so `level` computes to 0 and the heading never ends a bare-bullet section — its bullets keep counting toward the FR above. Also a level-7 heading wouldn't end a bold-FR section (`7 > 6`), though that's marginal.\n  **Suggestion:** Compute the level from the lstripped line: `stripped = line.lstrip(); level = len(stripped) - len(stripped.lstrip(\"#\"))`.\n\n- **Category: bug**\n  **Severity: low**\n  File: `shared/scripts/lib/ac_catalog.py` — `_FR_ROW` branch\n  **Finding:** A table row sets `fr` but never sets `bare_below`, so bare bullets under a table-row FR are never read as criteria. (Marked and `- [ ]` bullets were read before regardless of `bare_below`, so this only affects the newly supported shape.) If adopt ever writes table-shaped FRs this is a gap; if not, it's acceptable — but worth co […truncated]\n\n[openai] - **Category:** spec\n- **Severity:** medium\n- **File:** `shared/scripts/lib/ac_catalog.py:47`\n- **Finding:** `_numbered_frs()` does not respect the section boundaries introduced in `parse_catalog()`. For example, an unnumbered `### FR-01.01` containing a plain criterion, followed by `### Open questions` containing an `[AC01]` bullet, incorrectly classifies the FR as numbered and suppresses its legitimate criterion.\n- **Suggestion:** Apply the same heading-level boundary logic in both parsing passes. Add regression tests covering numbered bullets outside both heading-style and bold-style FR sections.\n\n- **Category:** test\n- **Severity:** medium\n- **File:** `shared/tests/test_ac_catalog_shapes.py:68`\n- **Finding:** The tests do not verify the explicit acceptance criterion that the repository's existing 510 numbered criteria produce an unchanged catalog. The synthetic fixture cannot detect regressions involving other formatting patterns in the actual specification.\n- **Suggestion:** Compare the complete catalog against a baseline captured before the change, including criterion IDs and text.\n\n**Overall assessment:** Ship-with-fixes. The primary adoption behavior is implemented, but inconsistent section boundaries can suppress valid criteria, and numbered-catalog compatibility remains unverified.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-24T09:20:05.995765+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "5e067d523a599f37deb5352236f52c055de4c547",
+      "payload_sha256": "6fa507d0fc38d31c5b61e75d980e492f06cba16f67553c09254f03b4687ef4fe",
+      "payload_reviewed_commit": "5e067d523a599f37deb5352236f52c055de4c547"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-24T09:19:23.700379+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-24T09:19:23.990644+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}
