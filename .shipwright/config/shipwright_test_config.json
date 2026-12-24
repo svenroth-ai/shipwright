@@ -93,6 +93,7 @@
           "plugins/shipwright-changelog/tests/test_release_p3_fixes.py",
           "plugins/shipwright-changelog/tests/test_release_drift_sweep.py",
           "plugins/shipwright-changelog/tests/test_release_p4_cli.py",
+          "plugins/shipwright-changelog/tests/test_release_sync_shrink.py",
           "plugins/shipwright-changelog/tests/test_release_audit_before_commit_e2e.py",
           "plugins/shipwright-changelog/tests/test_release_p4_real_git.py",
           "plugins/shipwright-changelog/tests/test_release_p4_review_fixes.py",
@@ -120,6 +121,7 @@
           "plugins/shipwright-changelog/tests/test_skill_release_flag_wiring.py"
         ],
         "trigger_paths": [
+          "shared/scripts/lib/release_locks.py",
           "shared/scripts/tools/route_bullets.py",
           "shared/scripts/tools/judge_doc_notes.py",
           "shared/scripts/lib/note_panel.py",
