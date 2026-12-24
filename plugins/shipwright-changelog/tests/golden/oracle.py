@@ -255,6 +255,22 @@ def check_ac16_nothing_merged(merge_calls: Sequence[Sequence[str]], pr_states: S
     assert not merge_calls and list(pr_states) == ["open"], f"AC16: merge calls {list(merge_calls)}, requests {list(pr_states)}"
 
 
+@asserts("AC17")
+def check_ac17_approved_shrink(document: str, refused: Mapping, approved: Mapping, tag_made: bool) -> None:
+    """AC17: a release stopped on a far smaller evidence document goes on once the operator approved that document, and names it."""
+    assert refused["status"] == "content_floor" and refused["named"] == [document], f"AC17: not stopped on {document}: {dict(refused)}"
+    assert approved["status"] == "ok" and approved["waived"] == [document] and tag_made, f"AC17: {dict(approved)}, tag={tag_made}"
+
+
+@asserts("AC18")
+def check_ac18_own_locks(left: Mapping[str, str], steps: Sequence[tuple[str, int]], tag_made: bool) -> None:
+    """AC18: the release's own empty lock files, which git sees, stop neither its commit, its checks nor its closing.
+    ``left``: each lock file git reports as untracked afterwards, with its content."""
+    assert "CHANGELOG.md.lock" in left and set(left.values()) == {""}, f"AC18: no empty lock was in the way: {dict(left)}"
+    names = [step for step, _ in steps]
+    assert {"commit-and-tag", "close-phase"} <= set(names) and all(code == 0 for _, code in steps) and tag_made, f"AC18: {list(steps)}"
+
+
 def check_tag_on_release_commit(tag_subject: str, version: str) -> None:
     """Step 6 invariant: the tag marks the release commit itself (not its parent, not the event commit)."""
     assert tag_subject == f"chore(release): v{version}", f"the tag v{version} marks {tag_subject!r}, not the release commit"

@@ -30,7 +30,7 @@ from typing import Any, Sequence
 import golden_trace as gt
 
 from .driver_replay import STEPS, ReplayDriver
-from .replay_commands import CITES, PLUGIN
+from .replay_commands import CITES, PLUGIN, shrink_said
 
 RELEASE_CLI = PLUGIN / "scripts" / "release.py"
 CLI_STEPS = frozenset({"prepare", "aggregate", "fold-events", "sync", "evidence", "commit-and-tag", "record-event", "push-tags", "close-phase"})
@@ -148,10 +148,10 @@ class CliDriver(ReplayDriver):
         return gt.StepResult("preview", code, {"status": choice if code == 0 and out.get("status") == "ok" else "failed"})
 
     # ---- Steps 5.3 to 5.5 (one ``sync`` call; the three steps read its payload) ----------------------
-    def _sync(self, scratch: Any, version: str) -> tuple[int, dict[str, Any]]:
-        if self.state.get("sync_for") != version:
-            code, out = self._release(scratch, "sync", "--version", version)
-            self.state.update(sync_for=version, sync=(code, out))
+    def _sync(self, scratch: Any, version: str, allow_shrink: Sequence[str] = ()) -> tuple[int, dict[str, Any]]:
+        if self.state.get("sync_for") != (version, tuple(allow_shrink)):
+            code, out = self._release(scratch, "sync", "--version", version, *[a for d in allow_shrink for a in ("--allow-shrink", d)])
+            self.state.update(sync_for=(version, tuple(allow_shrink)), sync=(code, out))
         return self.state["sync"]
 
     def step_fold_events(self, scratch: Any) -> gt.StepResult:
@@ -164,10 +164,12 @@ class CliDriver(ReplayDriver):
         manifests = out["manifests"]
         return gt.StepResult("sync", done["exit"], {"status": manifests["status"], "version": manifests["version"], "pathspec": manifests["pathspec"]})
 
-    def step_evidence(self, scratch: Any, version: str) -> gt.StepResult:
-        _, out = self._sync(scratch, version)
+    def step_evidence(self, scratch: Any, version: str, allow_shrink: Sequence[str] = ()) -> gt.StepResult:
+        _, out = self._sync(scratch, version, allow_shrink)
         done = next(c for c in out["commands"] if c["key"] == "evidence")
-        return gt.StepResult("evidence", done["exit"], {"status": out["evidence"]["status"], "pathspec": out["evidence"]["pathspec"]})
+        evidence = out["evidence"]
+        extra = shrink_said(evidence.get("violations"), evidence.get("waived", []), allow_shrink)
+        return gt.StepResult("evidence", done["exit"], {"status": evidence["status"], "pathspec": evidence["pathspec"], **extra})
 
     # ---- Steps 6 and 7 -------------------------------------------------------------------------------
     def _chain(self, scratch: Any, *args: str) -> tuple[int, dict[str, Any]]:

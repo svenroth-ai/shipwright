@@ -61,3 +61,13 @@ def test_s2m_a_squash_onto_a_base_that_moved_merges_nothing(make_project):
 @pytest.mark.covers("FR-01.09/AC16")
 def test_s2h_a_commit_pushed_to_the_request_after_the_check_merges_nothing(make_project):
     verify(SCENARIOS["S2h"], "legacy", make_project)
+
+
+@pytest.mark.covers("FR-01.09/AC17")
+def test_s20_an_approved_far_smaller_evidence_document_is_released(make_project):
+    verify(SCENARIOS["S20"], "legacy", make_project)
+
+
+@pytest.mark.covers("FR-01.09/AC18")
+def test_s21_the_releases_own_lock_files_do_not_stop_it(make_project):
+    verify(SCENARIOS["S21"], "legacy", make_project)

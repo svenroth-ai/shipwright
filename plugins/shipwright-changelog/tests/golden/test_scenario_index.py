@@ -13,7 +13,7 @@ pytestmark = pytest.mark.covers("FR-01.09")  # a check of the golden-trace harne
 def test_p8c_every_ac_of_fr_01_09_is_asserted_through_the_oracle():
     declared = {ac for scenario in scenario_index.all_scenarios().values() for ac in scenario.acs}
     assert scenario_index.check_p8c(declared, oracle.JUDGES) == []
-    assert len(scenario_index.spec_acs()) == 16
+    assert len(scenario_index.spec_acs()) == 18
 
 
 def test_ac16_has_no_exemption_a_replay_scenario_declares_it_and_the_oracle_judges_it():

@@ -44,6 +44,8 @@
     "plugins/shipwright-changelog/tests/golden/S19.trace.json": "9c886020b4240f4acf2ff6324978ab343a65927a1c8396fe58f89ba692d97b79",
     "plugins/shipwright-changelog/tests/golden/S1d.trace.json": "224d4b04a42b4444aefd3b6eb82014f23e071623b69716b678b1587821645006",
     "plugins/shipwright-changelog/tests/golden/S1t.trace.json": "b9dd39632f5402fb67705aebe679a9a3219c62dbe585bc8097e30ce41f3a64aa",
+    "plugins/shipwright-changelog/tests/golden/S20.trace.json": "78fc6afbc3494ffc588cc39840adfaf733f88a9e75a16ae745cb6231d5ee7cb4",
+    "plugins/shipwright-changelog/tests/golden/S21.trace.json": "c73ecf33fe03ec126a73f93694910ffb156a4877ef5bb9391205dfe047e9e648",
     "plugins/shipwright-changelog/tests/golden/S2a.drops.trace.json": "6f9b9393b2f4bdc401fb165ede1e96b8da3a64cc51af52c577ba824420e0ecff",
     "plugins/shipwright-changelog/tests/golden/S2a.legacy.trace.json": "2ca7ffbc1922e0c0cf0df1fc23ed9f58ad13c880c33395284df0bfa2c730b9b9",
     "plugins/shipwright-changelog/tests/golden/S2g.drops.trace.json": "3d1d2fb7116734f98f03609f5334c0ee461e88d985dc9f974aff8dac3f7f68d9",

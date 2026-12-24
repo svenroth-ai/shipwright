@@ -131,6 +131,18 @@
         "FR-01.09/AC16"
       ],
       "hash": "d32b95c8a9cd8ba9596a40fdde8dc586639b451c36f6efb97590ffd79f6234bb"
+    },
+    "plugins/shipwright-changelog/tests/golden/test_promise_release.py::test_ac17_a_far_smaller_evidence_document_the_operator_approved_is_released_and_named": {
+      "acs": [
+        "FR-01.09/AC17"
+      ],
+      "hash": "fb8194220869cf4725f94f422a6bc7e2fcf65e72d59528a4f8bfe307326e2f79"
+    },
+    "plugins/shipwright-changelog/tests/golden/test_promise_release.py::test_ac18_the_releases_own_empty_lock_files_do_not_stop_it": {
+      "acs": [
+        "FR-01.09/AC18"
+      ],
+      "hash": "f8c89e03ce6f3924b5bd3063ace6d6bc7f496637de54c1a47db675edab491f85"
     }
   },
   "version": 1
