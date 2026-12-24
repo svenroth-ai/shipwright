@@ -24,28 +24,26 @@ def _is_empty_file(path: Path) -> bool:
     return stat.S_ISREG(info.st_mode) and info.st_size == 0
 
 
-def _own_entries(root: Path) -> set[str]:
-    """The ``??`` entries that may be dropped, named as porcelain names them: from the top of the work tree."""
+def _own_entries(root: Path, sep: str) -> set[str]:
+    """The ``??`` entries that may be dropped, spelled by git itself (path from the top of the work tree, quoted as it quotes)."""
     empty = [name for name in NAMES if _is_empty_file(Path(root) / name)]
     if not empty:
         return set()
+    argv = ["git", "status", "--porcelain", *(["-z"] if sep == "\0" else []), "--", *empty]
     try:
-        done = subprocess.run(["git", "rev-parse", "--show-prefix"], cwd=root, capture_output=True, text=True,
-                              encoding="utf-8", timeout=30)
+        done = subprocess.run(argv, cwd=root, capture_output=True, text=True, encoding="utf-8", timeout=60)
     except (OSError, subprocess.SubprocessError):
         return set()
     if done.returncode != 0:
         return set()
-    return {f"?? {done.stdout.strip()}{name}" for name in empty}
+    return {entry for entry in done.stdout.split(sep) if entry.startswith("?? ")}
 
 
 def strip(porcelain: str, root: Path, *, sep: str = "\0") -> str:
     """``git status --porcelain`` output (``-z``, or lines with ``sep="\n"``) without the release's own lock sidecars."""
-    drop = _own_entries(root)
+    drop = _own_entries(root, sep)
     if not drop:
         return porcelain
-    if sep == "\n":  # without -z git quotes a path that holds a space
-        drop |= {f'?? "{entry[3:]}"' for entry in drop}
     kept, fields = [], iter(porcelain.split(sep))
     for entry in fields:
         if entry not in drop:

@@ -56,7 +56,7 @@ def _previous_unverified(root: Path, release: str) -> str | None:
     return None if prev.get("verified", True) else prev["release"]
 
 
-def run(root: Path, delivered: dict, *, release: str, run_id: str, base_sha: str, paths: list[str], allow_shrink: bool,
+def run(root: Path, delivered: dict, *, release: str, run_id: str, base_sha: str, paths: list[str], allow_shrink: bool | frozenset[str],
         deliver, lifecycle: Path, spawn, clock=lambda: datetime.now(timezone.utc)) -> dict:
     """Audit, record, regenerate, stage. Returns the result to print: ``delivered`` unchanged when the record could not be
     written (the documents then do not name this audit; the post-commit record still follows), else the second delivery's."""

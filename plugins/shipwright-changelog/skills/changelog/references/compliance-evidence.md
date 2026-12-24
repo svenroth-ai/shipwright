@@ -87,7 +87,7 @@ which is a different fact from a document having halved.
 
 Show the operator each document in `evidence.violations` with its reason and ask whether it may be that much shorter. Only after a yes, rerun
 `sync` with `--allow-shrink "<document>"`, once per approved document. No answer is automatic (not in `auto` either): never add the switch on your
-own, and without an operator who can answer, stop and report the documents. Afterwards tell the operator what `evidence.waived` covered. If the
+own, and without an operator who can answer, stop and report the documents. A document whose reason says `regenerated empty` cannot be approved: stop and report it as a producer failure. Afterwards tell the operator what `evidence.waived` covered. If the
 refusal says `manifests.restored: false`, put those paths back with `git restore --source=HEAD --staged --worktree` before the rerun.
 
 ## `ci-security.json` is not like the other six

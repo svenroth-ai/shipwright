@@ -68,3 +68,11 @@ def test_the_second_name_of_a_rename_is_never_read_as_a_lock_record(tmp_path):
     root = _project(tmp_path)
     porcelain = "R  new\0?? CHANGELOG.md.lock\0?? CHANGELOG.md.lock\0"
     assert release_locks.strip(porcelain, root) == "R  new\0?? CHANGELOG.md.lock\0"
+
+
+@pytest.mark.parametrize("folder", ["", "my app", "z\u00fcrich"])
+def test_the_line_form_drops_the_locks_however_git_spells_the_folder(tmp_path, folder):
+    root = _project(tmp_path, folder)
+    (root / "stray.txt").write_text("x", encoding="utf-8")
+    left = release_locks.strip(_git(root, "status", "--porcelain"), root, sep="\n")
+    assert "stray.txt" in left and ".lock" not in left
