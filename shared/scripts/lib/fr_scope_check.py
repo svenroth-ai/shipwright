@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import re
 
-from lib._criteria_text import _PLACEHOLDERS
+from lib._criteria_text import criteria_texts
 from lib.ac_catalog import parse_catalog
 from lib.fr_criterion_shape import is_well_formed_criterion
 from lib.fr_hygiene_detectors import violations
@@ -88,7 +88,7 @@ def check_spec(spec_text: str) -> list[dict]:
             continue
         problems: list[str] = []
         prompts: list[str] = []
-        criteria = [(ac, text) for ac, text in by_fr.get(fr, []) if text.strip("-*. ").lower() not in _PLACEHOLDERS]  # "- TBD"
+        criteria = [(ac, text) for ac, text in by_fr.get(fr, []) if criteria_texts([f"- {text}"])]  # not "- TBD", "- N/A", "- [ ]"
         if not criteria and priority.get(fr, "") not in _LENIENT_PRIORITIES:
             problems.append("no acceptance criteria (required for a Must requirement, or when the priority cannot be read as Should/May)")
         for ac, text in criteria:

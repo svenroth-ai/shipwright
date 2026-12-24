@@ -24,4 +24,5 @@ is a note, so numbered specs read as before. A bullet that is only a placeholder
 ## Limits
 In a foreign project a note written as a plain bullet before the first numbered criterion of an FR is counted as a
 criterion, also by the gate above. In a list of `- [ ]` or `- (E)` criteria a plain note takes a position number and
-shifts the ones after it, as the id minter would number it.
+shifts the ones after it, as the id minter would number it. A first numbered criterion placed above plain ones turns
+those below it into notes, and the base-to-head comparison reports them as removed (a warning).

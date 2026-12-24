@@ -170,6 +170,7 @@ def test_cli_reports_an_unreadable_file_cleanly_and_exits_one(tmp_path, capsys):
 
 
 @pytest.mark.covers("FR-01.02")
-def test_a_plain_placeholder_bullet_does_not_count_as_the_criterion_a_must_requirement_needs():
-    [first] = check_spec("### FR-01.01 — A\n\n- TBD\n")
+@pytest.mark.parametrize("bullet", ["- TBD", "- N/A", "- [ ]", "- [ ] TBD"])
+def test_a_placeholder_bullet_does_not_count_as_the_criterion_a_must_requirement_needs(bullet):
+    [first] = check_spec(f"### FR-01.01 — A\n\n{bullet}\n")
     assert "no acceptance criteria" in first["problems"][0]
