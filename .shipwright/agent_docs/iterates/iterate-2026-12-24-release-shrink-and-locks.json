@@ -1,0 +1,124 @@
+{
+  "run_id": "iterate-2026-12-24-release-shrink-and-locks",
+  "date": "2026-12-24T07:36:51.543518Z",
+  "event_at": "2026-12-23T22:29:09.841695+00:00",
+  "type": "bug",
+  "complexity": "medium",
+  "prior_source": "history",
+  "branch": "iterate/release-shrink-and-locks",
+  "spec": ".shipwright/planning/iterate/2026-12-24-release-shrink-and-locks.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-24-release-shrink-and-locks",
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [],
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "candidate audit ignores the real lock sidecars, also in a subfolder",
+        "disposition": "tested",
+        "evidence": "::test_the_locks_the_lock_helper_leaves_do_not_refuse_the_candidate_audit"
+      },
+      {
+        "behavior": "other lock states still refuse",
+        "disposition": "tested",
+        "evidence": "::test_anything_else_still_refuses"
+      },
+      {
+        "behavior": "rename second name kept",
+        "disposition": "tested",
+        "evidence": "::test_the_second_name_of_a_rename_is_never_read_as_a_lock_record"
+      },
+      {
+        "behavior": "release audit scope not refused by the locks",
+        "disposition": "tested",
+        "evidence": "::test_release_scope_is_not_refused_by_the_releases_own_lock_sidecars"
+      },
+      {
+        "behavior": "commit ignores empty locks, stops on content, never stages them",
+        "disposition": "tested",
+        "evidence": "::test_the_releases_own_empty_lock_sidecars_do_not_stop_the_commit"
+      },
+      {
+        "behavior": "close-phase clean-tree check",
+        "disposition": "tested",
+        "evidence": "::test_the_releases_own_lock_sidecars_do_not_fail_the_clean_tree_check"
+      },
+      {
+        "behavior": "refused sync then approved rerun releases",
+        "disposition": "tested",
+        "evidence": "::test_a_refused_shrink_leaves_a_tree_the_approved_rerun_can_release"
+      },
+      {
+        "behavior": "only named documents forwarded",
+        "disposition": "tested",
+        "evidence": "::test_the_override_reaches_the_refresh_only_for_the_named_documents"
+      },
+      {
+        "behavior": "floor waived per document",
+        "disposition": "tested",
+        "evidence": "::test_only_the_named_document_is_let_through"
+      },
+      {
+        "behavior": "emptied document never waived",
+        "disposition": "tested",
+        "evidence": "::test_an_emptied_document_is_never_let_through"
+      },
+      {
+        "behavior": "a manifest edited during the refresh is left alone and named",
+        "disposition": "tested",
+        "evidence": "::test_a_manifest_edited_during_the_refresh_is_left_alone_and_named"
+      },
+      {
+        "behavior": "a take-over keeps the refused sync's event file",
+        "disposition": "tested",
+        "evidence": "::test_a_take_over_keeps_the_event_file_of_the_refused_sync"
+      },
+      {
+        "behavior": "a waived run reports the documents and reasons",
+        "disposition": "tested",
+        "evidence": "::test_the_entry_point_waives_the_named_document_and_says_by_how_much"
+      },
+      {
+        "behavior": "a name that is no evidence document is rejected",
+        "disposition": "tested",
+        "evidence": "::test_a_name_that_is_no_evidence_document_is_rejected"
+      },
+      {
+        "behavior": "locks are dropped even when the user hides untracked files",
+        "disposition": "tested",
+        "evidence": "::test_a_user_who_hides_untracked_files_is_still_not_blocked_by_the_locks"
+      },
+      {
+        "behavior": "integration: approved shrink released through the replayed release (AC17)",
+        "disposition": "tested",
+        "evidence": "::test_ac17_a_far_smaller_evidence_document_the_operator_approved_is_released_and_named",
+        "category": "integration"
+      },
+      {
+        "behavior": "integration: the release's own locks do not stop it (AC18)",
+        "disposition": "tested",
+        "evidence": "::test_ac18_the_releases_own_empty_lock_files_do_not_stop_it",
+        "category": "integration"
+      }
+    ],
+    "counts": {
+      "testable": 17,
+      "tested": 17,
+      "untestable": 0,
+      "untested_testable": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run .shipwright/runs/iterate-2026-12-24-release-shrink-and-locks/f05.py",
+    "exit_code": 0,
+    "tests_run": 17,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\release-shrink-and-locks\\.shipwright\\runs\\iterate-2026-12-24-release-shrink-and-locks\\surface_verification.log",
+    "timestamp": "2026-12-24T07:33:13.335Z",
+    "attempts": 1
+  }
+}
