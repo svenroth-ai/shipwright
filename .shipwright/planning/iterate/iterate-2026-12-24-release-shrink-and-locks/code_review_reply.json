@@ -1,0 +1,39 @@
+{
+ "section": "iterate-2026-12-24-release-shrink-and-locks",
+ "reviewed_commit": "639fd557f280086ce517aa02ffbfed49e67193ba",
+ "review": [
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "shared/scripts/lib/release_locks.py",
+   "line": 48,
+   "finding": "The line-separated branch of strip() handles quoting only for a path with a space; a non-ASCII subfolder name still fails close-phase on the release's own locks (fails closed).",
+   "suggestion": "Get the exact porcelain spelling from git and test a non-ASCII folder."
+  },
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "plugins/shipwright-changelog/skills/changelog/references/compliance-evidence.md",
+   "line": 88,
+   "finding": "The procedure asks for approval also for a 'regenerated empty' document, which can never be waived.",
+   "suggestion": "Say such a document cannot be approved."
+  },
+  {
+   "severity": "low",
+   "category": "readability",
+   "file": "shared/scripts/tools/release_audit_candidate.py",
+   "line": 59,
+   "finding": "run() still declares allow_shrink: bool although a frozenset is passed.",
+   "suggestion": "Fix the annotation."
+  },
+  {
+   "severity": "low",
+   "category": "readability",
+   "file": "docs/guide.md",
+   "line": 1135,
+   "finding": "The new switch is missing from the user guide.",
+   "suggestion": "Add a sentence after the sync paragraph."
+  }
+ ],
+ "notes": "Static review only, no tests run. No high or medium findings."
+}

@@ -96,15 +96,58 @@
     },
     "code": {
       "review_type": "code",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/lib/release_locks.py",
+          "line": 48,
+          "finding": "The line-separated branch of strip() handles quoting only for a path with a space; a non-ASCII subfolder name still fails close-phase on the release's own locks (fails closed).",
+          "suggestion": "Get the exact porcelain spelling from git and test a non-ASCII folder.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "plugins/shipwright-changelog/skills/changelog/references/compliance-evidence.md",
+          "line": 88,
+          "finding": "The procedure asks for approval also for a 'regenerated empty' document, which can never be waived.",
+          "suggestion": "Say such a document cannot be approved.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/tools/release_audit_candidate.py",
+          "line": 59,
+          "finding": "run() still declares allow_shrink: bool although a frozenset is passed.",
+          "suggestion": "Fix the annotation.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "docs/guide.md",
+          "line": 1135,
+          "finding": "The new switch is missing from the user guide.",
+          "suggestion": "Add a sentence after the sync paragraph.",
+          "source": "code-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-24T01:14:07.667961+00:00",
       "disposition": null,
-      "recorded_by": null,
-      "parse_status": null,
-      "raw_excerpt": null
+      "recorded_by": "code-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "639fd557f280086ce517aa02ffbfed49e67193ba",
+      "reviewer_notes": "Static review only, no tests run. No high or medium findings.",
+      "payload_sha256": "a139f975608cef17fedbf7c40322fc7398f3220f10aafe685be478da76eaf70c",
+      "payload_reviewed_commit": "639fd557f280086ce517aa02ffbfed49e67193ba"
     },
     "doubt": {
       "review_type": "doubt",

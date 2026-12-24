@@ -1,5 +1,6 @@
 """A refused evidence shrink leaves a tree the operator-approved rerun can release (#1346), on real git."""
 
+# ruff: noqa: F811 - `work` is the imported fixture, requested by name
 from __future__ import annotations
 
 import json
