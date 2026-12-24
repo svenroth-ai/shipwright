@@ -77,6 +77,19 @@ def test_plain_bullets_as_adopt_writes_them_are_criteria_unless_the_requirement_
 
 
 @pytest.mark.covers("FR-01.11/AC49")
+@pytest.mark.parametrize(("head", "sub"), [("### FR-01.01 — A", "### Open questions"), ("**FR-01.01: A**", "### Open questions"), ("**FR-01.01: A**", "#### Open questions")])
+def test_a_plain_bullet_under_a_later_heading_is_not_a_criterion_of_the_requirement_above(head, sub):
+    acs, _ = cat.parse_catalog(f"{head}\n\n- first\n\n{sub}\n\n- a note\n")
+    assert list(acs) == ["FR-01.01.AC01"] and "note" not in acs["FR-01.01.AC01"]
+
+
+@pytest.mark.covers("FR-01.11/AC49")
+def test_a_subsection_inside_a_requirement_keeps_its_plain_bullets():
+    acs, _ = cat.parse_catalog("### FR-01.01 — A\n\n#### Errors\n\n- first\n")
+    assert list(acs) == ["FR-01.01.AC01"]
+
+
+@pytest.mark.covers("FR-01.11/AC49")
 def test_a_criterion_added_as_a_plain_bullet_matches_its_frozen_record():
     base = "### FR-01.01 — Org\n\n- Given a file, when read, then it is shown.\n"
     added = "Given a saved draft, when the app restarts, then the draft survives a restart"

@@ -63,12 +63,19 @@ def parse_catalog(spec_text: str) -> tuple[dict[str, str], dict[str, str]]:
     out: dict[str, str] = {}
     frs: dict[str, str] = {}
     fr, cur, last = "", "", 0
+    bare_below = 0  # a bare bullet counts until a heading of this level or higher: its own section has ended
     lines = (spec_text or "").splitlines()
     numbered = _numbered_frs(lines)
     for line in lines:
         h = _FR_HEAD.match(line) or _FR_BOLD.match(line)
         row = _FR_ROW.match(line)
-        marked, plain = _AC_MARKED.match(line), _AC_PLAIN.match(line) or (fr not in numbered and _AC_BARE.match(line))
+        level = len(line) - len(line.lstrip("#"))
+        if h:
+            bare_below = level or 6  # the bold form has no level: any heading ends it
+        elif level and level <= bare_below:
+            bare_below = 0
+        marked = _AC_MARKED.match(line)
+        plain = _AC_PLAIN.match(line) or (bare_below and fr not in numbered and _AC_BARE.match(line))
         if row:
             frs.setdefault(row.group(1), row.group(2).strip())
         if h or marked or plain or line.startswith("#"):
