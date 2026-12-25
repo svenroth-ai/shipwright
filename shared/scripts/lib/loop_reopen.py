@@ -90,11 +90,12 @@ def reopen(worktree: Path, operator: str, reason: str, *, requeue: str | None = 
         rows = [u for u in state["units"]
                 if u is target or (u["status"] == "held" and u.get("reason_code") == "swept_never_started")]
         for row in rows:
+            was = {key: value for key in ("reason_code", "failure_reason", "finished_at", "result_path")
+                   if (value := row.pop(key, None))}
             row.setdefault("mark_audit", []).append(
-                {"at": now_iso(), "from": row["status"], "to": "pending", "reason": reason, "operator": operator})
+                {"at": now_iso(), "from": row["status"], "to": "pending", "reason": reason, "operator": operator,
+                 "was": was})
             row["status"] = "pending"
-            for stale in ("reason_code", "failure_reason", "finished_at", "result_path"):
-                row.pop(stale, None)  # mark_audit keeps the history
         state.pop("finalized", None)
         state.setdefault("reopen_audit", []).append({"at": now_iso(), "operator": operator, "reason": reason})
         tmp = state_path.with_suffix(".tmp")

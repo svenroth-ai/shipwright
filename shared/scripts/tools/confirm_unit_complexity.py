@@ -62,6 +62,8 @@ def confirm(worktree: Path, unit: str, spec: Path, level: str, operator: str, re
     summary = f"{spec}\nConfirm unit {row['id']} as {level} and reopen the campaign: {reason}"
     if row.get("failure_reason"):
         summary += f"\nThe unit stopped because: {row['failure_reason']}"
+    if not row.get("spec_path"):
+        summary += "\nThe unit records no spec path: check that this is the file its runner reads."
     blocker = read_state(main_root, worktree.name).get("blocker")
     if blocker:
         summary += f"\nThis also clears the campaign blocker {blocker.get('reason_code')}: {blocker.get('detail')}"
@@ -70,6 +72,8 @@ def confirm(worktree: Path, unit: str, spec: Path, level: str, operator: str, re
     row = require_unbuilt(state, unit)
     require_stopped(state, row["id"])
     checkout = old_unit_checkout(main_root, worktree, row)
+    if read_state(main_root, worktree.name).get("blocker") != blocker:
+        raise ValueError("the campaign blocker changed while you were typing; run the command again")
     write_confirmation(spec, level, reason)
     try:
         if checkout:

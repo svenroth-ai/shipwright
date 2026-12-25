@@ -10,6 +10,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_operator_unit_commands as base  # noqa: E402
+from lib.iterate_stop_guard import read_state, record_hard_blocker  # noqa: E402
 
 
 @pytest.mark.covers("FR-01.29/AC146")
@@ -59,3 +60,51 @@ def test_a_unit_that_moved_while_the_person_typed_is_not_requeued(tmp_path, monk
     assert base._confirm(tmp_path, spec, "small", base.REASON) == 1
     assert json.loads(state.read_text(encoding="utf-8"))["units"][0]["status"] == status
     assert spec.read_text(encoding="utf-8") == base.SPEC
+
+
+@pytest.mark.covers("FR-01.29/AC147")
+@pytest.mark.parametrize("change", ["unit", "blocker"])
+def test_a_hand_merge_is_refused_when_the_campaign_moved_at_the_prompt(tmp_path, monkeypatch, change):
+    work, merged = base._campaign(tmp_path, None)
+    monkeypatch.setattr(base.mark_tool, "pull_request", lambda _cwd, _n: {
+        "state": "MERGED", "mergeCommit": {"oid": merged}, "headRefName": "iterate/u1", "title": "unit"})
+    base._person(monkeypatch, "U1#7")
+
+    def moved(_prompt=""):
+        if change == "blocker":
+            record_hard_blocker(work, work.name,
+                                "operator-only-decision", "something new")
+        else:
+            state = work / ".shipwright" / "loop_state.json"
+            body = json.loads(state.read_text(encoding="utf-8"))
+            body["units"].append({"id": "U2", "status": "running"})
+            state.write_text(json.dumps(body), encoding="utf-8")
+        return "U1#7"
+
+    monkeypatch.setattr("builtins.input", moved)
+    assert base._mark(work) == 1
+    assert base._row(work)["status"] == "failed"
+
+
+@pytest.mark.covers("FR-01.29/AC147")
+def test_a_recorded_blocker_is_really_gone_after_a_hand_merge(tmp_path, monkeypatch):
+    work, merged = base._campaign(tmp_path, None)
+    record_hard_blocker(work, work.name, "operator-only-decision", "merge it yourself")
+    monkeypatch.setattr(base.mark_tool, "pull_request", lambda _cwd, _n: {
+        "state": "MERGED", "mergeCommit": {"oid": merged}, "headRefName": "iterate/u1", "title": "unit"})
+    base._person(monkeypatch, "U1#7")
+    assert base._mark(work) == 0
+    assert "blocker" not in read_state(work, work.name)
+
+
+def test_one_incomplete_record_among_several_is_reported(tmp_path):
+    done = {"status": "completed"}
+    work, _ = base._campaign(tmp_path, {"spec": done, "code": done})
+    other = work / ".shipwright" / "planning" / "iterate" / "zz" / "reviews.json"
+    other.parent.mkdir(parents=True)
+    other.write_text(json.dumps({"reviews": {"spec": done}}), encoding="utf-8")
+    first = work / ".shipwright" / "planning" / "iterate" / "run" / "reviews.json"
+    first.write_text(first.read_text(encoding="utf-8") + " ", encoding="utf-8")
+    base._git(work, "add", "-A")
+    base._git(work, "commit", "-qm", "two records")
+    assert base.mark_tool.review_state(work, "HEAD") == "spec=completed, code=missing"

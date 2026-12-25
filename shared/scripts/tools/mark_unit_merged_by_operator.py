@@ -44,17 +44,26 @@ def pull_request(cwd: Path, number: int) -> dict:
 
 
 def review_state(cwd: Path, commit: str) -> str:
-    """``spec=<status>, code=<status>`` as the merged record shows them; ``missing`` or ``unknown``."""
+    """``spec=<status>, code=<status>`` as the merged records show them; ``missing`` or ``unknown``.
+
+    ``completed`` only when every review record the merge changed says so.
+    """
     diff = _run(["git", "diff", "--name-only", f"{commit}^1", commit], cwd)
     if diff.returncode:
         return "spec=unknown, code=unknown"
+    records = []
     for path in (p for p in diff.stdout.splitlines() if p.endswith("/reviews.json")):
         try:
             rows = json.loads(_run(["git", "show", f"{commit}:{path}"], cwd).stdout)["reviews"]
-            return ", ".join(f"{kind}={(rows.get(kind) or {}).get('status') or 'missing'}" for kind in ("spec", "code"))
+            records.append({kind: (rows.get(kind) or {}).get("status") or "missing" for kind in ("spec", "code")})
         except (ValueError, KeyError, TypeError, AttributeError):
-            continue
-    return "spec=missing, code=missing"
+            records.append({"spec": "unknown", "code": "unknown"})
+
+    def worst(kind: str) -> str:
+        states = [record[kind] for record in records] or ["missing"]
+        return next((state for state in states if state != "completed"), "completed")
+
+    return f"spec={worst('spec')}, code={worst('code')}"
 
 
 def unit_row(worktree: Path, unit: str) -> dict:
@@ -104,6 +113,9 @@ def mark(worktree: Path, unit: str, number: int, operator: str, reason: str) -> 
     if len(reason) > 400:
         raise ValueError("keep the reason under 400 characters")
     require_person(word, "\n".join(summary), min_reason=reason)
+    require_stopped(read_loop(worktree), unit)  # again: minutes may have passed at the prompt
+    if unit_row(worktree, unit).get("branch") != branch or read_state(main_root, worktree.name).get("blocker") != blocker:
+        raise ValueError("the campaign changed while you were typing; run the command again")
     if _run(["git", "fetch", "origin"], worktree).returncode:
         print("warning: git fetch failed; the review record may read 'unknown'", file=sys.stderr)
     reviews = review_state(worktree, commit)
@@ -121,7 +133,9 @@ def mark(worktree: Path, unit: str, number: int, operator: str, reason: str) -> 
         clear_hard_blocker(main_root, worktree.name)
         head = _run(["git", "symbolic-ref", "--short", "refs/remotes/origin/HEAD"], worktree).stdout.strip()
         if _run(["git", "merge", "--ff-only", head or "origin/main"], worktree).returncode:
-            print("warning: the campaign worktree could not fast-forward; update it by hand", file=sys.stderr)
+            cleaned = False
+            print("warning: the campaign worktree could not fast-forward; update it before the campaign runs",
+                  file=sys.stderr)
     except (OSError, ValueError, LockTimeout, subprocess.TimeoutExpired) as exc:
         cleaned = False
         print(f"warning: unit {unit} IS marked merged, but the clean-up failed ({exc}); run the command again",
