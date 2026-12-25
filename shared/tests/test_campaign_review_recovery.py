@@ -17,7 +17,7 @@ from test_review_round_history import project as project  # noqa: F401
 from tools import discard_review_candidate as discarding
 from tools.bind_campaign_review_spec import main
 
-pytestmark = pytest.mark.covers("FR-01.29/AC11", "FR-01.29/AC13")
+pytestmark = pytest.mark.covers("FR-01.29/AC11", "FR-01.29/AC13", "FR-01.29/AC144", "FR-01.29/AC145")
 
 SPEC = ".shipwright/planning/iterate/campaigns/demo/sub-iterates/C1-unit.md"
 
