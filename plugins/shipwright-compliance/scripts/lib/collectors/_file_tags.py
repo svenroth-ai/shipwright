@@ -224,6 +224,8 @@ def parse_file(rel_path: str, source: str, grammar):
         # otherwise swallow the callback brace once the head is folded onto one line.
         per_line = brace_deltas(original.splitlines(), jsx)
         origin = ([sum(per_line[a:b + 1]) for a, b in spans], [a + 1 for a, _ in spans])
+    if rel_path.lower().endswith(".sh"):  # only reached when the project opted in
+        return source, load_shared_lib("fr_tag_grammar_shell").parse_shell(source, rel_path), [], []
     res = grammar.parse_source(rel_path, source)
     scope_hits, scope_invalid = propagate_suite_tags(source, rel_path, grammar, origin)
     if rel_path.lower().endswith(".py"):

@@ -115,7 +115,8 @@ def build_manifest(
     invalid: list = []
     layer_by_test: dict[str, str] = {}
     all_test_ids: set[str] = set()
-    for abs_path, rel_path in io.iter_test_files(test_roots, project_root, prune_dirs or io._PRUNE_DIRS):
+    for abs_path, rel_path in io.iter_test_files(
+            test_roots, project_root, prune_dirs or io._PRUNE_DIRS, io.shell_suffixes(project_root)):
         layer = io.detect_layer(rel_path)
         source, res, suite_hits, suite_invalid = parse_file(  # wrapped decls joined; class/suite tags
             rel_path, abs_path.read_text(encoding="utf-8", errors="ignore"), grammar)

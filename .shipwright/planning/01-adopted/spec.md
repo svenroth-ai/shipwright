@@ -907,6 +907,7 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-08-d2-removed-fr-refs)
 - (E) [AC31] Given a finished test run with its report files, when the iterate skill records the run's test results, then every count comes from those report files, and a missing, foreign or failing report stops the recording instead of producing a record.
   (iterate-2026-12-15-test-results-writer)
+- (E) [AC32] Given a project that has switched on shell tests, when a comment naming a requirement stands directly above a check in a shell test script, then that check counts for the requirement with its latest result; a comment above a check without a fixed name is reported as invalid, and a project that has not switched them on is read as before.
 
 <a id="fr-0111"></a>
 ### FR-01.11 — Ongoing change at the depth it deserves

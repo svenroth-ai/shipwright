@@ -2136,7 +2136,7 @@ Codex (elements stay `assumption`).
   a single unit's problem uses `--run-id`). It ends when work resumes; persistent codes
   (`abandoned-by-operator`, `admin-merge-required`, `operator-only-decision`, `action-denied`,
   `credential-missing`, `non-converging-delivery`, `blocked-by-dependency`) end only on a
-  unit-status change plus work, authorized `--clear`, or an operator command (reopens the loop). A dependency needs `--card <id>`.
+  unit-status change plus work, authorized `--clear`, or an operator command. A dependency needs `--card <id>`.
 - Fail-open and recorded; repeats go to stderr and the log. Kill switch
   `SHIPWRIGHT_CAMPAIGN_STOP_GUARD=0` (read before any I/O, not logged, not named in the block
   message).
@@ -3638,7 +3638,7 @@ Each plugin reads project context at startup.
 | events.jsonl | — | — | — | — | — | — | post-Scout bounded query (`full` explicit only) | read |
 | area_catalog.json | project seed | — | plan seed | build refresh | — | — | post-Scout match + refresh | — |
 | run_config.json | — | — | — | — | — | — | B2 | read |
-| stack profile `traceability.test_roots` (project + bundled profiles, never `~/.shipwright/profiles`) | — | — | — | — | — | — | — | read (`test_links` collector, only when `shipwright_compliance_config.json` sets none) |
+| stack profile `traceability.test_roots` (project + bundled profiles, never `~/.shipwright/profiles`) | — | — | — | — | — | — | — | read (`test_links`, only if `shipwright_compliance_config.json` sets none; `shell_tests` adds `.sh`) |
 | project_config.json | — | Step 1 | — | — | B | B2 | — | read |
 | build_config.json | — | — | — | D (read+write) | — | — | — | read |
 | known_failures.json | — | — | — | — | 2.5/5 | — | — | read |

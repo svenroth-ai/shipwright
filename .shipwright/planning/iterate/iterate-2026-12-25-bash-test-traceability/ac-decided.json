@@ -1,0 +1,53 @@
+{
+  "unattended": true,
+  "resolved_items": [
+    {
+      "kind": "add",
+      "owner_fr": "FR-01.10",
+      "new_text": "Given a project that has switched on shell tests, when a comment naming a requirement stands directly above a check in a shell test script, then that check counts for the requirement with its latest result; a comment above a check without a fixed name is reported as invalid, and a project that has not switched them on is read as before.",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "ac_decisions": [
+    {
+      "ac": "FR-01.10.new",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "counts": {
+    "total": 1,
+    "auto": 1,
+    "asked": 0,
+    "exempt": 0,
+    "restore": 0,
+    "unchanged": 0,
+    "answered_inline": 0,
+    "unconfirmed": 0,
+    "exempt_share": 0.0,
+    "restore_share": 0.0
+  },
+  "status": "ok",
+  "ac_mode": {
+    "mode": "auto",
+    "source": "default (unattended)"
+  },
+  "run_id": "iterate-2026-12-25-bash-test-traceability",
+  "bind_id": "iterate-2026-12-25-bash-test-traceability",
+  "exemption_check": "tested against the current diff (8 file(s), 4 not observable)",
+  "surface": {
+    "observable": true,
+    "files": [
+      "plugins/shipwright-compliance/scripts/lib/collectors/_file_tags.py",
+      "plugins/shipwright-compliance/scripts/lib/collectors/_test_links_io.py",
+      "plugins/shipwright-compliance/scripts/lib/collectors/test_links.py",
+      "shared/scripts/lib/fr_tag_grammar_shell.py"
+    ],
+    "ignored": 4
+  }
+}
