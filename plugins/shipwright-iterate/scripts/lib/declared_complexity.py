@@ -59,7 +59,8 @@ def parse_confirmed_complexity(text: str | None) -> str | None:
 
 def strip_confirmation(text: str) -> str:
     """Drop confirmation lines, so a person's reason never raises a risk flag."""
-    return _CONFIRMED_LINE.sub("", text)
+    header = _BODY_START.split(text, maxsplit=1)[0]
+    return _CONFIRMED_LINE.sub("", header) + text[len(header):]
 
 
 #: The header ends at the first level-2 heading.
