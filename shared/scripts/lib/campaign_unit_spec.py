@@ -40,7 +40,8 @@ def take_unit_spec(root: Path, spec_path: str) -> tuple[str, bool]:
     target, data = root / spec, given.read_bytes()
     if target.resolve() != target:
         raise ValueError("the unit specification path is redirected")
-    if target.exists() and target.read_bytes() != data:
+    # A fresh checkout may hold the committed copy with CRLF; that is the same specification.
+    if target.exists() and target.read_bytes().replace(b"\r\n", b"\n") != data.replace(b"\r\n", b"\n"):
         raise ValueError("the unit worktree already holds a specification that differs")
     if not target.exists():
         target.parent.mkdir(parents=True, exist_ok=True)

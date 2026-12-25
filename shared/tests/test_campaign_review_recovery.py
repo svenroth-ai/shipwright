@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # this file can be col
 
 from _review_cli_harness import RUN_ID
 from lib.review_attestation import campaign_candidate_problem
-from lib.review_record import record_dir
+from lib.review_record import new_record, record_dir, write_record
 from test_campaign_review_reentry import _candidate
 from test_review_round_history import _commit, _git, _record
 from test_review_round_history import project as project  # noqa: F401
@@ -136,6 +136,9 @@ def test_a_readable_rejection_can_never_be_discarded(project, monkeypatch):
     'I reject this change: the result is missing.',
     'Rejected: the second criterion is not met.',
     '**Verdict:** Reject',
+    '{"review": [{"severity": "[HIGH]", "finding": "Broken"}]}',
+    '{"verdict": "FAIL", "spec_citations": ["AC1 is missing"]}',
+    '**Severity:** high - the result is missing',
 ])
 def test_a_rejection_without_a_commit_can_never_be_discarded(project, monkeypatch, reply):
     pin = _git(project, "rev-parse", "HEAD")
@@ -147,3 +150,27 @@ def test_an_approval_that_names_no_commit_can_be_set_aside(project, monkeypatch)
     pin = _git(project, "rev-parse", "HEAD")
     _save(project, pin, json.dumps({"review": []}))
     assert _discard(project, pin, monkeypatch) == 0
+
+
+def test_an_approval_whose_minor_finding_mentions_rejecting_can_be_set_aside(project, monkeypatch):
+    pin = _git(project, "rev-parse", "HEAD")
+    _save(project, pin, json.dumps({"review": [{"severity": "low", "finding": "The parser rejects empty input"}]}))
+    assert _discard(project, pin, monkeypatch) == 0
+
+
+def test_a_discard_row_written_for_a_rejection_is_ignored(project):
+    pin = _git(project, "rev-parse", "HEAD")
+    _save(project, pin, "I reject this change.")
+    record = record_dir(project, RUN_ID) / "reviews.json"
+    write_record(project, RUN_ID, {**new_record(RUN_ID), "discarded_candidates": [
+        {"review_type": "code", "reviewed_commit": pin, "reply": "I reject this change."}]})
+    _git(project, "add", str(record))
+    assert "Unrecorded" in campaign_candidate_problem(project, RUN_ID, _commit(project, "Move on"))
+
+
+def test_a_committed_copy_checked_out_with_crlf_is_the_same_spec(project, tmp_path, capsys):
+    other = _campaign_worktree(project, tmp_path)
+    (project / SPEC).parent.mkdir(parents=True)
+    (project / SPEC).write_bytes((other / SPEC).read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+    rc, data = _bind(project, other / SPEC, capsys)
+    assert rc == 0, data

@@ -79,7 +79,7 @@ Any output other than `{path, claims>0}` (`claims: 0`, `"status": "skipped"`, ex
 **Hand over every reply.** Use `--from spec-reviewer|code-reviewer|doubt-reviewer --payload-file
 "{project_root}/.shipwright/runs/{run_id}/review-candidates/$reviewed/{spec|code|doubt}_review_reply.json"`.
 Recover the saved candidate or save the handback verbatim there; never write the tracked reply directly.
-A saved reply with no usable verdict cannot be recorded: stop and ask the operator, who alone may set it aside in their own terminal (`tools/discard_review_candidate.py --help`). Never delete it.
+A saved reply with no usable verdict cannot be recorded: stop and ask the operator, who alone may set it aside in their own terminal (`tools/discard_review_candidate.py --help`). Never delete it. Then commit `reviews.json` and review at that new commit, never the old pin.
 `--recorded-by` alone is not evidence.
 
 **Record the pair 3f-bis can verify.** Every `completed` `spec`/`code`/`doubt` call carries

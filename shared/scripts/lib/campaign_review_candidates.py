@@ -10,6 +10,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from .campaign_review_rechecks import KEY
+from .review_discard import is_discarded
 from .review_payloads import CANONICAL_PAYLOAD_BASENAMES, ReviewFindingsError, round_evidence_from_text
 from .review_record_core import entry_for, record_path
 from .review_record_schema import is_safe_run_id
@@ -23,9 +24,6 @@ def _candidate_directory(root: Path, run_id: str) -> Path:
     return root / ".shipwright" / "runs" / run_id / "review-candidates"
 
 
-DISCARDED = "discarded_candidates"
-
-
 def candidate_path(root: Path, run_id: str, kind: str, pin: str) -> Path:
     if kind not in NATIVE_REVIEWERS or not COMMIT_SHA.fullmatch(pin):
         raise ValueError("campaign candidates require a native role and a full review pin")
@@ -34,13 +32,11 @@ def candidate_path(root: Path, run_id: str, kind: str, pin: str) -> Path:
 
 def publish_candidate(root: Path, run_id: str, kind: str, pin: str, text: str) -> Path:
     """Publish a complete reply at the recovery path, without replacing any earlier reply."""
-    if kind not in NATIVE_REVIEWERS or not COMMIT_SHA.fullmatch(pin):
-        raise ValueError("campaign candidates require a native role and a full review pin")
-    directory = _candidate_directory(root.resolve(), run_id) / pin
+    target = candidate_path(root.resolve(), run_id, kind, pin)
+    directory = target.parent
     if directory.resolve() != directory:
         raise ValueError("review candidate directory is redirected")
     directory.mkdir(parents=True, exist_ok=True)
-    target = directory / CANONICAL_PAYLOAD_BASENAMES[kind]
     # A same-directory hard link publishes the complete file exclusively. A mount
     # without hard links fails closed rather than exposing a partial candidate.
     with tempfile.TemporaryDirectory(prefix=".review-", dir=directory, ignore_cleanup_errors=True) as scratch:
@@ -78,8 +74,7 @@ def _recorded(record: dict, kind: str, pin: str, text: str,
             return False
         return True
 
-    if any((item.get("review_type"), item.get("reviewed_commit"), item.get("reply")) == (kind, pin, text)
-           for item in record.get(DISCARDED, [])):
+    if is_discarded(record, kind, pin, text):
         return True  # a person set this unusable reply aside (tools/discard_review_candidate.py)
     if any(item.get("reply") == text and matches(item) for item in record.get(KEY, [])):
         return True

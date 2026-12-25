@@ -1,0 +1,7 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "reviewed_commit": "23fe859861b5a1e02eb5274a9eca46949fe736c5",
+  "spec_citations": [],
+  "summary": "The previous divergence is resolved. In shared/scripts/tools/discard_review_candidate.py:36-38 any word starting with 'reject' is now matched in any letter case, and that check runs before the usability check and the prompt. New test cases cover 'I reject', 'Rejected:' and '**Verdict:** Reject'. The fix adds no new divergence: approvals naming no commit stay discardable, as spec Change 3 says. AC144 is met: the spec is copied into the unit worktree and force-added with the binding, also for delegating units. AC145 is met: own terminal, reason and DISCARD confirmation are required; reply, digest and reason are kept in reviews.json; readable approvals and rejections are refused. Change 2 (pass_reply in the history row) is present. Non-blocking limit: prose that rejects without the word 'reject', a quoted high/critical/blocker severity field or a non-empty spec_citations list (e.g. 'not approved') is not detected by the code; the person sees the full reply before confirming. Judged by reading the diff and sources; I did not run the tests."
+}

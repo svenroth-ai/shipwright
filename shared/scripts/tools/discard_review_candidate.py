@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import argparse
 import os
-import re
 import sys
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -25,29 +24,13 @@ _SCRIPTS_ROOT = Path(__file__).resolve().parent.parent
 if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
-from lib.campaign_review_candidates import DISCARDED, candidate_path  # noqa: E402
+from lib.campaign_review_candidates import candidate_path  # noqa: E402
 from lib.file_lock import LockTimeout, file_lock  # noqa: E402
-from lib.review_payloads import ReviewFindingsError, round_evidence_from_text  # noqa: E402
+from lib.review_discard import DISCARDED, has_usable_verdict, reads_as_rejection  # noqa: E402
 from lib.review_record_core import lock_path, new_record, read_record, record_dir, write_record  # noqa: E402
 from lib.review_rounds import NATIVE_REVIEWERS  # noqa: E402
 
 _MIN_REASON = 20
-# Read on the raw text, so a rejection survives a missing pin, bad citations or broken JSON.
-_REJECTION = re.compile(
-    r"(?i:\breject\w*)|\"spec_citations\"\s*:\s*\[\s*\{"
-    r"|\"severity\"\s*:\s*\"\s*(?i:high|critical|blocker)")
-
-
-def _usable(kind: str, text: str, pin: str) -> bool:
-    for verdict in ("pass", "reject"):
-        try:
-            round_evidence_from_text(NATIVE_REVIEWERS[kind], text, verdict, pin)
-            return True
-        except ReviewFindingsError:
-            continue
-    return False
-
-
 def discard(root: Path, run_id: str, kind: str, pin: str, reason: str) -> None:
     if os.environ.get("SHIPWRIGHT_LOOP_UNIT_ID") or not sys.stdin.isatty():
         raise ValueError("a person runs this in their own terminal; an agent or campaign runner may not")
@@ -55,9 +38,9 @@ def discard(root: Path, run_id: str, kind: str, pin: str, reason: str) -> None:
         raise ValueError(f"give a reason of at least {_MIN_REASON} characters")
     path = candidate_path(root, run_id, kind, pin)
     text = path.read_text(encoding="utf-8")
-    if _REJECTION.search(text):
+    if reads_as_rejection(text):
         raise ValueError("this reply reads as a rejection; it can never be set aside")
-    if _usable(kind, text, pin):
+    if has_usable_verdict(kind, text, pin):
         raise ValueError("this reply carries a readable verdict; record it instead")
     print(f"--- {path}\n{text}\n---\nReason: {reason}")
     if input("Type DISCARD to set this reply aside: ").strip() != "DISCARD":
