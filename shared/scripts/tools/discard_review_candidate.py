@@ -3,8 +3,8 @@
     discard_review_candidate.py --project-root <unit worktree> --run-id <id> \\
         --review-type spec|code|doubt --reviewed-commit <full SHA> --reason "<why>"
 
-Only a reply with no usable verdict for that commit qualifies; a readable PASS or
-REJECT must be recorded instead. It runs only in an interactive terminal, outside
+Only a reply that cannot be recorded for that commit qualifies, and never one that
+reads as a rejection (whatever commit it names, or none): that one needs a fix. It runs only in an interactive terminal, outside
 a campaign runner, and asks for the word DISCARD. The reply, its digest and the
 reason are kept in ``reviews.json`` under ``discarded_candidates``; the file stays.
 These guards stop an agent's ordinary tool call; they are not a security boundary.
@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -31,6 +32,10 @@ from lib.review_record_core import lock_path, new_record, read_record, record_di
 from lib.review_rounds import NATIVE_REVIEWERS  # noqa: E402
 
 _MIN_REASON = 20
+# Read on the raw text, so a rejection survives a missing pin, bad citations or broken JSON.
+_REJECTION = re.compile(
+    r"\bREJECT(?:ED)?\b|\"verdict\"\s*:\s*\"\s*(?i:reject)|\"spec_citations\"\s*:\s*\[\s*\{"
+    r"|\"severity\"\s*:\s*\"\s*(?i:high|critical|blocker)")
 
 
 def _usable(kind: str, text: str, pin: str) -> bool:
@@ -50,6 +55,8 @@ def discard(root: Path, run_id: str, kind: str, pin: str, reason: str) -> None:
         raise ValueError(f"give a reason of at least {_MIN_REASON} characters")
     path = candidate_path(root, run_id, kind, pin)
     text = path.read_text(encoding="utf-8")
+    if _REJECTION.search(text):
+        raise ValueError("this reply reads as a rejection; it can never be set aside")
     if _usable(kind, text, pin):
         raise ValueError("this reply carries a readable verdict; record it instead")
     print(f"--- {path}\n{text}\n---\nReason: {reason}")

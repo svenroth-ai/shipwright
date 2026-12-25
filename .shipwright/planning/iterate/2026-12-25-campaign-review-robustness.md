@@ -15,7 +15,8 @@
    relative path in the unit worktree; the runner commits it with `git add -f`, also when it delegates.
 2. The replaced pass keeps its exact reply in the history row (`pass_reply`).
 3. `discard_review_candidate.py`: a person, in a terminal, outside a campaign runner, may set aside a reply that
-   carries no readable verdict. Reply, digest and reason stay in `reviews.json`.
+   carries no readable verdict. An approval that names no commit, or another one, cannot be recorded and so
+   counts as none; anything that reads as a rejection is never discardable. Reply, digest and reason stay in `reviews.json`.
 
 ## Verification
 - Surface: cli. Tests: `shared/tests/test_campaign_review_recovery.py`.

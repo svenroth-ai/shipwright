@@ -126,3 +126,21 @@ def test_a_readable_rejection_can_never_be_discarded(project, monkeypatch):
     _save(project, pin, json.dumps({"reviewed_commit": pin, "review": [{"severity": "high", "finding": "Broken"}]}))
     assert _discard(project, pin, monkeypatch) == 1
     assert "Unrecorded" in campaign_candidate_problem(project, RUN_ID, _commit(project, "Move on"))
+
+
+@pytest.mark.parametrize("reply", [
+    '{"review": [{"severity": "high", "finding": "Broken"}]}',
+    '{"verdict": "REJECT", "spec_citations": []}',
+    '{"spec_citations": [{"spec_ref": "AC1", "divergence": "Missing"}]}',
+    'I REJECT this change: the result is missing.',
+])
+def test_a_rejection_without_a_commit_can_never_be_discarded(project, monkeypatch, reply):
+    pin = _git(project, "rev-parse", "HEAD")
+    _save(project, pin, reply)
+    assert _discard(project, pin, monkeypatch) == 1
+
+
+def test_an_approval_that_names_no_commit_can_be_set_aside(project, monkeypatch):
+    pin = _git(project, "rev-parse", "HEAD")
+    _save(project, pin, json.dumps({"review": []}))
+    assert _discard(project, pin, monkeypatch) == 0
