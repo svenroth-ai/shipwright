@@ -144,6 +144,8 @@ def test_a_readable_rejection_can_never_be_discarded(project, monkeypatch):
     '**[HIGH]** src/a.py:88 - expired tokens are accepted',
     '### High\\nThe result is missing.',
     'High severity: the result is missing',
+    '1. **High** - the result is missing',
+    '2) Critical: the result is missing',
     '{"verdict": "**REJECT**", "spec_citations": []}',
     '{"review": "I reject this change: the result is missing"}',
     '{"review": {"severity": "high", "finding": "Broken"}}',
