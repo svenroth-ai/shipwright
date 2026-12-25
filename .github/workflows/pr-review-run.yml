@@ -64,8 +64,8 @@ jobs:
     steps:
       # Base repo only. No `ref:`, so this is the default branch of the base
       # repository — the PR head is never checked out.
-      # Nothing in this job uses the git credential helper: `gh` authenticates
-      # from GH_TOKEN. The job holds an LLM key and writable token, so checkout
+      # No stored git credential: `gh` authenticates from GH_TOKEN, also as the
+      # per-command helper of the large-diff fetch. The job holds a writable token, so checkout
       # must not leave another credential in .git/config for later steps.
       - uses: actions/checkout@v7
         with:
@@ -256,7 +256,7 @@ jobs:
         run: |
           set -euo pipefail
           # The diff comes from the API at the trusted head SHA. pr_review.py
-          # fetches it itself via `gh pr diff`; the artifact stage 1 uploaded is
+          # fetches it (`gh pr diff`; above 300 files git, objects only); stage 1's artifact is
           # an audit record only and is deliberately not read here.
           uv run plugins/shipwright-security/scripts/tools/pr_review.py \
             --pr-number "$PR_NUMBER" \

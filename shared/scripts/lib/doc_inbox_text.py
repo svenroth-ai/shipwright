@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from .agent_doc_budget import ENTRY_MAX_CHARS
+from .agent_doc_budget import ENTRY_MAX_CHARS, entry_date
 from .doc_bullets import Bullet, has_control
 
 RULES_HEADING = "## Rules"
@@ -17,6 +17,8 @@ _CHECKABLE = re.compile(r"\b(tests?|checks?|gates?|lint(?:er)?|hooks?|verifiers?
 _POINTER = re.compile(r"\s*\[?→\s*(?:decision_log|archive|ADR|iterate-|run_id)[^→]*$")
 _DATED_GROUP = re.compile(r"\(([^()]*?\d{4}-\d{2}-\d{2}[^()]*)\)")
 _RUN_ID = re.compile(r"iterate-\d{4}-\d{2}-\d{2}-[\w-]+")
+_BARE_DATE = re.compile(r" ?\(\d{4}-\d{2}-\d{2}\)")
+_DATED_LINK = re.compile(r"\[([^\]]*)\]\(([^()]*\d{4}-\d{2}-\d{2}[^()]*)\)")
 _SECTION_STOP = re.compile(r"^## (?:[^\n]*(?:Updates|Learnings)\s*$|Imported from )", re.IGNORECASE)
 
 
@@ -36,14 +38,17 @@ def rule_text(bullet: Bullet) -> str:
 
 
 def undated(text: str) -> str:
-    """``text`` without a parenthesised date, which the agent docs refuse: a run id stays as a ``[-> ...]``
-    pointer, a bare date goes, anything else keeps its words in brackets."""
+    """``text`` without a parenthesised date, which the agent docs refuse; an undated text is returned as it is. A
+    bare date goes, a run id stays as a ``[-> ...]`` pointer, a dated link keeps its target as code, other words move
+    into square brackets; where parentheses are nested or unbalanced, all of them do."""
     def keep(match: re.Match) -> str:
         inner = match.group(1).strip()
-        if _RUN_ID.fullmatch(inner):
-            return f"[-> {inner}]"
-        return "" if re.fullmatch(r"\d{4}-\d{2}-\d{2}", inner) else f"[{inner}]"
-    return " ".join(_DATED_GROUP.sub(keep, text).split())
+        return f"[-> {inner}]" if _RUN_ID.fullmatch(inner) else f"[{inner}]"
+    if entry_date(f"- {text}") is None:
+        return text
+    text = _DATED_LINK.sub(r"\1 `\2`", text)
+    text = _DATED_GROUP.sub(keep, _BARE_DATE.sub("", text)).strip()
+    return text if entry_date(f"- {text}") is None else text.replace("(", "[").replace(")", "]")
 
 
 def propose(project_root: Path, bullet: Bullet) -> tuple[str, str]:

@@ -128,6 +128,8 @@ def _apply(root: Path, bullet: Bullet, record: dict, warnings: list[str]) -> dic
     entry: dict = {"file": bullet.path.name, "answer": answer}
     if answer != "delete":
         text = check_rule_text(undated(str(record.get("rule_text") or "").strip() or rule_text(bullet)))
+        if not text:
+            raise InboxError("the note holds nothing but a date")
         heading = check_section(str(record.get("section") or ""))
         filename = TARGETS[bullet.target][0]
         line = f"- {text}"

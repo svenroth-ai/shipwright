@@ -28,7 +28,7 @@ effect only after merge, because the workflow runs the base branch's code.
 ## Test Completeness Ledger
 | Behaviour | Test | State |
 |---|---|---|
-| A rule line carries no parenthesised date | `shared/tests/test_doc_inbox.py` | tested |
+| A rule line carries no parenthesised date | `shared/tests/test_doc_inbox_undated.py` | tested |
 | Over 300 files the diff is computed with git | `plugins/shipwright-security/tests/test_pr_review_large_diff.py` | tested |
 | Other diff failures stop the review | `plugins/shipwright-security/tests/test_pr_review_large_diff.py` | tested |
 
