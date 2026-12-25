@@ -48,12 +48,32 @@ def remove_checkout(worktree: Path, checkout: tuple[Path, str]) -> None:
         _git(worktree, "branch", "-D", branch)  # no commits of its own, checked above
 
 
+def require_stopped(state: dict, target: str | None) -> None:
+    """A drain still running would sweep whatever is reopened straight back."""
+    busy = [u["id"] for u in state["units"]
+            if u["status"] in ("claimed", "running", "merging") and u["id"] != target]
+    if busy:
+        raise ValueError(f"the campaign is still working on {', '.join(busy)}; wait until it has stopped")
+
+
+def read_loop(worktree: Path) -> dict:
+    return json.loads((worktree / ".shipwright" / "loop_state.json").read_text(encoding="utf-8"))
+
+
+def still_stopped(worktree: Path) -> str:
+    """One line per unit that no re-run will pick up by itself; empty when there is none."""
+    return "".join(f"\n  not requeued: {u['id']} is {u['status']} ({u.get('reason_code') or 'no reason recorded'}); "
+                   "if its pull request is merged, record it with mark_unit_merged_by_operator.py"
+                   for u in read_loop(worktree)["units"] if u["status"] in ("held", "failed"))
+
+
 def reopen(worktree: Path, operator: str, reason: str, *, requeue: str | None = None) -> list[str]:
     """Clear ``finalized`` and set never-started units, plus ``requeue``, back to ``pending``."""
     state_path = worktree / ".shipwright" / "loop_state.json"
     with file_lock(state_path.parent / "loop.lock", timeout_seconds=30):
         state = json.loads(state_path.read_text(encoding="utf-8"))
         target = find_unit_row(state, requeue) if requeue else None
+        require_stopped(state, target["id"] if target else None)
         rows = [u for u in state["units"]
                 if u is target or (u["status"] == "held" and u.get("reason_code") == "swept_never_started")]
         for row in rows:

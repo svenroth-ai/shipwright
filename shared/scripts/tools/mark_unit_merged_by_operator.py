@@ -22,8 +22,9 @@ _SCRIPTS_ROOT = Path(__file__).resolve().parent.parent
 if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
+from lib.file_lock import LockTimeout  # noqa: E402
 from lib.iterate_stop_guard import clear_hard_blocker, read_state  # noqa: E402
-from lib.loop_reopen import reopen  # noqa: E402
+from lib.loop_reopen import read_loop, reopen, require_stopped, still_stopped  # noqa: E402
 from lib.loop_state import find_unit_row  # noqa: E402
 from lib.operator_terminal import require_person  # noqa: E402
 from lib.repo_root import resolve_main_repo_root  # noqa: E402
@@ -91,6 +92,7 @@ def mark(worktree: Path, unit: str, number: int, operator: str, reason: str) -> 
     unit, branch = row["id"], row.get("branch")
     if branch and pr.get("headRefName") != branch:
         raise ValueError(f"pull request {number} is from {pr.get('headRefName')}, unit {unit} builds on {branch}")
+    require_stopped(read_loop(worktree), unit)
     main_root = resolve_main_repo_root(worktree) or worktree
     blocker = read_state(main_root, worktree.name).get("blocker")
     word = unit if branch else f"{unit}#{number}"
@@ -116,15 +118,12 @@ def mark(worktree: Path, unit: str, number: int, operator: str, reason: str) -> 
     try:
         update_board(worktree, main_root, unit, commit, pr.get("headRefName") or "")
         requeued = reopen(worktree, operator, f"unit {unit} merged by hand: {reason}")
-        parked = [u["id"] for u in json.loads((worktree / ".shipwright" / "loop_state.json").read_text(
-            encoding="utf-8"))["units"] if u["status"] == "held"]
-        print(f"campaign reopened; pending again: {', '.join(requeued) or 'none'}"
-              + (f"; still held, decide yourself: {', '.join(parked)}" if parked else ""))
+        print(f"campaign reopened; pending again: {', '.join(requeued) or 'none'}{still_stopped(worktree)}")
         clear_hard_blocker(main_root, worktree.name)
         head = _run(["git", "symbolic-ref", "--short", "refs/remotes/origin/HEAD"], worktree).stdout.strip()
         if _run(["git", "merge", "--ff-only", head or "origin/main"], worktree).returncode:
             print("warning: the campaign worktree could not fast-forward; update it by hand", file=sys.stderr)
-    except (OSError, subprocess.TimeoutExpired) as exc:
+    except (OSError, ValueError, LockTimeout, subprocess.TimeoutExpired) as exc:
         print(f"warning: unit {unit} IS marked merged, but the clean-up failed ({exc}); run the command again",
               file=sys.stderr)
     return reviews
@@ -140,7 +139,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         reviews = mark(Path(args.campaign_worktree).resolve(), args.unit, args.pr, args.operator, args.reason)
-    except (OSError, ValueError, EOFError, subprocess.TimeoutExpired) as exc:
+    except (OSError, ValueError, EOFError, LockTimeout, subprocess.TimeoutExpired) as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 1
     print(f"unit {args.unit} marked merged; reviews: {reviews}")

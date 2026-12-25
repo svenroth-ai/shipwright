@@ -16,6 +16,7 @@ for _p in (_SHARED, _SHARED / "tools"):
 
 import confirm_unit_complexity as confirm_tool  # noqa: E402
 import mark_unit_merged_by_operator as mark_tool  # noqa: E402
+from lib import loop_reopen  # noqa: E402
 
 REASON = "one helper function, checked by me"
 SPEC = "# Unit\n\nComplexity: small\n\n## Goal\n\nRewrite the parser helper.\n"
@@ -268,3 +269,29 @@ def test_a_stopped_attempt_with_work_is_never_removed(tmp_path, monkeypatch):
     assert not old.exists()
     assert _git(work, "branch", "--list", "iterate/u1") == ""
     assert _row(work)["status"] == "pending"
+
+
+@pytest.mark.covers("FR-01.29/AC146")
+def test_confirm_refuses_a_busy_campaign_another_spec_and_a_built_unit(tmp_path, monkeypatch):
+    spec = tmp_path / "unit.md"
+    spec.write_text(SPEC, encoding="utf-8")
+    _person(monkeypatch, "small")
+    work = tmp_path / "campaign-demo"
+    state = work / ".shipwright" / "loop_state.json"
+    state.parent.mkdir(parents=True)
+    failed = {"id": "U1", "status": "failed"}
+    for units in ([failed, {"id": "U2", "status": "running"}], [{**failed, "spec_path": "other.md"}],
+                  [{**failed, "commit": "abc"}], [{"id": "U1", "status": "held", "reason_code": "swept_after_build"}]):
+        state.write_text(json.dumps({"loop_id": "l", "kind": "sub_iterate", "units": units}), encoding="utf-8")
+        assert _confirm(tmp_path, spec, "small", REASON) == 1, units
+    assert spec.read_text(encoding="utf-8") == SPEC
+
+
+@pytest.mark.covers("FR-01.29/AC147")
+def test_a_unit_left_behind_is_named(tmp_path):
+    work = tmp_path / "campaign-demo"
+    (work / ".shipwright").mkdir(parents=True)
+    (work / ".shipwright" / "loop_state.json").write_text(json.dumps({"units": [
+        {"id": "U2", "status": "failed", "reason_code": "drain_timeout"}]}), encoding="utf-8")
+    assert "U2 is failed (drain_timeout)" in loop_reopen.still_stopped(work)
+
