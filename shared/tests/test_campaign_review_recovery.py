@@ -133,6 +133,9 @@ def test_a_readable_rejection_can_never_be_discarded(project, monkeypatch):
     '{"verdict": "REJECT", "spec_citations": []}',
     '{"spec_citations": [{"spec_ref": "AC1", "divergence": "Missing"}]}',
     'I REJECT this change: the result is missing.',
+    'I reject this change: the result is missing.',
+    'Rejected: the second criterion is not met.',
+    '**Verdict:** Reject',
 ])
 def test_a_rejection_without_a_commit_can_never_be_discarded(project, monkeypatch, reply):
     pin = _git(project, "rev-parse", "HEAD")

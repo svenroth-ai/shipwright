@@ -34,7 +34,7 @@ from lib.review_rounds import NATIVE_REVIEWERS  # noqa: E402
 _MIN_REASON = 20
 # Read on the raw text, so a rejection survives a missing pin, bad citations or broken JSON.
 _REJECTION = re.compile(
-    r"\bREJECT(?:ED)?\b|\"verdict\"\s*:\s*\"\s*(?i:reject)|\"spec_citations\"\s*:\s*\[\s*\{"
+    r"(?i:\breject\w*)|\"spec_citations\"\s*:\s*\[\s*\{"
     r"|\"severity\"\s*:\s*\"\s*(?i:high|critical|blocker)")
 
 
