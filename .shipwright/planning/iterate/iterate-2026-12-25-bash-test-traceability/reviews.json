@@ -16,27 +16,84 @@
     },
     "plan": {
       "review_type": "plan",
-      "status": "pending",
+      "status": "not_applicable",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
-      "disposition": null,
-      "recorded_by": null,
+      "completed_at": "2026-12-25T19:54:39.332841+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "close-missing",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
     },
     "code": {
       "review_type": "code",
-      "status": "pending",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-25T19:54:38.000008+00:00",
       "disposition": null,
-      "recorded_by": null,
-      "parse_status": null,
-      "raw_excerpt": null
+      "recorded_by": "code-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1561419078772de94d47fd7c1113b0bc46af06e2",
+      "reviewer_notes": "Scope: only the label-match condition in _classify_removed_test (C:\\01_Development\\shipwright\\.worktrees\\bash-test-traceability\\shared\\scripts\\tools\\verifiers\\_layer_coverage_removal.py, lines 138-146) and the related tests in shared\\tests\\test_shell_tag_gates.py. Checked by reading; no tests were run. The base id and the head id are now both split at the first '::', so labels containing '::' compare in full, and the .sh guard stops a shell command from standing in for a removed Python or TS test. The branch for ordinary untagged tests keeps its original conditions. Both new behaviours have an assertion (lines 48-49 and 71-75). Known limit, not a finding: a shell check that is relabelled and loses its tag in the same change is read as deleted, even within the same file; this follows from the deliberate narrowing that keeps ordinary commands from blocking a real removal, but the comment at lines 136-137 describes the residual only for ordinary tests. Architecture rules: one […truncated]",
+      "payload_sha256": "d81aca3db11ada38b23bb96d7ad11e345a4b7fb3d59d9527e0ee04a6acf9a2e2",
+      "payload_reviewed_commit": "1561419078772de94d47fd7c1113b0bc46af06e2",
+      "superseded": [
+        {
+          "review_type": "code",
+          "status": "completed",
+          "findings_count": 0,
+          "findings": [],
+          "provider": null,
+          "completed_at": "2026-12-25T19:54:31.580105+00:00",
+          "disposition": null,
+          "recorded_by": "code-reviewer",
+          "parse_status": "structured",
+          "raw_excerpt": null,
+          "model_tier": "opus",
+          "verdict": "pass",
+          "reviewed_commit": "77240202f3f451112adda452ca25317198169459",
+          "reviewer_notes": "No remaining defects that would matter to a user. Checked by reading only; no tests or scripts were run. The three fixes in the third commit hold: (1) tags in any .sh file are read and rewritten by the split tool via holds_tags, used by both collect_evidence and fr_split.plan; (2) a new unrelated shell command no longer blocks a removal, while a check moved under the same label still does; (3) a comment ending in a backslash no longer swallows the next check. The widened base cache tuple is safe for its other consumer (_tag_binding_class_report.py reads index 0 only). Architecture rules block is present once with paired markers; several long rule lines were omitted from my view, so those rules were not checked against the diff. The external LLM review was not run by this reviewer.",
+          "payload_sha256": "ef9a8bf06735b9fa51c03e45ca9f3e057e1b65dabf8222924f5b39d50f674089",
+          "payload_reviewed_commit": "77240202f3f451112adda452ca25317198169459",
+          "pass_reply": "{\"section\": \"iterate-2026-12-25-bash-test-traceability\", \"reviewed_commit\": \"77240202f3f451112adda452ca25317198169459\", \"review\": [], \"notes\": \"No remaining defects that would matter to a user. Checked by reading only; no tests or scripts were run. The three fixes in the third commit hold: (1) tags in any .sh file are read and rewritten by the split tool via holds_tags, used by both collect_evidence and fr_split.plan; (2) a new unrelated shell command no longer blocks a removal, while a check moved under the same label still does; (3) a comment ending in a backslash no longer swallows the next check. The widened base cache tuple is safe for its other consumer (_tag_binding_class_report.py reads index 0 only). Architecture rules block is present once with paired markers; several long rule lines were omitted from my view, so those rules were not checked against the diff. The external LLM review was not run by this reviewer.\"}"
+        },
+        {
+          "review_type": "code",
+          "status": "completed",
+          "findings_count": 1,
+          "findings": [
+            {
+              "severity": "low",
+              "category": "correctness",
+              "file": "shared/scripts/lib/fr_split_tags.py",
+              "line": 92,
+              "finding": "The readers now skip heredoc bodies, but rewrite_tags still rewrites every '# @covers' line in a .sh file, including those inside a heredoc. When a requirement is split, an embedded fixture script that names a moved criterion is silently edited, although the module docstring says only places that really bind are rewritten. The edit is not listed under 'still quote a moved id', because the old id is gone from the text.",
+              "suggestion": "Rewrite only the line numbers yielded by fr_tag_grammar_shell._code_lines, and add a heredoc case to test_the_split_tool_reads_and_rewrites_shell_tags. Not blocking.",
+              "source": "code-reviewer"
+            }
+          ],
+          "provider": null,
+          "completed_at": "2026-12-25T19:54:36.374142+00:00",
+          "disposition": null,
+          "recorded_by": "code-reviewer",
+          "parse_status": "structured",
+          "raw_excerpt": null,
+          "model_tier": "opus",
+          "verdict": "pass",
+          "reviewed_commit": "a583041dc0bebdebbdafdc3af40e2989ced88f8e",
+          "reviewer_notes": "Verdict: pass, no blocking findings. Read-only review: no tests were run and no external LLM review was done. Scope was limited to the four named changes, judged from the merge-base diff and the current files, because the last commit's own diff was not available separately. The opt-in gate in fr_cluster_evidence reads the same config key as the collector with the same strict 'is True' check. Its new 'from lib import' lines follow the pattern ac_catalog already uses under the audit loader. label_tags returns requirement ids per check line, as the ambiguous-name check expects. The '::' label match compares the whole label after the first '::'. The architecture rules block in conventions.md was not checked.",
+          "payload_sha256": "2d042d7f96bd2e1cfc14ce4bf0dd2d7bd48a0e6d22f9ebda0346f5ea839a9df4",
+          "payload_reviewed_commit": "a583041dc0bebdebbdafdc3af40e2989ced88f8e",
+          "pass_reply": "{\"section\": \"iterate-2026-12-25-bash-test-traceability\", \"reviewed_commit\": \"a583041dc0bebdebbdafdc3af40e2989ced88f8e\", \"review\": [{\"severity\": \"low\", \"category\": \"correctness\", \"file\": \"shared/scripts/lib/fr_split_tags.py\", \"line\": 92, \"finding\": \"The readers now skip heredoc bodies, but rewrite_tags still rewrites every '# @covers' line in a .sh file, including those inside a heredoc. When a requirement is split, an embedded fixture script that names a moved criterion is silently edited, although the module docstring says only places that really bind are rewritten. The edit is not listed under 'still quote a moved id', because the old id is gone from the text.\", \"suggestion\": \"Rewrite only the line numbers yielded by fr_tag_grammar_shell._code_lines, and add a heredoc case to test_the_split_tool_reads_and_rewrites_shell_tags. Not blocking.\"}], \"notes\": \"Verdict: pass, no blocking findings. Read-only review: no tests were run and no external LLM review was done. Scope was limited to the four named changes, judged from the merge-base diff and the current files, because the last commit's own diff was not available separately. The opt-in gate in fr_cluster_evidence reads the same config key as the collector with the same strict 'is True' check. Its new 'from lib import' lines follow the pattern ac_catalog already uses under the audit loader. label_tags returns requirement ids per check line, as the ambiguous-name check expects. The '::' label match compares the whole label after the first '::'. The architecture rules block in conventions.md was not checked.\"}"
+        }
+      ]
     },
     "doubt": {
       "review_type": "doubt",
@@ -81,7 +138,7 @@
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-25T19:49:30.042383+00:00",
+      "completed_at": "2026-12-25T19:54:33.725732+00:00",
       "disposition": null,
       "recorded_by": "doubt-reviewer",
       "parse_status": "structured",
@@ -94,51 +151,183 @@
     },
     "external_code": {
       "review_type": "external_code",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
-      "provider": null,
-      "completed_at": null,
+      "status": "completed",
+      "findings_count": 9,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/fr_tag_grammar_shell.py — `_code_lines` (`if _COMMENT_RE.match(line) or \"((\" in line:`)",
+          "line": null,
+          "finding": "A line that both opens a heredoc and contains `((` (e.g. `x=$((1<<n)) cat <<EOF`) skips heredoc detection entirely, so the body is read as code — a `# @covers`/`check` inside that fixture would be parsed as a real tag/check. The heredoc-is-data guarantee is only upheld when the opener line has no `((`.",
+          "suggestion": "Only skip when `<<` in the line is a shift (e.g. check for `<<` not preceded/followed by `<` and not matching `_HEREDOC_RE`) rather than blanketing all `((` lines.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "bug",
+          "file": "shared/scripts/lib/fr_tag_grammar_shell.py — end of `parse_shell",
+          "line": null,
+          "finding": "The end-of-file flush of dangling `pending` tags reports them all at the last line number of the file (`number` after the loop), not the line where each `# @covers` sat, so the invalid-tag diagnostic points nowhere near the offending comment. Cosmetic in the artifact but misleading.",
+          "suggestion": "Track the line number each pending raw id came from and report that.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/fr_tag_grammar_shell.py — `_COVERS_RE",
+          "line": null,
+          "finding": "A single-line quoted string containing a tag-like comment (e.g. `echo \"# @covers FR-99.01\"`) is read as a real covers comment. The spec acknowledges multi-line quoted strings as a known limitation but this single-line form is the same class of misread and unlisted; for heredocs it's handled, for quotes it isn't at all.",
+          "suggestion": "At minimum document it alongside the existing known limitation; ideally strip single-line quoted spans before comment matching.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/verifiers/_layer_coverage_removal.py — `_classify_removed_test",
+          "line": null,
+          "finding": "The shell-check name match (`u.partition(\"::\")[2] == name`) compares against any removed test's name across all file types and files, so an unrelated new shell check whose label happens to equal a removed Python test's name will be read as a surviving/renamed test and hard-fail a legitimate removal (false alarm, fails safe but noisy).",
+          "suggestion": "Restrict the name-based shell match to files that could plausibly correspond (e.g. rename-map targets or candidate files), mirroring the `untagged` branch's file filter, or accept the noise and document it.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "shared/scripts/lib/fr_tag_grammar_shell.py",
+          "line": 98,
+          "finding": "Tags can cross unrelated comment lines and bind to a subsequent check, violating the requirement that the tag appear directly above the check. The test fixture explicitly accepts this behavior.",
+          "suggestion": "Invalidate pending tags when an unrelated comment intervenes. Apply the same rule in `label_tags()`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/lib/fr_tag_grammar_shell.py",
+          "line": 44,
+          "finding": "Heredoc detection searches quoted strings and inline comments for redirection operators. A command such as `echo '<<EOF'` followed later by a standalone `EOF` causes intervening genuine tagged checks to be silently skipped.",
+          "suggestion": "Detect heredoc operators only in executable shell syntax, outside quoted strings and comments.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/lib/fr_tag_grammar_shell.py",
+          "line": 79,
+          "finding": "Collapsing all whitespace when generating command identities changes the meaning of quoted arguments. For example, `check 'old' test 'a  b' = 'a b'` and `check 'new' test 'a b' = 'a b'` receive identical digests despite testing different behavior.",
+          "suggestion": "Preserve whitespace inside quoted arguments when normalizing commands for identity comparison.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "regression",
+          "file": "shared/scripts/tools/verifiers/_layer_coverage_removal.py",
+          "line": 139,
+          "finding": "Including shell checks in the shared name-matching heuristic can incorrectly classify a deleted Python or JavaScript test as surviving when an unrelated shell command has a matching label.",
+          "suggestion": "Restrict shell-check matching to base tests originating from shell scripts.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "shared/tests/test_fr_tag_grammar_shell.py",
+          "line": 84,
+          "finding": "The configuration-disable test manually forces shell scanning. It would still pass if the base/head regeneration logic failed to preserve the base configuration, leaving the explicit configuration-disable gate unverified.",
+          "suggestion": "Add a repository-backed regression test that disables shell scanning between revisions and exercises the actual removal gate.  Overall assessment: ship-with-fixes. The core opt-in collection and JUnit integration are implemented, but parsing and gate identity handling contain correctness defects.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-25T19:54:38.422747+00:00",
       "disposition": null,
-      "recorded_by": null,
-      "parse_status": null,
-      "raw_excerpt": null
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] Review of the diff against spec (issue #1342):\n\n## Findings\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/lib/fr_tag_grammar_shell.py — `_code_lines` (`if _COMMENT_RE.match(line) or \"((\" in line:`)\n  Finding: A line that both opens a heredoc and contains `((` (e.g. `x=$((1<<n)) cat <<EOF`) skips heredoc detection entirely, so the body is read as code — a `# @covers`/`check` inside that fixture would be parsed as a real tag/check. The heredoc-is-data guarantee is only upheld when the opener line has no `((`.\n  Suggestion: Only skip when `<<` in the line is a shift (e.g. check for `<<` not preceded/followed by `<` and not matching `_HEREDOC_RE`) rather than blanketing all `((` lines.\n\n- Category: bug\n  Severity: low\n  File: shared/scripts/lib/fr_tag_grammar_shell.py — end of `parse_shell`\n  Finding: The end-of-file flush of dangling `pending` tags reports them all at the *last* line number of the file (`number` after the loop), not the line where each `# @covers` sat, so the invalid-tag diagnostic points nowhere near the offending comment. Cosmetic in the artifact but misleading.\n  Suggestion: Track the line number each pending raw id came from and report that.\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/lib/fr_tag_grammar_shell.py — `_COVERS_RE`\n  Finding: A single-line quoted string containing a tag-like comment (e.g. `echo \"# @covers FR-99.01\"`) is read as a real covers comment. The spec acknowledges multi-line quoted strings as a known limitation but this single-line form is the same class of misread and unlisted; for heredocs it's handled, for quotes it isn't at all.\n  Suggestion: At minimum document it alongside the existing known limitation; ideally strip single-line quoted spans before comment matching.\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/tools/verifiers/_layer_coverage_removal.py — `_classify_removed_test`\n  Finding: The shell-check name match (`u.partition(\"::\")[2] == name`) compares ag […truncated]\n\n[openai] - **Category:** spec\n- **Severity:** medium\n- **File:** `shared/scripts/lib/fr_tag_grammar_shell.py:98`\n- **Finding:** Tags can cross unrelated comment lines and bind to a subsequent check, violating the requirement that the tag appear directly above the check. The test fixture explicitly accepts this behavior.\n- **Suggestion:** Invalidate pending tags when an unrelated comment intervenes. Apply the same rule in `label_tags()`.\n\n---\n\n- **Category:** bug\n- **Severity:** medium\n- **File:** `shared/scripts/lib/fr_tag_grammar_shell.py:44`\n- **Finding:** Heredoc detection searches quoted strings and inline comments for redirection operators. A command such as `echo '<<EOF'` followed later by a standalone `EOF` causes intervening genuine tagged checks to be silently skipped.\n- **Suggestion:** Detect heredoc operators only in executable shell syntax, outside quoted strings and comments.\n\n---\n\n- **Category:** bug\n- **Severity:** medium\n- **File:** `shared/scripts/lib/fr_tag_grammar_shell.py:79`\n- **Finding:** Collapsing all whitespace when generating command identities changes the meaning of quoted arguments. For example, `check 'old' test 'a  b' = 'a b'` and `check 'new' test 'a b' = 'a b'` receive identical digests despite testing different behavior.\n- **Suggestion:** Preserve whitespace inside quoted arguments when normalizing commands for identity comparison.\n\n---\n\n- **Category:** regression\n- **Severity:** medium\n- **File:** `shared/scripts/tools/verifiers/_layer_coverage_removal.py:139`\n- **Finding:** Including shell checks in the shared name-matching heuristic can incorrectly classify a deleted Python or JavaScript test as surviving when an unrelated shell command has a matching label.\n- **Suggestion:** Restrict shell-check matching to base tests originating from shell scripts.\n\n---\n\n- **Category:** test\n- **Severity:** medium\n- **File:** `shared/tests/test_fr_tag_grammar_shell.py:84`\n- **Finding:** The configuration-disable test manually forces shell sc […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      },
+      "reviewed_commit": "a583041dc0bebdebbdafdc3af40e2989ced88f8e"
     },
     "spec": {
       "review_type": "spec",
-      "status": "pending",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-25T19:54:37.254405+00:00",
       "disposition": null,
-      "recorded_by": null,
-      "parse_status": null,
-      "raw_excerpt": null
+      "recorded_by": "spec-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1561419078772de94d47fd7c1113b0bc46af06e2",
+      "payload_sha256": "7a195642ef3f1689b2063eb50325c0a05a374c961ae4bd149920bf1261b6b5ad",
+      "payload_reviewed_commit": "1561419078772de94d47fd7c1113b0bc46af06e2",
+      "superseded": [
+        {
+          "review_type": "spec",
+          "status": "completed",
+          "findings_count": 0,
+          "findings": [],
+          "provider": null,
+          "completed_at": "2026-12-25T19:54:30.648430+00:00",
+          "disposition": null,
+          "recorded_by": "spec-reviewer",
+          "parse_status": "structured",
+          "raw_excerpt": null,
+          "model_tier": "opus",
+          "verdict": "pass",
+          "reviewed_commit": "77240202f3f451112adda452ca25317198169459",
+          "payload_sha256": "cc2f7a619941a5f74df714100b8e34fe45254c99426e694d308ee065ac5632bd",
+          "payload_reviewed_commit": "77240202f3f451112adda452ca25317198169459",
+          "pass_reply": "{\"stage\": \"spec-compliance\", \"verdict\": \"PASS\", \"reviewed_commit\": \"77240202f3f451112adda452ca25317198169459\", \"spec_citations\": [], \"summary\": \"Static read of spec, diff and surrounding gate code; no tests were run. All three acceptance criteria are implemented: opt-in # @covers binding to <file>::<label> with its JUnit result, a tag above a line without a literal label reported as invalid and not bound, and .sh files not read by the collector without the switch. All three gate promises are met: a shell check that lost its tag blocks a requirement removal, the base revision's shell_tests setting is carried to head, and a relabelled or moved check matches by its command digest. The previous REJECT is resolved: fr_split.plan and collect_evidence now select files with holds_tags, which accepts any .sh file wherever it lives, and rewrite_tags re-points only the @covers comment lines. The narrowed removal check matches the accepted 'Not detected' limitation. No scope creep found.\"}"
+        },
+        {
+          "review_type": "spec",
+          "status": "completed",
+          "findings_count": 0,
+          "findings": [],
+          "provider": null,
+          "completed_at": "2026-12-25T19:54:34.916583+00:00",
+          "disposition": null,
+          "recorded_by": "spec-reviewer",
+          "parse_status": "structured",
+          "raw_excerpt": null,
+          "model_tier": "opus",
+          "verdict": "pass",
+          "reviewed_commit": "a583041dc0bebdebbdafdc3af40e2989ced88f8e",
+          "payload_sha256": "795916bf3acd0542e3d3b22e81d1fa5ce0fd2c74f39dd98290958113145118db",
+          "payload_reviewed_commit": "a583041dc0bebdebbdafdc3af40e2989ced88f8e",
+          "pass_reply": "{\"stage\": \"spec-compliance\", \"verdict\": \"PASS\", \"reviewed_commit\": \"a583041dc0bebdebbdafdc3af40e2989ced88f8e\", \"spec_citations\": [], \"summary\": \"Judged by reading the spec and the full diff; no tests were run. All three acceptance criteria are met: opted-in '# @covers' comments bind the literal-label check below as <file>::<label> with its JUnit result; tags without a literal label are reported as invalid (no_literal_check_label) and never counted; without the switch, neither the collector nor the split tool's file walk reads .sh files. The gates section is met: a shell check that lost its tag still blocks a requirement removal, switching shell_tests off cannot hide base links (base setting carried to head), relabelled or moved checks keep their digest, and the split tool reads and rewrites shell tags. Heredoc bodies are skipped as the spec states, and duplicate labels report their tags per check line. No out-of-scope behaviour found; the stated limitations were accepted.\"}"
+        }
+      ]
     },
     "plan_internal": {
       "review_type": "plan_internal",
-      "status": "pending",
+      "status": "not_applicable",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
-      "disposition": null,
-      "recorded_by": null,
+      "completed_at": "2026-12-25T19:54:39.332841+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "close-missing",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
     },
     "architecture_internal": {
       "review_type": "architecture_internal",
-      "status": "pending",
+      "status": "not_applicable",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": null,
-      "disposition": null,
-      "recorded_by": null,
+      "completed_at": "2026-12-25T19:54:39.332841+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "close-missing",
       "parse_status": null,
-      "raw_excerpt": null
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
     }
   }
 }
