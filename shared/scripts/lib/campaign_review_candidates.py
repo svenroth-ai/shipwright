@@ -51,12 +51,16 @@ def keep_replaced_pass(directory: Path, current: dict, entry: dict) -> None:
     kind, old = entry["review_type"], current.get("reviewed_commit")
     if kind not in NATIVE_REVIEWERS or current.get("verdict") != "pass" or old == entry.get("reviewed_commit"):
         return
-    try:
-        text = (directory / CANONICAL_PAYLOAD_BASENAMES[kind]).read_text(encoding="utf-8")
-    except (OSError, UnicodeError):
-        return
-    if sha256(text.encode("utf-8")).hexdigest() == current.get("payload_sha256"):
-        current["pass_reply"] = text
+    # The canonical file may already hold the new reply; the saved candidate at the old pin still holds this one.
+    saved = directory.parents[3] / ".shipwright" / "runs" / directory.name / "review-candidates" / str(old)
+    for folder in (directory, saved):
+        try:
+            text = (folder / CANONICAL_PAYLOAD_BASENAMES[kind]).read_text(encoding="utf-8")
+        except (OSError, UnicodeError):
+            continue
+        if sha256(text.encode("utf-8")).hexdigest() == current.get("payload_sha256"):
+            current["pass_reply"] = text
+            return
 
 
 def _recorded(record: dict, kind: str, pin: str, text: str,

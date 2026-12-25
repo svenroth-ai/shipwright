@@ -205,6 +205,7 @@ def facts_for(a, definition: dict, root: Path, campaign: Path, t0: Path, state: 
             "removed": removed, "lost_ids": sorted(base_ids - head_ids), "new_ids": sorted(head_ids - base_ids), "lonely": lonely, "edit_problems": problems,
             "changed": changed, "protected": protected, "t0_rel": t0_rel, "row_rel": f"{t0_rel}/removed/{row}.json", "bloat_rel": bloat_head, "run_id": run_id,
             "worktree_key": f"campaign-{campaign.name}--{a.unit}"[:80],
+            "unit_spec_prefix": f".shipwright/planning/iterate/campaigns/{campaign.name}/sub-iterates/{a.unit}",
             "finalize_logs": {events}, "retired": dropped, "record_problems": shared,
             "row_data": parse_json(head_view.read(f"{t0_rel}/removed/{row}.json"), "the removal row at HEAD"), "scope_frs": definition["scope_frs"],
             "ac_items": collect.ac_items(root, head, run_id) if ac_rel in changed else [],

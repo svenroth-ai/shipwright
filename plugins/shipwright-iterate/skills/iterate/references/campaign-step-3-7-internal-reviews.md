@@ -18,7 +18,7 @@ Cost: up to five reviewer runs per unit (two arms + three cascade stages), plus 
 - **State the run id in plain text** in every spawn prompt: `This review is part of iterate run
   {run_id}.` The `SubagentStop` salvage hook can only find it in the subagent's own transcript.
 - **Record the instant the reply returns**, before any other reasoning or the next spawn: write the
-  reply to its canonical payload file under `.shipwright/planning/iterate/{run_id}/` and call
+  reply to its payload file (the cascade: its saved candidate, Step 3.7; other arms: under `.shipwright/planning/iterate/{run_id}/`) and call
   `record_review_pass.py record` (shapes: `iteration-reviews.md` → *Recording each review pass*).
 - **Spawn only these `subagent_type`s** — `architecture-internal-reviewer`, `opus-plan-reviewer`,
   `spec-reviewer`, `code-reviewer`, `doubt-reviewer`, and `visual-reviewer` for a visible change (`references/visual-review.md`) — never `sub-iterate-runner`, `section-builder`,

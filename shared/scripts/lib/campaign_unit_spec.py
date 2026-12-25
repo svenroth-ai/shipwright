@@ -42,7 +42,8 @@ def take_unit_spec(root: Path, spec_path: str) -> tuple[str, bool]:
         raise ValueError("the unit specification path is redirected")
     # A fresh checkout may hold the committed copy with CRLF; that is the same specification.
     if target.exists() and target.read_bytes().replace(b"\r\n", b"\n") != data.replace(b"\r\n", b"\n"):
-        raise ValueError("the unit worktree already holds a specification that differs")
+        raise ValueError("the unit worktree already holds a specification that differs; keep the reviewed one "
+                         "for this attempt, or delete the copy if it was never committed")
     if not target.exists():
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)

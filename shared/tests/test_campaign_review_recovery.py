@@ -9,6 +9,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # this file can be collected first
 
 from _review_cli_harness import RUN_ID
+from lib.conversion_wave_removal import own_unit_spec
 from lib.review_attestation import campaign_candidate_problem
 from lib.review_record import new_record, record_dir, write_record
 from test_campaign_review_reentry import _candidate
@@ -103,6 +104,34 @@ def _save(project, pin, text):
     candidate = _candidate(project, "code", pin)
     candidate.parent.mkdir(parents=True, exist_ok=True)
     candidate.write_text(text, encoding="utf-8")
+
+
+def test_an_overwritten_canonical_reply_is_recovered_from_the_saved_candidate(project):
+    record = record_dir(project, RUN_ID)
+
+    def _pass(pin, force=(), clobber=False):
+        candidate = _candidate(project, "code", pin)
+        candidate.parent.mkdir(parents=True, exist_ok=True)
+        candidate.write_text(json.dumps({"review": [], "reviewed_commit": pin}), encoding="utf-8")
+        if clobber:  # a runner that wrote the new reply over the tracked one before recording it
+            (record / "code_review_reply.json").write_bytes(candidate.read_bytes())
+        rc, out = _record(project, "code", pin, verdict="pass",
+                          extra=("--from", "code-reviewer", "--payload-file", str(candidate), *force))
+        assert rc == 0, out
+
+    _pass(_git(project, "rev-parse", "HEAD"))
+    _pass(_commit(project, "Fix what the reviewer asked for"), ("--force",), clobber=True)
+    _git(project, "add", str(record))
+    _git(project, "commit", "-qm", "Commit the second round")
+    assert campaign_candidate_problem(project, RUN_ID, _git(project, "rev-parse", "HEAD")) is None
+
+
+def test_a_removal_unit_may_add_only_its_own_specification():
+    prefix = ".shipwright/planning/iterate/campaigns/demo/sub-iterates/T-1"
+    assert own_unit_spec(f"{prefix}-remove-test.md", "A", prefix) and own_unit_spec(f"{prefix}.md", "A", prefix)
+    assert not own_unit_spec(f"{prefix}1-other.md", "A", prefix)
+    assert not own_unit_spec(f"{prefix}-remove-test.md", "M", prefix)
+    assert not own_unit_spec(f"{prefix}-remove-test.md", "A", "")
 
 
 @pytest.mark.parametrize("terminal,answer", [(False, "DISCARD"), (True, "yes")])
