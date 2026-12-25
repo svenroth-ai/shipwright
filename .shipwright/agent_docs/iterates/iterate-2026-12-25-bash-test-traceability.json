@@ -1,0 +1,69 @@
+{
+  "run_id": "iterate-2026-12-25-bash-test-traceability",
+  "date": "2026-12-25T21:26:02.321626Z",
+  "event_at": "2026-12-25T21:03:30.199511+00:00",
+  "type": "feature",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/bash-test-traceability",
+  "spec": ".shipwright/planning/iterate/2026-12-25-bash-test-traceability.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-25-bash-test-traceability",
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [],
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "an opted-in project links a tagged shell check to its JUnit result",
+        "disposition": "tested",
+        "category": "integration",
+        "evidence": "shared/tests/test_fr_tag_grammar_shell.py::test_opted_in_project_links_the_check_to_its_junit_result"
+      },
+      {
+        "behavior": "a tag without a literal label is reported as invalid",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_fr_tag_grammar_shell.py::test_a_tag_without_a_literal_label_is_reported_not_bound"
+      },
+      {
+        "behavior": "scripts are not read without the switch",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_fr_tag_grammar_shell.py::test_without_opting_in_scripts_are_not_read"
+      },
+      {
+        "behavior": "removal still fails while an untagged shell check runs",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_shell_tag_gates.py::test_a_shell_check_that_lost_its_tag_is_not_read_as_deleted"
+      },
+      {
+        "behavior": "switching the option off cannot hide base links",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_shell_tag_gates.py::test_switching_shell_tests_off_cannot_hide_the_base_links"
+      },
+      {
+        "behavior": "the split tool reads and rewrites shell tags",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_shell_tag_gates.py::test_the_split_tool_reads_and_rewrites_shell_tags"
+      }
+    ],
+    "counts": {
+      "testable": 6,
+      "tested": 6,
+      "untestable": 0,
+      "untested_testable": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest -q shared/tests/test_fr_tag_grammar_shell.py shared/tests/test_shell_tag_gates.py",
+    "exit_code": 0,
+    "tests_run": 24,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\bash-test-traceability\\.shipwright\\runs\\iterate-2026-12-25-bash-test-traceability\\surface_verification.log",
+    "timestamp": "2026-12-25T21:26:00.445Z",
+    "attempts": 1
+  }
+}

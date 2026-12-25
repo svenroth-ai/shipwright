@@ -83,7 +83,14 @@ def enumerate_tests(rel_path: str, source: str, grammar) -> list[str]:
     return []
 
 
-def iter_test_files(roots: list[Path], base: Path, prune_dirs: frozenset[str] = _PRUNE_DIRS):
+def shell_suffixes(project_root: Path, forced: bool | None = None) -> tuple[str, ...]:
+    """``(".sh",)`` when ``traceability.shell_tests`` is set (or ``forced`` says so), else nothing."""
+    on = _read_traceability_config(project_root, quiet=True).get("shell_tests") is True if forced is None else forced
+    return (".sh",) if on else ()
+
+
+def iter_test_files(roots: list[Path], base: Path, prune_dirs: frozenset[str] = _PRUNE_DIRS,
+                    extra_suffixes: tuple[str, ...] = ()):
     """Yield ``(abs_path, rel_path)`` for every test source file under ``roots``.
 
     Descent-pruned (``os.walk`` + in-place ``dirnames[:]``): a vendored/build subtree whose
@@ -101,12 +108,13 @@ def iter_test_files(roots: list[Path], base: Path, prune_dirs: frozenset[str] = 
             dirnames[:] = sorted(d for d in dirnames if d not in prune_dirs)  # prune + order before descent
             for name in filenames:
                 path = Path(dirpath) / name
-                if path.suffix.lower() not in _SRC_SUFFIXES:
+                if path.suffix.lower() not in _SRC_SUFFIXES + extra_suffixes:
                     continue
                 low = name.lower()
                 is_test = (
                     low.startswith("test_") or low.endswith("_test.py")
                     or ".test." in low or ".spec." in low
+                    or path.suffix.lower() in extra_suffixes  # any script may hold checks; only tags bind
                 )
                 # ``is_file()`` (follows symlinks) fences a broken/dangling symlink or a
                 # non-regular entry named ``test_*.py``: os.walk lists it in ``filenames`` but

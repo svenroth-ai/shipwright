@@ -84,6 +84,7 @@ PROPAGATES: dict[str, str] = {
     "shared/scripts/lib/event_context_query.py": L,
     "shared/scripts/lib/events_fold.py": L,
     "shared/scripts/lib/external_review_config.py": L,
+    "shared/scripts/lib/fr_cluster_evidence.py": L,
     "shared/scripts/lib/iterate_entry.py": L,
     "shared/scripts/lib/manifest_sync_paths.py": L,
     "shared/scripts/lib/phase_history.py": L,

@@ -16,10 +16,14 @@ from __future__ import annotations
 
 import ast
 import io
+import json
 import os
 import re
 import tokenize
 from pathlib import Path
+
+from lib import shipwright_paths as _sp
+from lib.fr_tag_grammar_shell import parse_shell
 
 __all__ = ["collect_evidence", "is_test_file"]
 
@@ -41,12 +45,27 @@ def is_test_file(rel: str) -> bool:
             or bool(re.search(r"\.(?:test|spec)\.[jt]sx?$", name)))
 
 
+def holds_tags(rel: str) -> bool:
+    """A test file, or any shell script (tagged checks bind wherever the script lives)."""
+    return is_test_file(rel) or rel.endswith(".sh")
+
+
+def _shell_tests(root: Path) -> bool:
+    """The project's ``traceability.shell_tests`` switch, as the collector reads it."""
+    config = _sp.path("compliance_config", root)  # outside the try: a LayoutError must reach the caller
+    try:
+        return json.loads(config.read_text(encoding="utf-8"))["traceability"]["shell_tests"] is True
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
 def _walk(root: Path) -> list[str]:
     out = []
+    exts = _SRC_EXTS + ((".sh",) if _shell_tests(root) else ())
     for base, dirs, names in os.walk(root):
         dirs[:] = sorted(d for d in dirs if d not in _SKIP_DIRS)
         for n in sorted(names):
-            if n.endswith(_SRC_EXTS):
+            if n.endswith(exts):
                 out.append(Path(base, n).relative_to(root).as_posix())
     return out
 
@@ -189,6 +208,12 @@ def _js_bindings(rel: str, text: str) -> dict[str, set[str]]:
 
 def _bindings(rel: str, text: str) -> dict[str, set[str]]:
     """``{ac id: {"<rel>::<test name>"}}`` for one test file."""
+    if rel.endswith(".sh"):
+        out: dict[str, set[str]] = {}
+        for hit in parse_shell(text, rel).hits:
+            if hit.ac_id:
+                out.setdefault(f"{hit.fr_id}.{hit.ac_id}", set()).add(hit.test)
+        return out
     return _py_bindings(rel, text) if rel.endswith(".py") else _js_bindings(rel, text)
 
 
@@ -228,7 +253,7 @@ def collect_evidence(project_root: str | Path, wanted: set[str] | None = None) -
     tests: dict[str, set[str]] = {}
     files: dict[str, set[str]] = {}
     for rel in all_files:
-        if not is_test_file(rel):
+        if not holds_tags(rel):
             continue
         text = _read(root / rel)
         if "AC" not in text:

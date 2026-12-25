@@ -18,6 +18,8 @@ from lib.fr_cluster_evidence import js_comment_spans
 
 __all__ = ["rewrite_tags"]
 
+_SH_COVERS = re.compile(r"\s*#\s*@covers\s")
+
 _REF = re.compile(r"(FR-\d+\.\d+)([./])AC(\d+)(?!\d)")
 
 
@@ -87,6 +89,9 @@ def rewrite_tags(rel: str, text: str, moves: dict[str, str]) -> str:
     """``text`` with every binding tag of a moved criterion (``moves``: ``{"FR-01.11/AC21": "FR-01.22/AC21"}``) re-pointed."""
     if not any(old.split("/")[0] in text for old in moves):
         return text
+    if rel.endswith(".sh"):
+        return "".join(_sub(line, moves) if _SH_COVERS.match(line) else line
+                       for line in text.splitlines(keepends=True))
     if not rel.endswith(".py"):
         return _rewrite_js(text, moves)
     for s, e in sorted(set(_py_spans(text)), reverse=True):

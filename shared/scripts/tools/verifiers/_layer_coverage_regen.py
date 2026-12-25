@@ -163,7 +163,8 @@ def _base_test_dirs(base: dict) -> set[str]:
 
 
 def _build(test_links, io, root: Path, evidence: dict, source_commit: str,
-           extra_roots: set[str] | None = None, prune_dirs: frozenset[str] | None = None) -> dict:
+           extra_roots: set[str] | None = None, prune_dirs: frozenset[str] | None = None,
+           shell_tests: bool | None = None) -> dict:
     # Honour ``traceability.test_roots`` / ``exclude_dirs`` (from ``root`` — the archived base OR
     # head tree, so a base predating the key falls back to defaults) so a layer covered ONLY by a
     # config-opted plugin/shared test is SEEN by the enforcing gate, not just the RTM. Two floors
@@ -190,6 +191,7 @@ def _build(test_links, io, root: Path, evidence: dict, source_commit: str,
         evidence=evidence,
         source_commit=source_commit,
         include_bare_bindings=True,
+        shell_tests=shell_tests,
     )
 
 
@@ -197,7 +199,7 @@ def _build(test_links, io, root: Path, evidence: dict, source_commit: str,
 # empty, tests clear them via ``clear_regen_cache``. The base manifest + rename map are evidence-
 # INDEPENDENT, so every gate shares one build; so is an evidence-FREE head (the removal and the
 # test-tag gate both read it), so it is built once per run too. Callers must not mutate either.
-_BASE_CACHE: dict[tuple[str, str], tuple[dict, dict[str, str], frozenset[str]] | None] = {}
+_BASE_CACHE: dict[tuple[str, str], tuple[dict, dict[str, str], frozenset[str], bool] | None] = {}
 _HEAD_CACHE: dict[tuple[str, str, bool], dict] = {}
 
 
@@ -235,7 +237,8 @@ def _base_and_renames(project_root: Path, commit_hash: str, test_links, io):
                 if _archive_tree(project_root, base_sha, base_root):
                     prune = io.configured_prune_dirs(base_root)
                     base = _build(test_links, io, base_root, {}, base_sha, prune_dirs=prune)
-                    result = (base, _rename_map(project_root, base_sha, commit_hash), prune)
+                    shell = bool(io.shell_suffixes(base_root))
+                    result = (base, _rename_map(project_root, base_sha, commit_hash), prune, shell)
         except (OSError, ValueError):
             result = None
     _BASE_CACHE[key] = result
@@ -264,7 +267,7 @@ def regenerate_base_head(
     br = _base_and_renames(project_root, commit_hash, test_links, io)
     if br is None:
         return None
-    base, rename_map, base_prune = br
+    base, rename_map, base_prune, base_shell = br
     head_key = (str(project_root), commit_hash, base_prune_only)
     if not with_evidence and head_key in _HEAD_CACHE:
         return base, _HEAD_CACHE[head_key], rename_map
@@ -279,7 +282,9 @@ def regenerate_base_head(
             extra = _base_test_dirs(base) | {Path(p).parent.as_posix() for p in rename_map.values() if p}
             head_prune = io.configured_prune_dirs(head_root)
             head = _build(test_links, io, head_root, evidence, commit_hash, extra_roots=extra,
-                          prune_dirs=base_prune & head_prune if base_prune_only else head_prune)
+                          prune_dirs=base_prune & head_prune if base_prune_only else head_prune,
+                          # monotonic like the roots: switching ``shell_tests`` off cannot hide base links
+                          shell_tests=base_shell or bool(io.shell_suffixes(head_root)))
     except (OSError, ValueError):
         return None
     if not with_evidence:

@@ -27,6 +27,10 @@ that name is declared, so a caller can tell "could not look" from "not there".
 
 from __future__ import annotations
 
+import hashlib
+
+from lib.fr_tag_grammar_shell import check_lines, label_tags
+
 from ._tag_binding_py import py_shapes, py_tag_sets, would_collect_py
 from ._tag_binding_ts import ts_shapes, ts_tag_sets
 
@@ -46,6 +50,8 @@ def _shapes(text: str, path: str, name: str, anonymise: bool) -> list[tuple[str,
         return py_shapes(text, name, anonymise)
     if low.endswith(_TS):
         return ts_shapes(text, name, anonymise, path)
+    if low.endswith(".sh"):  # the command without its label: a relabelled or moved check is a move
+        return [(hashlib.sha256(cmd.encode()).hexdigest(), []) for label, cmd in check_lines(text) if label == name]
     return None
 
 
@@ -68,6 +74,8 @@ def sibling_tag_sets(text: str, path: str, name: str) -> list[frozenset[str]] | 
         return py_tag_sets(text, name)
     if low.endswith(_TS):
         return ts_tag_sets(text, name)
+    if low.endswith(".sh"):
+        return label_tags(text, name)
     return None
 
 
