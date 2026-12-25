@@ -52,8 +52,9 @@ def holds_tags(rel: str) -> bool:
 
 def _shell_tests(root: Path) -> bool:
     """The project's ``traceability.shell_tests`` switch, as the collector reads it."""
+    config = _sp.path("compliance_config", root)  # outside the try: a LayoutError must reach the caller
     try:
-        return json.loads(_sp.path("compliance_config", root).read_text(encoding="utf-8"))["traceability"]["shell_tests"] is True
+        return json.loads(config.read_text(encoding="utf-8"))["traceability"]["shell_tests"] is True
     except (OSError, ValueError, KeyError, TypeError):
         return False
 
