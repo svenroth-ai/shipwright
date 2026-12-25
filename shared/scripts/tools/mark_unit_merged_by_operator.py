@@ -7,7 +7,7 @@ Verifies the pull request is merged, marks the unit ``merged`` with its merge
 commit, notes whether the spec and code reviews were completed, updates the
 campaign board, reopens the campaign (never-started units ``pending`` again),
 clears its hard blocker and fast-forwards the campaign worktree. Safe to run again.
-Exit 0: done; 1: refused or failed; 2: usage.
+Exit 0: done; 1: refused, or marked but not cleaned up; 2: usage.
 """
 
 from __future__ import annotations
@@ -44,19 +44,17 @@ def pull_request(cwd: Path, number: int) -> dict:
 
 
 def review_state(cwd: Path, commit: str) -> str:
-    """``completed`` only when the merged record shows both spec and code reviews done."""
+    """``spec=<status>, code=<status>`` as the merged record shows them; ``missing`` or ``unknown``."""
     diff = _run(["git", "diff", "--name-only", f"{commit}^1", commit], cwd)
     if diff.returncode:
-        return "unknown"
+        return "spec=unknown, code=unknown"
     for path in (p for p in diff.stdout.splitlines() if p.endswith("/reviews.json")):
-        shown = _run(["git", "show", f"{commit}:{path}"], cwd)
         try:
-            rows = json.loads(shown.stdout)["reviews"]
-            if all(rows[kind]["status"] == "completed" for kind in ("spec", "code")):
-                return "completed"
-        except (ValueError, KeyError, TypeError):
+            rows = json.loads(_run(["git", "show", f"{commit}:{path}"], cwd).stdout)["reviews"]
+            return ", ".join(f"{kind}={(rows.get(kind) or {}).get('status') or 'missing'}" for kind in ("spec", "code"))
+        except (ValueError, KeyError, TypeError, AttributeError):
             continue
-    return "missing"
+    return "spec=missing, code=missing"
 
 
 def unit_row(worktree: Path, unit: str) -> dict:
@@ -83,7 +81,7 @@ def update_board(worktree: Path, main_root: Path, unit: str, commit: str, branch
     print(f"warning: set unit {unit} to complete on the campaign board yourself", file=sys.stderr)
 
 
-def mark(worktree: Path, unit: str, number: int, operator: str, reason: str) -> str:
+def mark(worktree: Path, unit: str, number: int, operator: str, reason: str) -> tuple[str, bool]:
     pr = pull_request(worktree, number)
     commit = (pr.get("mergeCommit") or {}).get("oid")
     if pr.get("state") != "MERGED" or not commit:
@@ -107,7 +105,8 @@ def mark(worktree: Path, unit: str, number: int, operator: str, reason: str) -> 
     if len(reason) > 450:
         raise ValueError("keep the reason under 450 characters")
     require_person(word, "\n".join(summary), min_reason=reason)
-    _run(["git", "fetch", "origin"], worktree)
+    if _run(["git", "fetch", "origin"], worktree).returncode:
+        print("warning: git fetch failed; the review record may read 'unknown'", file=sys.stderr)
     reviews = review_state(worktree, commit)
     done = _run([sys.executable, str(_LOOP_CLAIM), "mark",
                  "--state", str(worktree / ".shipwright" / "loop_state.json"), "--unit", unit, "--status", "merged",
@@ -115,6 +114,7 @@ def mark(worktree: Path, unit: str, number: int, operator: str, reason: str) -> 
                  "--campaign-worktree", str(worktree), "--force", "--confirm-no-task-running"], worktree)
     if done.returncode:
         raise ValueError(f"mark failed: {(done.stderr or done.stdout).strip()}")
+    cleaned = True
     try:
         update_board(worktree, main_root, unit, commit, pr.get("headRefName") or "")
         requeued = reopen(worktree, operator, f"unit {unit} merged by hand: {reason}")
@@ -124,9 +124,10 @@ def mark(worktree: Path, unit: str, number: int, operator: str, reason: str) -> 
         if _run(["git", "merge", "--ff-only", head or "origin/main"], worktree).returncode:
             print("warning: the campaign worktree could not fast-forward; update it by hand", file=sys.stderr)
     except (OSError, ValueError, LockTimeout, subprocess.TimeoutExpired) as exc:
+        cleaned = False
         print(f"warning: unit {unit} IS marked merged, but the clean-up failed ({exc}); run the command again",
               file=sys.stderr)
-    return reviews
+    return reviews, cleaned
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -138,12 +139,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--reason", required=True)
     args = parser.parse_args(argv)
     try:
-        reviews = mark(Path(args.campaign_worktree).resolve(), args.unit, args.pr, args.operator, args.reason)
+        reviews, cleaned = mark(Path(args.campaign_worktree).resolve(), args.unit, args.pr, args.operator, args.reason)
     except (OSError, ValueError, EOFError, LockTimeout, subprocess.TimeoutExpired) as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 1
     print(f"unit {args.unit} marked merged; reviews: {reviews}")
-    return 0
+    return 0 if cleaned else 1
 
 
 if __name__ == "__main__":

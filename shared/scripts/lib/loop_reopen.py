@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 from lib.campaign_unit_worktree import resolved_worktree_path
@@ -45,7 +46,8 @@ def remove_checkout(worktree: Path, checkout: tuple[Path, str]) -> None:
     if done.returncode:
         raise ValueError(f"cannot remove {path}: {done.stderr.strip()}")
     if branch and branch != "HEAD":
-        _git(worktree, "branch", "-D", branch)  # no commits of its own, checked above
+        if _git(worktree, "branch", "-D", branch).returncode:  # no commits of its own, checked above
+            print(f"warning: delete the branch {branch} yourself before the unit runs again", file=sys.stderr)
 
 
 def require_stopped(state: dict, target: str | None) -> None:

@@ -25,7 +25,7 @@ if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
 from lib.file_lock import LockTimeout  # noqa: E402
-from lib.iterate_stop_guard import clear_hard_blocker  # noqa: E402
+from lib.iterate_stop_guard import clear_hard_blocker, read_state  # noqa: E402
 from lib.loop_reopen import (  # noqa: E402
     old_unit_checkout, read_loop, remove_checkout, reopen, require_stopped, still_stopped,
 )
@@ -63,8 +63,13 @@ def confirm(worktree: Path, unit: str, spec: Path, level: str, operator: str, re
     main_root = resolve_main_repo_root(worktree) or worktree
     checkout = old_unit_checkout(main_root, worktree, row)
     reason = " ".join(reason.split())
-    require_person(level, f"{spec}\nConfirm unit {row['id']} as {level} and reopen the campaign: {reason}",
-                   min_reason=reason)
+    if len(reason) > 450:
+        raise ValueError("keep the reason under 450 characters")
+    summary = f"{spec}\nConfirm unit {row['id']} as {level} and reopen the campaign: {reason}"
+    blocker = read_state(main_root, worktree.name).get("blocker")
+    if blocker:
+        summary += f"\nThis also clears the campaign blocker {blocker.get('reason_code')}: {blocker.get('detail')}"
+    require_person(level, summary, min_reason=reason)
     write_confirmation(spec, level, reason)
     if checkout:
         remove_checkout(worktree, checkout)
