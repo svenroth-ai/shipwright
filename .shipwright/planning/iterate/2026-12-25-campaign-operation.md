@@ -45,3 +45,10 @@ The terminal prompt is an accident guard, not a security boundary.
 - A unit that is only `built` or `reviewed` does not count as the campaign still working: blocking
   on it would lock the operator out after a crashed session. The prompt asks the person to make
   sure no agent is at work.
+- Last external code review (verdict: revise, four medium findings), answered without code change:
+  review records of a rebase merge are not all seen (campaigns squash-merge); a size confirmation
+  also accepts a unit that failed for another reason (the prompt shows that reason); a failed fetch
+  only warns (the mark step fetches again and refuses a commit that is not on the default branch);
+  a failed board update only warns (best-effort by design).
+- Also open, minor: a failed status probe of a leftover checkout is reported as "holds work"; a
+  tracked campaign `status.json` can block the fast-forward.

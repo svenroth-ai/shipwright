@@ -1,0 +1,440 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-25-campaign-operation",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-25T17:21:16.984295+00:00",
+      "disposition": "closed by reason_code independent-review-follows",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "independent-review-follows"
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 13,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "security /",
+          "file": null,
+          "line": null,
+          "finding": "Define what enforces \"person-only\" — e.g., the confirmation must be recorded via an audited operator command that writes a signed/attributed entry, not free text that any spec-editing agent can add.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "approach /",
+          "file": null,
+          "line": null,
+          "finding": "Add an explicit test case: confirmed small + declared large + risky keyword ⇒ large.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case /",
+          "file": null,
+          "line": null,
+          "finding": "Sequence so the audited mark happens last (after all verification and bookkeeping), and specify behavior for missing/incomplete reviews.json.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk /",
+          "file": null,
+          "line": null,
+          "finding": "Check worktree cleanliness first; on fast-forward failure after marking, exit with a clear message rather than crashing, and make re-running idempotent.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case /",
+          "file": null,
+          "line": null,
+          "finding": "Anchor the parse to the header region, document duplicate handling.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach /",
+          "file": null,
+          "line": null,
+          "finding": "Add a non-interactive test for the refactored prompt.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "A confirmation below the declared complexity or applicable risk floor could be accepted while leaving the effective classification unchanged.",
+          "suggestion": "Validate the requested level before writing the confirmation and report the effective complexity to the operator.  ### 2. Ensure confirmations are unambiguous",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Repeated confirmations, malformed header entries or subsequent changes to the unit specification could leave an outdated override active.",
+          "suggestion": "Maintain a single canonical confirmation entry, validate its level and reason, and define when specification changes invalidate it.  ### 3. Verify pull request identity",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Checking that a pull request is merged is insufficient to establish that it belongs to the specified campaign unit.",
+          "suggestion": "Verify the PR's association with the unit, repository and intended target branch before updating campaign state.  ### 4. Handle partial completion and retries",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Marking the unit, clearing the blocker and fast-forwarding the worktree are separate operations. A failure between them could leave the campaign inconsistent.",
+          "suggestion": "Make the command safely retryable, verify worktree synchronization prerequisites and clear the matching blocker only after all required operations succeed.  ### 5. Establish reliable review evidence",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "A missing, malformed or outdated `reviews.json` could produce misleading review completion records.",
+          "suggestion": "Read review evidence from the merged revision, validate its association with the unit and explicitly record unavailable or unverified review evidence.  ### 6. Enforce interactive confirmation",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "The shared terminal prompt needs explicit behavior for non-interactive execution, redirected input and existing automated callers.",
+          "suggestion": "Require interactive confirmation for the new operator commands, fail closed when unavailable and preserve the existing discard command's behavior. Document the terminal check as an accident guard.  ### 7. Make the TMPDIR remedy actionable",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "The plan does not specify the recovery instruction.",
+          "suggestion": "State the supported method for restoring an acceptable temporary directory configuration without weakening the existing rejection logic.",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-25T17:27:46.733107+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] **Findings**\n\n1. **Category: security / Severity: high** — \"Agents and campaign runners cannot confirm through the command\" is an acceptance criterion, but item 1 has no enforcement mechanism. The plan relies on a human-typed line in the unit spec header; `classify_complexity.py` presumably can't distinguish who wrote it, and if any agent/tool can edit the spec file, the confirmation is spoofable. The plan needs an explicit identity gate (e.g., require the confirmation to come through an operator-authenticated path, or at minimum verify the commit author / that the write went through an audited operator command rather than the spec file directly).\n   **Suggestion:** Define what enforces \"person-only\" — e.g., the confirmation must be recorded via an audited operator command that writes a signed/attributed entry, not free text that any spec-editing agent can add.\n\n2. **Category: approach / Severity: medium** — \"Keyword and history estimates no longer raise it; declared level and risk floors still do\" is a subtle precedence rule buried inside `classify_complexity.py`. Confirm this is implemented as \"confirmation overrides the escalation *estimate* only, while floors remain max(confirm, floor)\" — otherwise a confirmed \"small\" could silently bypass a declared-large floor. The plan states the intent but the plan should call out that this is a merge-with-floors, not a replacement, so the reviewer of the change doesn't miss it.\n   **Suggestion:** Add an explicit test case: confirmed small + declared large + risky keyword ⇒ large.\n\n3. **Category: edge-case / Severity: medium** — Item 2 bundles four operations (verify MERGED, mark, read reviews.json, clear blocker, fast-forward). Failure between steps leaves state inconsistent (e.g., marked but blocker not cleared, or worktree behind after partial failure). Also: what happens if the PR is MERGED but reviews.json shows neither review ran — the plan says \"naming whether spec and code reviews were completed,\" but do […truncated]\n\n[openai] ### 1. Validate complexity confirmations against safety floors\n\n- **Category:** approach\n- **Severity:** medium\n- **Finding:** A confirmation below the declared complexity or applicable risk floor could be accepted while leaving the effective classification unchanged.\n- **Suggestion:** Validate the requested level before writing the confirmation and report the effective complexity to the operator.\n\n### 2. Ensure confirmations are unambiguous\n\n- **Category:** edge-case\n- **Severity:** medium\n- **Finding:** Repeated confirmations, malformed header entries or subsequent changes to the unit specification could leave an outdated override active.\n- **Suggestion:** Maintain a single canonical confirmation entry, validate its level and reason, and define when specification changes invalidate it.\n\n### 3. Verify pull request identity\n\n- **Category:** risk\n- **Severity:** high\n- **Finding:** Checking that a pull request is merged is insufficient to establish that it belongs to the specified campaign unit.\n- **Suggestion:** Verify the PR's association with the unit, repository and intended target branch before updating campaign state.\n\n### 4. Handle partial completion and retries\n\n- **Category:** risk\n- **Severity:** high\n- **Finding:** Marking the unit, clearing the blocker and fast-forwarding the worktree are separate operations. A failure between them could leave the campaign inconsistent.\n- **Suggestion:** Make the command safely retryable, verify worktree synchronization prerequisites and clear the matching blocker only after all required operations succeed.\n\n### 5. Establish reliable review evidence\n\n- **Category:** edge-case\n- **Severity:** medium\n- **Finding:** A missing, malformed or outdated `reviews.json` could produce misleading review completion records.\n- **Suggestion:** Read review evidence from the merged revision, validate its association with the unit and explicitly record unavailable or unverified review evidence.\n\n### 6. Enforce interactive conf […truncated]",
+      "verdicts": {
+        "glm": "revise",
+        "openai": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/scripts/tools/mark_unit_merged_by_operator.py",
+          "line": 81,
+          "finding": "In the plugin-cache layout the newest shipwright-iterate version is chosen by plain path sorting, so a leftover 0.9.x folder sorts above 0.39.x and its older campaign_progress.py would run. The board update is best-effort: a nonzero exit prints a warning, so the impact is small.",
+          "suggestion": "Optional, not blocking: sort by the numeric version parts of the folder name instead of the path string.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-25T17:27:02.430963+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "39b547d9d5b86eeaa484e37d641d3601da635b2f",
+      "reviewer_notes": "Static review only: I read the diff, the spec and the called code (loop_mark.cmd_mark, find_unit_row, iterate_stop_guard); I ran no tests and no external LLM review. Last change checked: the hand-merge command re-checks other units, the unit's branch and the blocker after the prompt; review_state reports 'completed' only when every changed record says so, and 'unknown' for unreadable ones; a failed fast-forward gives a warning and exit 1; confirm_unit_complexity compares the blocker before it writes the spec. The failed fast-forward path has no test in the diff, and neither does the blocker comparison in confirm_unit_complexity. The hand-merge command deliberately does not refuse when the target unit itself is active; the prompt asks the person to confirm that no agent is working on it. Architecture rules block read (one block, paired markers): no violation found. I did not compare its rule ids with the profile file or run render_architecture_rules.py --check.",
+      "payload_sha256": "776d2d4318012393a1bf35b71b4f2de112cfc61e52e6d00ea183c77012402f73",
+      "payload_reviewed_commit": "39b547d9d5b86eeaa484e37d641d3601da635b2f",
+      "superseded": [
+        {
+          "review_type": "code",
+          "status": "completed",
+          "findings_count": 1,
+          "findings": [
+            {
+              "severity": "low",
+              "category": "correctness",
+              "file": "shared/scripts/lib/loop_reopen.py",
+              "line": 97,
+              "finding": "The comment says 'mark_audit keeps the history', but the mark_audit entry written at lines 93-94 holds only at/from/to/reason/operator. The popped reason_code, failure_reason, finished_at and result_path are copied nowhere, so after a requeue loop_state.json no longer says why the unit had stopped. Only the old attempt's result.json, if there is one, still does.",
+              "suggestion": "Copy the popped non-empty values into the audit entry (e.g. entry['was'] = {k: row[k] for k in stale_keys if row.get(k)}), or correct the comment. Not blocking.",
+              "source": "code-reviewer"
+            }
+          ],
+          "provider": null,
+          "completed_at": "2026-12-25T17:24:42.347792+00:00",
+          "disposition": null,
+          "recorded_by": "code-reviewer",
+          "parse_status": "structured",
+          "raw_excerpt": null,
+          "model_tier": "opus",
+          "verdict": "pass",
+          "reviewed_commit": "6a60b8f3e119ad1d6254c29ed005cac7bd5763ea",
+          "reviewer_notes": "Review by reading only; no tests were run and no external LLM review was made. Last change checked: confirm() repeats require_unbuilt, require_stopped and the old-checkout check after the prompt and before the spec is written, and reopen() checks again under the loop lock. Removing the stale row fields is safe: no code under shared/scripts/**/*.py reads them by subscript from a loop row without a guard. A re-claim gets a new attempt number, so the old result.json is not reused. Architecture rules: one well-formed block, no violation found in the diff. Accepted known limitations were not raised.",
+          "payload_sha256": "007ce53d090bb295146c9467368719698f127edfef47f5c63fd9fe7ae22a9c3c",
+          "payload_reviewed_commit": "6a60b8f3e119ad1d6254c29ed005cac7bd5763ea",
+          "pass_reply": "{\"section\": \"iterate-2026-12-25-campaign-operation\", \"reviewed_commit\": \"6a60b8f3e119ad1d6254c29ed005cac7bd5763ea\", \"review\": [{\"severity\": \"low\", \"category\": \"correctness\", \"file\": \"shared/scripts/lib/loop_reopen.py\", \"line\": 97, \"finding\": \"The comment says 'mark_audit keeps the history', but the mark_audit entry written at lines 93-94 holds only at/from/to/reason/operator. The popped reason_code, failure_reason, finished_at and result_path are copied nowhere, so after a requeue loop_state.json no longer says why the unit had stopped. Only the old attempt's result.json, if there is one, still does.\", \"suggestion\": \"Copy the popped non-empty values into the audit entry (e.g. entry['was'] = {k: row[k] for k in stale_keys if row.get(k)}), or correct the comment. Not blocking.\"}], \"notes\": \"Review by reading only; no tests were run and no external LLM review was made. Last change checked: confirm() repeats require_unbuilt, require_stopped and the old-checkout check after the prompt and before the spec is written, and reopen() checks again under the loop lock. Removing the stale row fields is safe: no code under shared/scripts/**/*.py reads them by subscript from a loop row without a guard. A re-claim gets a new attempt number, so the old result.json is not reused. Architecture rules: one well-formed block, no violation found in the diff. Accepted known limitations were not raised.\"}"
+        }
+      ]
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 1,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "concurrency & ordering",
+          "file": "shared/scripts/tools/mark_unit_merged_by_operator.py",
+          "line": null,
+          "finding": "Claim under doubt: A failed fast-forward now exits 1, and the command is 'Safe to run again', so the person can recover by running it again — mark() calls update_board() (line 130) before 'git merge --ff-only' (line 135). update_board prefers the status.json inside the campaign worktree and rewrites it. If that file is tracked and the merged pull request also changed it, git refuses the fast-forward because local changes would be overwritten. The command then causes its own exit 1. A re-run does not fix it, because the file is still modified. Whether this can occur depends on the repo: here .gitignore line 308 ignores the campaigns folder, but 'Already-tracked campaigns stay tracked' (line 306), and campaign-mode.md step 3h says each sub-iterate commits a status.json that ships in its PR. The unit is still marked merged correctly, the blocker is cleared and no data is lost. The warning says to update the worktree but does not name the cause. Found by reading the code, not reproduced.",
+          "suggestion": "Run the fast-forward before update_board, or include git's stderr in the warning so the person sees which file blocks it; or rebut in writing that a tracked campaign status.json is no longer supported.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-25T17:27:04.411050+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "39b547d9d5b86eeaa484e37d641d3601da635b2f",
+      "payload_sha256": "1bcc505e84a7bf64a9b22046c48e3de71abbd43a5896fec4c32d7178e157ef30",
+      "payload_reviewed_commit": "39b547d9d5b86eeaa484e37d641d3601da635b2f",
+      "superseded": [
+        {
+          "review_type": "doubt",
+          "status": "completed",
+          "findings_count": 1,
+          "findings": [
+            {
+              "severity": "low",
+              "category": "concurrency",
+              "file": "shared/scripts/tools/confirm_unit_complexity.py",
+              "line": null,
+              "finding": "Claim under doubt: Everything the person approved at the prompt is still what the command acts on, because the state is re-read after the prompt — Only loop_state.json is re-read (confirm_unit_complexity.py lines 69-71). The hard blocker is read once before the prompt (line 65), and line 78 calls clear_hard_blocker, which removes whatever blocker exists at that moment (iterate_stop_guard.py lines 122-128). A unit in 'built' or 'reviewed' is by design not counted as busy, so a live orchestrator can record a new blocker for it while the person is typing. The target unit is still 'failed', so the re-check passes and the new blocker is cleared without ever being shown. mark_unit_merged_by_operator.py has the same pattern (read at line 94, cleared at line 121). Found by reading the code, not reproduced. The window is narrow and the prompt asks the person to make sure no agent is at work.",
+              "suggestion": "Re-read the blocker after the prompt and refuse if it differs from the one shown, in both commands; or rebut in writing that the existing 'Known limitations' entry (person ensures no agent is at work) also covers this.",
+              "source": "doubt-reviewer"
+            }
+          ],
+          "provider": null,
+          "completed_at": "2026-12-25T17:24:42.631567+00:00",
+          "disposition": null,
+          "recorded_by": "doubt-reviewer",
+          "parse_status": "structured",
+          "raw_excerpt": null,
+          "model_tier": "opus",
+          "verdict": "pass",
+          "reviewed_commit": "6a60b8f3e119ad1d6254c29ed005cac7bd5763ea",
+          "payload_sha256": "0fde9cc9096bd8cc8504be434f75adb3e00e1f34e0fdddc8b20ce302c94f84aa",
+          "payload_reviewed_commit": "6a60b8f3e119ad1d6254c29ed005cac7bd5763ea",
+          "pass_reply": "{\"stage\": \"doubt\", \"gating\": \"advisory-must-address\", \"reviewed_commit\": \"6a60b8f3e119ad1d6254c29ed005cac7bd5763ea\", \"trigger\": \"irreversible operations / concurrency (operator re-check after prompt and under loop.lock)\", \"doubts\": [{\"severity\": \"low\", \"lens\": \"concurrency\", \"claim_under_doubt\": \"Everything the person approved at the prompt is still what the command acts on, because the state is re-read after the prompt\", \"disproof_attempt\": \"Only loop_state.json is re-read (confirm_unit_complexity.py lines 69-71). The hard blocker is read once before the prompt (line 65), and line 78 calls clear_hard_blocker, which removes whatever blocker exists at that moment (iterate_stop_guard.py lines 122-128). A unit in 'built' or 'reviewed' is by design not counted as busy, so a live orchestrator can record a new blocker for it while the person is typing. The target unit is still 'failed', so the re-check passes and the new blocker is cleared without ever being shown. mark_unit_merged_by_operator.py has the same pattern (read at line 94, cleared at line 121). Found by reading the code, not reproduced. The window is narrow and the prompt asks the person to make sure no agent is at work.\", \"file\": \"shared/scripts/tools/confirm_unit_complexity.py\", \"what_would_resolve_it\": \"Re-read the blocker after the prompt and refuse if it differs from the one shown, in both commands; or rebut in writing that the existing 'Known limitations' entry (person ensures no agent is at work) also covers this.\"}], \"summary\": \"1 low doubt; no failure found in the target re-check itself. The earlier doubt about a unit that moved during the prompt is resolved: require_unbuilt and require_stopped run again before the spec is written and once more inside loop.lock in reopen(), so a merged, claimed, running or built target is refused and not requeued. test_operator_unit_recovery.py covers 'merged' and 'running' and asserts that the spec stays unchanged; it exercises the check after the prompt, not the one inside the lock. Clean-up runs outside the lock, but a 'pending' unit claimed in that gap is refused by reopen(), and 'git worktree remove' runs without --force, so uncommitted work is not deleted. The 'built'/'reviewed' rebuttal is accepted: blocking on them would lock the operator out after a crashed session, and it is disclosed in the spec. Lenses attacked: concurrency and ordering, reversibility, boundary and contract, hidden coupling. Read-only review, no tests were run.\"}"
+        }
+      ]
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 8,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/lib/loop_reopen.py — `old_unit_checkout",
+          "line": null,
+          "finding": "If the campaign worktree has no `origin` remote (or no `refs/remotes/origin/HEAD`), `symbolic-ref` fails and the code falls back to `origin/main`; `git rev-list origin/main..HEAD` then errors, and the nonzero return code is interpreted as \"holds uncommitted or committed work\" — a false refusal with a misleading message. The same happens if the leftover path exists but is not a valid git worktree (stale directory): `status`/`rev-list` fail and the operator is told the attempt \"holds work\" when it holds nothing.",
+          "suggestion": "Distinguish command failure from actual work: check `returncode` separately and, when a probe command itself fails, report \"cannot inspect the leftover checkout at <path>; remove it yourself\" instead of asserting it holds work.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/loop_reopen.py — `require_unbuilt",
+          "line": null,
+          "finding": "A unit with status `pending` passes `require_unbuilt`, so `confirm_unit_complexity.py` can \"confirm\" a unit that never escalated (it isn't stopped). Harmless in effect, but it violates the command's own contract (\"a stopped unit that was never built\") and lets a confirmation line be written into any pending unit's spec, including in a campaign whose other units are all merely pending (so `require_stopped` doesn't catch it).",
+          "suggestion": "Restrict `require_unbuilt` to `failed` and `held`/`swept_never_started` rows, dropping the bare `pending` case.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_operator_unit_commands.py — `_campaign` / `pull_request` monkeypatching",
+          "line": null,
+          "finding": "Every hand-merge test replaces `pull_request` with a stub, so the real `gh pr view` invocation (JSON shape, error path, the `state != \"MERGED\"` guard against real `gh` output) is never exercised; a wrong `--json` field name would still pass the suite. The reopen/review-state/board logic is well covered, though.",
+          "suggestion": "Add at least one test that runs `pull_request` against a stubbed `gh` executable on PATH (or asserts the exact `gh` argv) so the field names are pinned.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/tools/mark_unit_merged_by_operator.py — `review_state",
+          "line": null,
+          "finding": "git diff {commit}^1 {commit}` on a squash merge shows only files the PR changed, which is correct; but for a merge commit (true merge), `^1` is the base branch and the diff includes only the PR's changes — correct too. However, when the merge commit's first parent is not the branch the campaign worktree has fetched (the pre-prompt `git fetch` failure is only warned about), `git show {commit}:{path}` silently produces empty stdout and every record degrades to `unknown`, which is then recorded as a fact in the audit reason. This is disclosed behavior (\"review state is a recorded fact, not a verdict\") and the fetch failure is warned, so acceptable — but consider making the fetch failure fail the command instead, since the whole point of the command is to record review state accurately.",
+          "suggestion": null,
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/tools/mark_unit_merged_by_operator.py",
+          "line": 53,
+          "finding": "review_state()` examines only review files changed between the merge commit and its first parent. For a rebase-merged PR containing multiple commits, completed review records introduced in earlier commits will be missed. This produces an inaccurate audit record and partially fails AC147.",
+          "suggestion": "Identify the unit's review records using the complete PR change set and inspect their contents at the merged revision. Add a multi-commit rebase-merge test.  ### 2. Size confirmation accepts units that were never escalated",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "shared/scripts/lib/loop_reopen.py",
+          "line": 54,
+          "finding": "require_unbuilt()` accepts any unsuccessful or pending unit without a recorded commit. Consequently, confirming complexity for a unit that failed for an unrelated reason can requeue it and clear the campaign blocker. The test fixtures reinforce this behavior by using failed units without an escalation reason.",
+          "suggestion": "Require a recorded complexity escalation or evidence of a previous confirmation awaiting recovery. Test that unrelated failures are refused.  ### 3. Failed fetch can leave the campaign behind the recorded merge",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/tools/mark_unit_merged_by_operator.py",
+          "line": 116,
+          "finding": "A failed fetch is treated as a warning. The command subsequently marks the unit merged, reopens the campaign and clears its blocker. The final fast-forward can succeed against a stale remote-tracking reference, allowing dependent units to proceed without the merged changes.",
+          "suggestion": "Require a successful fetch and verify that the recorded merge commit is an ancestor of the updated campaign worktree before reopening the campaign.  ### 4. Campaign board update failures return success",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/scripts/tools/mark_unit_merged_by_operator.py",
+          "line": 84,
+          "finding": "A missing campaign board, missing update script or unsuccessful board update produces only a warning. The command can exit successfully while the board still reports the unit as incomplete, leaving campaign records inconsistent and requiring additional operator intervention.",
+          "suggestion": "Propagate board update failures into the cleanup result and allow the operator to retry the command. Add a test covering a failed board update.  Overall assessment: ship-with-fixes. The approach implements the main operator workflows and TMPDIR guidance, but recovery eligibility, review accuracy and campaign state consistency need correction before shipping.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-25T17:27:46.502477+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: bug\n  Severity: medium\n  File: shared/scripts/lib/loop_reopen.py — `old_unit_checkout`\n  Finding: If the campaign worktree has no `origin` remote (or no `refs/remotes/origin/HEAD`), `symbolic-ref` fails and the code falls back to `origin/main`; `git rev-list origin/main..HEAD` then errors, and the nonzero return code is interpreted as \"holds uncommitted or committed work\" — a false refusal with a misleading message. The same happens if the leftover path exists but is not a valid git worktree (stale directory): `status`/`rev-list` fail and the operator is told the attempt \"holds work\" when it holds nothing.\n  Suggestion: Distinguish command failure from actual work: check `returncode` separately and, when a probe command itself fails, report \"cannot inspect the leftover checkout at <path>; remove it yourself\" instead of asserting it holds work.\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/lib/loop_reopen.py — `require_unbuilt`\n  Finding: A unit with status `pending` passes `require_unbuilt`, so `confirm_unit_complexity.py` can \"confirm\" a unit that never escalated (it isn't stopped). Harmless in effect, but it violates the command's own contract (\"a stopped unit that was never built\") and lets a confirmation line be written into any pending unit's spec, including in a campaign whose other units are all merely pending (so `require_stopped` doesn't catch it).\n  Suggestion: Restrict `require_unbuilt` to `failed` and `held`/`swept_never_started` rows, dropping the bare `pending` case.\n\n- Category: test\n  Severity: low\n  File: shared/tests/test_operator_unit_commands.py — `_campaign` / `pull_request` monkeypatching\n  Finding: Every hand-merge test replaces `pull_request` with a stub, so the real `gh pr view` invocation (JSON shape, error path, the `state != \"MERGED\"` guard against real `gh` output) is never exercised; a wrong `--json` field name would still pass the suite. The reopen/review-state/board logic is well c […truncated]\n\n[openai] ### 1. Completed reviews can be incorrectly recorded as missing\n\n- **Category:** bug\n- **Severity:** medium\n- **File:line:** `shared/scripts/tools/mark_unit_merged_by_operator.py:53`\n- **Finding:** `review_state()` examines only review files changed between the merge commit and its first parent. For a rebase-merged PR containing multiple commits, completed review records introduced in earlier commits will be missed. This produces an inaccurate audit record and partially fails AC147.\n- **Suggestion:** Identify the unit's review records using the complete PR change set and inspect their contents at the merged revision. Add a multi-commit rebase-merge test.\n\n### 2. Size confirmation accepts units that were never escalated\n\n- **Category:** spec\n- **Severity:** medium\n- **File:line:** `shared/scripts/lib/loop_reopen.py:54`\n- **Finding:** `require_unbuilt()` accepts any unsuccessful or pending unit without a recorded commit. Consequently, confirming complexity for a unit that failed for an unrelated reason can requeue it and clear the campaign blocker. The test fixtures reinforce this behavior by using failed units without an escalation reason.\n- **Suggestion:** Require a recorded complexity escalation or evidence of a previous confirmation awaiting recovery. Test that unrelated failures are refused.\n\n### 3. Failed fetch can leave the campaign behind the recorded merge\n\n- **Category:** bug\n- **Severity:** medium\n- **File:line:** `shared/scripts/tools/mark_unit_merged_by_operator.py:116`\n- **Finding:** A failed fetch is treated as a warning. The command subsequently marks the unit merged, reopens the campaign and clears its blocker. The final fast-forward can succeed against a stale remote-tracking reference, allowing dependent units to proceed without the merged changes.\n- **Suggestion:** Require a successful fetch and verify that the recorded merge commit is an ancestor of the updated campaign worktree before reopening the campaign.\n\n### 4. Campaign board up […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      },
+      "reviewed_commit": "39b547d9d5b86eeaa484e37d641d3601da635b2f"
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-25T17:27:01.911698+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "39b547d9d5b86eeaa484e37d641d3601da635b2f",
+      "payload_sha256": "310555992a5d683038956d819ebca5d8cd6c1865cbe5ef921034feb827edfe9f",
+      "payload_reviewed_commit": "39b547d9d5b86eeaa484e37d641d3601da635b2f",
+      "superseded": [
+        {
+          "review_type": "spec",
+          "status": "completed",
+          "findings_count": 0,
+          "findings": [],
+          "provider": null,
+          "completed_at": "2026-12-25T17:21:54.794015+00:00",
+          "disposition": null,
+          "recorded_by": "spec-reviewer",
+          "parse_status": "structured",
+          "raw_excerpt": null,
+          "model_tier": "opus",
+          "verdict": "pass",
+          "reviewed_commit": "2a313b008cf151dd7cba3305865c3c868e883e74",
+          "payload_sha256": "1ee1aac11c011919296af22f239a55ac72a5171508bf19e9dbbc219f646d4f8c",
+          "payload_reviewed_commit": "2a313b008cf151dd7cba3305865c3c868e883e74",
+          "pass_reply": "{\"stage\": \"spec-compliance\", \"verdict\": \"PASS\", \"reviewed_commit\": \"2a313b008cf151dd7cba3305865c3c868e883e74\", \"spec_citations\": [], \"summary\": \"Static review of the diff against the iterate spec and FR-01.29 AC146/AC147; no tests were executed. Criterion 1 / AC146: confirm_unit_complexity.py writes the level and reason into the unit spec header, classify() replaces only the keyword/history estimate, and risk floors and the declared level still apply afterwards; runners and non-interactive callers are refused by require_person. Criterion 2 / AC147: mark_unit_merged_by_operator.py requires a MERGED pull request with a merge commit, checks the branch (or a typed PR number when the unit records none), stores the spec and code review status in the audit reason, reopens the loop and clears the campaign blocker, and exits 1 with a re-run hint if the clean-up fails. Criterion 3: the TMPDIR refusal now says to unset the variable; the rejection itself is unchanged, as the spec requires. Reopening the finalized loop, the shared terminal prompt and the doc edits support these criteria; no contract-changing scope creep found.\"}"
+        },
+        {
+          "review_type": "spec",
+          "status": "completed",
+          "findings_count": 0,
+          "findings": [],
+          "provider": null,
+          "completed_at": "2026-12-25T17:24:42.106904+00:00",
+          "disposition": null,
+          "recorded_by": "spec-reviewer",
+          "parse_status": "structured",
+          "raw_excerpt": null,
+          "model_tier": "opus",
+          "verdict": "pass",
+          "reviewed_commit": "6a60b8f3e119ad1d6254c29ed005cac7bd5763ea",
+          "payload_sha256": "6d2a16b30fc87302c466094083b860045e4cae7da07620e0574bb9a58c02b399",
+          "payload_reviewed_commit": "6a60b8f3e119ad1d6254c29ed005cac7bd5763ea",
+          "pass_reply": "{\"stage\": \"spec-compliance\", \"verdict\": \"PASS\", \"spec_citations\": [], \"summary\": \"Static review, tests not run. AC1/AC146: confirm_unit_complexity.py writes the level and reason into the spec header; classify() replaces only the keyword/history estimate and still applies the risk floor and the declared level; require_person refuses campaign runners and non-interactive terminals. AC2/AC147: mark_unit_merged_by_operator.py requires state MERGED with a merge commit, records the spec and code review status in mark_audit, reopens the loop and clears the campaign blocker; a failed clean-up exits 1 and can be re-run. AC3: the TMPDIR refusal now says to unset the named variable, and the rejection itself is unchanged. The loop reopening, the discard_review_candidate.py prompt reuse and the doc edits support these criteria or the mini-plan; no scope creep that changes the contract.\", \"reviewed_commit\": \"6a60b8f3e119ad1d6254c29ed005cac7bd5763ea\"}"
+        }
+      ]
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-25T17:27:46.971930+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-25T17:27:47.177605+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}
