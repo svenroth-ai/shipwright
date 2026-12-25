@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-25-bash-test-traceability",
+  "date": "2026-12-25",
+  "section": "Bash test traceability",
+  "title": "Shell tests count for requirements, opt-in per project",
+  "context": "Projects with Bash test suites could not link tests to requirements (issue 1342).",
+  "decision": "A '# @covers' comment above a check line with a literal label links it, only when traceability.shell_tests is true.",
+  "consequences": "Gates, move detection and the split tool understand shell tags; multi-line quoted strings stay a known limitation.",
+  "rationale": "Opt-in keeps every existing project unchanged and needs no shell parser.",
+  "rejected": "Tag suffix in the title; scanning every script by default; a full shell parser.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}
