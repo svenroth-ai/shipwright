@@ -44,11 +44,13 @@ def undated(text: str) -> str:
     def keep(match: re.Match) -> str:
         inner = match.group(1).strip()
         return f"[-> {inner}]" if _RUN_ID.fullmatch(inner) else f"[{inner}]"
-    if entry_date(f"- {text}") is None:
+    def dated(line: str) -> bool:  # the added ")": a mark appended later must not close an open group
+        return entry_date(f"- {line})") is not None
+    if not dated(text):
         return text
     text = _DATED_LINK.sub(r"\1 `\2`", text)
     text = _DATED_GROUP.sub(keep, _BARE_DATE.sub("", text)).strip()
-    return text if entry_date(f"- {text}") is None else text.replace("(", "[").replace(")", "]")
+    return text if not dated(text) else text.replace("(", "[").replace(")", "]")
 
 
 def propose(project_root: Path, bullet: Bullet) -> tuple[str, str]:

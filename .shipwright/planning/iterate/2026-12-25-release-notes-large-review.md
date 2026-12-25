@@ -12,7 +12,7 @@ Releasing 0.39.0: (1) a doc note folded into a rule kept a parenthesised date, w
 
 ## Change
 1. A rule line written from a note carries no parenthesised date: a run id stays as `[-> iterate-...]`, a bare date is
-   dropped, other text goes into square brackets.
+   dropped, other text goes into square brackets; a dated link keeps its target as inline code.
 2. When `gh pr diff` refuses for the file count, the reviewer fetches the merge base and head into the base checkout and
    computes the diff with git, with external diff and textconv drivers off. The PR is never checked out. Any other
    failure still stops the review.
