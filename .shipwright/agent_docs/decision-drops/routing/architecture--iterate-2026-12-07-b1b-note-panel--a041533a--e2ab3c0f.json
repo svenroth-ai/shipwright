@@ -1,0 +1,30 @@
+{
+  "file": "architecture--iterate-2026-12-07-b1b-note-panel--a041533a--e2ab3c0f.md",
+  "target": "architecture",
+  "run_key": "iterate-2026-12-07-b1b-note-panel",
+  "text": "- **iterate-2026-12-07-b1b-note-panel** (2026-12-07): Component — A release asks reviewers without tools about waiting doc notes (tools/judge_doc_notes.py, lib/note_panel); they write answers into the routing records, note and rules text may go to the configured outside models. → decision_log (ADR via Run-ID: iterate-2026-12-07-b1b-note-panel)",
+  "proposal": "rule",
+  "why": "no cheaper handling was detected",
+  "answer": "",
+  "rule_text": "",
+  "section": "",
+  "panel": {
+    "outcome": "operator",
+    "why": "a reviewer says it changes the constitution",
+    "voices": {
+      "claude": {
+        "verdict": "keep",
+        "constitution": false
+      },
+      "gpt": {
+        "verdict": "keep",
+        "constitution": true
+      },
+      "glm": {
+        "verdict": "keep",
+        "constitution": false
+      }
+    },
+    "attempts": 1
+  }
+}

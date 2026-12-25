@@ -1,0 +1,30 @@
+{
+  "file": "architecture--iterate-2026-12-11-visual-pilot-startup--64b0ba62--2c7cd79d.md",
+  "target": "architecture",
+  "run_key": "iterate-2026-12-11-visual-pilot-startup",
+  "text": "- **iterate-2026-12-11-visual-pilot-startup** (2026-12-11): Data-flow — The advisory visual review pilot uses the read-only PR Review Prepare completion signal and verifies the exact candidate with trusted default-branch code. → decision_log (ADR via Run-ID: iterate-2026-12-11-visual-pilot-startup)",
+  "proposal": "rule",
+  "why": "no cheaper handling was detected",
+  "answer": "",
+  "rule_text": "",
+  "section": "",
+  "panel": {
+    "outcome": "operator",
+    "why": "the reviewers disagree",
+    "voices": {
+      "claude": {
+        "verdict": "keep",
+        "constitution": false
+      },
+      "gpt": {
+        "verdict": "keep",
+        "constitution": false
+      },
+      "glm": {
+        "verdict": "delete",
+        "constitution": false
+      }
+    },
+    "attempts": 1
+  }
+}

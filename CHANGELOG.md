@@ -5,6 +5,207 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.39.0] - 2026-12-25
+
+### Added
+
+- feat(testkit): the run harness loads its plugin and scenarios from the plugin's conversion definition, gains the model-free dry command and an operator procedure (docs/harness-model-runs.md)
+- An autonomous campaign orchestrator is now held at Stop by a state-based guard (campaign lock, loop state, run pointer): it is sent back to work with the next step named while units are open, may wait for live background tasks, and stops only with a logged reason (recorded blocker, gate hold, finalized, stalled or quiet campaign); it behaves the same on native Claude Code and on Codextender
+- feat(compliance): drift reviewer for acceptance criteria, two isolated Sonnet calls per requirement with every answer checked by code, one information card in triage per finding (intent pyramid U3b)
+- feat(project): the project phase asks for intent, non-goals, capabilities and key scenarios before any requirement, writes intent.md through code, confirms it on a page in two dialogs and ends with a capability summary and page link; design flows name their key scenario
+- adopt: onboarding can now write the product intent (purpose, non-goals, capabilities, key scenarios) to intent.md, every line marked as an assumption, with each requirement naming its capability and a plain question per line: is it meant to be like this?
+- feat(compliance): the dashboard opens with a 40-line page one (grade line that states its own contradiction, one row per capability) and publishes the same numbers as intent-report.json through the compliance contract
+- release.py prepare runs a read-only drift sweep (acceptance criteria that talk about something other than their requirement) and lists the requirements it routed as a notice; it never stops or changes a release (intent pyramid U6c)
+- The grade's terminal, Markdown and HTML reports carry one Intent line: 'not applicable' for a repository without .shipwright/planning/intent.md, 'not scored' with one; the JSON report is unchanged (intent pyramid U6c)
+- Key scenarios can be bound to tests with a pytest scenario mark; select_scenarios.py shows which scenarios a change can reach (at most 2, within 5 measured minutes) and checks the bindings, and measure_scenario_selection.py times the scenarios and replays the selection on recent merges (intent pyramid U8a)
+- The iterate context loader checks the always-loaded docs (conventions, architecture, decision index, constitution, CLAUDE.md) against one 80,000-byte ceiling and says how much of an oversized doc one read covers; it only reports unless a project sets agent_doc_ceiling.blocking
+- Campaign brief for the binding check and test disposition of plugin conversions (dfp-binding, units G11 to G13): a three-voice panel proposes what happens to tests no promise reaches, code re-checks before any removal
+- A new entry of a frozen plugin's approved-changes list now names who decided the change and where, and F11 refuses an authority that is missing, written by the run itself or not made before the unit; a changed guard file needs the operator's own words (docs/frozen-file-approval.md)
+- Plugin conversion: a binding check reads a plugin's tests by AST, gives each test one class (orphan, bound, gate or hook, uncertain, module anchored, candidate) and blocks the gate-1 document while a requirement has no capability or a criterion has no test that runs
+- feat(conversion): panel unit Tq (internal, GPT and GLM voices, unanimity or later), shared eligibility check and a sealed panel record in the gate-1 check code
+- The iterate scenario SCN-01 is now an executable offline test: a one-sentence change is sized, built test first, verified and merged on a stub code host, and its trace is compared with a committed golden trace.
+- Shipwright's own release now runs one test per key scenario first (offline, under a 30 minute deadline) and stops naming any scenario that is red or too slow; `release.py prepare --skip-release-suite REASON` releases anyway and records why. New harnesses cover the simple pipeline (SCN-02) and a fresh install (SCN-09).
+- A decision can be recorded as replacing earlier ones (--supersedes): the replaced entries are marked superseded and name their successor.
+- A release now has independent reviewers without tools decide the waiting doc notes: unanimous keep becomes a rule, unanimous delete removes the note, and only a disagreement or a constitution change comes to you. Note and rules text go to your configured review models; set doc_note_panel.external or doc_note_panel.enabled to false to change that.
+- Completed changes record whether the full test suite ran or only the groups the change could reach; diff-selected runs are no longer counted as full-suite runs
+- Plugin conversion campaigns remove the tests the review panel proposed, one checked unit per test: a test goes only if a code check on the current main branch still finds it removable and the change removes nothing else; the final report shows test counts before and after, every removal, every test left for later and any removal that was undone.
+- Conversion definition for the grade plugin, so a plugin conversion campaign can be generated for it.
+- `triage_cli.py resolve <id> --fixed-by <commit, PR or run id>` closes a triage card because its fix shipped and records the fixing change; if the finding comes back, a new card is filed
+- shipwright-build: the command hook now stops a hard git reset and flags that skip git hooks (--no-verify, git commit -n), naming the rule. Active after the update; a project switches it off with command_guard.enabled=false in its iterate config.
+- Commit checks for this repository: git hooks refuse a non-Conventional-Commit message, a staged .env file and a migration without its rollback file, and CI checks the line a pull request lands on main.
+- The plugin-conversion generator can retire a rule that protects no promise: a finding of severity retire (four reasons, with evidence) has its own gate-1 block and its own Rt-F-nn unit before the conversion starts, and the final report names the tests that went with it.
+- The conversion final report states growth as growth, compares run time only on the same host, and ends with a closing checklist (golden lock, stale notes and pins, promise coverage, guide sentences, cache sync, canary).
+- Product intent: capability CAP-10 Hold the intent and key scenario SCN-18, both as assumptions, with German lines; the English capabilities question may now run to two questions.
+- F11 tag gate: every (test, requirement) link a change loses (swap, dropped second tag, deleted test) is listed as file::test::FR-xx.yy and needs a move or a tag-misfit exemption with a code-reviewer verdict; coverage holes and a loss above the share threshold (no minimum count) needs an operator record; the result lists every lost link (record_misfit_pass.py)
+- feat(tag-gate): repos can declare tests that prove no requirement - shipped class vocabulary, a per-repo catalog under .shipwright/config/ read at the merge-base, and a // @covers-none marker for TypeScript and JavaScript beside the Python one
+- feat(tag-gate): the traceability report lists declared-class tests under their class and under no requirement, and a new F11 ratchet keeps the set of classed test ids in a recorded baseline (rename = recorded move, swap refused, every change needs a written reason)
+- Require responsive visual evidence for Iterate web changes, compare referenced HTML designs, and pilot receipt validation on the exact PR head without changing Auto-Merge.
+- Confirm the open product intent elements from any open session with one command: it asks only what is still an assumption, the confirmation hook records the answer, and the confirmed mark is delivered as a pull request of its own.
+- A test now checks every command line in the iterate skill text against its script (path, sub-command, required flags), and the skill text states where each script lives and the shape of the acceptance-criteria file
+
+### Changed
+
+- feat(compliance): the compliance banner names the audit of the latest release (release, base commit, open findings, unverified marker) with on-demand runs as a second clause; the release audit has its own record file and a failed, incomplete or mismatching audit never stops the tag (it leaves a triage card); the banner states the date the audit ran, and the next release or documents-only refresh PR carries the record (iterate finalize does not: an iterate commits no compliance evidence)
+- docs: the root-files campaign brief now records the final state (R0-R3 done in 0.38.0, repos migrated, R4 and follow-ups open)
+- record_hard_blocker.py accepts --campaign for a campaign-wide blocker and the codes action-denied and resource-limit; a campaign blocker ends when work resumes
+- tests: the squash, rebase and merge-commit tests of the gh stub moved into their own test file (second of two merges)
+- tests: the target file of the gh stub test split is created and listed in the infrastructure test catalog (first of two merges)
+- Plan section-writer, batch-task text and design-check docstring now state that autonomy and brief package count only while the run is not complete
+- shipwright-changelog: a release is now tested on a project moved by the migration tool, and the skill names the run config at its new place; the resolver's link and text-file states are covered by tests
+- The plan skill's design-check text now says autonomy counts only while the run is not complete.
+- docs(intent): the 33 elements of the Shipwright intent are confirmed through verified dialog records
+- feat(compliance): the requirements traceability matrix is a one-page view grouped by capability with one plain status per requirement and a folded history; test-traceability.json carries each requirement's capability and scenarios (contract fixture 4.1)
+- The Test Evidence report lists one row per requirement (status, latest result, test layers, link into the traceability matrix) instead of a row per work event, and shows only real full-suite runs; the file keeps its path and header.
+- The compliance dashboard has a folded block "Change activity" (recorded changes per capability for the last 30 days and all time, the AI share of commits, a link to CHANGELOG.md); change-history.md is now a short pointer to it. The first release after this change needs the release refresh run once with --allow-shrink, because change-history.md becomes much smaller.
+- The SBOM lists every package once per version (a package used as a runtime and a dev dependency, or in several workspaces, is one runtime entry), sbom.md is a summary of at most 10 lines with the full table folded, and sbom.cdx.json (CycloneDX 1.5) is written beside it and stays local. Package counts and the dependency line of the Control Grade can drop once because duplicates are gone.
+- The audit report opens with one result sentence and the plain questions the audit asks, shows failures as found, why it matters and fix, keeps advisories visible, folds the passes and lists everything that did not run in one folded line without a suggested command.
+- refactor(spec): FR-01.01 is split three ways: technology profile selection (FR-01.25) and architecture rules per technology profile (FR-01.26, capability Extend) now have requirements of their own, with their criteria moved unchanged
+- A release now runs its compliance audit before the release commit: the documents it ships name that release's own audit, the audit after the commit only compares, and a difference tags with an unverified record that the next release's banner reports
+- agent-docs campaign brief: frozen-changes table (FC-1..FC-3) approving the changelog golden trace changes of units A1b, B1 and C1 for the F11 frozen-authority gate
+- The decision index agents read now lists only decisions in force, one short line each without links; superseded and retired ones are listed in decision_log_index_superseded.md.
+- Repaired the repository decision log: the first entries are readable again, duplicate entries point at their originals and replaced decisions are marked
+- The tools that record a decision now say what is not one: a record of finished work (a file split, a lowered number in a size-check baseline, a campaign wrap-up, a wording fix, a routine version bump) is written briefly, while changing a limit users feel or choosing a dependency is a decision. Iterate F3 also states how the decision log is read: the index first, then a search for the entry.
+- A release no longer copies dated notes into architecture.md and conventions.md. Waiting notes get a suggestion (rule, check, delete, constitution); answer them with shared/scripts/tools/route_bullets.py and the next release applies the answers. A release applies only answered notes and answers nothing itself. New dated lines in the update and learnings lists are refused.
+- This repository's architecture document now states what holds today: 375 dated change lines were distilled into component sections and 17 standing rules, with a ledger that records what happened to each line.
+- This repository's conventions document now states rules instead of history: 319 dated change lines were distilled into 65 rules and 2 proposals for the constitution, with a ledger that records what happened to each line.
+- The finishing checks for the agent documents now judge only the notes waiting to be filed: a project that still holds the old dated lists is never failed for an old entry. The --since option of check_agent_doc_budget.py and check_agent_doc_shape.py is removed.
+- The shared constitution gains three rules for every project: see a defect test fail without the fix and pass with it before trusting it, check a claim from a triage item, decision record or document at its source, and call something filed or fixed only after seeing it.
+- The handover note and the triage inbox view are no longer committed. If your project still tracks them, your next iterate stages their removal and tells you; the files stay on your disk. Pulling the merged removal elsewhere deletes the two files there until a session turn ends there and rebuilds them (a copy is kept in .shipwright/runtime/untracked-views/).
+- A release now writes the activity dashboard (build_dashboard.md) into the release commit, naming the version and listing the 20 newest changes.
+- The traceability matrix and test evidence name how many tests failed and explain the status words in a legend
+- The conversion panel asks GPT through the Codex program on this computer, locked down to no tools and checked before anything is sent; GLM stays on OpenRouter. A Codex home with global instructions is refused: log in to a separate home and name it in SHIPWRIGHT_PANEL_CODEX_HOME.
+- Recorded what shipwright-grade does today (inventory, findings, before-measurement) ahead of its deterministic-first conversion; no behaviour changed.
+- Recorded the test panel for the shipwright-grade conversion: no test is proposed for removal; no behaviour changed.
+- Recording a decision now needs two answers: which earlier decision it replaces (or none), and whether it is a decision or only finished work, which stays out of the list of decisions in force. A script of your own that writes decision drops must pass both.
+- The commit hook and the Bloat Check now refuse a file that a change newly pushes over its size limit without a baseline entry; files that were already over and unlisted are not held against it.
+- From medium size, shipwright-iterate no longer requires the author's own review; independent reviewers check the change. Trivial and small changes keep it.
+- The prompt hint only offers shipwright-iterate; it no longer suggests other phase commands from words in a prompt.
+- Open findings of an earlier phase audit are shown at session start as information only.
+- The five Claude reviewer agents work at medium effort unless another level is asked for.
+- The repository instructions now say to search the hooks and pipeline reference for every changed file and read the sections found, instead of reading it whole first.
+- The first half of the hooks and pipeline reference now states only what is in force, in shorter sections, and the document has a size ceiling enforced by a test
+- Eleven oversize files are split or shortened below 300 lines and two are recorded as size exceptions, so the compliance audit's bloat finding is closed; behaviour is unchanged.
+- The dfp-grade campaign brief records the permission to change grade golden files during the fix wave.
+- shipwright-iterate: the two recovery instructions that asked for a hard reset now use git reset --keep, which refuses instead of overwriting uncommitted changes.
+- The constitution enforcement register now shows the hard-reset and skipped-hooks rules as checked by the command hook, and marks the commit-format and env-file checks as holding in the Shipwright repository only
+- shipwright-grade: today's behaviour is recorded as five replayable golden-trace scenarios with coverage checks, ahead of its restructuring (no behaviour change)
+- The shipwright-grade skill now names one command and its exit codes instead of describing the steps inside the command; what the grade does is unchanged.
+- shipwright-grade: each of the nine grade criteria now has black-box promise tests, with a promise list and lock, ahead of the plugin conversion; the plugin itself is unchanged
+- The grade skill is registered as converted: a CI check now refuses shell mechanics creeping back into its instructions, and recognises its one command by the script it runs.
+- shipwright-grade: internal test seams for its GitHub calls and the clone, so scenarios can run offline; behaviour is unchanged.
+- The shipwright-grade skill file is shorter: how the grade is derived and the safety details moved to two reference files beside it; what the grade does is unchanged.
+- The conversion check now covers the grade plugin, including four deliberately seeded faults that must be caught.
+- shipwright-grade: the consent promise now names its one exception. With --allow-network (or a typed github.com address) one question naming owner and repository asks GitHub whether the repository is public, also when it turns out to be private.
+- shipwright-grade says that a github.com address typed as the target is the first consent: --allow-network-private alone then enriches a private repository. Help text corrected; behaviour unchanged.
+- Waiting decision drops written before the kind field are now classified, so finished work no longer gets a line in the in-force decision index.
+- 55 old decision log entries that only recorded finished work are shortened to a short note (number, date, links) and no longer appear in the list of decisions in force; their full text stays in git history.
+- The hooks and pipeline reference is much shorter: its second half now states only what is in force.
+- Product intent: CAP-10 Hold the intent and SCN-18 are now confirmed by the operator.
+- The guide entry for `/shipwright-grade` now states what an authoritative grade needs, that only a github.com address written in full is the first consent (the short form `owner/repo` is not accepted), and what `--allow-network` does for a local path.
+- The shipwright-grade golden folder is frozen with a golden lock, and its comments now describe the decided behaviour of the fix wave
+- The curated agent documents (architecture and conventions) of a managed project now merge as plain text: two branches editing the same sentence conflict instead of silently keeping both versions; the shipped attribute template declares it from the start and the iterate self-heal appends the rule to older projects (never over a driver the project chose), while the event log and triage log keep their line union
+- shipwright-grade: the two grade criteria filed under the shared-branch requirement now belong to the grade requirement; every report form's statement of its limits is tested.
+- shipwright-grade: finding F-09 is closed without new tests, because the promise tests for consent and same-grade already record every outgoing call and compare a folder with a second clone (dfp-grade F-09)
+- shipwright-grade: finding F-10 is closed without a new test, because the promise test for AC01 already compares every file of a graded repository before and after a full run (dfp-grade F-10)
+- shipwright-grade: the grade requirement now names the skill text's section on the report's outside reader as text that must stay, and a test holds it and the ten shared tests that read it.
+- shipwright-grade: the grade skill no longer lets a session ask two optional questions, they had nowhere to put the answer; the grade requirement says a session asks none and a test holds it.
+- shipwright-grade: a consent matrix test records every outgoing call for each consent case, so a change in what is sent without consent fails a test (dfp-grade F-16)
+- The external review's Codex leg now runs in the same separate, empty Codex home as the conversion panel (SHIPWRIGHT_PANEL_CODEX_HOME, else CODEX_HOME, else ~/.codex-panel when it exists, else ~/.codex) and is reported unavailable, with cause and fix, when that home holds a global AGENTS.md, so the operator's private instructions are never sent to an outside reviewer.
+- Give deterministic-first plugin conversion its own requirement without changing the criteria, test behavior, or confirmed product intent.
+- Give unattended campaigns their own requirement (FR-01.28), preserving existing behavior and test evidence.
+- Give independent review of ongoing changes its own requirement (FR-01.29), preserving 22 existing criteria and their test bindings.
+- Give finished-change delivery and merge their own catalog requirement while keeping the nine existing criteria and their test links unchanged.
+- Give local verification of ongoing changes its own requirement without changing the promises or their test links.
+- Separate decision records and curated agent guidance into FR-01.32 without changing the criteria or their test coverage.
+- Separate project quality controls from audit-ready evidence without changing checks, findings or test coverage bindings.
+- The iterate skill now builds its test-results record from the staged report files with a script: no count is typed by the agent, and a missing, foreign or failing report stops the recording.
+- The Opus reviewer identity in external review and the cost meter now pins Opus 5.6 instead of Opus 5.5 (Claude CLI id claude-opus-5-6, OpenRouter id anthropic/claude-opus-5-6); Opus 5.5 stays priced for older transcripts.
+
+### Removed
+
+- The tool-call counter and the build pause it triggered are gone.
+- Removed the three standing frozen-change approvals (FC-1 to FC-3) of the finished agent-docs campaign, so no new change to the changelog golden traces can cite them.
+
+### Fixed
+
+- shipwright-adopt: the codebase analyzer no longer walks excluded or vendored directories, so a stale copy with a very long path inside an excluded folder (for example .worktrees) no longer crashes it on Python 3.11
+- shipwright-adopt: a project that lives under a folder named build, dist or .cache no longer gets an empty component inventory or zero lines of code per layer
+- design and plan: a project's autonomy value and brief package no longer make a hand session in a finished project act as an autonomous run
+- The Opus CLI review leg now launches with `--tools ""` (the empty built-in tool set; `--allowedTools ""` removed nothing), so a one-turn review can no longer end in `error_max_turns`.
+- A nonzero Opus CLI exit now reports `subtype`, `stop_reason`, `is_error` and `terminal_reason` from the JSON on stdout instead of an empty stderr line, without logging review text or transcripts.
+- the prompt-injection scan in diff mode no longer drops changed files when the scan path is a subfolder of the repository, or when a file name has non-ASCII characters
+- shipwright-conversion: the pin runner no longer passes text-mode arguments to Popen and decodes the pytest output itself, which clears two Semgrep Python-3.6-compatibility alerts without a suppression
+- security: the injection scan and the behavior snapshot no longer skip a whole project that sits under a folder named build, dist, fixtures, tests or node_modules
+- route crawler, UI consistency and screenshot checks and the baseline verifiers no longer skip a whole project that sits under a folder named build, out, node_modules, .next or fixtures
+- fix(intent): the confirmation questions split at the measured 1980 characters of the terminal panel, and a long non-goal stays in the pick-list
+- fix(iterate): the intent confirmation hook reads its payload as UTF-8, so German confirmation questions are verified on Windows
+- The drift reviewer no longer leaves the compliance plugin's modules and import path behind when run inside another process, which made unrelated tests fail depending on the order they ran in
+- Ticked non-goals whose wording holds a comma or quotation marks are now recorded as confirmed instead of being read as a typed comment.
+- The accept-or-reject question about non-goals no longer asks you to tick items.
+- Onboarding an existing repository no longer aborts with a missing 'yaml' or 'jsonschema' module: adopt now runs its scripts in its own plugin environment.
+- Onboarding now stops and names what is missing when the compliance evidence cannot be fully produced, instead of reporting success.
+- A compliance refresh is refused when a regenerated document says git history could not be read, so a release no longer commits that as evidence
+- The review record's lock file is ignored by the canonical .gitignore and no longer committed
+- The compliance skill description is within the 1024-character limit
+- The removability check of the conversion test panel now sees tests that are locked as promises; it did not read the lock file the lock writer produces.
+- The internal voice of the plugin-conversion panel starts again (it asked for a tool that no longer exists, so every test would have stayed for later).
+- The size limit skips only whole `build/`, `dist/`, `vendor/` and `node_modules/` directories, so files under `plugins/shipwright-build/` are checked again.
+- Each plugin's install-folder line at session start names its plugin, and the file-size note says that ending the turn is blocked where a size baseline exists.
+- The boundary coverage report of /shipwright-test now runs inside a target project instead of aborting with a missing-module error.
+- The compliance audit no longer flags recorded changes that name a requirement which has since moved to Removed Requirements; ids the spec does not list at all are still flagged.
+- The command guard now stops a forced push to the main branch when it is run by a command substitution inside quotes, by a nested shell string or by a script fed to a shell.
+- The database migration rules that new projects receive now place the rollback file in supabase/migrations/_rollback/ instead of beside the forward migration.
+- The constitution's hook table now names the git reset --hard and --no-verify blocks of the command hook.
+- The compliance audit, the evidence refresh, the repository grade, PR delivery and the Codex review no longer miss their Python packages when run inside your own project.
+- A finding fix in a plugin conversion campaign can now commit the refreshed export of its plugin's promise list; the wave checker accepts it only when it equals what the promise list produces.
+- shipwright-grade asks github.com only about github.com remotes: a company GitHub server or other host is graded locally, even with --allow-network.
+- The command hook's coarse check no longer lets a large force-push to main or database drop through at random when its precise check cannot decide.
+- The Codex bundle now rewrites the plugin-root paths in each bundled skill's text and ships each plugin's project files, so a skill's own command line (for example the grade skill's) points at the command inside the bundle (dfp-grade F-18)
+- The conversion pin search also reads shared/tests, the Disposition check names a semicolon cut inside a note, and git worktree add is retried once after a timeout (only its own leftovers removed).
+- The fix-wave checker of a plugin conversion no longer demands an acceptance-criterion change or remove item from a finding fix that changes nothing such an item could authorize, such as one whose promise tests already exist and whose only change is the closing disposition line; any move of a lock, trace, required file, delta, removal, promise export or golden-folder file still needs the item.
+- Conversion test-removal merges check every commit's Run-ID footer, including when a blank line separates it from co-author metadata, without treating commit-body quotes as footers.
+- A follow-up card filed during a local WSL test run now reaches the working tree and ships with the change instead of staying in the Linux mirror.
+- shipwright-grade: the compliance reader's git log now runs through the grader's hardened, capped and time-limited git runner, `--format json` strips control characters from repo-derived strings like the other formats, and the safety reference and skill text say what holds; the grade requirement names it and tests run each statement against the code. This replaces the earlier note that one git call ran outside the hardened runner.
+- Pinning test: worktree setup stages exactly the local view files the committed .gitignore covers
+- A (T) test-pointer criterion whose only change is its path::name token now passes the FR criterion-shape check when the new token names an existing test (a missing target still fails)
+- The test hygiene scan in diff mode no longer reports deleted test files as missing, so a change that removes a test exits zero.
+- shipwright-grade: the report now names everything a run sent off the machine - the fetch of a web address and every GitHub request, also one that brought nothing back.
+- shipwright-grade: a grade made with GitHub enrichment now says it rests on what GitHub answered at that moment, so another run can differ; the same-grade promise holds for runs without enrichment.
+- shipwright-grade: a local folder and a fresh clone of the same commit now get the same grade. Only what the commit holds is graded and both read the same history; the report names what still depends on the machine.
+- shipwright-grade: a project that holds both an old event log and newer per-run event files is now read from the one with the newest recorded event, not the newest file date, so a folder and a fresh clone of one commit get the same grade.
+- shipwright-grade: the grade skill text now says that the grading script runs in the folder the session is in, so a dot is the project to grade, and what a relative path means there; the grade requirement names it and a test holds it.
+- shipwright-grade: the grade skill text, its safety reference and the command help now say what the grader does (remote targets, the one git call outside the hardened runner, the first consent for GitHub calls, where the project's own records may be kept, and when a grade is an estimate); the grade requirement names it and a test runs each statement against the code.
+- shipwright-grade: an input shaped name/name that is no folder where the command runs now stops with an error and fetches nothing; only a web address written in full is fetched, so a mistyped relative path can no longer grade a stranger's public repository.
+- Preserve test coverage when the same test follows an unchanged acceptance criterion through a recorded requirement split, while still reporting unrelated lost links.
+- Recover stopped reviewer replies from the reviewer transcript and preserve the scratch diff on successful review.
+- Use the checked Codex review home for the documentation note panel without changing provider routing.
+- Report blocked delivery dependencies with an existing triage card instead of requesting an operator decision.
+- Show exact review payload filenames before recording and correct the F11 spec review example.
+- Let maintainer F0 checkpoint deliberately staged iterate changes before testing, then keep the normal single squash commit on delivery.
+- F11 no longer waits for local PR Review or a new push approval on an authorized iterate branch. The required GitHub PR Review still governs merge.
+- Restore the advisory visual review pilot on public GitHub repositories without changing branch protection.
+- Stop requiring browser evidence for verified offline Markdown and report generators in the Shipwright repository; continue requiring evidence for server-rendered web interfaces.
+- Reject malformed Given, when, then acceptance criteria before the build, with an error that shows the required form.
+- Preserve the original frozen acceptance criterion when a wording-only correction is reviewed; require signed operator approval to replace a frozen promise.
+- F11 counts passing browser executions even when several viewports share a test title, without changing traceability or weakening evidence checks.
+- Visual review no longer treats Python docstrings, comments and command placeholders such as <base> as inline HTML, while real server-rendered HTML in Python still requires review
+- Allow a reviewed fix to follow a rejection without a forced correction, retain earlier rejections, and require a matching verdict and reply for completed internal reviews.
+- A campaign runner can renew its own F5c entry after a fix round with append_iterate_entry.py --replace, must not edit or skip a gate script, and a unit whose lease was revoked is reassigned instead of continued
+- Review salvage hook now saves a reviewer's SubagentHandback message when the stop carries no final text, byte-unchanged.
+- A second iterate in the same session no longer hides the first run's worktree from the review salvage hook (per-run pointer copy).
+- Campaign runners can start the visual reviewer, so a UI change in a campaign can pass its visual gate (#1347)
+- A refused visual review now names the field and the rule that failed, and the reviewer is told the 500 character limit (#1350)
+- The browser-verify helper passes a strict type check with Node types; setup updates an untouched earlier copy (#1348)
+- Acceptance criteria written as plain bullets (the shape the adopt command produces) are read again, so adopted projects no longer report requirements without criteria (#1349).
+- Compliance evidence is no longer stopped after one minute on large repositories, which made a release refuse to tag; it now gets ten minutes.
+- A release no longer stops for good when an evidence document is legitimately much shorter: after your yes, `release.py sync --allow-shrink <document>` lets exactly that document through (#1346)
+- A release is no longer stopped by the empty lock files it creates beside the changelog and the event log (#1351)
+
+### Security
+
+- The command guard no longer blocks recursive deletes. Claude Code checks removals of critical paths itself; folders below the home folder are not covered by that check, and other agents may have no such check.
+- The dangerous-command guard and the commit and deploy gates now also check commands run through PowerShell, and every block says why.
+
 ## [0.38.0] - 2026-12-04
 
 ### Added

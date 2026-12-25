@@ -1,0 +1,30 @@
+{
+  "file": "learnings--iterate-2026-12-09-wf-f14-grade--0eaf3e3f--4925999f.md",
+  "target": "learnings",
+  "run_key": "iterate-2026-12-09-wf-f14-grade",
+  "text": "- (2026-12-09) F3a - a sentence the code stopped keeping true is found fastest by running it: the grader's routing accepts .shipwright/events.jsonl but the reader that grades does not, which only a real run showed. [-> iterate-2026-12-09-wf-f14-grade]",
+  "proposal": "rule",
+  "why": "no cheaper handling was detected",
+  "answer": "",
+  "rule_text": "",
+  "section": "",
+  "panel": {
+    "outcome": "operator",
+    "why": "the reviewers disagree",
+    "voices": {
+      "claude": {
+        "verdict": "keep",
+        "constitution": false
+      },
+      "gpt": {
+        "verdict": "keep",
+        "constitution": false
+      },
+      "glm": {
+        "verdict": "delete",
+        "constitution": false
+      }
+    },
+    "attempts": 1
+  }
+}

@@ -386,7 +386,6 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_decision_log_index.py 
 - ADR-455 2026-09-12 entry_anchor() requires a leading run_id/ADR-NNN bold anchor
 - ADR-457 2026-09-12 is_safe_to_skip_review: anchor or remove each _GENERATED_PREFIXES entry
 - ADR-458 2026-09-12 Name keystone-carrying layer-coverage helpers individually in SENSITIVE_PATH_RE
-- ADR-459 2026-09-12 Local PR-review preflight (--base/--diff-file)
 - ADR-460 2026-09-12 One-time rollout transition grace for FR-01.02 #5/#10
 - ADR-461 2026-09-12 Raise ITERATE_RETENTION to 200 for branch-concurrency headroom
 - ADR-462 2026-09-12 Retention sweeps the entry file's evidence sibling too
@@ -692,3 +691,112 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_decision_log_index.py 
 - ADR-816 2026-12-03 Recompute-equality gate for intent confirmation records
 - ADR-817 2026-12-04 Changelog run harness build, collect and report in shared/testkit
 - ADR-818 2026-12-04 Flip the root files into .shipwright/config in release 0.38.0
+- ADR-819 2026-12-04 The run harness finds its plugin through the conversion definition
+- ADR-820 2026-12-05 The release audit gets its own record file; a release is never stopped by an audit
+- ADR-822 2026-12-05 Adopt matches skipped folder names below the project, not the whole path
+- ADR-823 2026-12-05 A project's autonomy value counts only while the pipeline run is active
+- ADR-825 2026-12-05 A state-based Stop guard holds an autonomous campaign orchestrator
+- ADR-836 2026-12-05 Stop 2 dialogs: measured 1980-character limit, hook and gate kept as built
+- ADR-837 2026-12-05 The confirmation hook decodes stdin bytes as strict UTF-8
+- ADR-838 2026-12-06 Drift reviewer: two agreeing readings, run on every change
+- ADR-839 2026-12-05 Intent first in the project phase, written and confirmed through code
+- ADR-840 2026-12-05 Adopt writes intent.md as assumptions only
+- ADR-841 2026-12-05 RTM becomes a one-page capability view; traceability manifest fixture 4.1
+- ADR-842 2026-12-05 test-evidence.md keeps its path; body becomes drill-down plus real full suites
+- ADR-843 2026-12-05 Dashboard page one and a published intent-report.json
+- ADR-844 2026-12-05 Release drift sweep as information; intent in the grade as a line, not a field
+- ADR-845 2026-12-05 Report cleanup: change activity block, deduplicated CycloneDX SBOM, questions-firs…
+- ADR-847 2026-12-05 Scenario marker and per-change scenario selection
+- ADR-848 2026-12-06 The release audit runs before the release commit and its record rides in that commit
+- ADR-851 2026-12-06 One 80,000-byte ceiling for always-loaded agent docs, report only unless a project…
+- ADR-852 2026-12-06 Test removal in plugin conversions goes through a three-voice panel and a re-run e…
+- ADR-853 2026-12-06 Approvals of frozen-file changes carry a code-checked authority
+- ADR-854 2026-12-06 Binding analysis classifies tests and checks the requirement-to-test chain
+- ADR-855 2026-12-06 Panel of three voices proposes removal of unplaced tests; only unanimity plus the…
+- ADR-857 2026-12-06 SCN-01 runs as an offline golden-trace scenario test
+- ADR-858 2026-12-06 Release suite gate: slower than 30 minutes is red
+- ADR-859 2026-12-07 A decision can replace earlier ones and the index lists only what is in force
+- ADR-860 2026-12-07 The decision log is repaired by a reviewed plan, and replaced entries are marked o…
+- ADR-861 2026-12-07 A record of finished work is not a decision
+- ADR-863 2026-12-07 A release routes the doc inbox instead of folding notes into the agent docs
+- ADR-864 2026-12-07 Reviewers without tools decide waiting doc notes at a release
+- ADR-865 2026-12-07 The architecture document states current state, not history
+- ADR-866 2026-12-07 The conventions document states rules, and this repository merges it normally
+- ADR-867 2026-12-07 Doc checks judge waiting notes, not documents; the 80,000-byte ceiling is required…
+- ADR-868 2026-12-07 Three evidence rules are constitution rules
+- ADR-869 2026-12-08 Local views stay untracked, the release writes the dashboard
+- ADR-870 2026-12-08 Run scope comes from the F0 record; unreadable history blocks a refresh
+- ADR-871 2026-12-07 Test-removal units are judged by code on the main branch, never by the unit that r…
+- ADR-873 2026-12-07 The panel asks GPT through a Codex program that has no tool
+- ADR-876 2026-12-08 A fixed card is a dismissal with fixRef, and does not silence its finding
+- ADR-877 2026-12-08 A decision drop says what it replaces and whether it is a decision
+- ADR-878 2026-12-08 The anti-ratchet also refuses a file a change newly pushes over its limit unlisted
+- ADR-879 2026-12-08 Self-review is mandatory for trivial and small changes only
+- ADR-880 2026-12-08 shared contracts locate their plugin in the cache as well as in the checkout
+- ADR-881 2026-12-08 The hooks and pipeline reference is looked up, not read first
+- ADR-882 2026-12-08 The hooks and pipeline reference states what is in force and has a size ceiling
+- ADR-883 2026-12-08 Two files stay over the size limit as recorded exceptions
+- ADR-884 2026-12-09 D2 accepts retired requirement ids
+- ADR-886 2026-12-08 The command guard keeps no recursive-delete rule of its own
+- ADR-887 2026-12-08 The build hook stops a hard git reset and skipped git hooks
+- ADR-888 2026-12-08 CI checks the commit line that lands on main
+- ADR-889 2026-12-08 The register lists a check only where it guards something
+- ADR-891 2026-12-08 Shell hooks judge PowerShell through a POSIX rewrite
+- ADR-894 2026-12-08 Grade promises are judged only through the replay driver
+- ADR-895 2026-12-08 The prompt-mechanics ratchet keys a uv run --project command by its script
+- ADR-896 2026-12-08 Grade test seams are in-process runner parameters only
+- ADR-899 2026-12-08 Script calls made from a target project bring their own packages
+- ADR-900 2026-12-08 A finding-fix wave unit may commit its plugin's refreshed promise export
+- ADR-901 2026-12-08 One visibility question to GitHub needs only the first consent
+- ADR-902 2026-12-08 Only a github.com remote is ever asked about
+- ADR-903 2026-12-08 A typed github.com address is the first consent of the grade
+- ADR-907 2026-12-09 The hook's coarse check reads a large command whole
+- ADR-909 2026-12-09 Rewrite plugin-root paths in bundled skill markdown and ship each plugin's project…
+- ADR-911 2026-12-09 The conversion generator can retire a rule instead of converting it
+- ADR-912 2026-12-09 A finding fix needs an ac-at-start item only when it changes something an item aut…
+- ADR-913 2026-12-09 Check the commit footer, not the whole message, before merging a test removal
+- ADR-916 2026-12-09 WSL copy-back returns cards filed into the tracked triage log
+- ADR-917 2026-12-09 Curated agent docs merge as text, not union
+- ADR-918 2026-12-09 Grade safety text made true: hardened reader git log, JSON stripped
+- ADR-919 2026-12-09 Hold the intent enters the product intent as an assumption
+- ADR-920 2026-12-09 A lost test-to-requirement link needs a move or tag-misfit plus a code-reviewer ve…
+- ADR-921 2026-12-09 Declared proves-no-requirement classes: shipped vocabulary, per-repo catalog, TS/J…
+- ADR-922 2026-12-09 Traceability reports declared-class tests; ratchet on the set of classed test ids
+- ADR-924 2026-12-09 A (T) pointer correction passes the criterion-shape check
+- ADR-925 2026-12-09 Test hygiene scan diff mode skips deleted paths
+- ADR-926 2026-12-09 One recording wrapper lists every outgoing request
+- ADR-927 2026-12-09 Misfiled grade promises fold into existing grade criteria
+- ADR-928 2026-12-09 An enriched grade is stated as time-bound, scoring stays
+- ADR-929 2026-12-09 A repository grade is made from the commit, not from the folder
+- ADR-930 2026-12-09 The event log is chosen by its newest recorded event, not by file date
+- ADR-933 2026-12-09 The grade skill text's contract section is pinned as text that must stay
+- ADR-934 2026-12-09 Grade skill text says where the grading script runs and what a relative path means
+- ADR-935 2026-12-09 A grade session asks no optional questions
+- ADR-936 2026-12-09 Grade skill text, safety reference and help corrected to match the code
+- ADR-937 2026-12-09 Only a web address written in full is fetched; the owner/repo shorthand is dropped
+- ADR-939 2026-12-10 External-review Codex leg shares the panel's Codex home rule
+- ADR-941 2026-12-10 Reuse reviewer transcript and Codex home boundaries
+- ADR-942 2026-12-10 Bind visual evidence to the application revision
+- ADR-943 2026-12-11 Separate delivery dependencies from operator decisions
+- ADR-944 2026-12-11 F0 checkpoints staged iterate work before the full suite
+- ADR-945 2026-12-11 PR Review governs merge, not push
+- ADR-946 2026-12-12 Give plugin conversion its own requirement
+- ADR-947 2026-12-11 Use the existing read-only PR signal for the visual pilot
+- ADR-948 2026-12-11 Scope offline report exceptions to the official repository
+- ADR-949 2026-12-12 Validate criterion form before freezing and preserve approved promises
+- ADR-950 2026-12-12 Persist freeze revisions before refreshing the readable plan
+- ADR-951 2026-12-12 F11 counts browser executions separately from traceability identities
+- ADR-952 2026-12-12 Give unattended campaigns one requirement owner
+- ADR-953 2026-12-12 Give independent review of ongoing changes its own requirement
+- ADR-954 2026-12-12 Delivery through merge has its own requirement
+- ADR-957 2026-12-12 Project quality controls own the commit, deploy and startup promises
+- ADR-958 2026-12-15 Classify Python string literals by command shape, ignore docstrings and comments
+- ADR-959 2026-12-15 One command confirms open intent elements and delivers them
+- ADR-960 2026-12-15 Keep one current review and retain evidenced rejection rounds
+- ADR-961 2026-12-16 Skill command lines are checked against their scripts by a static read
+- ADR-962 2026-12-15 F5 test results come from a script, not from typed numbers
+- ADR-963 2026-12-16 A runner renews its own F5c entry with --replace; gate scripts stay untouched
+- ADR-964 2026-12-18 Salvage a SubagentHandback verdict; keep a per-run iterate pointer
+- ADR-966 2026-12-23 Visual review works for campaign runners and after a strict type check
+- ADR-967 2026-12-24 Plain bullets are acceptance criteria until a numbered one
+- ADR-969 2026-12-24 A release passes an operator-approved evidence shrink and its own lock files

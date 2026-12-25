@@ -1,1 +1,0 @@
-- (2026-12-08) build — git refuses a merge while a removal is staged and `git checkout HEAD --` silently re-tracks it: every restore or carry path must skip a deliberate `git rm --cached`. [→ iterate-2026-12-07-c1-stale-snapshots]

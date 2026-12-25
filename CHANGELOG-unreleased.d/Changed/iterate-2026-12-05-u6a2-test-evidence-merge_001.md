@@ -1,1 +1,0 @@
-The Test Evidence report lists one row per requirement (status, latest result, test layers, link into the traceability matrix) instead of a row per work event, and shows only real full-suite runs; the file keeps its path and header.
