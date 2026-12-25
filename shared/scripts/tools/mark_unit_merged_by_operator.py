@@ -4,8 +4,9 @@
         --operator <name> --reason "<why>"
 
 Verifies the pull request is merged, marks the unit ``merged`` with its merge
-commit, notes whether the spec and code reviews were completed, clears the
-campaign's hard blocker and fast-forwards the campaign worktree. Safe to run again.
+commit, notes whether the spec and code reviews were completed, updates the
+campaign board, reopens the campaign (never-started units ``pending`` again),
+clears its hard blocker and fast-forwards the campaign worktree. Safe to run again.
 Exit 0: done; 1: refused or failed; 2: usage.
 """
 
@@ -22,6 +23,7 @@ if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
 from lib.iterate_stop_guard import clear_hard_blocker, read_state  # noqa: E402
+from lib.loop_reopen import reopen  # noqa: E402
 from lib.loop_state import find_unit_row  # noqa: E402
 from lib.operator_terminal import require_person  # noqa: E402
 from lib.repo_root import resolve_main_repo_root  # noqa: E402
@@ -64,6 +66,22 @@ def unit_row(worktree: Path, unit: str) -> dict:
     return row
 
 
+def update_board(worktree: Path, main_root: Path, unit: str, commit: str, branch: str) -> None:
+    """Best-effort: the campaign's ``status.json`` shows the unit as complete."""
+    shared_parent = _SCRIPTS_ROOT.parents[1]  # repo checkout, or the plugin cache root
+    relative = "scripts/tools/campaign_progress.py"
+    scripts = [shared_parent / "plugins" / "shipwright-iterate" / relative,
+               *sorted(shared_parent.glob(f"shipwright-iterate/*/{relative}"), reverse=True)]
+    folder = Path(".shipwright/planning/iterate/campaigns") / worktree.name.removeprefix("campaign-")
+    board = next((root / folder for root in (worktree, main_root) if (root / folder / "status.json").is_file()), None)
+    script = next((s for s in scripts if s.is_file()), None)
+    if board and script and not _run([
+            sys.executable, str(script), "update-status", "--campaign-dir", str(board), "--sub-iterate-id", unit,
+            "--status", "complete", "--commit", commit, "--branch", branch], worktree).returncode:
+        return
+    print(f"warning: set unit {unit} to complete on the campaign board yourself", file=sys.stderr)
+
+
 def mark(worktree: Path, unit: str, number: int, operator: str, reason: str) -> str:
     pr = pull_request(worktree, number)
     commit = (pr.get("mergeCommit") or {}).get("oid")
@@ -82,6 +100,10 @@ def mark(worktree: Path, unit: str, number: int, operator: str, reason: str) -> 
         summary.append("The unit records no branch: check yourself that this pull request is this unit's.")
     if blocker:
         summary.append(f"This also clears the campaign blocker {blocker.get('reason_code')}: {blocker.get('detail')}")
+    summary.append("The campaign is reopened: units that never started become pending again.")
+    reason = " ".join(reason.split())
+    if len(reason) > 450:
+        raise ValueError("keep the reason under 450 characters")
     require_person(word, "\n".join(summary), min_reason=reason)
     _run(["git", "fetch", "origin"], worktree)
     reviews = review_state(worktree, commit)
@@ -92,6 +114,12 @@ def mark(worktree: Path, unit: str, number: int, operator: str, reason: str) -> 
     if done.returncode:
         raise ValueError(f"mark failed: {(done.stderr or done.stdout).strip()}")
     try:
+        update_board(worktree, main_root, unit, commit, pr.get("headRefName") or "")
+        requeued = reopen(worktree, operator, f"unit {unit} merged by hand: {reason}")
+        parked = [u["id"] for u in json.loads((worktree / ".shipwright" / "loop_state.json").read_text(
+            encoding="utf-8"))["units"] if u["status"] == "held"]
+        print(f"campaign reopened; pending again: {', '.join(requeued) or 'none'}"
+              + (f"; still held, decide yourself: {', '.join(parked)}" if parked else ""))
         clear_hard_blocker(main_root, worktree.name)
         head = _run(["git", "symbolic-ref", "--short", "refs/remotes/origin/HEAD"], worktree).stdout.strip()
         if _run(["git", "merge", "--ff-only", head or "origin/main"], worktree).returncode:

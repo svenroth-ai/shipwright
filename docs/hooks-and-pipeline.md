@@ -2136,7 +2136,7 @@ Codex (elements stay `assumption`).
   a single unit's problem uses `--run-id`). It ends when work resumes; persistent codes
   (`abandoned-by-operator`, `admin-merge-required`, `operator-only-decision`, `action-denied`,
   `credential-missing`, `non-converging-delivery`, `blocked-by-dependency`) end only on a
-  unit-status change plus work, authorized `--clear`, or `mark_unit_merged_by_operator.py`. A dependency needs `--card <id>`.
+  unit-status change plus work, authorized `--clear`, or an operator command (which also reopens a finalized loop). A dependency needs `--card <id>`.
 - Fail-open and recorded; repeats go to stderr and the log. Kill switch
   `SHIPWRIGHT_CAMPAIGN_STOP_GUARD=0` (read before any I/O, not logged, not named in the block
   message).

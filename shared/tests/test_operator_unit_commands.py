@@ -27,6 +27,17 @@ def _person(monkeypatch: pytest.MonkeyPatch, typed: str) -> None:
     monkeypatch.setattr("builtins.input", lambda _prompt="": typed)
 
 
+def _confirm(tmp_path: Path, spec: Path, level: str, reason: str) -> int:
+    work = tmp_path / "campaign-demo"
+    if not work.exists():
+        state = work / ".shipwright" / "loop_state.json"
+        state.parent.mkdir(parents=True)
+        state.write_text(json.dumps({"loop_id": "l", "kind": "sub_iterate",
+                                     "units": [{"id": "U1", "status": "failed"}]}), encoding="utf-8")
+    return confirm_tool.main(["--campaign-worktree", str(work), "--unit", "U1", "--spec", str(spec),
+                              "--level", level, "--operator", "me", "--reason", reason])
+
+
 def _classify(project: Path, spec: Path) -> dict:
     done = subprocess.run(
         [sys.executable, str(_ITERATE_LIB / "classify_complexity.py"), "--project-root", str(project),
@@ -43,7 +54,7 @@ def test_confirmed_size_replaces_the_wording_estimate(tmp_path, monkeypatch):
     assert _classify(tmp_path, spec)["estimate"] == "large"
 
     _person(monkeypatch, "small")
-    assert confirm_tool.main(["--spec", str(spec), "--level", "small", "--reason", REASON]) == 0
+    assert _confirm(tmp_path, spec, "small", REASON) == 0
 
     assert f"Complexity confirmed: small - {REASON}" in spec.read_text(encoding="utf-8").split("## ")[0]
     result = _classify(tmp_path, spec)
@@ -69,7 +80,7 @@ def test_refusals_leave_the_spec_alone(tmp_path, monkeypatch, unit_env, typed, r
     _person(monkeypatch, typed)
     if unit_env:
         monkeypatch.setenv("SHIPWRIGHT_LOOP_UNIT_ID", unit_env)
-    assert confirm_tool.main(["--spec", str(spec), "--level", "small", "--reason", reason]) == 1
+    assert _confirm(tmp_path, spec, "small", reason) == 1
     assert spec.read_text(encoding="utf-8") == SPEC
 
 
@@ -79,7 +90,7 @@ def test_a_second_confirmation_replaces_the_first(tmp_path, monkeypatch):
     spec.write_text(SPEC, encoding="utf-8")
     for level in ("trivial", "medium"):
         _person(monkeypatch, level)
-        assert confirm_tool.main(["--spec", str(spec), "--level", level, "--reason", REASON]) == 0
+        assert _confirm(tmp_path, spec, level, REASON) == 0
     assert spec.read_text(encoding="utf-8").count("Complexity confirmed:") == 1
     assert _classify(tmp_path, spec)["estimate"] == "medium"
 
@@ -175,7 +186,7 @@ def test_without_a_terminal_nothing_is_confirmed(tmp_path, monkeypatch):
     spec.write_text(SPEC, encoding="utf-8")
     _person(monkeypatch, "small")
     monkeypatch.setattr(sys.stdin, "isatty", lambda: False, raising=False)
-    assert confirm_tool.main(["--spec", str(spec), "--level", "small", "--reason", REASON]) == 1
+    assert _confirm(tmp_path, spec, "small", REASON) == 1
     assert spec.read_text(encoding="utf-8") == SPEC
 
 
@@ -186,7 +197,7 @@ def test_only_header_confirmations_are_replaced_and_the_reason_raises_nothing(tm
                     "Complexity confirmed: is the line we document.\n", encoding="utf-8")
     _person(monkeypatch, "small")
     reason = "no schema or auth change involved here"
-    assert confirm_tool.main(["--spec", str(spec), "--level", "small", "--reason", reason]) == 0
+    assert _confirm(tmp_path, spec, "small", reason) == 0
     text = spec.read_text(encoding="utf-8")
     assert "typed by hand" not in text and "is the line we document" in text
     result = _classify(tmp_path, spec)
@@ -210,3 +221,50 @@ def test_unit_id_in_another_case_still_checks_the_branch(tmp_path, monkeypatch):
 def test_unreadable_merge_commit_is_unknown_not_missing(tmp_path):
     work, _ = _campaign(tmp_path, None)
     assert mark_tool.review_state(work, "0" * 40) == "unknown"
+
+
+@pytest.mark.covers("FR-01.29/AC147")
+def test_a_finalized_campaign_claims_the_next_unit_after_a_hand_merge(tmp_path, monkeypatch):
+    work, merged = _campaign(tmp_path, None)
+    state = work / ".shipwright" / "loop_state.json"
+    state.write_text(json.dumps({
+        "loop_id": "l", "kind": "sub_iterate", "branch_strategy": "serial", "finalized": True,
+        "units": [{"id": "U1", "status": "failed"},
+                  {"id": "U2", "status": "held", "reason_code": "swept_never_started", "depends_on": ["U1"]}],
+    }), encoding="utf-8")
+    monkeypatch.setattr(mark_tool, "pull_request", lambda _cwd, _n: {
+        "state": "MERGED", "mergeCommit": {"oid": merged}, "headRefName": "iterate/u1", "title": "unit"})
+    _person(monkeypatch, "U1#7")
+
+    assert _mark(work) == 0
+
+    after = json.loads(state.read_text(encoding="utf-8"))
+    assert "finalized" not in after
+    assert [u["status"] for u in after["units"]] == ["merged", "pending"]
+    claimed = subprocess.run(
+        [sys.executable, str(_SHARED / "lib" / "loop_claim.py"), "next-batch", "--state", str(state),
+         "--campaign-worktree", str(work), "--max-parallel", "1"],
+        cwd=work, capture_output=True, text=True, encoding="utf-8")
+    assert claimed.returncode == 0, claimed.stdout + claimed.stderr
+    assert "U2" in claimed.stdout
+
+
+@pytest.mark.covers("FR-01.29/AC146")
+def test_a_stopped_attempt_with_work_is_never_removed(tmp_path, monkeypatch):
+    work, _ = _campaign(tmp_path, None)
+    old = tmp_path / "campaign-demo--U1"
+    _git(work, "worktree", "add", "-q", "-b", "iterate/u1", str(old))
+    (old / "wip.txt").write_text("wip", encoding="utf-8")
+    monkeypatch.setattr("lib.loop_reopen.resolved_worktree_path", lambda *_a, **_k: old)
+    spec = tmp_path / "unit.md"
+    spec.write_text(SPEC, encoding="utf-8")
+    _person(monkeypatch, "small")
+
+    assert _confirm(tmp_path, spec, "small", REASON) == 1
+    assert (old / "wip.txt").exists() and spec.read_text(encoding="utf-8") == SPEC
+
+    (old / "wip.txt").unlink()
+    assert _confirm(tmp_path, spec, "small", REASON) == 0
+    assert not old.exists()
+    assert _git(work, "branch", "--list", "iterate/u1") == ""
+    assert _row(work)["status"] == "pending"
