@@ -65,7 +65,7 @@ jobs:
       # Base repo only. No `ref:`, so this is the default branch of the base
       # repository — the PR head is never checked out.
       # No stored git credential: `gh` authenticates from GH_TOKEN, also as the
-      # per-command helper of the large-diff fetch. The job holds a writable token, so checkout
+      # large-diff fetch helper. The job holds an LLM key and writable token, so checkout
       # must not leave another credential in .git/config for later steps.
       - uses: actions/checkout@v7
         with:
