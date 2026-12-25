@@ -1,0 +1,53 @@
+"""Shell ``# @covers`` tags in the gates and the requirement-split tool (#1342)."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pytest
+
+_SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+sys.path.insert(0, str(_SCRIPTS))
+sys.path.insert(0, str(_SCRIPTS / "tools"))
+
+from lib.fr_cluster_evidence import collect_evidence  # noqa: E402
+from lib.fr_split_tags import rewrite_tags  # noqa: E402
+from verifiers._layer_coverage_removal import evaluate_removal  # noqa: E402
+from verifiers._tag_binding_identity import body_digests  # noqa: E402
+
+COVERS = pytest.mark.covers("FR-01.10/AC32")
+
+
+def _req(status: str, tests: list[str]) -> dict:
+    return {"01::FR-01.01": {"id": "FR-01.01", "status": status,
+                             "tests": {"unit": [{"path": t, "id": t} for t in tests]}}}
+
+
+@COVERS
+def test_a_shell_check_that_lost_its_tag_is_not_read_as_deleted():
+    base = {"requirements": _req("active", ["tests/s.sh::blocks"])}
+    head = {"requirements": _req("removed", []), "shell_checks": ["tests/s.sh::blocks"]}
+    verdict = evaluate_removal(base, head)
+    assert [t for _fr, t, _why in verdict.hard] == ["tests/s.sh::blocks"]
+    assert evaluate_removal(base, {"requirements": _req("removed", [])}).hard == []
+
+
+@COVERS
+def test_a_relabelled_or_moved_check_keeps_its_digest():
+    before = body_digests("check 'old words' test -f a \\\n  -a -f b\n", "s.sh", "old words")
+    after = body_digests("# @covers FR-01.01\ncheck 'new words' test -f a -a -f b\n", "t.sh", "new words")
+    assert before == after and before
+    assert body_digests("check 'new words' test -f other\n", "t.sh", "new words") != before
+    assert body_digests("check 'x' true\n", "t.sh", "gone") == ()
+
+
+@COVERS
+def test_the_split_tool_reads_and_rewrites_shell_tags(tmp_path):
+    text = "# @covers FR-01.11/AC21\ncheck 'mentions FR-01.11/AC21' true\n"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "s.sh").write_text(text, encoding="utf-8")
+    tests, _files = collect_evidence(tmp_path)
+    assert tests == {"FR-01.11.AC21": {"tests/s.sh::mentions FR-01.11/AC21"}}
+    assert rewrite_tags("tests/s.sh", text, {"FR-01.11/AC21": "FR-01.22/AC21"}) == (
+        "# @covers FR-01.22/AC21\ncheck 'mentions FR-01.11/AC21' true\n")

@@ -1,0 +1,1 @@
+{"items":[{"name":"spec","verdict":"pass","note":"criteria covered by tests"},{"name":"scope","verdict":"pass","note":"collector, grammar, docs only"},{"name":"tests","verdict":"pass","note":"unit and real-subprocess composition"},{"name":"affected boundaries","verdict":"pass","note":"test_links collector reads .sh only when opted in"}]}

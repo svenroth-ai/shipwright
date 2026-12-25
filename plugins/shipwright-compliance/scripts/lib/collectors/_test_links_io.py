@@ -83,9 +83,10 @@ def enumerate_tests(rel_path: str, source: str, grammar) -> list[str]:
     return []
 
 
-def shell_suffixes(project_root: Path) -> tuple[str, ...]:
-    """``(".sh",)`` when the project set ``traceability.shell_tests``, else nothing."""
-    return (".sh",) if _read_traceability_config(project_root, quiet=True).get("shell_tests") is True else ()
+def shell_suffixes(project_root: Path, forced: bool | None = None) -> tuple[str, ...]:
+    """``(".sh",)`` when ``traceability.shell_tests`` is set (or ``forced`` says so), else nothing."""
+    on = _read_traceability_config(project_root, quiet=True).get("shell_tests") is True if forced is None else forced
+    return (".sh",) if on else ()
 
 
 def iter_test_files(roots: list[Path], base: Path, prune_dirs: frozenset[str] = _PRUNE_DIRS,

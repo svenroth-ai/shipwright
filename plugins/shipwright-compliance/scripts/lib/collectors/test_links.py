@@ -29,7 +29,7 @@ from . import _test_links_fold as foldwire
 from . import _test_links_io as io
 from ._classed_report import apply_classed, classed_tests
 from ._lib_loader import load_shared_lib
-from ._file_tags import parse_file
+from ._file_tags import parse_file, shell_check_ids
 from ._test_links_requirements import (
     assert_keys_derive_from_ids,
     build_requirement_index,
@@ -86,6 +86,7 @@ def build_manifest(
     evidence: dict | None = None,
     enumerate_untagged: bool = True,
     include_bare_bindings: bool = False,
+    shell_tests: bool | None = None,
     generated_at: str = _DEFAULT_TS,
     source_commit: str = io._ZERO_SHA,
     collector_version: str = COLLECTOR_VERSION,
@@ -115,8 +116,8 @@ def build_manifest(
     invalid: list = []
     layer_by_test: dict[str, str] = {}
     all_test_ids: set[str] = set()
-    for abs_path, rel_path in io.iter_test_files(
-            test_roots, project_root, prune_dirs or io._PRUNE_DIRS, io.shell_suffixes(project_root)):
+    shell_ids: set[str] = set()  # gate-only: every shell check, so a stripped tag is seen
+    for abs_path, rel_path in io.iter_test_files(test_roots, project_root, prune_dirs or io._PRUNE_DIRS, io.shell_suffixes(project_root, shell_tests)):
         layer = io.detect_layer(rel_path)
         source, res, suite_hits, suite_invalid = parse_file(  # wrapped decls joined; class/suite tags
             rel_path, abs_path.read_text(encoding="utf-8", errors="ignore"), grammar)
@@ -125,6 +126,7 @@ def build_manifest(
             layer_by_test[h.test] = layer
         invalid.extend(res.invalid)
         invalid.extend(suite_invalid)
+        shell_ids.update(shell_check_ids(rel_path, source))
         if enumerate_untagged:
             for tid in io.enumerate_tests(rel_path, source, grammar):
                 all_test_ids.add(tid)
@@ -183,9 +185,8 @@ def build_manifest(
         "spec_hash": io.spec_hash([text for text, _ in entries]),
         "requirements": req_nodes,
         "orphans": orphans,
-        # A frozen-grammar edge (e.g. covers("")) yields raw="" which the schema forbids
-        # (invalidTag.raw minLength 1); coerce to a non-empty marker and carry the grammar
-        # reason so the diagnostic survives and the artifact stays schema-valid.
+        # A grammar edge (covers("")) yields raw="", which the schema forbids (minLength 1):
+        # coerce to a marker and keep the reason, so the artifact stays schema-valid.
         "invalid_tags": [
             {"test": iv.test, "raw": iv.raw or "<empty>",
              "reason": getattr(iv, "reason", "") or "non_canonical_fr_id"}
@@ -195,13 +196,12 @@ def build_manifest(
         # `explicit` upstream so D-layer's hard gate still fires (Spec §11-R4).
         "invalid_layers": index.invalid_layers,
         "untagged_tests": sorted(all_test_ids - tagged_ids),
-        # The OMITTED-WHEN-EMPTY keys, all three under one rule: this artifact is
-        # committed churn, so a key that is always empty would diff on every regen
-        # for every clean repo. `invalid_ids` carries the rows the FR-table reader
-        # DECLINED (a drop is reported, never silent); `fold_map`/`fold_defects`
-        # appear only where a fold-map is actually declared.
+        # OMITTED-WHEN-EMPTY keys: this artifact is committed churn, so an always-empty key
+        # would diff on every regen. `invalid_ids` = rows the FR-table reader DECLINED (never
+        # silent); `fold_map`/`fold_defects` appear only where a fold-map is declared.
         **({"invalid_ids": index.invalid_ids} if index.invalid_ids else {}),
         **({"bare_fr_bindings": sorted(bare_bindings)} if include_bare_bindings else {}),
+        **({"shell_checks": sorted(shell_ids - tagged_ids)} if include_bare_bindings and shell_ids - tagged_ids else {}),
         **fold_ctx.as_manifest_fields(),
     }
 

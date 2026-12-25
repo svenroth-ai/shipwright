@@ -241,4 +241,11 @@ def parse_file(rel_path: str, source: str, grammar):
     return source, res, unique, scope_invalid
 
 
-__all__ = ["join_multiline_decls", "parse_file", "python_scope_marks"]
+def shell_check_ids(rel_path: str, source: str) -> list[str]:
+    """``path::label`` of every check line in a ``.sh`` file, tagged or not."""
+    if not rel_path.lower().endswith(".sh"):
+        return []
+    return [f"{rel_path}::{label}" for label, _ in load_shared_lib("fr_tag_grammar_shell").check_lines(source)]
+
+
+__all__ = ["join_multiline_decls", "parse_file", "python_scope_marks", "shell_check_ids"]

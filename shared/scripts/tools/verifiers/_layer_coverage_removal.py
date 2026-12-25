@@ -29,7 +29,9 @@ class HeadIndex:
 
 
 def build_head_index(head: dict) -> HeadIndex:
-    untagged = {str(t) for t in (head.get("untagged_tests") or [])}
+    # A shell check is never in ``untagged_tests`` (no tag is demanded of it), but one
+    # that lost its ``# @covers`` line still runs: for removal it counts as untagged.
+    untagged = {str(t) for k in ("untagged_tests", "shell_checks") for t in (head.get(k) or [])}
     orphan_tests: set[str] = set()
     orphan_frs: dict[str, set[str]] = {}
     for o in (head.get("orphans") or []):
@@ -87,7 +89,7 @@ def _classify_at_head(tid: str, removed_disp: str, hx: HeadIndex) -> tuple[str, 
 
 def _all_test_ids(manifest: dict) -> set[str]:
     """Every test id present at a revision: tagged links + untagged + orphans."""
-    ids = {str(t) for t in (manifest.get("untagged_tests") or [])}
+    ids = {str(t) for k in ("untagged_tests", "shell_checks") for t in (manifest.get(k) or [])}
     ids |= {str(o.get("test")) for o in (manifest.get("orphans") or []) if isinstance(o, dict)}
     for node in (manifest.get("requirements") or {}).values():
         for links in (node.get("tests") or {}).values() if isinstance(node, dict) else []:

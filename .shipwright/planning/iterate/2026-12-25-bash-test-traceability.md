@@ -21,3 +21,8 @@ untagged shell checks (a script has no reliable way to tell a check from any oth
 - A label ending in `[...]` does not match its result (the report reader strips that suffix):
   the link shows as not run.
 - Two checks with one label in one file share one result.
+
+## Gates (added after review)
+- Removing a requirement fails while a shell check that lost its tag still runs.
+- A change that switches `shell_tests` off cannot hide the links the base had.
+- A relabelled or moved check counts as a move; the requirement split tool reads and rewrites shell tags.

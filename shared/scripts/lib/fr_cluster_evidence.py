@@ -21,11 +21,13 @@ import re
 import tokenize
 from pathlib import Path
 
+from lib.fr_tag_grammar_shell import parse_shell
+
 __all__ = ["collect_evidence", "is_test_file"]
 
 _SKIP_DIRS = frozenset({".git", "node_modules", ".worktrees", ".venv", "venv", "__pycache__", "dist", "build", ".claude", ".pytest_cache",
                        "env", ".tox", ".next", "coverage", "target", ".nuxt", "site-packages"})
-_SRC_EXTS = (".py", ".ts", ".tsx", ".js", ".jsx", ".mjs")
+_SRC_EXTS = (".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".sh")
 _TEST_DIRS = frozenset({"tests", "test", "__tests__", "integration-tests", "e2e"})
 _AC_REF = re.compile(r"(FR-\d+\.\d+)[./]AC(\d+)(?!\d)")
 _JS_TEST = re.compile(r"""^\s*(?:it|test)(?:\.\w+)*\(\s*(['"`])(.+?)\1""")
@@ -189,6 +191,12 @@ def _js_bindings(rel: str, text: str) -> dict[str, set[str]]:
 
 def _bindings(rel: str, text: str) -> dict[str, set[str]]:
     """``{ac id: {"<rel>::<test name>"}}`` for one test file."""
+    if rel.endswith(".sh"):
+        out: dict[str, set[str]] = {}
+        for hit in parse_shell(text, rel).hits:
+            if hit.ac_id:
+                out.setdefault(f"{hit.fr_id}.{hit.ac_id}", set()).add(hit.test)
+        return out
     return _py_bindings(rel, text) if rel.endswith(".py") else _js_bindings(rel, text)
 
 
@@ -228,7 +236,7 @@ def collect_evidence(project_root: str | Path, wanted: set[str] | None = None) -
     tests: dict[str, set[str]] = {}
     files: dict[str, set[str]] = {}
     for rel in all_files:
-        if not is_test_file(rel):
+        if not (is_test_file(rel) or rel.endswith(".sh")):  # any script may hold tagged checks
             continue
         text = _read(root / rel)
         if "AC" not in text:

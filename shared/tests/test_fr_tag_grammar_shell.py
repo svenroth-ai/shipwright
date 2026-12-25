@@ -35,11 +35,13 @@ def test_comment_binds_the_check_below_it():
 
 
 @pytest.mark.covers("FR-01.10/AC32")
-@pytest.mark.parametrize("below", ['check "labelled $name" true', "", "if true; then", "check $label true"])
+@pytest.mark.parametrize("below", ['check "labelled $name" true', "", "if true; then", "check $label true",
+                                   """check 'mode '"$m" true""", 'check "case"$n true', "echo 'Section 1'",
+                                   'source "lib.sh"'])
 def test_a_tag_without_a_literal_label_is_reported_not_bound(below):
     result = parse_shell(f"# @covers FR-01.01\n{below}\ncheck 'later' true\n", "s.sh")
     assert result.hits == ()
-    assert [i.reason for i in result.invalid] == ["no_literal_check_label"]
+    assert [(i.reason, i.test) for i in result.invalid] == [("no_literal_check_label", "s.sh::line 2")]
 
 
 @pytest.mark.covers("FR-01.10/AC32")
@@ -62,15 +64,16 @@ def _project(tmp_path: Path, config: dict | None) -> Path:
     return tmp_path
 
 
-def _manifest(project: Path, evidence: dict) -> dict:
+def _manifest(project: Path, evidence: str, forced: bool = False) -> dict:
     code = ("import json,sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]);"
             "from lib.collectors.test_links import build_manifest;"
             "from lib.collectors._evidence_readers import read_junit;"
             "ev = read_junit(sys.argv[3], Path(sys.argv[2]));"
-            "print(json.dumps(build_manifest(Path(sys.argv[2]), evidence=ev)))")
+            "kw = {'shell_tests': True, 'include_bare_bindings': True} if sys.argv[4:] else {};"
+            "print(json.dumps(build_manifest(Path(sys.argv[2]), evidence=ev, **kw)))")
     done = subprocess.run(
         [sys.executable, "-c", code, str(_REPO / "plugins" / "shipwright-compliance" / "scripts"),
-         str(project), evidence], capture_output=True, text=True, encoding="utf-8", timeout=120)
+         str(project), evidence, *(["gate"] if forced else [])], capture_output=True, text=True, encoding="utf-8", timeout=120)
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout)
 
@@ -80,11 +83,20 @@ JUNIT = ('<testsuite><testcase file="tests/suite.sh" name="a staged secret block
 
 
 @pytest.mark.covers("FR-01.10/AC32")
+def test_the_gate_can_force_shell_scanning_and_lists_untagged_checks(tmp_path):
+    project = _project(tmp_path, {"traceability": {"shell_tests": False}})
+    manifest = _manifest(project, JUNIT, forced=True)
+    assert "tests/suite.sh::a clean commit passes" in json.dumps(manifest["requirements"])
+    assert manifest["shell_checks"] == ["tests/suite.sh::untagged"]
+
+
+@pytest.mark.covers("FR-01.10/AC32")
 def test_opted_in_project_links_the_check_to_its_junit_result(tmp_path):
     project = _project(tmp_path, {"traceability": {"shell_tests": True}})
-    links = json.dumps(_manifest(project, JUNIT)["requirements"])
-    assert "tests/suite.sh::a staged secret blocks the commit" in links
-    assert '"executed": "pass"' in links
+    requirement = next(iter(_manifest(project, JUNIT)["requirements"].values()))
+    status = {link["path"]: link.get("executed") for links in requirement["tests"].values() for link in links}
+    assert status == {"tests/suite.sh::a staged secret blocks the commit": "pass",
+                      "tests/suite.sh::a clean commit passes": "not_run"}
 
 
 @pytest.mark.covers("FR-01.10/AC32")

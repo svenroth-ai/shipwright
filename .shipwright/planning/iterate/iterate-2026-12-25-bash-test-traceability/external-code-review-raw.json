@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "### Finding 1 \u2014 Non-check commands are accepted as checks\n\n- **Category:** spec\n- **Severity:** high\n- **File:line:** `shared/scripts/lib/fr_tag_grammar_shell.py:25`\n- **Finding:** `_CHECK_RE` accepts any command followed by a quoted argument. A tag above `echo 'starting tests'` or `cd 'fixtures'` incorrectly creates a requirement link.\n- **Suggestion:** Match the `check` command explicitly and add a regression test for unrelated commands with quoted arguments.\n\n### Finding 2 \u2014 Dynamically constructed labels are accepted\n\n- **Category:** bug\n- **Severity:** medium\n- **File:line:** `shared/scripts/lib/fr_tag_grammar_shell.py:25`\n- **Finding:** The regex does not require an argument boundary after the closing quote. Consequently, `check 'prefix-'$name true` is accepted with the label `prefix-`, even though the actual label depends on variable expansion. The specification requires such tags to be invalid.\n- **Suggestion:** Require a valid argument boundary after the quoted label and test concatenated quoted and unquoted arguments.\n\n### Finding 3 \u2014 Malformed tags can disappear silently\n\n- **Category:** bug\n- **Severity:** medium\n- **File:line:** `shared/scripts/lib/fr_tag_grammar_shell.py:35`\n- **Finding:** `_ID_RE.findall()` silently discards malformed identifiers without an `FR` prefix. For example, `# @covers FRX` is reported as malformed, while `# @covers INVALID` produces neither a hit nor an invalid tag.\n- **Suggestion:** Validate all tokens supplied to `@covers` and report malformed identifiers explicitly.\n\n### Finding 4 \u2014 JUnit integration test does not verify result attribution\n\n- **Category:** test\n- **Severity:** medium\n- **File:line:** `shared/tests/test_fr_tag_grammar_shell.py:86`\n- **Finding:** The test independently searches the serialized requirements for a test ID and a passing execution status. It would pass if the result were incorrectly attributed to the other check. Failed and missing JUnit results are also untested.\n- **Suggestion:** Assert execution status against each individual test ID and cover passing, failing, and missing results.\n\n**Overall assessment: ship-with-fixes.** The opt-in scanning and JUnit integration are implemented, but the parser accepts invalid check declarations and the integration test does not establish reliable result attribution.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "**Findings**\n\n- Category: bug\n  Severity: medium\n  File: `shared/scripts/lib/fr_tag_grammar_shell.py` (`_CHECK_RE`)\n  Finding: The command pattern `[A-Za-z_][\\w.-]*\\s+('...'|\"...\")` matches *any* command whose first argument is a quoted literal \u2014 `git 'stash'`, `pip 'install'`, `make 'all'`. The spec says a tag binds to a **check**, and the spec's \"not included\" note only excuses *untagged* commands; here a `# @covers` above an ordinary quoted command is silently bound as a test id (`file::stash`) and linked to a JUnit result, producing false coverage. The double-quoted branch further excludes `$`/backtick/`\\` but nothing restricts the command word.\n  Suggestion: At minimum restrict the command word to a configurable/known check-command set (e.g. `check`, and whatever the project's runner uses), or at least document this as a known limitation in the spec \u2014 currently it silently fabricates coverage links from non-check commands.\n\n- Category: bug\n  Severity: medium\n  File: `shared/scripts/lib/fr_tag_grammar_shell.py` (`_CHECK_RE`, single-quote branch)\n  Finding: A single-quoted label containing an apostrophe (`check 'doesn't leak'`, written in shell as `'doesn'\\''t leak'`) is truncated to `doesn` by `[^']+`, and the tag binds to `file::doesn`, which never matches the JUnit `name`. This failure mode is not in the spec's known limitations, so the link silently shows as \"not run\" instead of being reported invalid.\n  Suggestion: Handle `'\\''` (or at least detect a trailing quote mismatch) and report such labels as invalid tags rather than binding a truncated id.\n\n- Category: regression\n  Severity: medium\n  File: `plugins/shipwright-compliance/scripts/lib/collectors/_file_tags.py:227-228`\n  Finding: The shell branch in `parse_file` fires on *any* `.sh` rel path, gated only by the comment \"only reached when the project opted in.\" But the opt-in check lives in `test_links.iter_test_files`, not in `parse_file`. If any other collector calls `parse_file` on source files (e.g. the source-tag scanner walking the full tree), an opted-in project gets `parse_shell` semantics applied to every non-test `.sh` script in the repo \u2014 and, conversely, `parse_file` on a `.sh` test file also bypasses `propagate_suite_tags` and the Python branch unconditionally. The guard is implicit and fragile.\n  Suggestion: Pass the opt-in flag (or the caller context) into `parse_file` explicitly instead of relying on the call site's file enumeration to make the branch unreachable otherwise.\n\n- Category: bug\n  Severity: low\n  File: `shared/scripts/lib/fr_tag_grammar_shell.py` (`pending` handling, end of `parse_shell`)\n  Finding: A `# @covers` tag followed only by comment lines to end-of-file flushes as `no_literal_check_label`, which is fine \u2014 but a tag followed by a *blank* line and then a check is also reported invalid, while a tag followed by *comment* lines and then a check binds. The adjacency rule is thus \"comments are transparent, blank lines terminate,\" which the spec's \"directly above\" doesn't pin down; combined with `continue` on comments, a covers tag separated from its check by an unrelated `# TODO` comment still binds. Confirm this is intended and state it in the docs, since users will get surprising invalid/bound outcomes.\n  Suggestion: Decide and document whether intervening plain comments preserve or break the binding; the current mixed behavior (plain comments transparent, blank lines fatal) is untested for the blank-line-before-check-with-later-valid-check ordering.\n\n- Category: test\n  Severity: low\n  File: `shared/tests/test_fr_tag_grammar_shell.py` (`test_opted_in_project_links_the_check_to_its_junit_result`)\n  Finding: The integration test asserts a substring (`'\"executed\": \"pass\"' in links`) for only the single-quoted check; the double-quoted check (`a clean commit passes`, tagged `FR-01.01/AC01`) has no JUnit result and its \"not run\" status is never asserted, so the second acceptance path (tag \u2192 `<file>::<label>` pairing for double-quoted labels) is only covered at the pure-parser level, not through manifest building. A regression in double-quote handling downstream of `parse_shell` would still pass.\n  Suggestion: Assert the AC01 link's status (e.g. executed-but-no-result / not run) and ideally add a JUnit testcase for the double-quoted label to exercise the full pairing.\n\n- Category: edge-case\n  Severity: low\n  File: `shared/scripts/lib/fr_tag_grammar_shell.py` (`_COVERS_RE` / heredocs)\n  Finding: `_COVERS_RE` matches `# @covers ...` anywhere, including inside a heredoc body (`cat <<EOF ... # @covers FR-01.01 ... EOF`) that is echoed, not a comment. This creates a pending tag that then binds to whatever line follows in the heredoc if it looks like `<word> 'literal'`, fabricating a test id.\n  Suggestion: Cheap mitigation: require the comment form and note the limitation; full heredoc tracking is likely out of scope, but the false-positive mode should at least be a documented known limitation.\n\nThe core spec criteria are implemented (opt-in switch, tag-above-check binding, invalid-tag reporting for non-literal labels, unread without opt-in), and the tests are behavioral rather than trivial. The command-word over-matching and the implicit opt-in guard in `parse_file` are the two items I'd want addressed before merge.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-25-bash-test-traceability",
+    "at": "2026-12-25T19:11:46.618706+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "revise"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}
