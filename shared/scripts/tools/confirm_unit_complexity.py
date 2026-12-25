@@ -71,10 +71,14 @@ def confirm(worktree: Path, unit: str, spec: Path, level: str, operator: str, re
         summary += f"\nThis also clears the campaign blocker {blocker.get('reason_code')}: {blocker.get('detail')}"
     require_person(level, summary, min_reason=reason)
     write_confirmation(spec, level, reason)
-    if checkout:
-        remove_checkout(worktree, checkout)
-    requeued = reopen(worktree, operator, f"confirmed {level}: {reason}", requeue=row["id"])
-    clear_hard_blocker(main_root, worktree.name)
+    try:
+        if checkout:
+            remove_checkout(worktree, checkout)
+        requeued = reopen(worktree, operator, f"confirmed {level}: {reason}", requeue=row["id"])
+        clear_hard_blocker(main_root, worktree.name)
+    except (OSError, ValueError, LockTimeout, subprocess.TimeoutExpired) as exc:
+        raise ValueError(f"the size IS confirmed in the spec, but reopening failed ({exc}); "
+                         "run the command again") from exc
     return requeued
 
 

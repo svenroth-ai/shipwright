@@ -58,8 +58,7 @@ def review_state(cwd: Path, commit: str) -> str:
 
 
 def unit_row(worktree: Path, unit: str) -> dict:
-    state = json.loads((worktree / ".shipwright" / "loop_state.json").read_text(encoding="utf-8"))
-    row = find_unit_row(state, unit)
+    row = find_unit_row(read_loop(worktree), unit)
     if row is None:
         raise ValueError(f"unit {unit} is not part of this campaign")
     return row
@@ -102,8 +101,8 @@ def mark(worktree: Path, unit: str, number: int, operator: str, reason: str) -> 
         summary.append(f"This also clears the campaign blocker {blocker.get('reason_code')}: {blocker.get('detail')}")
     summary.append("The campaign is reopened: units that never started become pending again.")
     reason = " ".join(reason.split())
-    if len(reason) > 450:
-        raise ValueError("keep the reason under 450 characters")
+    if len(reason) > 400:
+        raise ValueError("keep the reason under 400 characters")
     require_person(word, "\n".join(summary), min_reason=reason)
     if _run(["git", "fetch", "origin"], worktree).returncode:
         print("warning: git fetch failed; the review record may read 'unknown'", file=sys.stderr)

@@ -16,7 +16,7 @@ content is kept, one with different content is refused), so a retry never needs 
 the rows (``gate_hold.clear_in_state``): there is no moment with the units missing and the hold gone, which would let the next
 ``next-batch`` finalize the loop.
 
-Refused, with nothing written: not ``kind == "sub_iterate"``; a finalized loop (``next-batch`` refuses it for ever); an id already in the loop
+Refused, with nothing written: not ``kind == "sub_iterate"``; a finalized loop (only the operator commands reopen one, ``lib/loop_reopen.py``); an id already in the loop
 (a duplicate, or a unit already claimed or finished); an id that collides with another when case-folded; an input unit that carries a
 status other than ``pending`` or a claim; a ``depends_on`` that is not a list of ids; a graph the merged rows do not pass
 (``campaign_graph.validate_dependency_graph``: unknown id, self edge, cycle, charset); a spec file that exists with other content.
@@ -162,7 +162,7 @@ def _plan(state: dict, status: dict, units: list[dict], sub_dir: Path) -> list[s
     if state.get("kind") != "sub_iterate":
         raise Refused("only a kind == 'sub_iterate' loop can be extended")
     if state.get("finalized"):
-        raise Refused("the loop is already finalized; a finalized loop can never be extended")
+        raise Refused("the loop is already finalized; a finalized loop cannot be extended")
     held = (state.get("gate_hold") or {}).get("campaign") if isinstance(state.get("gate_hold"), dict) else None
     if held and held != sub_dir.parent.name:
         raise Refused(f"the loop's gate hold belongs to campaign {held!r}, not to the directory {sub_dir.parent.name!r}")
