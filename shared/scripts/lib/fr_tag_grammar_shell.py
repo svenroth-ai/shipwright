@@ -26,6 +26,41 @@ _CHECK_RE = re.compile(
     r"""[A-Za-z_][\w.-]*\s+(?:'(?P<single>[^']+)'|"(?P<double>[^"$`\\]+)")(?=\s|;|$)""")
 
 
+# ``<<WORD``, ``<<-WORD``, ``<<'WORD'``; not the ``<<<`` here-string
+_HEREDOC_RE = re.compile(r"""(?<!<)<<(?!<)-?\s*\\?(['"]?)([A-Za-z_]\w*)\1""")
+
+
+def _code_lines(source: str):
+    """``(number, line)`` without heredoc bodies: a fixture script written there is data."""
+    lines = source.splitlines()
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        index += 1
+        yield index, line
+        if _COMMENT_RE.match(line) or "((" in line:  # ``$((a << b))`` is a shift
+            continue
+        for _quote, word in _HEREDOC_RE.findall(line):
+            end = next((i for i in range(index, len(lines)) if lines[i].strip() == word), None)
+            if end is not None:  # no terminator: not a heredoc after all, keep reading
+                index = end + 1
+
+
+def label_tags(source: str, label: str) -> list[frozenset[str]]:
+    """The requirement ids above each check line named ``label``, one set per line."""
+    out: list[frozenset[str]] = []
+    pending: set[str] = set()
+    for _number, line in _code_lines(source):
+        covers = _COVERS_RE.match(line)
+        if covers:
+            pending |= {parsed[0] for raw in _ID_RE.findall(covers.group("ids")) if (parsed := canonical_fr_ac(raw))}
+        elif not _COMMENT_RE.match(line):
+            if _label(_CHECK_RE.match(line)) == label:
+                out.append(frozenset(pending))
+            pending = set()
+    return out
+
+
 def _label(check: re.Match | None) -> str | None:
     return (check.group("single") or check.group("double")) if check else None
 
@@ -35,7 +70,7 @@ def check_lines(source: str) -> list[tuple[str, str]]:
     whole command (``\\`` continuations joined, whitespace collapsed) without its
     label, so a renamed or moved check can be recognised as the same one."""
     out: list[tuple[str, str]] = []
-    lines = iter(source.splitlines())
+    lines = (line for _number, line in _code_lines(source))
     for line in lines:
         if _COMMENT_RE.match(line):  # Bash does not continue a comment over a trailing backslash
             continue
@@ -52,7 +87,7 @@ def parse_shell(source: str, path: str = "") -> ParseResult:
     invalid: list[InvalidTag] = []
     pending: list[str] = []
     number = 0
-    for number, line in enumerate(source.splitlines(), 1):
+    for number, line in _code_lines(source):
         covers = _COVERS_RE.match(line)
         if covers:
             pending += _ID_RE.findall(covers.group("ids"))

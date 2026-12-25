@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import hashlib
 
-from lib.fr_tag_grammar_shell import check_lines
+from lib.fr_tag_grammar_shell import check_lines, label_tags
 
 from ._tag_binding_py import py_shapes, py_tag_sets, would_collect_py
 from ._tag_binding_ts import ts_shapes, ts_tag_sets
@@ -74,6 +74,8 @@ def sibling_tag_sets(text: str, path: str, name: str) -> list[frozenset[str]] | 
         return py_tag_sets(text, name)
     if low.endswith(_TS):
         return ts_tag_sets(text, name)
+    if low.endswith(".sh"):
+        return label_tags(text, name)
     return None
 
 

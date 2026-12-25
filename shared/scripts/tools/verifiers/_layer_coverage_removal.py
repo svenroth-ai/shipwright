@@ -140,6 +140,7 @@ def _classify_removed_test(
         if u not in base_ids and (
             (u in hx.untagged and u.rsplit("::", 1)[0] in candidate_files)  # not any new shell command
             or (name and u.rsplit("::", 1)[-1] == name)
+            or (name and u in hx.shell_checks and u.partition("::")[2] == name)  # labels are free text
         )
     ]
     if new_untagged:

@@ -29,3 +29,6 @@ untagged shell checks (a script has no reliable way to tell a check from any oth
 
 Not detected: removing a requirement while its check is renamed and loses its tag in the
 same change reads as a deletion (ordinary commands cannot be told apart from checks).
+
+Heredoc bodies are not read. A quoted string spanning several lines is not recognised: a
+tag inside it is read as real.

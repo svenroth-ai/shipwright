@@ -13,10 +13,10 @@ sys.path.insert(0, str(_SCRIPTS / "tools"))
 
 from lib.fr_cluster_evidence import collect_evidence  # noqa: E402
 from lib.fr_split_tags import rewrite_tags  # noqa: E402
-from lib.fr_tag_grammar_shell import check_lines  # noqa: E402
+from lib.fr_tag_grammar_shell import check_lines, parse_shell  # noqa: E402
 from tools import fr_split  # noqa: E402
 from verifiers._layer_coverage_removal import evaluate_removal  # noqa: E402
-from verifiers._tag_binding_identity import body_digests  # noqa: E402
+from verifiers._tag_binding_identity import body_digests, sibling_tag_sets  # noqa: E402
 
 COVERS = pytest.mark.covers("FR-01.10/AC32")
 
@@ -50,6 +50,27 @@ def test_a_comment_ending_in_a_backslash_does_not_swallow_the_check():
 
 
 @COVERS
+def test_heredoc_text_is_data_not_tags():
+    text = ("cat > s.sh <<'EOF'\n# @covers FR-99.01\ncheck 'sample' true\nEOF\n"
+            "n=$((1 << n))\n# @covers FR-01.01\ncheck 'real' true\n")
+    assert [h.test for h in parse_shell(text, "s.sh").hits] == ["s.sh::real"]
+    assert [label for label, _ in check_lines(text)] == ["real"]
+
+
+@COVERS
+def test_two_checks_with_one_label_report_their_tags_separately():
+    text = "# @covers FR-01.01\ncheck 'same' a\n# @covers FR-01.01\ncheck 'same' b\n"
+    assert sibling_tag_sets(text, "s.sh", "same") == [frozenset({"FR-01.01"})] * 2
+
+
+@COVERS
+def test_a_moved_check_with_a_double_colon_in_its_label_is_still_seen():
+    base = {"requirements": _req("active", ["tests/s.sh::hook::blocks"])}
+    head = {"requirements": _req("removed", []), "shell_checks": ["qa/t.sh::hook::blocks"]}
+    assert evaluate_removal(base, head).hard
+
+
+@COVERS
 def test_a_relabelled_or_moved_check_keeps_its_digest():
     before = body_digests("check 'old words' test -f a \\\n  -a -f b\n", "s.sh", "old words")
     after = body_digests("# @covers FR-01.01\ncheck 'new words' test -f a -a -f b\n", "t.sh", "new words")
@@ -63,6 +84,10 @@ def test_the_split_tool_reads_and_rewrites_shell_tags(tmp_path):
     text = "# @covers FR-01.11/AC21\ncheck 'mentions FR-01.11/AC21' true\n"
     (tmp_path / "tests").mkdir()
     (tmp_path / "tests" / "s.sh").write_text(text, encoding="utf-8")
+    assert collect_evidence(tmp_path)[0] == {}  # not opted in: shell scripts are not read
+    config = tmp_path / ".shipwright" / "config" / "shipwright_compliance_config.json"
+    config.parent.mkdir(parents=True)
+    config.write_text('{"traceability": {"shell_tests": true}}', encoding="utf-8")
     tests, _files = collect_evidence(tmp_path)
     assert tests == {"FR-01.11.AC21": {"tests/s.sh::mentions FR-01.11/AC21"}}
     assert fr_split.holds_tags("qa/suite.sh") and not fr_split.holds_tags("qa/suite.py")

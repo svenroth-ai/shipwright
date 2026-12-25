@@ -16,18 +16,20 @@ from __future__ import annotations
 
 import ast
 import io
+import json
 import os
 import re
 import tokenize
 from pathlib import Path
 
+from lib import shipwright_paths as _sp
 from lib.fr_tag_grammar_shell import parse_shell
 
 __all__ = ["collect_evidence", "is_test_file"]
 
 _SKIP_DIRS = frozenset({".git", "node_modules", ".worktrees", ".venv", "venv", "__pycache__", "dist", "build", ".claude", ".pytest_cache",
                        "env", ".tox", ".next", "coverage", "target", ".nuxt", "site-packages"})
-_SRC_EXTS = (".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".sh")
+_SRC_EXTS = (".py", ".ts", ".tsx", ".js", ".jsx", ".mjs")
 _TEST_DIRS = frozenset({"tests", "test", "__tests__", "integration-tests", "e2e"})
 _AC_REF = re.compile(r"(FR-\d+\.\d+)[./]AC(\d+)(?!\d)")
 _JS_TEST = re.compile(r"""^\s*(?:it|test)(?:\.\w+)*\(\s*(['"`])(.+?)\1""")
@@ -48,12 +50,21 @@ def holds_tags(rel: str) -> bool:
     return is_test_file(rel) or rel.endswith(".sh")
 
 
+def _shell_tests(root: Path) -> bool:
+    """The project's ``traceability.shell_tests`` switch, as the collector reads it."""
+    try:
+        return json.loads(_sp.path("compliance_config", root).read_text(encoding="utf-8"))["traceability"]["shell_tests"] is True
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
 def _walk(root: Path) -> list[str]:
     out = []
+    exts = _SRC_EXTS + ((".sh",) if _shell_tests(root) else ())
     for base, dirs, names in os.walk(root):
         dirs[:] = sorted(d for d in dirs if d not in _SKIP_DIRS)
         for n in sorted(names):
-            if n.endswith(_SRC_EXTS):
+            if n.endswith(exts):
                 out.append(Path(base, n).relative_to(root).as_posix())
     return out
 
