@@ -33,7 +33,7 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-25T19:54:38.000008+00:00",
+      "completed_at": "2026-12-25T21:07:32.952591+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": "structured",
@@ -92,6 +92,126 @@
           "payload_sha256": "2d042d7f96bd2e1cfc14ce4bf0dd2d7bd48a0e6d22f9ebda0346f5ea839a9df4",
           "payload_reviewed_commit": "a583041dc0bebdebbdafdc3af40e2989ced88f8e",
           "pass_reply": "{\"section\": \"iterate-2026-12-25-bash-test-traceability\", \"reviewed_commit\": \"a583041dc0bebdebbdafdc3af40e2989ced88f8e\", \"review\": [{\"severity\": \"low\", \"category\": \"correctness\", \"file\": \"shared/scripts/lib/fr_split_tags.py\", \"line\": 92, \"finding\": \"The readers now skip heredoc bodies, but rewrite_tags still rewrites every '# @covers' line in a .sh file, including those inside a heredoc. When a requirement is split, an embedded fixture script that names a moved criterion is silently edited, although the module docstring says only places that really bind are rewritten. The edit is not listed under 'still quote a moved id', because the old id is gone from the text.\", \"suggestion\": \"Rewrite only the line numbers yielded by fr_tag_grammar_shell._code_lines, and add a heredoc case to test_the_split_tool_reads_and_rewrites_shell_tags. Not blocking.\"}], \"notes\": \"Verdict: pass, no blocking findings. Read-only review: no tests were run and no external LLM review was done. Scope was limited to the four named changes, judged from the merge-base diff and the current files, because the last commit's own diff was not available separately. The opt-in gate in fr_cluster_evidence reads the same config key as the collector with the same strict 'is True' check. Its new 'from lib import' lines follow the pattern ac_catalog already uses under the audit loader. label_tags returns requirement ids per check line, as the ambiguous-name check expects. The '::' label match compares the whole label after the first '::'. The architecture rules block in conventions.md was not checked.\"}"
+        },
+        {
+          "review_type": "code",
+          "status": "completed",
+          "findings_count": 0,
+          "findings": [],
+          "provider": null,
+          "completed_at": "2026-12-25T19:54:38.000008+00:00",
+          "disposition": null,
+          "recorded_by": "code-reviewer",
+          "parse_status": "structured",
+          "raw_excerpt": null,
+          "model_tier": "opus",
+          "verdict": "pass",
+          "reviewed_commit": "1561419078772de94d47fd7c1113b0bc46af06e2",
+          "reviewer_notes": "Scope: only the label-match condition in _classify_removed_test (C:\\01_Development\\shipwright\\.worktrees\\bash-test-traceability\\shared\\scripts\\tools\\verifiers\\_layer_coverage_removal.py, lines 138-146) and the related tests in shared\\tests\\test_shell_tag_gates.py. Checked by reading; no tests were run. The base id and the head id are now both split at the first '::', so labels containing '::' compare in full, and the .sh guard stops a shell command from standing in for a removed Python or TS test. The branch for ordinary untagged tests keeps its original conditions. Both new behaviours have an assertion (lines 48-49 and 71-75). Known limit, not a finding: a shell check that is relabelled and loses its tag in the same change is read as deleted, even within the same file; this follows from the deliberate narrowing that keeps ordinary commands from blocking a real removal, but the comment at lines 136-137 describes the residual only for ordinary tests. Architecture rules: one […truncated]",
+          "payload_sha256": "d81aca3db11ada38b23bb96d7ad11e345a4b7fb3d59d9527e0ee04a6acf9a2e2",
+          "payload_reviewed_commit": "1561419078772de94d47fd7c1113b0bc46af06e2",
+          "pass_reply": "{\"section\": \"iterate-2026-12-25-bash-test-traceability\", \"reviewed_commit\": \"1561419078772de94d47fd7c1113b0bc46af06e2\", \"review\": [], \"notes\": \"Scope: only the label-match condition in _classify_removed_test (C:\\\\01_Development\\\\shipwright\\\\.worktrees\\\\bash-test-traceability\\\\shared\\\\scripts\\\\tools\\\\verifiers\\\\_layer_coverage_removal.py, lines 138-146) and the related tests in shared\\\\tests\\\\test_shell_tag_gates.py. Checked by reading; no tests were run. The base id and the head id are now both split at the first '::', so labels containing '::' compare in full, and the .sh guard stops a shell command from standing in for a removed Python or TS test. The branch for ordinary untagged tests keeps its original conditions. Both new behaviours have an assertion (lines 48-49 and 71-75). Known limit, not a finding: a shell check that is relabelled and loses its tag in the same change is read as deleted, even within the same file; this follows from the deliberate narrowing that keeps ordinary commands from blocking a real removal, but the comment at lines 136-137 describes the residual only for ordinary tests. Architecture rules: one paired block is present for profile shipwright-monorepo; the rules whose text I could read show no violation in this change, but several long rule lines were omitted from the search output and were not checked. The rule ids were not compared with the profile. No external LLM review was run.\"}"
+        },
+        {
+          "review_type": "code",
+          "status": "not_run",
+          "findings_count": 9,
+          "findings": [
+            {
+              "severity": "high",
+              "category": "correctness",
+              "file": "shared/scripts/tools/verifiers/_layer_coverage_removal.py",
+              "line": 81,
+              "finding": "The F11 removal gate goes false-green for shell tests. For a removed FR it only flags a stripped tag when the test id shows up in head `untagged_tests` (_classify_at_head line 81, and the new-untagged escape check at 134). enumerate_tests returns [] for .sh, so a shell check whose `# @covers` line is deleted disappears from the head manifest and is classed 'deleted at head' (retired), although the check still runs. The lost-link pass does not catch it either: it skips FRs that are not live (`fr not in live`) and leaves retirements to this gate. The spec accepts 'no list of untagged checks', but does not mention this gate escape.",
+              "suggestion": "For a base-linked .sh id that is absent at head, look for the same literal check label in the head file (or its rename target) and return 'hard' if it is still there. Add a base/head regression test: remove the FR, strip the tag, keep the check.",
+              "source": "code-reviewer"
+            },
+            {
+              "severity": "high",
+              "category": "correctness",
+              "file": "plugins/shipwright-compliance/scripts/lib/collectors/_test_links_io.py",
+              "line": 86,
+              "finding": "shell_suffixes() reads the switch from each scanned tree separately. If a change turns `traceability.shell_tests` off (or breaks the config JSON, which is read with quiet=True), the head manifest loses every shell link while the base has them. _layer_coverage_regen._build re-scans every directory the base found tests in so that a narrowed config cannot hide base-linked tests, but this switch bypasses that floor because the directory is re-scanned without .sh. Effects: apply_lost_links skips tests whose file is not in the diff, so all shell coverage can vanish without a finding, and the removal gate reads those tests as 'deleted at head'.",
+              "suggestion": "Make the suffix set monotonic across base and head in the gate: pass extra_suffixes into build_manifest explicitly, and have regenerate_base_head use base-or-head for the head build. Test with the switch on at base and off at head.",
+              "source": "code-reviewer"
+            },
+            {
+              "severity": "medium",
+              "category": "correctness",
+              "file": "shared/scripts/lib/fr_tag_grammar_shell.py",
+              "line": 46,
+              "finding": "A tag without a literal label is reported as InvalidTag(raw='FR-01.01', test='') with no file or line (same at line 50, and at line 44 when there is no label). Three effects: (1) the tag gate prints '<unbound>: malformed tag FR-01.01' and the audit prints an empty test name, so the author cannot find the comment; (2) _flag_tags compares (test, raw) with the base, so one existing ('', 'FR-01.01') entry hides every new broken shell tag for that FR in any file; (3) _is_test_id('') is True, so a deliberately broken tag in a `fixtures` tree becomes a hard `invalid-tag` finding, because the fixture filter needs the path.",
+              "suggestion": "Carry the location. Set `test` to an id that starts with the path, e.g. f\"{path}::<line N>\", so the base comparison and fixture filter work. Assert path and line in test_a_tag_without_a_literal_label_is_reported_not_bound.",
+              "source": "code-reviewer"
+            },
+            {
+              "severity": "medium",
+              "category": "correctness",
+              "file": "shared/scripts/tools/verifiers/_tag_binding_identity.py",
+              "line": 49,
+              "finding": "body_digests returns None for .sh, so the tag gate can never recognise a shell test as moved. In an opted-in project, rewording a check label or renaming a .sh file while keeping its tag gives a hard `lost-link` for every such link. The only way through is a `tag-misfit` exemption plus a code-reviewer verdict, which is meant for wrong tags. For Python and TS the same rename passes as a move.",
+              "suggestion": "Add a shell shape: digest the check line with the label removed (plus continuation lines) in _shapes, so an unchanged command under a new label or path pairs as a move. Test a label rename and a file rename through evaluate().",
+              "source": "code-reviewer"
+            },
+            {
+              "severity": "medium",
+              "category": "correctness",
+              "file": "shared/scripts/lib/fr_tag_grammar_shell.py",
+              "line": 25,
+              "finding": "_CHECK_RE does not require the quoted string to be the whole shell word. `check 'mode '\"$m\" true`, `check \"case\"$n true` and `check 'it'\\''s fine' true` bind to the truncated labels 'mode ', 'case' and 'it'. Spec and docstring say a label built from a variable is reported as an invalid tag; here it is bound to an id that never matches a result and shows as not run, with no hint why.",
+              "suggestion": "Require whitespace or end of line after the closing quote: `(?:'...'|\"...\")(?=\\s|$)`. Add these three lines to the parametrized no-literal-label test.",
+              "source": "code-reviewer"
+            },
+            {
+              "severity": "medium",
+              "category": "correctness",
+              "file": "shared/scripts/lib/fr_split_tags.py",
+              "line": 90,
+              "finding": "The requirement-split tool does not know shell tags, although the new grammar accepts `FR-01.03/AC07`. fr_cluster_evidence._walk lists only _SRC_EXTS (.py/.ts/.tsx/.js/.jsx/.mjs), so .sh files are never visited, and rewrite_tags would send them to the JS branch, which ignores `#` comments. After a split, shell tags still name the moved criterion under its old FR, with no message from the tool.",
+              "suggestion": "Include .sh in the split tool's file walk when the project opted in and rewrite `# @covers` lines, or have fr_split report .sh files that still name a moved criterion.",
+              "source": "code-reviewer"
+            },
+            {
+              "severity": "low",
+              "category": "correctness",
+              "file": "shared/scripts/lib/fr_tag_grammar_shell.py",
+              "line": 25,
+              "finding": "Any command with a quoted first argument counts as a check. A tag above `echo 'Section 1'`, `source \"lib.sh\"` or `cd \"dir\"` binds to that line instead of being reported. It cannot create false coverage (the link stays not run), but the author gets no invalid-tag message, and the spec and guide describe only `check 'label'`.",
+              "suggestion": "Either refuse common non-check commands (echo, printf, source, cd, export, local) with the no_literal_check_label reason, or state in docs/guide.md that any command name is accepted.",
+              "source": "code-reviewer"
+            },
+            {
+              "severity": "low",
+              "category": "readability",
+              "file": "shared/scripts/lib/fr_tag_grammar_shell.py",
+              "line": 19,
+              "finding": "Dead code (catalog X): SHELL_SUFFIXES is defined but never used; _test_links_io.py and _file_tags.py each hardcode '.sh'. What to remove: the constant and its blank line, about 2 LOC. Tests stay green because nothing references it.",
+              "suggestion": "Delete the constant, or make it the single source for both call sites.",
+              "source": "code-reviewer"
+            },
+            {
+              "severity": "low",
+              "category": "readability",
+              "file": "docs/hooks-and-pipeline.md",
+              "line": 2139,
+              "finding": "Unrelated edit: the campaign stop-guard text loses '(reopens the loop)'. That phrase appears nowhere else in the file, so the reference no longer says that an operator command reopens the loop.",
+              "suggestion": "Restore the phrase. If the document's size ceiling forced the cut, shorten the text this change adds instead.",
+              "source": "code-reviewer"
+            }
+          ],
+          "provider": null,
+          "completed_at": "2026-12-25T21:07:31.231304+00:00",
+          "disposition": "closed by reason_code stage-2-rejected",
+          "recorded_by": "code-reviewer",
+          "parse_status": "structured",
+          "raw_excerpt": "{\"section\":\"iterate-2026-12-25-bash-test-traceability\",\"reviewed_commit\":\"5f4ff68b992d859e5a8ff5737c968f7786d771b3\",\"review\":[{\"severity\":\"high\",\"category\":\"correctness\",\"file\":\"shared/scripts/tools/verifiers/_layer_coverage_removal.py\",\"line\":81,\"finding\":\"The F11 removal gate goes false-green for shell tests. For a removed FR it only flags a stripped tag when the test id shows up in head `untagged_tests` (_classify_at_head line 81, and the new-untagged escape check at 134). enumerate_tests returns [] for .sh, so a shell check whose `# @covers` line is deleted disappears from the head manifest and is classed 'deleted at head' (retired), although the check still runs. The lost-link pass does not catch it either: it skips FRs that are not live (`fr not in live`) and leaves retirements to this gate. The spec accepts 'no list of untagged checks', but does not mention this gate escape.\",\"suggestion\":\"For a base-linked .sh id that is absent at head, look for the same literal check label in the head file (or its rename target) and return 'hard' if it is still there. Add a base/head regression test: remove the FR, strip the tag, keep the check.\"},{\"severity\":\"high\",\"category\":\"correctness\",\"file\":\"plugins/shipwright-compliance/scripts/lib/collectors/_test_links_io.py\",\"line\":86,\"finding\":\"shell_suffixes() reads the switch from each scanned tree separately. If a change turns `traceability.shell_tests` off (or breaks the config JSON, which is read with quiet=True), the head manifest loses every shell link while the base has them. _layer_coverage_regen._build re-scans every directory the base found tests in so that a narrowed config cannot hide base-linked tests, but this switch bypasses that floor because the directory is re-scanned without .sh. Effects: apply_lost_links skips tests whose file is not in the diff, so all shell coverage can vanish without a finding, and the removal gate reads those tests as 'deleted at head'.\",\"suggestion\":\"Make the suffix set monotonic across base and head in the gate: pass extra_suffixes into build_manifest explicitly, and have regenerate_base_head use base-or-head for the head build. Test with the switch on at base and off at head.\"},{\"severity\":\"medium\",\"category\":\"correctness\",\"file\":\"shared/scripts/lib/fr_tag_grammar_shell.py\",\"line\":46,\"finding\":\"A tag without a literal label is reported as InvalidTag(raw='FR-01.01', test='') with no file or line (same at line 50, and at line 44 when there is no label). Three effects: (1) the tag gate prints '<unbound>: malformed tag FR-01.01' and the audit prints an empty test name, so the author cannot find the comment; (2) _flag_tags compares (test, raw) with the base, so one existing ('', 'FR-01.01') entry hides every new broken shell tag for that FR in any file; (3) _is_test_id('') is True, so a deliberately broken tag in a `fixtures` tree becomes a hard `invalid-tag` finding, because the fixture filter needs the path.\",\"suggestion\":\"Carry the location. Set `test` to an id that starts with the path, e.g. f\\\"{path}::<line N>\\\", so the base comparison and fixture filter work. Assert path and line in test_a_tag_without_a_literal_label_is_reported_not_bound.\"},{\"severity\":\"medium\",\"category\":\"correctness\",\"file\":\"shared/scripts/tools/verifiers/_tag_binding_identity.py\",\"line\":49,\"finding\":\"body_digests returns None for .sh, so the tag gate can never recognise a shell test as moved. In an opted-in project, rewording a check label or renaming a .sh file while keeping its tag gives a hard `lost-link` for every such link. The only way through is a `tag-misfit` exemption plus a code-reviewer verdict, which is meant for wrong tags. For Python and TS the same rename passes as a move.\",\"suggestion\":\"Add a shell shape: digest the check line with the label removed (plus continuation lines) in _shapes, so an unchanged command under a new label or path pairs as a move. Test a label rename and a file rename through evaluate().\"},{\"severity\":\"medium\",\"category\":\"c […truncated]",
+          "model_tier": "opus",
+          "reason_code": "stage-2-rejected",
+          "verdict": "reject",
+          "reviewed_commit": "5f4ff68b992d859e5a8ff5737c968f7786d771b3",
+          "payload_sha256": "8b94d868827010fc40d6ef6b495f26a2207fcd9b6eb975ad26cdcc9817b15608",
+          "payload_reviewed_commit": "5f4ff68b992d859e5a8ff5737c968f7786d771b3",
+          "rejection_reply": "{\"section\":\"iterate-2026-12-25-bash-test-traceability\",\"reviewed_commit\":\"5f4ff68b992d859e5a8ff5737c968f7786d771b3\",\"review\":[{\"severity\":\"high\",\"category\":\"correctness\",\"file\":\"shared/scripts/tools/verifiers/_layer_coverage_removal.py\",\"line\":81,\"finding\":\"The F11 removal gate goes false-green for shell tests. For a removed FR it only flags a stripped tag when the test id shows up in head `untagged_tests` (_classify_at_head line 81, and the new-untagged escape check at 134). enumerate_tests returns [] for .sh, so a shell check whose `# @covers` line is deleted disappears from the head manifest and is classed 'deleted at head' (retired), although the check still runs. The lost-link pass does not catch it either: it skips FRs that are not live (`fr not in live`) and leaves retirements to this gate. The spec accepts 'no list of untagged checks', but does not mention this gate escape.\",\"suggestion\":\"For a base-linked .sh id that is absent at head, look for the same literal check label in the head file (or its rename target) and return 'hard' if it is still there. Add a base/head regression test: remove the FR, strip the tag, keep the check.\"},{\"severity\":\"high\",\"category\":\"correctness\",\"file\":\"plugins/shipwright-compliance/scripts/lib/collectors/_test_links_io.py\",\"line\":86,\"finding\":\"shell_suffixes() reads the switch from each scanned tree separately. If a change turns `traceability.shell_tests` off (or breaks the config JSON, which is read with quiet=True), the head manifest loses every shell link while the base has them. _layer_coverage_regen._build re-scans every directory the base found tests in so that a narrowed config cannot hide base-linked tests, but this switch bypasses that floor because the directory is re-scanned without .sh. Effects: apply_lost_links skips tests whose file is not in the diff, so all shell coverage can vanish without a finding, and the removal gate reads those tests as 'deleted at head'.\",\"suggestion\":\"Make the suffix set monotonic across base and head in the gate: pass extra_suffixes into build_manifest explicitly, and have regenerate_base_head use base-or-head for the head build. Test with the switch on at base and off at head.\"},{\"severity\":\"medium\",\"category\":\"correctness\",\"file\":\"shared/scripts/lib/fr_tag_grammar_shell.py\",\"line\":46,\"finding\":\"A tag without a literal label is reported as InvalidTag(raw='FR-01.01', test='') with no file or line (same at line 50, and at line 44 when there is no label). Three effects: (1) the tag gate prints '<unbound>: malformed tag FR-01.01' and the audit prints an empty test name, so the author cannot find the comment; (2) _flag_tags compares (test, raw) with the base, so one existing ('', 'FR-01.01') entry hides every new broken shell tag for that FR in any file; (3) _is_test_id('') is True, so a deliberately broken tag in a `fixtures` tree becomes a hard `invalid-tag` finding, because the fixture filter needs the path.\",\"suggestion\":\"Carry the location. Set `test` to an id that starts with the path, e.g. f\\\"{path}::<line N>\\\", so the base comparison and fixture filter work. Assert path and line in test_a_tag_without_a_literal_label_is_reported_not_bound.\"},{\"severity\":\"medium\",\"category\":\"correctness\",\"file\":\"shared/scripts/tools/verifiers/_tag_binding_identity.py\",\"line\":49,\"finding\":\"body_digests returns None for .sh, so the tag gate can never recognise a shell test as moved. In an opted-in project, rewording a check label or renaming a .sh file while keeping its tag gives a hard `lost-link` for every such link. The only way through is a `tag-misfit` exemption plus a code-reviewer verdict, which is meant for wrong tags. For Python and TS the same rename passes as a move.\",\"suggestion\":\"Add a shell shape: digest the check line with the label removed (plus continuation lines) in _shapes, so an unchanged command under a new label or path pairs as a move. Test a label rename and a file rename through evaluate().\"},{\"severity\":\"medium\",\"category\":\"correctness\",\"file\":\"shared/scripts/lib/fr_tag_grammar_shell.py\",\"line\":25,\"finding\":\"_CHECK_RE does not require the quoted string to be the whole shell word. `check 'mode '\\\"$m\\\" true`, `check \\\"case\\\"$n true` and `check 'it'\\\\''s fine' true` bind to the truncated labels 'mode ', 'case' and 'it'. Spec and docstring say a label built from a variable is reported as an invalid tag; here it is bound to an id that never matches a result and shows as not run, with no hint why.\",\"suggestion\":\"Require whitespace or end of line after the closing quote: `(?:'...'|\\\"...\\\")(?=\\\\s|$)`. Add these three lines to the parametrized no-literal-label test.\"},{\"severity\":\"medium\",\"category\":\"correctness\",\"file\":\"shared/scripts/lib/fr_split_tags.py\",\"line\":90,\"finding\":\"The requirement-split tool does not know shell tags, although the new grammar accepts `FR-01.03/AC07`. fr_cluster_evidence._walk lists only _SRC_EXTS (.py/.ts/.tsx/.js/.jsx/.mjs), so .sh files are never visited, and rewrite_tags would send them to the JS branch, which ignores `#` comments. After a split, shell tags still name the moved criterion under its old FR, with no message from the tool.\",\"suggestion\":\"Include .sh in the split tool's file walk when the project opted in and rewrite `# @covers` lines, or have fr_split report .sh files that still name a moved criterion.\"},{\"severity\":\"low\",\"category\":\"correctness\",\"file\":\"shared/scripts/lib/fr_tag_grammar_shell.py\",\"line\":25,\"finding\":\"Any command with a quoted first argument counts as a check. A tag above `echo 'Section 1'`, `source \\\"lib.sh\\\"` or `cd \\\"dir\\\"` binds to that line instead of being reported. It cannot create false coverage (the link stays not run), but the author gets no invalid-tag message, and the spec and guide describe only `check 'label'`.\",\"suggestion\":\"Either refuse common non-check commands (echo, printf, source, cd, export, local) with the no_literal_check_label reason, or state in docs/guide.md that any command name is accepted.\"},{\"severity\":\"low\",\"category\":\"readability\",\"file\":\"shared/scripts/lib/fr_tag_grammar_shell.py\",\"line\":19,\"finding\":\"Dead code (catalog X): SHELL_SUFFIXES is defined but never used; _test_links_io.py and _file_tags.py each hardcode '.sh'. What to remove: the constant and its blank line, about 2 LOC. Tests stay green because nothing references it.\",\"suggestion\":\"Delete the constant, or make it the single source for both call sites.\"},{\"severity\":\"low\",\"category\":\"readability\",\"file\":\"docs/hooks-and-pipeline.md\",\"line\":2139,\"finding\":\"Unrelated edit: the campaign stop-guard text loses '(reopens the loop)'. That phrase appears nowhere else in the file, so the reference no longer says that an operator command reopens the loop.\",\"suggestion\":\"Restore the phrase. If the document's size ceiling forced the cut, shorten the text this change adds instead.\"}],\"notes\":\"Read-only review: no tests were run and no external LLM review was made; findings come from reading the code paths at the review pin. Architecture rules block: one block, paired markers, no violation found in the diff. Rule ids were not compared with the profile file, and the bloat baseline was not checked. Accepted limitations from the spec (labels ending in [...], duplicate labels, no untagged list) are not raised as findings.\"}"
         }
       ]
     },
@@ -254,7 +374,7 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-25T19:54:37.254405+00:00",
+      "completed_at": "2026-12-25T21:07:32.337323+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": "structured",
@@ -300,6 +420,91 @@
           "payload_sha256": "795916bf3acd0542e3d3b22e81d1fa5ce0fd2c74f39dd98290958113145118db",
           "payload_reviewed_commit": "a583041dc0bebdebbdafdc3af40e2989ced88f8e",
           "pass_reply": "{\"stage\": \"spec-compliance\", \"verdict\": \"PASS\", \"reviewed_commit\": \"a583041dc0bebdebbdafdc3af40e2989ced88f8e\", \"spec_citations\": [], \"summary\": \"Judged by reading the spec and the full diff; no tests were run. All three acceptance criteria are met: opted-in '# @covers' comments bind the literal-label check below as <file>::<label> with its JUnit result; tags without a literal label are reported as invalid (no_literal_check_label) and never counted; without the switch, neither the collector nor the split tool's file walk reads .sh files. The gates section is met: a shell check that lost its tag still blocks a requirement removal, switching shell_tests off cannot hide base links (base setting carried to head), relabelled or moved checks keep their digest, and the split tool reads and rewrites shell tags. Heredoc bodies are skipped as the spec states, and duplicate labels report their tags per check line. No out-of-scope behaviour found; the stated limitations were accepted.\"}"
+        },
+        {
+          "review_type": "spec",
+          "status": "completed",
+          "findings_count": 0,
+          "findings": [],
+          "provider": null,
+          "completed_at": "2026-12-25T19:54:37.254405+00:00",
+          "disposition": null,
+          "recorded_by": "spec-reviewer",
+          "parse_status": "structured",
+          "raw_excerpt": null,
+          "model_tier": "opus",
+          "verdict": "pass",
+          "reviewed_commit": "1561419078772de94d47fd7c1113b0bc46af06e2",
+          "payload_sha256": "7a195642ef3f1689b2063eb50325c0a05a374c961ae4bd149920bf1261b6b5ad",
+          "payload_reviewed_commit": "1561419078772de94d47fd7c1113b0bc46af06e2",
+          "pass_reply": "{\"stage\": \"spec-compliance\", \"verdict\": \"PASS\", \"spec_citations\": [], \"summary\": \"Recheck of the label-match condition in _layer_coverage_removal.py: a new untagged shell check blocks a requirement removal only when the removed link was a .sh check with the same full label, including labels that contain '::'. This keeps the spec gate 'Removing a requirement fails while a shell check that lost its tag still runs'; the rename-plus-tag-loss case stays the stated limitation. The previous behaviour for non-shell untagged tests is unchanged. All acceptance criteria and gates remain present, faithful and in scope. Judged by reading the diff and the changed file; no tests were run.\", \"reviewed_commit\": \"1561419078772de94d47fd7c1113b0bc46af06e2\"}"
+        },
+        {
+          "review_type": "spec",
+          "status": "not_run",
+          "findings_count": 2,
+          "findings": [
+            {
+              "severity": null,
+              "category": "unfaithful",
+              "file": "shared/scripts/lib/fr_tag_grammar_shell.py:25",
+              "line": null,
+              "finding": "_CHECK_RE stops at the first closing quote and never checks that the shell word ends there, so a label only partly literal is accepted. For `check 'passes on '\"$os\" cmd` the tag binds to '<file>::passes on ' and no invalid tag is reported. It can also be counted: for `check 'case'\"[$i]\" cmd` the bound id is '<file>::case', and read_junit strips the trailing '[...]' from the reported name 'case[3]' (_evidence_readers.py:40,118), so the ids match and the link shows a pass. The module docstring and docs/guide.md also say a label built from a variable is rejected. Fix: require whitespace or end of line (or a command separator) after the closing quote, and add these two shapes to test_a_tag_without_a_literal_label_is_reported_not_bound, which today covers only expansion inside double quotes and an unquoted variable. Found by reading the code; not executed. — spec: .shipwright/planning/iterate/2026-12-25-bash-test-traceability.md:L13 (AC-2: 'A tag above a line without a literal label is reported as an invalid tag, never counted.')",
+              "suggestion": ".shipwright/planning/iterate/2026-12-25-bash-test-traceability.md:L13 (AC-2: 'A tag above a line without a literal label is reported as an invalid tag, never counted.')",
+              "source": "spec-reviewer"
+            },
+            {
+              "severity": null,
+              "category": "out-of-scope",
+              "file": "docs/hooks-and-pipeline.md:2139",
+              "line": null,
+              "finding": "The diff deletes '(reopens the loop)' from the campaign hard-blocker section. That text describes what an operator command does to a stopped campaign and has nothing to do with shell tests. No criterion calls for it, and neither the spec, plan.md nor the self-review payload records it. Restore the words. This is documentation only and does not affect the acceptance criteria. — spec: .shipwright/planning/iterate/2026-12-25-bash-test-traceability.md:L9-L14 (Acceptance Criteria: shell-test tagging only)",
+              "suggestion": ".shipwright/planning/iterate/2026-12-25-bash-test-traceability.md:L9-L14 (Acceptance Criteria: shell-test tagging only)",
+              "source": "spec-reviewer"
+            }
+          ],
+          "provider": null,
+          "completed_at": "2026-12-25T21:07:30.803993+00:00",
+          "disposition": "closed by reason_code stage-1-rejected",
+          "recorded_by": "spec-reviewer",
+          "parse_status": "structured",
+          "raw_excerpt": "{\n  \"stage\": \"spec-compliance\",\n  \"verdict\": \"REJECT\",\n  \"reviewed_commit\": \"5f4ff68b992d859e5a8ff5737c968f7786d771b3\",\n  \"spec_citations\": [\n    {\n      \"spec_ref\": \".shipwright/planning/iterate/2026-12-25-bash-test-traceability.md:L13 (AC-2: 'A tag above a line without a literal label is reported as an invalid tag, never counted.')\",\n      \"divergence\": \"_CHECK_RE stops at the first closing quote and never checks that the shell word ends there, so a label only partly literal is accepted. For `check 'passes on '\\\"$os\\\" cmd` the tag binds to '<file>::passes on ' and no invalid tag is reported. It can also be counted: for `check 'case'\\\"[$i]\\\" cmd` the bound id is '<file>::case', and read_junit strips the trailing '[...]' from the reported name 'case[3]' (_evidence_readers.py:40,118), so the ids match and the link shows a pass. The module docstring and docs/guide.md also say a label built from a variable is rejected. Fix: require whitespace or end of line (or a command separator) after the closing quote, and add these two shapes to test_a_tag_without_a_literal_label_is_reported_not_bound, which today covers only expansion inside double quotes and an unquoted variable. Found by reading the code; not executed.\",\n      \"diff_location\": \"shared/scripts/lib/fr_tag_grammar_shell.py:25\",\n      \"kind\": \"unfaithful\"\n    },\n    {\n      \"spec_ref\": \".shipwright/planning/iterate/2026-12-25-bash-test-traceability.md:L9-L14 (Acceptance Criteria: shell-test tagging only)\",\n      \"divergence\": \"The diff deletes '(reopens the loop)' from the campaign hard-blocker section. That text describes what an operator command does to a stopped campaign and has nothing to do with shell tests. No criterion calls for it, and neither the spec, plan.md nor the self-review payload records it. Restore the words. This is documentation only and does not affect the acceptance criteria.\",\n      \"diff_location\": \"docs/hooks-and-pipeline.md:2139\",\n      \"kind\": \"out-of-scope\"\n    }\n  ],\n  \"summary\": \"AC-2 is not fully met: a partly literal label such as 'case'\\\"[$i]\\\" is bound instead of reported as invalid, and can count as passed. One unrelated, unrecorded documentation deletion must be restored. AC-1 (link, /ACnn and JUnit result) and AC-3 (scripts not read without the switch) are met by reading the code and tests; no tests were run. Not a citation: _CHECK_RE accepts any command name before the quoted label, not only `check`. The spec's 'Not included' note makes that a tolerable reading, but the author should confirm it is intended. Code-reviewer not invoked.\"\n}",
+          "model_tier": "opus",
+          "reason_code": "stage-1-rejected",
+          "verdict": "reject",
+          "reviewed_commit": "5f4ff68b992d859e5a8ff5737c968f7786d771b3",
+          "payload_sha256": "a52c4fc509b88d8e93840d30c4fd194ace2b26e3f63162a7f116788d54505be5",
+          "payload_reviewed_commit": "5f4ff68b992d859e5a8ff5737c968f7786d771b3",
+          "rejection_reply": "{\n  \"stage\": \"spec-compliance\",\n  \"verdict\": \"REJECT\",\n  \"reviewed_commit\": \"5f4ff68b992d859e5a8ff5737c968f7786d771b3\",\n  \"spec_citations\": [\n    {\n      \"spec_ref\": \".shipwright/planning/iterate/2026-12-25-bash-test-traceability.md:L13 (AC-2: 'A tag above a line without a literal label is reported as an invalid tag, never counted.')\",\n      \"divergence\": \"_CHECK_RE stops at the first closing quote and never checks that the shell word ends there, so a label only partly literal is accepted. For `check 'passes on '\\\"$os\\\" cmd` the tag binds to '<file>::passes on ' and no invalid tag is reported. It can also be counted: for `check 'case'\\\"[$i]\\\" cmd` the bound id is '<file>::case', and read_junit strips the trailing '[...]' from the reported name 'case[3]' (_evidence_readers.py:40,118), so the ids match and the link shows a pass. The module docstring and docs/guide.md also say a label built from a variable is rejected. Fix: require whitespace or end of line (or a command separator) after the closing quote, and add these two shapes to test_a_tag_without_a_literal_label_is_reported_not_bound, which today covers only expansion inside double quotes and an unquoted variable. Found by reading the code; not executed.\",\n      \"diff_location\": \"shared/scripts/lib/fr_tag_grammar_shell.py:25\",\n      \"kind\": \"unfaithful\"\n    },\n    {\n      \"spec_ref\": \".shipwright/planning/iterate/2026-12-25-bash-test-traceability.md:L9-L14 (Acceptance Criteria: shell-test tagging only)\",\n      \"divergence\": \"The diff deletes '(reopens the loop)' from the campaign hard-blocker section. That text describes what an operator command does to a stopped campaign and has nothing to do with shell tests. No criterion calls for it, and neither the spec, plan.md nor the self-review payload records it. Restore the words. This is documentation only and does not affect the acceptance criteria.\",\n      \"diff_location\": \"docs/hooks-and-pipeline.md:2139\",\n      \"kind\": \"out-of-scope\"\n    }\n  ],\n  \"summary\": \"AC-2 is not fully met: a partly literal label such as 'case'\\\"[$i]\\\" is bound instead of reported as invalid, and can count as passed. One unrelated, unrecorded documentation deletion must be restored. AC-1 (link, /ACnn and JUnit result) and AC-3 (scripts not read without the switch) are met by reading the code and tests; no tests were run. Not a citation: _CHECK_RE accepts any command name before the quoted label, not only `check`. The spec's 'Not included' note makes that a tolerable reading, but the author should confirm it is intended. Code-reviewer not invoked.\"\n}"
+        },
+        {
+          "review_type": "spec",
+          "status": "not_run",
+          "findings_count": 1,
+          "findings": [
+            {
+              "severity": null,
+              "category": "unfaithful",
+              "file": "shared/scripts/lib/fr_cluster_evidence.py:239 (unchanged counterpart that skips the file: shared/scripts/tools/fr_split.py:150)",
+              "line": null,
+              "finding": "The split tool reads tags from every .sh file but rewrites only those that pass is_test_file(). collect_evidence was widened to `is_test_file(rel) or rel.endswith('.sh')`, but the rewrite loop in fr_split.plan() still skips any file where is_test_file(rel) is false. is_test_file accepts only tests/, test/, __tests__/, integration-tests/, e2e/ directories or test_* style names. A tagged script such as src/checks/suite.sh (src, app and packages are default collector roots) or one under a custom traceability.test_roots folder is therefore collected as evidence and never re-pointed. For a moved criterion, new_tests keeps the old id, so check_bindings reports 'test binding changed' and 'still named by a test under its old id', and the split is refused. The new test misses this because it calls collect_evidence and rewrite_tags directly on tests/s.sh and never runs fr_split.plan(). Fix: use the same file condition in the plan() loop as in collect_evidence, and add a plan()-level test with a .sh file outside a tests/ directory. — spec: .shipwright/planning/iterate/2026-12-25-bash-test-traceability.md:L28 (Gates: 'the requirement split tool reads and rewrites shell tags')",
+              "suggestion": ".shipwright/planning/iterate/2026-12-25-bash-test-traceability.md:L28 (Gates: 'the requirement split tool reads and rewrites shell tags')",
+              "source": "spec-reviewer"
+            }
+          ],
+          "provider": null,
+          "completed_at": "2026-12-25T21:07:31.618609+00:00",
+          "disposition": "closed by reason_code stage-1-rejected",
+          "recorded_by": "spec-reviewer",
+          "parse_status": "structured",
+          "raw_excerpt": "{\"stage\": \"spec-compliance\", \"verdict\": \"REJECT\", \"reviewed_commit\": \"936b4f13da90938ef8e8cef055e3c0a918db1f13\", \"spec_citations\": [{\"spec_ref\": \".shipwright/planning/iterate/2026-12-25-bash-test-traceability.md:L28 (Gates: 'the requirement split tool reads and rewrites shell tags')\", \"divergence\": \"The split tool reads tags from every .sh file but rewrites only those that pass is_test_file(). collect_evidence was widened to `is_test_file(rel) or rel.endswith('.sh')`, but the rewrite loop in fr_split.plan() still skips any file where is_test_file(rel) is false. is_test_file accepts only tests/, test/, __tests__/, integration-tests/, e2e/ directories or test_* style names. A tagged script such as src/checks/suite.sh (src, app and packages are default collector roots) or one under a custom traceability.test_roots folder is therefore collected as evidence and never re-pointed. For a moved criterion, new_tests keeps the old id, so check_bindings reports 'test binding changed' and 'still named by a test under its old id', and the split is refused. The new test misses this because it calls collect_evidence and rewrite_tags directly on tests/s.sh and never runs fr_split.plan(). Fix: use the same file condition in the plan() loop as in collect_evidence, and add a plan()-level test with a .sh file outside a tests/ directory.\", \"diff_location\": \"shared/scripts/lib/fr_cluster_evidence.py:239 (unchanged counterpart that skips the file: shared/scripts/tools/fr_split.py:150)\", \"kind\": \"unfaithful\"}], \"summary\": \"1 divergence: the split tool reads shell tags everywhere but does not rewrite them outside conventional test directories, which blocks the split. By code reading only (no tests run), the rest matches the spec: opt-in switch, literal-label binding, invalid-tag reporting, JUnit result link, removal gate, switch-off protection and relabel/move digests. Both first-round findings are resolved: partly literal labels are now reported as invalid, and the diff has no unrelated doc deletion. Not cited, for the author to confirm: the split tool reads .sh files even when shell_tests is off; I read L14 ('Without the switch, shell scripts are not read') as covering the traceability collector only. Code-reviewer not invoked.\"}",
+          "model_tier": "opus",
+          "reason_code": "stage-1-rejected",
+          "verdict": "reject",
+          "reviewed_commit": "936b4f13da90938ef8e8cef055e3c0a918db1f13",
+          "payload_sha256": "5277e2cec8abb63b9b98a5244e534620a840f26761d4dacbcb904a94620e1631",
+          "payload_reviewed_commit": "936b4f13da90938ef8e8cef055e3c0a918db1f13",
+          "rejection_reply": "{\"stage\": \"spec-compliance\", \"verdict\": \"REJECT\", \"reviewed_commit\": \"936b4f13da90938ef8e8cef055e3c0a918db1f13\", \"spec_citations\": [{\"spec_ref\": \".shipwright/planning/iterate/2026-12-25-bash-test-traceability.md:L28 (Gates: 'the requirement split tool reads and rewrites shell tags')\", \"divergence\": \"The split tool reads tags from every .sh file but rewrites only those that pass is_test_file(). collect_evidence was widened to `is_test_file(rel) or rel.endswith('.sh')`, but the rewrite loop in fr_split.plan() still skips any file where is_test_file(rel) is false. is_test_file accepts only tests/, test/, __tests__/, integration-tests/, e2e/ directories or test_* style names. A tagged script such as src/checks/suite.sh (src, app and packages are default collector roots) or one under a custom traceability.test_roots folder is therefore collected as evidence and never re-pointed. For a moved criterion, new_tests keeps the old id, so check_bindings reports 'test binding changed' and 'still named by a test under its old id', and the split is refused. The new test misses this because it calls collect_evidence and rewrite_tags directly on tests/s.sh and never runs fr_split.plan(). Fix: use the same file condition in the plan() loop as in collect_evidence, and add a plan()-level test with a .sh file outside a tests/ directory.\", \"diff_location\": \"shared/scripts/lib/fr_cluster_evidence.py:239 (unchanged counterpart that skips the file: shared/scripts/tools/fr_split.py:150)\", \"kind\": \"unfaithful\"}], \"summary\": \"1 divergence: the split tool reads shell tags everywhere but does not rewrite them outside conventional test directories, which blocks the split. By code reading only (no tests run), the rest matches the spec: opt-in switch, literal-label binding, invalid-tag reporting, JUnit result link, removal gate, switch-off protection and relabel/move digests. Both first-round findings are resolved: partly literal labels are now reported as invalid, and the diff has no unrelated doc deletion. Not cited, for the author to confirm: the split tool reads .sh files even when shell_tests is off; I read L14 ('Without the switch, shell scripts are not read') as covering the traceability collector only. Code-reviewer not invoked.\"}"
         }
       ]
     },
