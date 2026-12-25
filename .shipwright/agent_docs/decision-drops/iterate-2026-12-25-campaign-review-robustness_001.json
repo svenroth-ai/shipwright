@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-25-campaign-review-robustness",
+  "date": "2026-12-25",
+  "section": "shared/scripts/tools/bind_campaign_review_spec.py",
+  "title": "Campaign unit specs are committed for review; only a person sets an unusable reply aside",
+  "context": "GitHub issue 1345: the managed gitignore hides the campaign folder, so reviews had no committed spec; a replaced pass was forgotten and blocked the unit.",
+  "decision": "The binder copies the unit spec into the unit worktree and it is force-added; a replaced pass keeps its reply; an operator-only tool discards replies that cannot be recorded and never a rejection. Operator decision, 25 December 2026: unit specs are published, sensitive detail belongs in Spec/ only.",
+  "consequences": "Unit specs become part of pull requests. The rejection check is a text heuristic, not a security boundary. A fenced approval naming no commit whose finding mentions rejecting is over-refused.",
+  "rationale": "Same practice as iterate specs and briefs; smallest change to the review gate.",
+  "rejected": "Binding by content hash only: larger change and nobody can read what was reviewed. Honouring an unignore in each project.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

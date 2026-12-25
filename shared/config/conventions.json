@@ -711,7 +711,7 @@
         {
           "id": "never-sensitive-detail",
           "tier": "never",
-          "text_hash": "81b63991b4f6",
+          "text_hash": "9a38377bf2ac",
           "enforcement": "prompt-only (judgement)",
           "mechanism": [],
           "note": ""

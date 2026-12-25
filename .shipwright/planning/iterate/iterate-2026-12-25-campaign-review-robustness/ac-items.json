@@ -1,0 +1,14 @@
+{
+ "items": [
+  {
+   "kind": "add",
+   "owner_fr": "FR-01.29",
+   "new_text": "Given a campaign unit whose specification lives in a folder git ignores, when its reviews are prepared, then that specification is committed with the unit and the reviewers check the change against it."
+  },
+  {
+   "kind": "add",
+   "owner_fr": "FR-01.29",
+   "new_text": "Given a saved reviewer reply that carries no readable verdict, when a person sets it aside in their own terminal with a reason, then the unit continues with the reply and the reason on record, and a readable approval or rejection can never be set aside."
+  }
+ ]
+}

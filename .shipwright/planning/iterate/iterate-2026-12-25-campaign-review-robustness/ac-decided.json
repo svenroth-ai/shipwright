@@ -1,0 +1,75 @@
+{
+  "unattended": true,
+  "resolved_items": [
+    {
+      "kind": "add",
+      "owner_fr": "FR-01.29",
+      "new_text": "Given a campaign unit whose specification lives in a folder git ignores, when its reviews are prepared, then that specification is committed with the unit and the reviewers check the change against it.",
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "kind": "add",
+      "owner_fr": "FR-01.29",
+      "new_text": "Given a saved reviewer reply that carries no readable verdict, when a person sets it aside in their own terminal with a reason, then the unit continues with the reply and the reason on record, and a readable approval or rejection can never be set aside.",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "ac_decisions": [
+    {
+      "ac": "FR-01.29.new",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "ac": "FR-01.29.new",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "counts": {
+    "total": 2,
+    "auto": 2,
+    "asked": 0,
+    "exempt": 0,
+    "restore": 0,
+    "unchanged": 0,
+    "answered_inline": 0,
+    "unconfirmed": 0,
+    "exempt_share": 0.0,
+    "restore_share": 0.0
+  },
+  "status": "ok",
+  "ac_mode": {
+    "mode": "auto",
+    "source": "default (unattended)"
+  },
+  "run_id": "iterate-2026-12-25-campaign-review-robustness",
+  "bind_id": "iterate-2026-12-25-campaign-review-robustness",
+  "exemption_check": "tested against the current diff (17 file(s), 7 not observable)",
+  "surface": {
+    "observable": true,
+    "files": [
+      "plugins/shipwright-iterate/agents/sub-iterate-runner.md",
+      "plugins/shipwright-iterate/skills/iterate/references/campaign-mode.md",
+      "plugins/shipwright-iterate/skills/iterate/references/campaign-step-3-7-internal-reviews.md",
+      "shared/scripts/lib/campaign_review_candidates.py",
+      "shared/scripts/lib/campaign_unit_spec.py",
+      "shared/scripts/lib/review_record_core.py",
+      "shared/scripts/lib/review_record_ops.py",
+      "shared/scripts/lib/review_subject.py",
+      "shared/scripts/tools/bind_campaign_review_spec.py",
+      "shared/scripts/tools/discard_review_candidate.py"
+    ],
+    "ignored": 7
+  }
+}

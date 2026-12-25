@@ -262,7 +262,7 @@ def main(argv: list[str] | None = None) -> int:
         "note: triage is git-tracked (the outbox sweeps into the iterate PR -> "
         "tracked -> public). Keep items NEUTRAL - no security/vuln detail, "
         "file:line, exploit steps, or secrets; put that in a gitignored artifact "
-        "(Spec/ report or the gitignored campaign dir). See shared/constitution.md (NEVER).",
+        "(the Spec/ report; unit specs are committed). See shared/constitution.md (NEVER).",
         file=sys.stderr,
     )
     print(json.dumps(result, indent=2))

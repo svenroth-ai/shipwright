@@ -164,7 +164,7 @@ Cascade".
 `check_cascade_trigger` re-measures the branch: record `code` `not_run` with
 `--reason-code delegated-to-orchestrator` (Step 3.7.3). Self-Review stays the only review of a quiet run.
 
-**Procedure** when triggered:
+**Procedure** when triggered (first, triggered or not: bind and commit the unit spec, reference → Step 3.7):
 
 1. Internal reviewer cascade — you carry `Agent`: spawn `spec-reviewer` (HARD-GATE) →
    `code-reviewer` → conditional `doubt-reviewer` yourself, `model=<review_tier>` at every spawn,

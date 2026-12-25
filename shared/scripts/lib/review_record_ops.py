@@ -13,7 +13,7 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
-from .campaign_review_candidates import prior_candidate_problem
+from .campaign_review_candidates import keep_replaced_pass, prior_candidate_problem
 from .campaign_review_rechecks import KEY, evaluate, receipt_for
 from .file_lock import file_lock
 from .review_payloads import ReviewFindingsError, round_evidence_from_text
@@ -140,7 +140,7 @@ def upsert_and_write(
         record = read_record(project_root, run_id) or new_record(run_id)
         current = entry_for(record, entry["review_type"])
         # The exact-reply check below already verifies the archived bytes by digest.
-        ignored = {"completed_at", "superseded", "rejection_reply"}
+        ignored = {"completed_at", "superseded", "rejection_reply", "pass_reply"}
         same_entry = {k: v for k, v in current.items() if k not in ignored} == {
             k: v for k, v in entry.items() if k not in ignored}
         replay = campaign_reply if campaign_reply is not None else native_reply
@@ -165,6 +165,8 @@ def upsert_and_write(
             return updated
         if replay is not None and is_rejection(entry):
             entry = {**entry, "rejection_reply": replay}
+        if replay is not None:
+            keep_replaced_pass(record_dir(project_root, run_id), current, entry)
         record = upsert_review(record, entry, force=force, project_root=project_root,
                                campaign_recheck=campaign_reply is not None)
         write_record(project_root, run_id, record)

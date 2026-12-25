@@ -23,7 +23,7 @@ from lib.conversion_removal_finalize import COUNTED_DOC, INSERT_ONLY, ITERATES
 from lib.conversion_stops import fr_of
 from lib.conversion_wave import bloat_problems
 
-__all__ = ["CAUSES", "OUTCOMES", "check", "path_allowed"]
+__all__ = ["CAUSES", "OUTCOMES", "check", "own_unit_spec", "path_allowed"]
 
 OUTCOMES = ("removed", "later")
 CAUSES = ("check_failed", "runner_gave_up")
@@ -55,6 +55,11 @@ def path_allowed(path: str, *, row_rel: str, protected: set[str], bloat_rel: str
                         ".shipwright/events/drops/", ".shipwright/planning/adr/")):
         return own and path.endswith((".md", ".json", ".jsonl"))
     return False
+
+def own_unit_spec(path: str, status: str, prefix: str) -> bool:
+    """The unit's own specification, added so its reviewers can read it from the pinned commit."""
+    return bool(prefix) and status == "A" and path.endswith(".md") and (path == f"{prefix}.md" or path.startswith(f"{prefix}-"))
+
 
 def _row_problems(row: object, facts: dict, removed: bool) -> list[str]:
     where = facts["row_rel"]
@@ -97,7 +102,7 @@ def check(facts: dict) -> dict:
         out.append("HEAD does not contain the current main branch: merge it into your branch, then run the check again")
     own_file = facts["test"].split("::", 1)[0]
     for path in sorted(facts["changed"]):
-        if removed and path == own_file:
+        if (removed and path == own_file) or own_unit_spec(path, facts["changed"][path], facts.get("unit_spec_prefix", "")):
             continue
         if facts["changed"][path] == "D" and path.startswith(ITERATES):
             if path not in facts["retired"]:

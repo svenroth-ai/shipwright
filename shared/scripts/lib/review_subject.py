@@ -39,7 +39,7 @@ def is_review_code(path: str) -> bool:
     return path.endswith(_EXECUTABLE_SUFFIXES) or any(g in path for g in _GATE_INPUTS)
 
 
-def _is_unit_spec(path: str) -> bool:
+def is_unit_spec(path: str) -> bool:
     if not path.startswith(_ITERATE_PLAN):
         return False
     parts = path[len(_ITERATE_PLAN):].split("/")
@@ -107,7 +107,7 @@ def campaign_scope_at(root: Path | str, commit: str, run_id: str) -> str | None:
     if not _git(root, "--literal-pathspecs", "ls-tree", "-z", commit, "--", marker):
         return None
     bound = _registered_spec(root, commit, marker, run_id)
-    if not bound or not _is_unit_spec(bound):
+    if not bound or not is_unit_spec(bound):
         raise ReviewSubjectError("invalid campaign review specification binding")
     if not _regular_spec_at(root, commit, bound):
         raise ReviewSubjectError("the bound campaign specification is missing from the reviewed commit")
@@ -121,7 +121,7 @@ def require_campaign_review_spec(root: Path | str, commit: str, run_id: str) -> 
     """A running unit binds before review; a delegated unit can use its committed F5c spec."""
     bound = campaign_scope_at(root, commit, run_id)
     spec = bound or _registered_spec(root, commit, f".shipwright/agent_docs/iterates/{run_id}.json", run_id)
-    if not spec or not _is_unit_spec(spec) or not _regular_spec_at(root, commit, spec):
+    if not spec or not is_unit_spec(spec) or not _regular_spec_at(root, commit, spec):
         raise ReviewSubjectError("campaign review pin has no committed unit specification binding")
     return spec
 
@@ -143,7 +143,7 @@ def _regular_spec_at(root: Path | str, commit: str, spec: str) -> str | None:
 
 def check_campaign_spec_input(root: Path, spec: str, *, commit: str = "HEAD") -> None:
     """The reviewer input must be the same specification as the pinned blob."""
-    if not _is_unit_spec(spec):
+    if not is_unit_spec(spec):
         raise ReviewSubjectError("expected a campaign sub-iterate specification")
     if not _regular_spec_at(root, commit, spec):
         raise ReviewSubjectError("commit the unit specification before binding it")
@@ -196,7 +196,7 @@ def subject_changes(root: Path | str, before: str, after: str, *, run_id: str = 
         old_spec = old_bound or _registered_spec(root, before, entry, run_id)
         new_spec = new_bound or _registered_spec(root, after, entry, run_id)
         if old_spec and old_spec != new_spec:
-            if _is_unit_spec(old_spec):
+            if is_unit_spec(old_spec):
                 raise ReviewSubjectError("the campaign review specification binding changed or disappeared")
             changed.add(entry)  # A binding change is not a file-content change in either spec.
     elif run_id and protected_paths is not None and entry in protected_paths and entry in paths:
@@ -214,7 +214,7 @@ def subject_changes(root: Path | str, before: str, after: str, *, run_id: str = 
         else:
             # First registration may not hide a contract changed since an unregistered pin.
             iterate_spec = bool(run_id and (path in {old_spec, new_spec} or
-                                (old_spec is None and (path in conventional or _is_unit_spec(path)))))
+                                (old_spec is None and (path in conventional or is_unit_spec(path)))))
             if not iterate_spec and not _is_subject(path):
                 continue
         old_mode, new_mode, old_id, new_id, status = header.lstrip(":").split()

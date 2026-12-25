@@ -1,0 +1,1 @@
+Campaign units are reviewed again when the campaign folder is gitignored (the unit spec is committed with the unit, so it is public with the repository), a review pass replaced after a fix no longer blocks the unit, and a person can set aside a reviewer reply that cannot be recorded.

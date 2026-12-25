@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "### 1. Discard records do not enforce approval eligibility\n\n- **Category:** spec\n- **Severity:** high\n- **File:line:** `shared/scripts/lib/review_discard.py:56`\n- **Finding:** `is_discarded()` checks whether the reply reads as a rejection but omits `has_usable_verdict()`. Consequently, a discard record for a valid, commit-pinned approval is accepted by the candidate checker, violating AC145.\n- **Suggestion:** Apply both eligibility predicates when reading discard records. Add a regression test for a discard record containing a valid approval.\n\n### 2. Missing archival evidence silently permits PASS replacement\n\n- **Category:** bug\n- **Severity:** medium\n- **File:line:** `shared/scripts/lib/campaign_review_candidates.py:64`\n- **Finding:** If neither available reply matches the previous PASS digest, `keep_replaced_pass()` silently returns. The replacement proceeds without preserving the earlier reply, potentially recreating the permanently unrecorded candidate problem this change addresses.\n- **Suggestion:** Recover the previous reply from committed evidence or refuse replacement when its exact contents cannot be recovered.\n\n### 3. Legitimate discard reasons can be refused arbitrarily\n\n- **Category:** spec\n- **Severity:** low\n- **File:line:** `shared/scripts/tools/discard_review_candidate.py:39`\n- **Finding:** The specification requires a reason, but the implementation imposes an additional 20-character minimum. A meaningful reason such as `Empty response` is refused.\n- **Suggestion:** Require a non-empty, whitespace-trimmed reason.\n\n**Overall assessment: ship-with-fixes.** The specification-copying workflow addresses the main campaign failure, but discard eligibility and PASS archival need consistent enforcement.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "## Findings\n\n**1. Unvalidated `--run-id` and `--reviewed-commit` enable path traversal in the discard tool**\n- Category: security\n- Severity: medium\n- File: `shared/scripts/tools/discard_review_candidate.py:36-46` (and `candidate_path` in `campaign_review_candidates.py:28-31`)\n- Finding: `bind_campaign_review_spec.py` guards with `is_safe_run_id(run_id)`, and `publish_candidate` guards the pin with `COMMIT_SHA.fullmatch(pin)`. The new discard tool has neither guard: `--run-id` flows straight into `record_dir(root, run_id)` / `candidate_path`, and `--reviewed-commit` flows into `candidate_path`, so `--run-id ../../x` or `--reviewed-commit ../..` reads and writes `reviews.json` / candidate files outside the intended directories. The docstring says \"not a security boundary\" for the *agent* guard, but this is an input-validation gap, not an agent-guard limitation.\n- Suggestion: validate `is_safe_run_id(run_id)` and `COMMIT_SHA.fullmatch(pin)` in `discard()` (or in `candidate_path` itself) and refuse otherwise.\n\n**2. `keep_replaced_pass` silently drops the old PASS reply when neither file matches the digest**\n- Category: bug / edge-case\n- Severity: medium\n- File: `shared/scripts/lib/campaign_review_candidates.py:49-63`\n- Finding: If the canonical payload file was already overwritten with the new reply *and* the saved candidate at the old pin is missing, unreadable, or differs (e.g., the runner never saved the handback, or a CRLF-vs-LF mismatch in the candidate file \u2014 the CRLF normalization used in `take_unit_spec` is *not* applied here), no `pass_reply` is set. `upsert_review` then replaces the PASS row without history (`existing.get(\"pass_reply\")` is falsy), reproducing exactly issue item 2: the earlier reply is gone from the record and `--check-candidates` calls it unrecorded forever \u2014 with no error or warning emitted at record time.\n- Suggestion: When a PASS is being replaced (`--force`), require a matching reply to be found; raise/refuse rather than silently continuing without `pass_reply`, and consider normalizing line endings before the digest comparison.\n\n**3. Digest match against `payload_sha256` may never hold if the canonical file was rewritten with different serialization**\n- Category: edge-case\n- Severity: low\n- File: `shared/scripts/lib/campaign_review_candidates.py:59-60`\n- Finding: The match is by exact `sha256` of file bytes vs the stored `payload_sha256`. If the row's digest was computed over a re-serialized version of the same reply (pretty-printed, key order), byte comparison fails; combined with finding 2 this widens the silent-drop window. Low because normal flows pin the exact bytes.\n\n**4. Discard tool reads the candidate outside the lock, writes inside**\n- Category: bug (race)\n- Severity: low\n- File: `shared/scripts/tools/discard_review_candidate.py:40-53`\n- Finding: `path.read_text()` happens before `file_lock`, so a concurrent `record_review_pass`/publish between read and write can record a verdict for the reply that is then also marked discarded; the discard row would win in `_recorded`. Low-impact (single operator terminal), but reading inside the lock would close it.\n\n**5. Tests for the discard predicate cover only the \"refuses\" side of `_recorded` integration for rejections**\n- Category: test\n- Severity: low\n- File: `shared/tests/test_campaign_review_recovery.py:150-160` (`test_a_discard_row_written_for_a_rejection_is_ignored`)\n- Finding: This test writes a discard row for a rejection but then asserts the candidate problem is non-None \u2014 it would pass even if `is_discarded` were missing entirely. A stronger assertion would be a *positive* control: a non-rejection reply whose discard row is deliberately tampered (e.g., reply text differs by one byte) must still be reported Unrecorded, proving `is_discarded` matches on exact content. The `pass_reply` behavior (finding 2's happy path) is exercised only via `campaign_candidate_problem(...) is None`, which does not assert `pass_reply` content is the *exact* reply.\n\n**6. `own_unit_spec` prefix match is ambiguous across sibling units**\n- Category: edge-case\n- Severity: low\n- File: `shared/scripts/lib/conversion_wave_removal.py:59-61`\n- Finding: `path.startswith(f\"{prefix}-\")` whitelists any file named `{unit}-*` in that sub-iterates folder, so `C1-unit-extra-notes.md` (not the unit's spec) would be allowed as an added file in a removal unit. Whether sibling units share the prefix depends on naming; a stricter equality-or-single-suffix check would be safer.\n\nNo spec-compliance gaps found: AC144 and AC145 are implemented, the runner procedure change (bind-and-commit first, `add -f`, also when delegating) matches the change text, and the `pass_reply` mechanism plus `discarded_candidates` cover both issue items. The regression in `test_campaign_review_evidence.py` is properly updated for the forced-PASS history row.\n\nOverall: the approach is sound and well tested on the happy paths, but the silent loss of a replaced PASS reply (finding 2) partially reintroduces the bug being fixed, and the discard tool needs the same run-id/pin validation its sibling tools already enforce \u2014 ship-with-fixes.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-25-campaign-review-robustness",
+    "at": "2026-12-25T14:42:58.614244+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "revise"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

@@ -18,7 +18,7 @@ Cost: up to five reviewer runs per unit (two arms + three cascade stages), plus 
 - **State the run id in plain text** in every spawn prompt: `This review is part of iterate run
   {run_id}.` The `SubagentStop` salvage hook can only find it in the subagent's own transcript.
 - **Record the instant the reply returns**, before any other reasoning or the next spawn: write the
-  reply to its canonical payload file under `.shipwright/planning/iterate/{run_id}/` and call
+  reply to its payload file (the cascade: its saved candidate, Step 3.7; other arms: under `.shipwright/planning/iterate/{run_id}/`) and call
   `record_review_pass.py record` (shapes: `iteration-reviews.md` → *Recording each review pass*).
 - **Spawn only these `subagent_type`s** — `architecture-internal-reviewer`, `opus-plan-reviewer`,
   `spec-reviewer`, `code-reviewer`, `doubt-reviewer`, and `visual-reviewer` for a visible change (`references/visual-review.md`) — never `sub-iterate-runner`, `section-builder`,
@@ -48,13 +48,14 @@ Below medium: `not_applicable --reason-code complexity-below-threshold`.
 
 ## Step 3.7 — the cascade
 
-Before taking the first review pin, bind the assigned spec and commit only the binding unless it is already committed. On error, stop before spawning. Send the bound spec to each reviewer; never rebuild its path from the run ID.
+**Every unit, also one that delegates or skips the cascade** (3f-bis needs the committed spec): before taking the first review pin, bind the assigned spec and commit the spec and the binding unless already committed. The campaign folder is ignored, so the tool copies the spec into the unit worktree and it is added with `-f`. On error, stop before spawning. Send the bound spec to each reviewer; never rebuild its path from the run ID.
 
 ```bash
 scope_json=$(uv run "{shared_root}/scripts/tools/bind_campaign_review_spec.py" --project-root "{project_root}" --run-id "{run_id}" --spec-path "{sub_iterate_spec}") || exit 1
 scope=$(jq -er '.path' <<<"$scope_json") || exit 1
-git -C "{project_root}" add -- "$scope" || exit 1
-if ! git -C "{project_root}" diff --cached --quiet -- "$scope"; then git -C "{project_root}" commit --only -m "chore(review): bind campaign specification" -m "Run-ID: {run_id}" -- "$scope" || exit 1; fi
+spec=$(jq -er '.spec' <<<"$scope_json") || exit 1
+git -C "{project_root}" add -f -- "$scope" "$spec" || exit 1
+if ! git -C "{project_root}" diff --cached --quiet -- "$scope" "$spec"; then git -C "{project_root}" commit --only -m "chore(review): bind campaign specification" -m "Run-ID: {run_id}" -- "$scope" "$spec" || exit 1; fi
 ```
 
 `spec-reviewer` (Stage 1, HARD-GATE) → `code-reviewer` (Stage 2) → `doubt-reviewer` (Stage 3,
@@ -78,6 +79,7 @@ Any output other than `{path, claims>0}` (`claims: 0`, `"status": "skipped"`, ex
 **Hand over every reply.** Use `--from spec-reviewer|code-reviewer|doubt-reviewer --payload-file
 "{project_root}/.shipwright/runs/{run_id}/review-candidates/$reviewed/{spec|code|doubt}_review_reply.json"`.
 Recover the saved candidate or save the handback verbatim there; never write the tracked reply directly.
+A saved reply with no usable verdict cannot be recorded: stop and ask the operator, who alone may set it aside in their own terminal (`tools/discard_review_candidate.py --help`). Never delete it. Then commit `reviews.json` and review at that new commit, never the old pin.
 `--recorded-by` alone is not evidence.
 
 **Record the pair 3f-bis can verify.** Every `completed` `spec`/`code`/`doubt` call carries

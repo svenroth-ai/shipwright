@@ -1,0 +1,1 @@
+{"goal": "Campaign units get reviewed and can recover from a stuck reviewer reply", "reason": "GitHub issue 1345 items 1 and 2: ignored unit spec blocked the review, a replaced pass blocked the unit", "ref": "#1345", "run_id": "iterate-2026-12-25-campaign-review-robustness"}

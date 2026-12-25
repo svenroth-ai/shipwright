@@ -2037,6 +2037,12 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-07-compliance-release-hygiene)
 - (E) [AC143] Given a change is handed to one of the five Claude reviewer agents that Shipwright ships, when that reviewer runs without an effort level being asked for, then it works at medium effort whatever level the session itself uses.
   (iterate-2026-12-08-audit-hook-texts-mechanics)
+- (E) [AC144] Given a campaign unit whose specification lives in a folder git ignores, when its reviews are
+  prepared, then that specification is committed with the unit and the reviewers check the change against
+  it. (iterate-2026-12-25-campaign-review-robustness)
+- (E) [AC145] Given a saved reviewer reply that carries no readable verdict, when a person sets it aside in
+  their own terminal with a reason, then the unit continues with the reply and the reason on record, and a
+  readable approval or rejection can never be set aside. (iterate-2026-12-25-campaign-review-robustness)
 
 <a id="fr-0130"></a>
 ### FR-01.30 — Deliver finished changes

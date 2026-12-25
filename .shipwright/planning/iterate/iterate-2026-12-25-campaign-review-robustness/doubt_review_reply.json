@@ -1,0 +1,37 @@
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "reviewed_commit": "1ef4876ba89d9b7c9af897cff1d372a19b596ea6",
+  "trigger": "cross-module contract + irreversible operation (publishing ignored files into a PR)",
+  "method": "Read-only follow-up: no shell, so no test was executed. I compared review.diff with the source files in the worktree.",
+  "resolved": [
+    "Doubt 1 (removal units): resolved. `check()` accepts the unit's own spec before the allowlist, on added files only. `changes()` runs with `--no-renames` and returns the bare status letter, so status 'A' is reliable, also for the merged tree at 3g. The prefix matches the `<id>-<slug>.md` naming, and a sibling such as T-11 is not matched by T-1. The exemption applies to both the `removed` and the `later` outcome.",
+    "Doubt 2 (sensitive detail): resolved in the shipped rules. The constitution, triage_add.py and the gitignore template no longer name the campaign folder as a store, and a search of shared/, plugins/ and docs/ for the old wording found no other place that does. The operator decision is taken from your message; I cannot verify the chat.",
+    "Doubt 3 (replaced pass): resolved. `directory.parents[3]` is the project root, so the fallback reads the candidate at the old pin, and only a digest match is accepted. If the saved candidate is missing too, `keep_replaced_pass` stays silent, but then no saved candidate is left to block. The runner text now names the saved candidate as the payload file for the cascade. The clobbered-canonical case has a test.",
+    "Doubt 4 (differing copy): resolved. The error text names both ways out."
+  ],
+  "doubts": [
+    {
+      "severity": "low",
+      "lens": "hidden coupling",
+      "claim_under_doubt": "The gitignore wording is corrected everywhere",
+      "disproof_attempt": "Only the template got the new sentence. This repository's own managed block still says campaign dirs, including `sub-iterates/`, are 'local-only operational planning' and 'Keep them out of git', without saying that unit specs are force-added. The block's header describes the congruence check as covering rule lines, so a comment-only difference is not expected to fail it. Comment only: no behaviour is affected, and the constitution, which agents follow, is correct.",
+      "file": ".gitignore:302-307",
+      "what_would_resolve_it": "Copy the same two comment lines into the root .gitignore block, or accept it in one line."
+    },
+    {
+      "severity": "low",
+      "lens": "reversibility",
+      "claim_under_doubt": "The decision covers campaigns whose unit specs were written under the old rule",
+      "disproof_attempt": "The iterate spec's Limits line says the copied spec is as public as the repository, but does not record that the operator decided this, nor that specs written before this change may hold detail the old constitution allowed there. The first force-add in such a campaign publishes them without a prompt. This is a record gap, not a code defect, if the operator's decision was meant to include them.",
+      "file": ".shipwright/planning/iterate/2026-12-25-campaign-review-robustness.md:25",
+      "what_would_resolve_it": "Add one sentence to Limits or the decision drop: operator decision, 25 December 2026, unit specs are committed; pending specs of existing campaigns are checked for sensitive detail before their first bind."
+    }
+  ],
+  "attacked_without_finding": [
+    "Whether the new spec exemption lets a removal unit slip in another file: it accepts only an added `.md` whose path starts with the unit's own id in its own campaign.",
+    "Whether `pass_reply` breaks replay detection: it is in the ignored keys, and `with_history` moves it into the history row.",
+    "Whether a hand-written discard row can hide a recordable approval or a rejection: `is_discarded` re-checks both on read, and both cases have tests."
+  ],
+  "summary": "All four earlier doubts are resolved in the code and the shipped rules. Two low, documentation-only doubts remain: a stale comment in the root .gitignore, and the operator decision not being recorded for already-written campaign specs. No high or medium doubt. Lenses attacked: reversibility, ordering, boundary and contract, hidden coupling."
+}

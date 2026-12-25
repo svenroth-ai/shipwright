@@ -1,0 +1,69 @@
+{
+  "run_id": "iterate-2026-12-25-campaign-review-robustness",
+  "date": "2026-12-25T16:09:13.624630Z",
+  "event_at": "2026-12-25T15:45:01.474757+00:00",
+  "type": "bug",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/campaign-review-robustness",
+  "spec": ".shipwright/planning/iterate/2026-12-25-campaign-review-robustness.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-25-campaign-review-robustness",
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [],
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "An ignored unit spec is copied and bound",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_campaign_review_recovery.py::test_a_spec_only_the_campaign_worktree_holds_is_copied_and_bound"
+      },
+      {
+        "behavior": "A replaced pass stays recorded",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_campaign_review_recovery.py::test_a_pass_replaced_after_a_fix_stays_recorded"
+      },
+      {
+        "behavior": "Only a person can set an unusable reply aside",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_campaign_review_recovery.py::test_discarding_needs_a_person_who_confirms"
+      },
+      {
+        "behavior": "A rejection is never set aside",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_campaign_review_recovery.py::test_a_rejection_without_a_commit_can_never_be_discarded"
+      },
+      {
+        "behavior": "A removal unit may add only its own spec",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_campaign_review_recovery.py::test_a_removal_unit_may_add_only_its_own_specification"
+      },
+      {
+        "behavior": "Bind, review and candidate check compose on an ignored spec",
+        "category": "integration",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_campaign_review_recovery_integration.py::test_a_unit_with_an_ignored_spec_is_bound_reviewed_and_cleared"
+      }
+    ],
+    "counts": {
+      "testable": 6,
+      "tested": 6,
+      "untestable": 0,
+      "untested_testable": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run python .shipwright/runs/iterate-2026-12-25-campaign-review-robustness/probe.py",
+    "exit_code": 0,
+    "tests_run": 37,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-review-robustness\\.shipwright\\runs\\iterate-2026-12-25-campaign-review-robustness\\surface_verification.log",
+    "timestamp": "2026-12-25T16:09:10.324Z",
+    "attempts": 1
+  }
+}
