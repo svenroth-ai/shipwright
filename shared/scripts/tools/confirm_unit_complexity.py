@@ -27,9 +27,8 @@ if str(_SCRIPTS_ROOT) not in sys.path:
 from lib.file_lock import LockTimeout  # noqa: E402
 from lib.iterate_stop_guard import clear_hard_blocker, read_state  # noqa: E402
 from lib.loop_reopen import (  # noqa: E402
-    old_unit_checkout, read_loop, remove_checkout, reopen, require_stopped, still_stopped,
+    old_unit_checkout, read_loop, remove_checkout, reopen, require_stopped, require_unbuilt, still_stopped,
 )
-from lib.loop_state import find_unit_row  # noqa: E402
 from lib.operator_terminal import require_person  # noqa: E402
 from lib.repo_root import resolve_main_repo_root  # noqa: E402
 
@@ -49,27 +48,28 @@ def write_confirmation(spec: Path, level: str, reason: str) -> None:
 
 def confirm(worktree: Path, unit: str, spec: Path, level: str, operator: str, reason: str) -> list[str]:
     state = read_loop(worktree)
-    row = find_unit_row(state, unit)
-    unbuilt = row is not None and not row.get("commit") and (
-        row["status"] in ("failed", "pending")
-        or (row["status"] == "held" and row.get("reason_code") == "swept_never_started"))
-    if not unbuilt:
-        raise ValueError(f"unit {unit} is not a stopped, unbuilt unit of this campaign")
+    row = require_unbuilt(state, unit)
     require_stopped(state, row["id"])
     if not spec.is_file():
         raise ValueError(f"{spec} is not a file")
     if row.get("spec_path") and spec.resolve() != (worktree / row["spec_path"]).resolve():
         raise ValueError(f"the runner reads {worktree / row['spec_path']}; pass that file as --spec")
     main_root = resolve_main_repo_root(worktree) or worktree
-    checkout = old_unit_checkout(main_root, worktree, row)
+    old_unit_checkout(main_root, worktree, row)  # refuse early if the old attempt holds work
     reason = " ".join(reason.split())
     if len(reason) > 450:
         raise ValueError("keep the reason under 450 characters")
     summary = f"{spec}\nConfirm unit {row['id']} as {level} and reopen the campaign: {reason}"
+    if row.get("failure_reason"):
+        summary += f"\nThe unit stopped because: {row['failure_reason']}"
     blocker = read_state(main_root, worktree.name).get("blocker")
     if blocker:
         summary += f"\nThis also clears the campaign blocker {blocker.get('reason_code')}: {blocker.get('detail')}"
     require_person(level, summary, min_reason=reason)
+    state = read_loop(worktree)  # both again: minutes may have passed at the prompt
+    row = require_unbuilt(state, unit)
+    require_stopped(state, row["id"])
+    checkout = old_unit_checkout(main_root, worktree, row)
     write_confirmation(spec, level, reason)
     try:
         if checkout:

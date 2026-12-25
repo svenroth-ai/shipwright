@@ -50,6 +50,16 @@ def remove_checkout(worktree: Path, checkout: tuple[Path, str]) -> None:
             print(f"warning: delete the branch {branch} yourself before the unit runs again", file=sys.stderr)
 
 
+def require_unbuilt(state: dict, unit: str) -> dict:
+    """The row of a stopped unit that was never built; only such a unit may run again."""
+    row = find_unit_row(state, unit)
+    if row is None or row.get("commit") or not (
+            row["status"] in ("failed", "pending")
+            or (row["status"] == "held" and row.get("reason_code") == "swept_never_started")):
+        raise ValueError(f"unit {unit} is not a stopped, unbuilt unit of this campaign")
+    return row
+
+
 def require_stopped(state: dict, target: str | None) -> None:
     """A drain still running would sweep whatever is reopened straight back."""
     busy = [u["id"] for u in state["units"]
@@ -74,7 +84,8 @@ def reopen(worktree: Path, operator: str, reason: str, *, requeue: str | None = 
     state_path = worktree / ".shipwright" / "loop_state.json"
     with file_lock(state_path.parent / "loop.lock", timeout_seconds=30):
         state = json.loads(state_path.read_text(encoding="utf-8"))
-        target = find_unit_row(state, requeue) if requeue else None
+        # checked again here: the state may have moved while the person was typing
+        target = require_unbuilt(state, requeue) if requeue else None
         require_stopped(state, target["id"] if target else None)
         rows = [u for u in state["units"]
                 if u is target or (u["status"] == "held" and u.get("reason_code") == "swept_never_started")]
@@ -82,7 +93,8 @@ def reopen(worktree: Path, operator: str, reason: str, *, requeue: str | None = 
             row.setdefault("mark_audit", []).append(
                 {"at": now_iso(), "from": row["status"], "to": "pending", "reason": reason, "operator": operator})
             row["status"] = "pending"
-            row.pop("reason_code", None)
+            for stale in ("reason_code", "failure_reason", "finished_at", "result_path"):
+                row.pop(stale, None)  # mark_audit keeps the history
         state.pop("finalized", None)
         state.setdefault("reopen_audit", []).append({"at": now_iso(), "operator": operator, "reason": reason})
         tmp = state_path.with_suffix(".tmp")

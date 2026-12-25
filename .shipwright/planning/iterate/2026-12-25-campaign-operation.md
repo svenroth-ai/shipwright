@@ -42,3 +42,6 @@ The terminal prompt is an accident guard, not a security boundary.
 - **Findings:** brief and spec state different guarantees: fixed; confirmation never expires: disclosed; partial failure and re-run: fixed; review state is a recorded fact, not a verdict: no change (it lives in the audit reason only).
 - **Known limitations:** see above.
 - **Status:** 2 fixed, 1 disclosed, 1 declined
+- A unit that is only `built` or `reviewed` does not count as the campaign still working: blocking
+  on it would lock the operator out after a crashed session. The prompt asks the person to make
+  sure no agent is at work.
