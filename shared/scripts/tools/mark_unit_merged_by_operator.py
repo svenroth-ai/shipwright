@@ -21,7 +21,8 @@ _SCRIPTS_ROOT = Path(__file__).resolve().parent.parent
 if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
-from lib.iterate_stop_guard import clear_hard_blocker  # noqa: E402
+from lib.iterate_stop_guard import clear_hard_blocker, read_state  # noqa: E402
+from lib.loop_state import find_unit_row  # noqa: E402
 from lib.operator_terminal import require_person  # noqa: E402
 from lib.repo_root import resolve_main_repo_root  # noqa: E402
 
@@ -41,8 +42,10 @@ def pull_request(cwd: Path, number: int) -> dict:
 
 def review_state(cwd: Path, commit: str) -> str:
     """``completed`` only when the merged record shows both spec and code reviews done."""
-    changed = _run(["git", "diff", "--name-only", f"{commit}^1", commit], cwd).stdout.splitlines()
-    for path in (p for p in changed if p.endswith("/reviews.json")):
+    diff = _run(["git", "diff", "--name-only", f"{commit}^1", commit], cwd)
+    if diff.returncode:
+        return "unknown"
+    for path in (p for p in diff.stdout.splitlines() if p.endswith("/reviews.json")):
         shown = _run(["git", "show", f"{commit}:{path}"], cwd)
         try:
             rows = json.loads(shown.stdout)["reviews"]
@@ -53,9 +56,12 @@ def review_state(cwd: Path, commit: str) -> str:
     return "missing"
 
 
-def unit_branch(worktree: Path, unit: str) -> str | None:
+def unit_row(worktree: Path, unit: str) -> dict:
     state = json.loads((worktree / ".shipwright" / "loop_state.json").read_text(encoding="utf-8"))
-    return next((u.get("branch") for u in state["units"] if u.get("id") == unit), None)
+    row = find_unit_row(state, unit)
+    if row is None:
+        raise ValueError(f"unit {unit} is not part of this campaign")
+    return row
 
 
 def mark(worktree: Path, unit: str, number: int, operator: str, reason: str) -> str:
@@ -63,12 +69,20 @@ def mark(worktree: Path, unit: str, number: int, operator: str, reason: str) -> 
     commit = (pr.get("mergeCommit") or {}).get("oid")
     if pr.get("state") != "MERGED" or not commit:
         raise ValueError(f"pull request {number} is not merged")
-    branch = unit_branch(worktree, unit)
+    row = unit_row(worktree, unit)
+    unit, branch = row["id"], row.get("branch")
     if branch and pr.get("headRefName") != branch:
         raise ValueError(f"pull request {number} is from {pr.get('headRefName')}, unit {unit} builds on {branch}")
-    require_person(unit, f"PR {number} ({pr.get('headRefName')}): {pr.get('title')}\n"
-                   f"Mark unit {unit} merged at {commit[:12]}. Confirm no agent is still working on it.",
-                   min_reason=reason)
+    main_root = resolve_main_repo_root(worktree) or worktree
+    blocker = read_state(main_root, worktree.name).get("blocker")
+    word = unit if branch else f"{unit}#{number}"
+    summary = [f"PR {number} ({pr.get('headRefName')}): {pr.get('title')}",
+               f"Mark unit {unit} merged at {commit[:12]}. Confirm no agent is still working on it."]
+    if not branch:
+        summary.append("The unit records no branch: check yourself that this pull request is this unit's.")
+    if blocker:
+        summary.append(f"This also clears the campaign blocker {blocker.get('reason_code')}: {blocker.get('detail')}")
+    require_person(word, "\n".join(summary), min_reason=reason)
     _run(["git", "fetch", "origin"], worktree)
     reviews = review_state(worktree, commit)
     done = _run([sys.executable, str(_LOOP_CLAIM), "mark",
@@ -77,10 +91,14 @@ def mark(worktree: Path, unit: str, number: int, operator: str, reason: str) -> 
                  "--campaign-worktree", str(worktree), "--force", "--confirm-no-task-running"], worktree)
     if done.returncode:
         raise ValueError(f"mark failed: {(done.stderr or done.stdout).strip()}")
-    clear_hard_blocker(resolve_main_repo_root(worktree) or worktree, worktree.name)
-    head = _run(["git", "symbolic-ref", "--short", "refs/remotes/origin/HEAD"], worktree).stdout.strip() or "origin/main"
-    if _run(["git", "merge", "--ff-only", head], worktree).returncode:
-        print(f"warning: the campaign worktree could not fast-forward to {head}; update it by hand", file=sys.stderr)
+    try:
+        clear_hard_blocker(main_root, worktree.name)
+        head = _run(["git", "symbolic-ref", "--short", "refs/remotes/origin/HEAD"], worktree).stdout.strip()
+        if _run(["git", "merge", "--ff-only", head or "origin/main"], worktree).returncode:
+            print("warning: the campaign worktree could not fast-forward; update it by hand", file=sys.stderr)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        print(f"warning: unit {unit} IS marked merged, but the clean-up failed ({exc}); run the command again",
+              file=sys.stderr)
     return reviews
 
 

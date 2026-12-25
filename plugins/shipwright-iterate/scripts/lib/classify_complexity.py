@@ -19,7 +19,7 @@ if _LIB_DIR not in sys.path:
     sys.path.insert(0, _LIB_DIR)
 
 from complexity_history import load_history_prior  # noqa: E402
-from declared_complexity import apply_floor, parse_confirmed_complexity, read_declared_complexity  # noqa: E402
+from declared_complexity import apply_floor, parse_confirmed_complexity, read_declared_complexity, strip_confirmation  # noqa: E402
 from complexity_vocabulary import (  # noqa: E402, F401 — re-exported surface
     COMPLEXITY_ORDER, SCOPE_LARGE_KEYWORDS, SCOPE_MEDIUM_KEYWORDS,
     SCOPE_SMALL_KEYWORDS, estimate_scope, match_scope_keyword,
@@ -182,7 +182,7 @@ def main():
         sys.exit(2)
 
     result = classify(
-        args.message, args.sync_config, args.project_root,
+        strip_confirmation(args.message), args.sync_config, args.project_root,
         declared_complexity=declared, confirmed_complexity=confirmed,
     )
     print(json.dumps(result, indent=2))

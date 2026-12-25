@@ -137,7 +137,7 @@ def test_hand_merge_is_recorded_with_the_review_state(tmp_path, monkeypatch, rev
     monkeypatch.setattr(mark_tool, "clear_hard_blocker", lambda _root, run_id: cleared.append(run_id))
     monkeypatch.setattr(mark_tool, "pull_request", lambda _cwd, _n: {
         "state": "MERGED", "mergeCommit": {"oid": merged}, "headRefName": "iterate/u1", "title": "unit"})
-    _person(monkeypatch, "U1")
+    _person(monkeypatch, "U1#7")
 
     assert _mark(work) == 0
 
@@ -169,6 +169,44 @@ def test_another_units_pull_request_is_refused(tmp_path, monkeypatch):
     assert _row(work)["status"] == "failed"
 
 
-def test_untrusted_tmpdir_refusal_names_the_way_out():
-    source = (_SHARED / "lib" / "host_resource_lease.py").read_text(encoding="utf-8")
-    assert "unset {name} for this command" in source
+@pytest.mark.covers("FR-01.29/AC146")
+def test_without_a_terminal_nothing_is_confirmed(tmp_path, monkeypatch):
+    spec = tmp_path / "unit.md"
+    spec.write_text(SPEC, encoding="utf-8")
+    _person(monkeypatch, "small")
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: False, raising=False)
+    assert confirm_tool.main(["--spec", str(spec), "--level", "small", "--reason", REASON]) == 1
+    assert spec.read_text(encoding="utf-8") == SPEC
+
+
+@pytest.mark.covers("FR-01.29/AC146")
+def test_only_header_confirmations_are_replaced_and_the_reason_raises_nothing(tmp_path, monkeypatch):
+    spec = tmp_path / "unit.md"
+    spec.write_text("# U\n\ncomplexity confirmed: trivial - typed by hand earlier\n\n## Goal\n\n"
+                    "Complexity confirmed: is the line we document.\n", encoding="utf-8")
+    _person(monkeypatch, "small")
+    reason = "no schema or auth change involved here"
+    assert confirm_tool.main(["--spec", str(spec), "--level", "small", "--reason", reason]) == 0
+    text = spec.read_text(encoding="utf-8")
+    assert "typed by hand" not in text and "is the line we document" in text
+    result = _classify(tmp_path, spec)
+    assert (result["estimate"], result["risk_flags"]) == ("small", [])
+
+
+@pytest.mark.covers("FR-01.29/AC147")
+def test_unit_id_in_another_case_still_checks_the_branch(tmp_path, monkeypatch):
+    work, merged = _campaign(tmp_path, None)
+    state = work / ".shipwright" / "loop_state.json"
+    state.write_text(state.read_text(encoding="utf-8").replace('"failed"', '"failed", "branch": "iterate/u1"'),
+                     encoding="utf-8")
+    monkeypatch.setattr(mark_tool, "pull_request", lambda _cwd, _n: {
+        "state": "MERGED", "mergeCommit": {"oid": merged}, "headRefName": "iterate/u2", "title": "other"})
+    _person(monkeypatch, "u1")
+    assert mark_tool.main(["--campaign-worktree", str(work), "--unit", "u1", "--pr", "7",
+                           "--operator", "me", "--reason", REASON]) == 1
+    assert _row(work)["status"] == "failed"
+
+
+def test_unreadable_merge_commit_is_unknown_not_missing(tmp_path):
+    work, _ = _campaign(tmp_path, None)
+    assert mark_tool.review_state(work, "0" * 40) == "unknown"

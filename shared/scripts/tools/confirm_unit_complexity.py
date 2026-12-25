@@ -29,10 +29,11 @@ def confirm(spec: Path, level: str, reason: str) -> None:
     text = spec.read_text(encoding="utf-8-sig")
     require_person(level, f"{spec}\nConfirm this unit as {level}: {reason}", min_reason=reason)
     line = f"Complexity confirmed: {level} - {' '.join(reason.split())} ({date.today().isoformat()})\n\n"
-    text = re.sub(r"^Complexity confirmed:.*\n\n?", "", text, flags=re.MULTILINE)  # one confirmation at a time
     body = re.search(r"^## ", text, re.MULTILINE)
     at = body.start() if body else len(text)
-    head = text[:at].rstrip("\n") + "\n\n" if at else ""
+    # one confirmation at a time, in any spelling the reader accepts; the body is never touched
+    head = re.sub(r"^[^\n\w]*complexity confirmed\b.*(\n\n?|$)", "", text[:at], flags=re.MULTILINE | re.IGNORECASE)
+    head = head.rstrip("\n") + "\n\n" if head.strip() else ""
     spec.write_text(head + line + text[at:], encoding="utf-8", newline="\n")
 
 
@@ -47,7 +48,10 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError, EOFError) as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 1
-    print("confirmed; resume the unit (loop_claim.py mark --status pending) and clear the blocker")
+    print("confirmed; a higher 'Complexity:' line or a risk check still wins. Resume with:\n"
+          "  loop_claim.py mark --state <campaign worktree>/.shipwright/loop_state.json --unit <id> "
+          "--status pending --operator <name> --reason <why>\n"
+          "  record_hard_blocker.py --campaign campaign-<slug> --clear")
     return 0
 
 
