@@ -18,9 +18,11 @@ DISCARDED = "discarded_candidates"
 _MINOR = {"low", "medium"}
 _SHAPE_KEYS = ("verdict", "review", "doubts", "spec_citations")
 # Strict and over-refusing on purpose: the only text not searched is a finding marked minor.
+_LEVEL = r"(?:high|critical|blocker)"
 _REJECTION = re.compile(
-    r"(?i)\breject\w*|\bseverity\b\W*(?:high|critical|blocker)\b"
-    r"|\"verdict\"\s*:\s*\"\W*(?:fail|block)|\"spec_citations\"\s*:\s*\[\s*[^\]\s]")
+    r"(?im)\breject\w*|\bverdict\b\W*(?:fail|block)"
+    rf"|\bseverity\b\W*{_LEVEL}\b|\b{_LEVEL}\W+severity\b|^\W*{_LEVEL}\b|\[{_LEVEL}\]"
+    r"|\"spec_citations\"\s*:\s*\[\s*[^\]\s]")
 
 
 def _is_minor(finding: object) -> bool:
