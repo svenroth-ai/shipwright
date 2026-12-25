@@ -143,6 +143,7 @@ DONE = {"status": "completed"}
 @pytest.mark.parametrize("reviews,expected", [({"spec": DONE, "code": DONE}, "spec=completed, code=completed"),
                                               ({"spec": DONE}, "spec=completed, code=missing"),
                                               (None, "spec=missing, code=missing")])
+@pytest.mark.covers("FR-01.29/AC147")
 def test_hand_merge_is_recorded_with_the_review_state(tmp_path, monkeypatch, reviews, expected):
     work, merged = _campaign(tmp_path, reviews)
     cleared: list[str] = []
@@ -219,6 +220,7 @@ def test_unit_id_in_another_case_still_checks_the_branch(tmp_path, monkeypatch):
     assert _row(work)["status"] == "failed"
 
 
+@pytest.mark.covers("FR-01.29/AC147")
 def test_unreadable_merge_commit_is_unknown_not_missing(tmp_path):
     work, _ = _campaign(tmp_path, None)
     assert mark_tool.review_state(work, "0" * 40) == "spec=unknown, code=unknown"

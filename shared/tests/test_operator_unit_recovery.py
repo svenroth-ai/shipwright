@@ -97,6 +97,7 @@ def test_a_recorded_blocker_is_really_gone_after_a_hand_merge(tmp_path, monkeypa
     assert "blocker" not in read_state(work, work.name)
 
 
+@pytest.mark.covers("FR-01.29/AC147")
 def test_one_incomplete_record_among_several_is_reported(tmp_path):
     done = {"status": "completed"}
     work, _ = base._campaign(tmp_path, {"spec": done, "code": done})
