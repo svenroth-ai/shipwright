@@ -54,6 +54,6 @@ def has_usable_verdict(kind: str, text: str, pin: str) -> bool:
 
 def is_discarded(record: dict, kind: str, pin: str, text: str) -> bool:
     rows = record.get(DISCARDED)
-    return (not reads_as_rejection(text)
+    return (not reads_as_rejection(text) and not has_usable_verdict(kind, text, pin)
             and any(isinstance(row, dict) and (row.get("review_type"), row.get("reviewed_commit"), row.get("reply"))
                     == (kind, pin, text) for row in (rows if isinstance(rows, list) else [])))

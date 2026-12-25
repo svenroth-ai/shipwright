@@ -214,3 +214,13 @@ def test_a_committed_copy_checked_out_with_crlf_is_the_same_spec(project, tmp_pa
     (project / SPEC).write_bytes((other / SPEC).read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
     rc, data = _bind(project, other / SPEC, capsys)
     assert rc == 0, data
+
+
+def test_a_discard_row_written_for_a_recordable_approval_is_ignored(project):
+    pin = _git(project, "rev-parse", "HEAD")
+    reply = json.dumps({"review": [], "reviewed_commit": pin})
+    _save(project, pin, reply)
+    write_record(project, RUN_ID, {**new_record(RUN_ID), "discarded_candidates": [
+        {"review_type": "code", "reviewed_commit": pin, "reply": reply}]})
+    _git(project, "add", str(record_dir(project, RUN_ID) / "reviews.json"))
+    assert "Unrecorded" in campaign_candidate_problem(project, RUN_ID, _commit(project, "Move on"))

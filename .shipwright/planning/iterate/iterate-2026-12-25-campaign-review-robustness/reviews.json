@@ -29,30 +29,39 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 1,
+      "findings_count": 2,
       "findings": [
         {
-          "severity": "medium",
+          "severity": "low",
           "category": "correctness",
-          "file": "shared/scripts/lib/review_discard.py",
-          "line": 34,
-          "finding": "The earlier over-refusal finding is fixed only for bare JSON. `reads_as_rejection` uses plain `json.loads`, while the recorder (`extract_pinned_json_payload`) also accepts one fenced JSON block. A fenced approval that names no commit and has a low finding 'the parser rejects empty input' therefore falls back to the raw-text search. It is refused as a rejection and cannot be recorded either, so the unit stays blocked. JSON with prose around it, a likely reason for a reply being unrecordable, behaves the same. Two further harmless forms are refused: an unpinned approval whose `notes` mention an earlier rejection (common in re-reviews), and prose with a line starting 'High-level summary'. This errs in the safe direction, so it does not block.",
-          "suggestion": "Unwrap a single fenced block before the structural check, as the recorder does, and add a fenced case to the minor-finding test. If the remaining over-refusals are intended, say so in the tool docstring and the spec Limits, including what the operator does then.",
+          "file": "shared/tests/test_campaign_review_recovery.py",
+          "line": 129,
+          "finding": "The new test covers only the own_unit_spec predicate. Nothing in the diff tests that check() lets the spec through, or that facts_for supplies a unit_spec_prefix matching the real '<id>-<slug>.md' name. check() reads the prefix with facts.get(..., ''), so a dropped or renamed fact would silently refuse every removal unit again, with this test still green.",
+          "suggestion": "Add one case to the existing removal-check tests that adds the unit's spec to the changed files and expects ok, plus one with another unit's spec that expects a refusal.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/lib/conversion_wave_removal.py",
+          "line": 59,
+          "finding": "Only one blank line separates path_allowed from own_unit_spec; the rest of the module uses two.",
+          "suggestion": "Add the missing blank line.",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-25T13:48:33.403042+00:00",
+      "completed_at": "2026-12-25T14:42:40.966710+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": "structured",
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "9969c43ccc0b58930688d44aa680a33beacd6c37",
-      "reviewer_notes": "Static review only: no shell, so no tests, behavior_snapshot or external LLM review were run. Status of the seven findings from pin 23fe8598: (1) rejection guard too narrow: resolved, the named forms are covered and tested; (2) over-refusal of approvals: resolved for bare JSON, remainder is the finding above; (3) hooks-and-pipeline.md: resolved; (4) CRLF comparison: resolved with a test; (5) reader accepted any discard row: resolved for rejections, `is_discarded` applies the same rejection predicate and has a test (it does not re-check the usable-verdict half; harmless, since a usable approval row needs hand editing); (6) how to continue after a discard: resolved in both references; (7) duplicated candidate path: resolved. Also read without finding a defect: take_unit_spec path anchoring and tracked/untracked cases, keep_replaced_pass and its history lookup, the add/commit snippet. Minor, not a finding: a git timeout in campaign_unit_spec.py raises subprocess.TimeoutExpire […truncated]",
-      "payload_sha256": "e7857f606cc200eec2666723a73a524b668b4686ba57f041a26fd3fea1cfafdd",
-      "payload_reviewed_commit": "9969c43ccc0b58930688d44aa680a33beacd6c37",
+      "reviewed_commit": "d0888d70bb989580c0280de5405c2ec348449037",
+      "reviewer_notes": "No blocking findings. Static review only: I had no shell, so no tests, lint or git commands were run, and I did not confirm that HEAD equals the pin or recompute the constitution text_hash. The external LLM review was not run. The supplied diff is the full diff, so I took the delta scope from your description. Checked by reading: keep_replaced_pass resolves parents[3] to the project root and accepts the saved candidate only on a payload digest match; the unit spec prefix matches the '<id>-<slug>.md' name campaign_init writes, and only added .md files pass; review_scope.json was already allowed through the run folder rule; the reworded rule is consistent across the constitution, triage_add and the gitignore template, and my search found no other place stating the old advice. Architecture rules: the block has one begin and one end marker. I found no violation of the rules I could read, but several rule lines were omitted from my tool output as too long, so those rules were not checked.",
+      "payload_sha256": "4ff02609a9c7f881bc6ae487cfeaabb0cd10fc72f40652571539a12ab18b2178",
+      "payload_reviewed_commit": "d0888d70bb989580c0280de5405c2ec348449037",
       "superseded": [
         {
           "review_type": "code",
@@ -136,6 +145,35 @@
           "payload_sha256": "61fd300e60b8045c2b1be42ba13f9b59eca83d40a50e39cbaf7e04c162d293b9",
           "payload_reviewed_commit": "23fe859861b5a1e02eb5274a9eca46949fe736c5",
           "rejection_reply": "{\n  \"section\": \"iterate-2026-12-25-campaign-review-robustness\",\n  \"reviewed_commit\": \"23fe859861b5a1e02eb5274a9eca46949fe736c5\",\n  \"review\": [\n    {\n      \"severity\": \"high\",\n      \"category\": \"correctness\",\n      \"file\": \"shared/scripts/tools/discard_review_candidate.py\",\n      \"line\": 36,\n      \"finding\": \"The rejection guard is narrower than the recorder's own reading of a rejection, so some rejections can still be discarded, against spec Change 3 ('anything that reads as a rejection is never discardable'). (a) lib/review_finding_shape.py:48 accepts a severity as `^\\\\W*(high|medium|low)\\\\b`, so \\\"**High**\\\", \\\"[HIGH]\\\" and \\\"(high)\\\" count as blocking. `_REJECTION` allows only whitespace after the opening quote. Example: {\\\"review\\\":[{\\\"severity\\\":\\\"[HIGH]\\\",\\\"finding\\\":\\\"Broken\\\"}]} without reviewed_commit does not match `_REJECTION`; `_usable` is False because the pin is missing; the discard goes through. (b) `\\\"spec_citations\\\": [ {` matches only object elements, so {\\\"verdict\\\":\\\"FAIL\\\",\\\"spec_citations\\\":[\\\"AC1 is missing\\\"]} is discardable. (c) Prose such as '**Severity:** high - result missing' is discardable, although a prose reply is the main case for this tool.\",\n      \"suggestion\": \"Match at least what the recorder treats as blocking: allow `\\\\W*` before the severity word, treat any non-empty spec_citations array as a rejection, and accept an unquoted 'Severity: high'. Where the JSON parses, reuse coerce_severity instead of a second regex. Add these replies to the parametrized test.\"\n    },\n    {\n      \"severity\": \"medium\",\n      \"category\": \"correctness\",\n      \"file\": \"shared/scripts/tools/discard_review_candidate.py\",\n      \"line\": 37,\n      \"finding\": \"`\\\\breject\\\\w*` runs over the whole raw text, including finding prose. An approval that names no commit but contains a low finding such as 'the parser rejects empty input', or prose like 'I found no reason to reject this', is refused as a rejection. It also cannot be recorded, because it has no pin. That reply blocks the unit with no way out, which is the deadlock this change is meant to remove. Spec Change 3 says an approval that names no commit counts as having no verdict.\",\n      \"suggestion\": \"When the reply parses as JSON of the role's shape, decide from structure (verdict, blocking severity, non-empty citations). Keep the strict raw-text search for replies that do not parse. Add a test: pinless approval with a low finding containing 'rejects' can be set aside. If the over-refusal is intended, state it in the spec and the tool docstring.\"\n    },\n    {\n      \"severity\": \"medium\",\n      \"category\": \"architecture\",\n      \"file\": \"docs/hooks-and-pipeline.md\",\n      \"line\": 4254,\n      \"finding\": \"The write behaviour changed but the reference did not. A new operator tool writes `discarded_candidates` to reviews.json, history rows gain `pass_reply`, and the binder now writes the unit spec into the unit worktree, which the runner force-adds. A search of docs/ finds no mention of discard_review_candidate or pass_reply. CLAUDE.md requires this file to be updated in the same diff when what a plugin reads or writes changes.\",\n      \"suggestion\": \"Add short lines under 'Review refresh' and 'Review rounds' for the discard tool, `pass_reply` and the copied, force-added unit spec.\"\n    },\n    {\n      \"severity\": \"medium\",\n      \"category\": \"correctness\",\n      \"file\": \"shared/scripts/lib/campaign_unit_spec.py\",\n      \"line\": 43,\n      \"finding\": \"The comparison with an existing target is on raw bytes. With core.autocrlf=true (common on Windows) and no eol rule for the spec, a unit branch checked out again, for example on a retry in a fresh worktree, holds the committed spec with CRLF while the campaign worktree holds LF. The same specification is then refused as 'differs' and the unit stops before review.\",\n      \"suggestion\": \"Compare with line endings normalised (replace b'\\\\r\\\\n' with b'\\\\n' on both sides). A tracked target is still checked against HEAD by check_campaign_spec_input. Add a CRLF/LF test.\"\n    },\n    {\n      \"severity\": \"low\",\n      \"category\": \"correctness\",\n      \"file\": \"shared/scripts/lib/campaign_review_candidates.py\",\n      \"line\": 81,\n      \"finding\": \"The reader accepts any `discarded_candidates` row whose type, pin and text match. It does not check that the reply is unusable or not a rejection, nor that a reason and matching digest exist; validate_record does not check the key either. The 'never discardable' rule therefore holds only in the writing CLI, so a row written by an older or buggy version clears a real rejection. The spec's 'not a security boundary' limit covers the terminal check, not this rule.\",\n      \"suggestion\": \"Move the reads-as-a-rejection and usable-verdict predicates into the lib and apply them in `_recorded` as well, so a discarded row for a rejection is ignored.\"\n    },\n    {\n      \"severity\": \"low\",\n      \"category\": \"correctness\",\n      \"file\": \"plugins/shipwright-iterate/skills/iterate/references/campaign-mode.md\",\n      \"line\": 794,\n      \"finding\": \"The instructions stop at 'the operator sets it aside' and do not say how the unit continues. The candidate file stays, and lines 800-805 and 911-912 of the same file treat an existing file at the current pin as saved work to recover, with an invalid one being a STRICT-STOP. Re-entering at the same HEAD therefore stops again. It works only after reviews.json is committed, which moves HEAD to a new pin. campaign-step-3-7-internal-reviews.md:82 has the same gap.\",\n      \"suggestion\": \"Add to both places: after the discard, commit reviews.json, then take a new review pin at that commit and re-enter; never re-review at the old pin.\"\n    },\n    {\n      \"severity\": \"low\",\n      \"category\": \"readability\",\n      \"file\": \"shared/scripts/lib/campaign_review_candidates.py\",\n      \"line\": 29,\n      \"finding\": \"Reducibility D (non-blocking): candidate_path repeats publish_candidate's role/pin check, error text and path construction. What to remove: the check and the `target = directory / CANONICAL_PAYLOAD_BASENAMES[kind]` line in publish_candidate. Estimated saving: 3 lines. Tests should stay green because the check and message are identical (not run).\",\n      \"suggestion\": \"In publish_candidate use `target = candidate_path(root.resolve(), run_id, kind, pin)` and `directory = target.parent`.\"\n    }\n  ],\n  \"notes\": \"Static review only: I had no shell, so no tests, no behavior_snapshot and no external LLM review were run. The (a)-(c) discard cases come from reading the regexes and the recorder, not from executing them. Architecture rules block read (one block, profile shipwright-monorepo); some of its long lines were cut in my search output, so those rules were not checked; no violation found among the visible ones. Checked and found sound: the pass_reply history path (upsert_review, with_history, schema validation, rejected_commits filtering), `--verify` with an absolute spec path, and the bloat baseline (campaign-mode.md 1707 of 1708 lines, sub-iterate-runner.md 504 of 510).\"\n}"
+        },
+        {
+          "review_type": "code",
+          "status": "completed",
+          "findings_count": 1,
+          "findings": [
+            {
+              "severity": "medium",
+              "category": "correctness",
+              "file": "shared/scripts/lib/review_discard.py",
+              "line": 34,
+              "finding": "The earlier over-refusal finding is fixed only for bare JSON. `reads_as_rejection` uses plain `json.loads`, while the recorder (`extract_pinned_json_payload`) also accepts one fenced JSON block. A fenced approval that names no commit and has a low finding 'the parser rejects empty input' therefore falls back to the raw-text search. It is refused as a rejection and cannot be recorded either, so the unit stays blocked. JSON with prose around it, a likely reason for a reply being unrecordable, behaves the same. Two further harmless forms are refused: an unpinned approval whose `notes` mention an earlier rejection (common in re-reviews), and prose with a line starting 'High-level summary'. This errs in the safe direction, so it does not block.",
+              "suggestion": "Unwrap a single fenced block before the structural check, as the recorder does, and add a fenced case to the minor-finding test. If the remaining over-refusals are intended, say so in the tool docstring and the spec Limits, including what the operator does then.",
+              "source": "code-reviewer"
+            }
+          ],
+          "provider": null,
+          "completed_at": "2026-12-25T13:48:33.403042+00:00",
+          "disposition": null,
+          "recorded_by": "code-reviewer",
+          "parse_status": "structured",
+          "raw_excerpt": null,
+          "model_tier": "opus",
+          "verdict": "pass",
+          "reviewed_commit": "9969c43ccc0b58930688d44aa680a33beacd6c37",
+          "reviewer_notes": "Static review only: no shell, so no tests, behavior_snapshot or external LLM review were run. Status of the seven findings from pin 23fe8598: (1) rejection guard too narrow: resolved, the named forms are covered and tested; (2) over-refusal of approvals: resolved for bare JSON, remainder is the finding above; (3) hooks-and-pipeline.md: resolved; (4) CRLF comparison: resolved with a test; (5) reader accepted any discard row: resolved for rejections, `is_discarded` applies the same rejection predicate and has a test (it does not re-check the usable-verdict half; harmless, since a usable approval row needs hand editing); (6) how to continue after a discard: resolved in both references; (7) duplicated candidate path: resolved. Also read without finding a defect: take_unit_spec path anchoring and tracked/untracked cases, keep_replaced_pass and its history lookup, the add/commit snippet. Minor, not a finding: a git timeout in campaign_unit_spec.py raises subprocess.TimeoutExpire […truncated]",
+          "payload_sha256": "e7857f606cc200eec2666723a73a524b668b4686ba57f041a26fd3fea1cfafdd",
+          "payload_reviewed_commit": "9969c43ccc0b58930688d44aa680a33beacd6c37",
+          "pass_reply": "{\n  \"section\": \"iterate-2026-12-25-campaign-review-robustness\",\n  \"reviewed_commit\": \"9969c43ccc0b58930688d44aa680a33beacd6c37\",\n  \"review\": [\n    {\n      \"severity\": \"medium\",\n      \"category\": \"correctness\",\n      \"file\": \"shared/scripts/lib/review_discard.py\",\n      \"line\": 34,\n      \"finding\": \"The earlier over-refusal finding is fixed only for bare JSON. `reads_as_rejection` uses plain `json.loads`, while the recorder (`extract_pinned_json_payload`) also accepts one fenced JSON block. A fenced approval that names no commit and has a low finding 'the parser rejects empty input' therefore falls back to the raw-text search. It is refused as a rejection and cannot be recorded either, so the unit stays blocked. JSON with prose around it, a likely reason for a reply being unrecordable, behaves the same. Two further harmless forms are refused: an unpinned approval whose `notes` mention an earlier rejection (common in re-reviews), and prose with a line starting 'High-level summary'. This errs in the safe direction, so it does not block.\",\n      \"suggestion\": \"Unwrap a single fenced block before the structural check, as the recorder does, and add a fenced case to the minor-finding test. If the remaining over-refusals are intended, say so in the tool docstring and the spec Limits, including what the operator does then.\"\n    }\n  ],\n  \"notes\": \"Static review only: no shell, so no tests, behavior_snapshot or external LLM review were run. Status of the seven findings from pin 23fe8598: (1) rejection guard too narrow: resolved, the named forms are covered and tested; (2) over-refusal of approvals: resolved for bare JSON, remainder is the finding above; (3) hooks-and-pipeline.md: resolved; (4) CRLF comparison: resolved with a test; (5) reader accepted any discard row: resolved for rejections, `is_discarded` applies the same rejection predicate and has a test (it does not re-check the usable-verdict half; harmless, since a usable approval row needs hand editing); (6) how to continue after a discard: resolved in both references; (7) duplicated candidate path: resolved. Also read without finding a defect: take_unit_spec path anchoring and tracked/untracked cases, keep_replaced_pass and its history lookup, the add/commit snippet. Minor, not a finding: a git timeout in campaign_unit_spec.py raises subprocess.TimeoutExpired, which bind_campaign_review_spec.py does not catch, so it exits 1 with a traceback instead of the JSON error; the runner still stops. Architecture rules block read in full (one block, profile shipwright-monorepo): no violation found in the diff. Rule ids were not compared with the profile file, and current file sizes were not re-measured against the bloat baseline.\"\n}"
         }
       ]
     },
@@ -169,16 +207,16 @@
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-25T13:47:38.719721+00:00",
+      "completed_at": "2026-12-25T14:41:54.968570+00:00",
       "disposition": null,
       "recorded_by": "spec-reviewer",
       "parse_status": "structured",
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "9969c43ccc0b58930688d44aa680a33beacd6c37",
-      "payload_sha256": "d0840c027b102b4010e0733d1877b7769a296865feed2bc48b3050b114a16306",
-      "payload_reviewed_commit": "9969c43ccc0b58930688d44aa680a33beacd6c37",
+      "reviewed_commit": "d0888d70bb989580c0280de5405c2ec348449037",
+      "payload_sha256": "8e8f6fcbe19c7899170eb36233724479f600c4c737ecec2ac08077e6c4ab6b4b",
+      "payload_reviewed_commit": "d0888d70bb989580c0280de5405c2ec348449037",
       "superseded": [
         {
           "review_type": "spec",
@@ -342,6 +380,24 @@
           "payload_sha256": "00c8ea4f4259527bb34dcdb4eb1d3dd87a951c93568503fb23ccaa2f17b0a185",
           "payload_reviewed_commit": "cecea539f84fffcd6d26e1f9b2016171562a0190",
           "rejection_reply": "{\n  \"stage\": \"spec-compliance\",\n  \"verdict\": \"REJECT\",\n  \"reviewed_commit\": \"cecea539f84fffcd6d26e1f9b2016171562a0190\",\n  \"spec_citations\": [\n    {\n      \"spec_ref\": \".shipwright/planning/iterate/2026-12-25-campaign-review-robustness.md:L18-19 (Change 3: 'anything that reads as a rejection is never discardable'); also .shipwright/planning/01-adopted/spec.md:L2043-2045 (FR-01.29 AC145: 'a readable approval or rejection can never be set aside')\",\n      \"divergence\": \"Requested addition 2 (a level used as a label at the start of a line, after optional markup or list characters) is covered for bullets, bold and headings, but not for numbered lists. The branch ^\\\\W*{_LEVEL}\\\\b cannot step over a digit, so '1. **High** - src/a.py:88 accepts expired tokens' or '2) Critical: the result is missing' matches nothing, while '- **High** - ...' is refused. A numbered list is an ordinary way to write review findings in prose. has_usable_verdict is false for such a reply (no pinned JSON object), so discard() lets a person set it aside and is_discarded honours the row.\",\n      \"diff_location\": \"shared/scripts/lib/review_discard.py:24\",\n      \"kind\": \"unfaithful\"\n    }\n  ],\n  \"summary\": \"One remaining gap, found by reading the code; I ran no tests. Addition 1 (prose verdict) is met: '**Verdict:** FAIL' and 'Verdict: BLOCK' match. Addition 3 is met: every example cited last round is in the parametrized test and, by reading, matches. Addition 2 is met except for numbered lists. Fix: change ^\\\\W*{_LEVEL}\\\\b to ^[\\\\W\\\\d]*{_LEVEL}\\\\b (this also covers a table row such as '| 1 | High | ...') and add '1. **High** - the result is missing' to the parametrized test. The last round's list of examples did not name the numbered form, so this is partly a gap in that request; the 'no further round' statement does not make the spec sentence true for this form. With this fix I would pass this rule: a level buried mid-sentence, or free prose without a verdict or severity label, is for the confirming person to judge. Not a rejection reason: the test case '### High\\\\\\\\nThe result is missing.' contains a literal backslash-n, not a line break; it still matches, but a real newline would test the intended form. Everything else matches the spec: the unit spec is copied, bound and committed with git add -f, also for delegated units; it is refused when it differs or comes from outside the repository; a replaced pass keeps its exact reply as pass_reply; the terminal, runner and confirmation guards are present; reply, digest and reason are stored in reviews.json; a discard row for a recognised rejection is ignored on reading. No out-of-scope behaviour found. Code-reviewer not invoked.\"\n}"
+        },
+        {
+          "review_type": "spec",
+          "status": "completed",
+          "findings_count": 0,
+          "findings": [],
+          "provider": null,
+          "completed_at": "2026-12-25T13:47:38.719721+00:00",
+          "disposition": null,
+          "recorded_by": "spec-reviewer",
+          "parse_status": "structured",
+          "raw_excerpt": null,
+          "model_tier": "opus",
+          "verdict": "pass",
+          "reviewed_commit": "9969c43ccc0b58930688d44aa680a33beacd6c37",
+          "payload_sha256": "d0840c027b102b4010e0733d1877b7769a296865feed2bc48b3050b114a16306",
+          "payload_reviewed_commit": "9969c43ccc0b58930688d44aa680a33beacd6c37",
+          "pass_reply": "{\n  \"stage\": \"spec-compliance\",\n  \"verdict\": \"PASS\",\n  \"reviewed_commit\": \"9969c43ccc0b58930688d44aa680a33beacd6c37\",\n  \"spec_citations\": [],\n  \"summary\": \"Judged from the spec, AC144/AC145 and the full diff by reading; I ran no tests. I have no record of an earlier promise to pass, so this verdict rests on the code alone. AC144 / Change 1: take_unit_spec copies the spec from another worktree of the same repository to the same relative path. It refuses foreign, redirected or differing specs, and the runner commits spec and binding with git add -f, also when it delegates or skips the cascade. Change 2: the replaced pass keeps its exact reply as pass_reply in superseded, and the candidate check accepts it. AC145 / Change 3: discarding needs a terminal, no campaign runner, a reason and the typed word DISCARD. Reply, digest and reason stay in reviews.json. Readable verdicts and replies that read as rejections are refused, both on writing and on reading the row. The numbered-finding gap is closed: shared/scripts/lib/review_discard.py:24 steps over digits and punctuation before a level, with test cases '1. **High**' and '2) Critical:'. Non-blocking residual: the rejection check is a text heuristic. A malformed JSON reply whose 'review' is a plain string starting with a bare level (for example {\\\"review\\\": \\\"High: result missing\\\"}) is not matched, because the level is not at a line start. I do not count this as a divergence: such a reply has no valid finding shape, severity label or verdict, and the person sees the full text before confirming.\"\n}"
         }
       ]
     },
