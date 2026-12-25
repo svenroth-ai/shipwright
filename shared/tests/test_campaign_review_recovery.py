@@ -139,6 +139,10 @@ def test_a_readable_rejection_can_never_be_discarded(project, monkeypatch):
     '{"review": [{"severity": "[HIGH]", "finding": "Broken"}]}',
     '{"verdict": "FAIL", "spec_citations": ["AC1 is missing"]}',
     '**Severity:** high - the result is missing',
+    '{"verdict": "**REJECT**", "spec_citations": []}',
+    '{"review": "I reject this change: the result is missing"}',
+    '{"review": {"severity": "high", "finding": "Broken"}}',
+    '{"review": [], "summary": "REJECT: the first criterion is not met"}',
 ])
 def test_a_rejection_without_a_commit_can_never_be_discarded(project, monkeypatch, reply):
     pin = _git(project, "rev-parse", "HEAD")
