@@ -21,7 +21,7 @@ _SHAPE_KEYS = ("verdict", "review", "doubts", "spec_citations")
 _LEVEL = r"(?:high|critical|blocker)"
 _REJECTION = re.compile(
     r"(?im)\breject\w*|\bverdict\b\W*(?:fail|block)"
-    rf"|\bseverity\b\W*{_LEVEL}\b|\b{_LEVEL}\W+severity\b|^\W*{_LEVEL}\b|\[{_LEVEL}\]"
+    rf"|\bseverity\b\W*{_LEVEL}\b|\b{_LEVEL}\W+severity\b|^[\W\d]*{_LEVEL}\b|\[{_LEVEL}\]"
     r"|\"spec_citations\"\s*:\s*\[\s*[^\]\s]")
 
 
