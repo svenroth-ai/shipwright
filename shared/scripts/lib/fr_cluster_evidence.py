@@ -43,6 +43,11 @@ def is_test_file(rel: str) -> bool:
             or bool(re.search(r"\.(?:test|spec)\.[jt]sx?$", name)))
 
 
+def holds_tags(rel: str) -> bool:
+    """A test file, or any shell script (tagged checks bind wherever the script lives)."""
+    return is_test_file(rel) or rel.endswith(".sh")
+
+
 def _walk(root: Path) -> list[str]:
     out = []
     for base, dirs, names in os.walk(root):
@@ -236,7 +241,7 @@ def collect_evidence(project_root: str | Path, wanted: set[str] | None = None) -
     tests: dict[str, set[str]] = {}
     files: dict[str, set[str]] = {}
     for rel in all_files:
-        if not (is_test_file(rel) or rel.endswith(".sh")):  # any script may hold tagged checks
+        if not holds_tags(rel):
             continue
         text = _read(root / rel)
         if "AC" not in text:

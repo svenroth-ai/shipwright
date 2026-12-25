@@ -26,3 +26,6 @@ untagged shell checks (a script has no reliable way to tell a check from any oth
 - Removing a requirement fails while a shell check that lost its tag still runs.
 - A change that switches `shell_tests` off cannot hide the links the base had.
 - A relabelled or moved check counts as a move; the requirement split tool reads and rewrites shell tags.
+
+Not detected: removing a requirement while its check is renamed and loses its tag in the
+same change reads as a deletion (ordinary commands cannot be told apart from checks).

@@ -31,7 +31,7 @@ if str(_SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_ROOT))
 
 from lib.ac_catalog import parse_catalog  # noqa: E402
-from lib.fr_cluster_evidence import _bindings, _read, _walk, collect_evidence, is_test_file  # noqa: E402
+from lib.fr_cluster_evidence import _bindings, _read, _walk, collect_evidence, holds_tags  # noqa: E402
 from lib.fr_split_check import check_bindings, check_catalog, check_manifest, check_names, coupling, dirty_targets, dotted  # noqa: E402
 from lib.fr_split_report import origin_numbers, origin_readable, report  # noqa: E402
 from lib.fr_split_spec import SplitError, split_spec, taken_fr_numbers  # noqa: E402
@@ -147,7 +147,7 @@ def plan(root: Path, grouping: dict, allow_shared: bool = False) -> dict:
     mentions: list[str] = []
     fr_level: list[str] = []  # tests tagged with the bare source FR: they stay on it
     for rel in _walk(root):
-        if not is_test_file(rel):
+        if not holds_tags(rel):
             continue
         if src not in _read(root / rel):
             continue

@@ -13,6 +13,8 @@ sys.path.insert(0, str(_SCRIPTS / "tools"))
 
 from lib.fr_cluster_evidence import collect_evidence  # noqa: E402
 from lib.fr_split_tags import rewrite_tags  # noqa: E402
+from lib.fr_tag_grammar_shell import check_lines  # noqa: E402
+from tools import fr_split  # noqa: E402
 from verifiers._layer_coverage_removal import evaluate_removal  # noqa: E402
 from verifiers._tag_binding_identity import body_digests  # noqa: E402
 
@@ -34,6 +36,20 @@ def test_a_shell_check_that_lost_its_tag_is_not_read_as_deleted():
 
 
 @COVERS
+def test_an_unrelated_new_command_does_not_block_a_real_removal():
+    base = {"requirements": _req("active", ["tests/s.sh::blocks"])}
+    head = {"requirements": _req("removed", []), "shell_checks": ["tests/s.sh::out"]}  # mkdir "out"
+    assert evaluate_removal(base, head).hard == []
+    moved = {"requirements": _req("removed", []), "shell_checks": ["qa/t.sh::blocks"]}
+    assert evaluate_removal(base, moved).hard
+
+
+@COVERS
+def test_a_comment_ending_in_a_backslash_does_not_swallow_the_check():
+    assert [label for label, _ in check_lines("# note \\\ncheck 'kept' true\n")] == ["kept"]
+
+
+@COVERS
 def test_a_relabelled_or_moved_check_keeps_its_digest():
     before = body_digests("check 'old words' test -f a \\\n  -a -f b\n", "s.sh", "old words")
     after = body_digests("# @covers FR-01.01\ncheck 'new words' test -f a -a -f b\n", "t.sh", "new words")
@@ -49,5 +65,6 @@ def test_the_split_tool_reads_and_rewrites_shell_tags(tmp_path):
     (tmp_path / "tests" / "s.sh").write_text(text, encoding="utf-8")
     tests, _files = collect_evidence(tmp_path)
     assert tests == {"FR-01.11.AC21": {"tests/s.sh::mentions FR-01.11/AC21"}}
+    assert fr_split.holds_tags("qa/suite.sh") and not fr_split.holds_tags("qa/suite.py")
     assert rewrite_tags("tests/s.sh", text, {"FR-01.11/AC21": "FR-01.22/AC21"}) == (
         "# @covers FR-01.22/AC21\ncheck 'mentions FR-01.11/AC21' true\n")

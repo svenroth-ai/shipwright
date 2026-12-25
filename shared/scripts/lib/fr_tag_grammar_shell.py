@@ -37,6 +37,8 @@ def check_lines(source: str) -> list[tuple[str, str]]:
     out: list[tuple[str, str]] = []
     lines = iter(source.splitlines())
     for line in lines:
+        if _COMMENT_RE.match(line):  # Bash does not continue a comment over a trailing backslash
+            continue
         while line.endswith("\\"):
             line = line[:-1] + " " + next(lines, "")
         check = _CHECK_RE.match(line)

@@ -26,12 +26,13 @@ class HeadIndex:
     orphan_frs: dict[str, set[str]]        # test id → display ids it is STILL tagged to but dead
     link_display: dict[str, set[str]]      # test id → display ids of ACTIVE reqs linking it
     active_display_ids: set[str]
+    # Shell checks without a tag. No tag is demanded of them, but one that lost its
+    # ``# @covers`` line still runs. Kept apart: most are ordinary commands.
+    shell_checks: set[str] = field(default_factory=set)
 
 
 def build_head_index(head: dict) -> HeadIndex:
-    # A shell check is never in ``untagged_tests`` (no tag is demanded of it), but one
-    # that lost its ``# @covers`` line still runs: for removal it counts as untagged.
-    untagged = {str(t) for k in ("untagged_tests", "shell_checks") for t in (head.get(k) or [])}
+    untagged = {str(t) for t in (head.get("untagged_tests") or [])}
     orphan_tests: set[str] = set()
     orphan_frs: dict[str, set[str]] = {}
     for o in (head.get("orphans") or []):
@@ -51,7 +52,8 @@ def build_head_index(head: dict) -> HeadIndex:
                 tid = link.get("path") or link.get("id")
                 if tid:
                     link_display.setdefault(str(tid), set()).add(disp)
-    return HeadIndex(untagged, orphan_tests, orphan_frs, link_display, active_display)
+    shell = {str(t) for t in (head.get("shell_checks") or [])}
+    return HeadIndex(untagged, orphan_tests, orphan_frs, link_display, active_display, shell)
 
 
 @dataclass
@@ -80,7 +82,7 @@ def _classify_at_head(tid: str, removed_disp: str, hx: HeadIndex) -> tuple[str, 
         if disps - {removed_disp}:
             return "retired", "retargeted to a live FR"          # gained a valid replacement tag
         return "advisory", "still tagged to a collision id (active in another namespace)"
-    if tid in hx.untagged:
+    if tid in hx.untagged or tid in hx.shell_checks:
         return "hard", "bare @FR tag removed — test escaped into untagged_tests"
     if tid in hx.orphan_tests:
         return "hard", "still tagged to a removed/absent FR (orphan spec still stands)"
@@ -134,9 +136,9 @@ def _classify_removed_test(
     # noisy"; a false-green defeats the gate). Only a move that ALSO renames the function AND
     # evades git detection escapes — a documented quadruple-adversarial residual.
     new_untagged = [
-        u for u in hx.untagged
+        u for u in hx.untagged | hx.shell_checks
         if u not in base_ids and (
-            u.rsplit("::", 1)[0] in candidate_files
+            (u in hx.untagged and u.rsplit("::", 1)[0] in candidate_files)  # not any new shell command
             or (name and u.rsplit("::", 1)[-1] == name)
         )
     ]
@@ -173,11 +175,11 @@ def _has_surviving_test(bnode: dict, disp: str, hx: HeadIndex, rename_map: dict[
     if any(disp in frs for frs in hx.orphan_frs.values()):
         return True
     for tid in _base_linked_tests(bnode):
-        if tid in hx.untagged or tid in hx.orphan_tests or tid in hx.link_display:
+        if tid in hx.untagged | hx.shell_checks or tid in hx.orphan_tests or tid in hx.link_display:
             return True
         path, _, name = tid.partition("::")
         moved = f"{rename_map[path]}::{name}" if path in rename_map and name else None
-        if moved and (moved in hx.untagged or moved in hx.orphan_tests or moved in hx.link_display):
+        if moved and (moved in hx.untagged | hx.shell_checks or moved in hx.orphan_tests or moved in hx.link_display):
             return True
     return False
 
