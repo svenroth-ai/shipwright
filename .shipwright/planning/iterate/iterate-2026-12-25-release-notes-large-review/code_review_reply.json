@@ -1,0 +1,7 @@
+{
+  "section": "iterate-2026-12-25-release-notes-large-review",
+  "verdict": "pass",
+  "reviewed_commit": "81898a061a20879d82d46e38c227377bf3cb8de7",
+  "review": [],
+  "notes": "Basis: static reading; I had no shell and ran no tests. The branch ref shows 81898a061a20879d82d46e38c227377bf3cb8de7. Going by the blob ids in the refreshed diff, only shared/scripts/lib/doc_inbox_text.py and shared/tests/test_doc_inbox_undated.py changed since 0df86781c; the workflow, pr_review_gh.py, pr_review.py, doc_inbox.py and the large-diff test are identical, so the earlier assessment of them stands.\n\nBoth suggestions are resolved. undated() now checks the text with a closing parenthesis added, so an unclosed dated group also goes to brackets and the appended card mark can no longer complete it. The refusal of a date-only note has a test. By reading, I find no remaining way for undated() plus the card mark to produce a line that entry_date rejects.\n\nStill open, not blocking: I have not verified the reported live probe (707 files for PR #1358). The fallback inside the Actions job itself is first proven by the next PR above 300 files after merge; a failure there keeps the gate closed."
+}

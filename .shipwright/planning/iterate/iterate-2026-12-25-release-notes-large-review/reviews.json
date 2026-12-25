@@ -1,0 +1,185 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-25-release-notes-large-review",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-25T11:05:32.295881+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-25T11:05:32.694191+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "close-missing",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-25T11:05:31.886247+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "81898a061a20879d82d46e38c227377bf3cb8de7",
+      "reviewer_notes": "Basis: static reading; I had no shell and ran no tests. The branch ref shows 81898a061a20879d82d46e38c227377bf3cb8de7. Going by the blob ids in the refreshed diff, only shared/scripts/lib/doc_inbox_text.py and shared/tests/test_doc_inbox_undated.py changed since 0df86781c; the workflow, pr_review_gh.py, pr_review.py, doc_inbox.py and the large-diff test are identical, so the earlier assessment of them stands.\n\nBoth suggestions are resolved. undated() now checks the text with a closing parenthesis added, so an unclosed dated group also goes to brackets and the appended card mark can no longer complete it. The refusal of a date-only note has a test. By reading, I find no remaining way for undated() plus the card mark to produce a line that entry_date rejects.\n\nStill open, not blocking: I have not verified the reported live probe (707 files for PR #1358). The fallback inside the Actions job itself is first proven by the next PR above 300 files after merge; a failure there kee […truncated]",
+      "payload_sha256": "d49b68436f28070bc1e97c1310cc04d806bc28ec76928a40673c2081a5843441",
+      "payload_reviewed_commit": "81898a061a20879d82d46e38c227377bf3cb8de7"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-25T11:05:32.487196+00:00",
+      "disposition": "closed by reason_code diff-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 7,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "plugins/shipwright-security/scripts/lib/pr_review_gh.py — `_diff_with_git` (fetch line)",
+          "line": null,
+          "finding": "The fallback fetches both `merge_base` and `head` from `https://github.com/{repo}.git`, i.e. the base repo only. For a PR from a fork, `pull[\"head\"][\"sha\"]` names an object that does not exist in the base repository, so `git fetch` fails (\"no such object\") and the review stops — exactly the situation the change is meant to fix. The compare API works cross-fork, but the fetch does not.",
+          "suggestion": "Fetch `head` from `pull[\"head\"][\"repo\"][\"full_name\"]`'s remote URL (falling back to `repo` when `head.repo` is null for same-repo branches), and keep fetching `merge_base` from the base repo (or fetch head from the head repo's full clone which also contains merge_base).",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "shared/tests/test_doc_inbox.py — new `test_a_rule_line_carries_no_parenthesised_date",
+          "line": null,
+          "finding": "The test exercises `doc_inbox_text.undated` directly, but the spec behaviour is \"a rule line written from a note carries no parenthesised date\" — that is enforced by the one-line change in `doc_inbox._apply`. Deleting `undated(...)` from `_apply` leaves every test green while the shipped rule lines regress. The ledger claims this behaviour is \"tested\" but the wiring is untested.",
+          "suggestion": "Add one test that goes through `doc_inbox._apply` (or whatever the public apply path is) with a bullet whose `rule_text` contains `(2026-12-06)` and asserts the written line passes `entry_date`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "shared/scripts/lib/doc_inbox_text.py — `_DATED_GROUP",
+          "line": null,
+          "finding": "[^()]?` cannot see through one level of nesting. `(see ADR-7 (2026-01-01))` is left untouched (outer parens contain parens, inner parens are just a bare date but sit inside the un-matched outer group), so the written rule line still carries a parenthesised date and the agent-docs test would reject it.",
+          "suggestion": "Either strip nested groups (apply the regex twice, or match a simpler inner-date pattern like `\\([^()]\\d{4}-\\d{2}-\\d{2}[^()]\\)` against the innermost group), or verify such input can't reach `_apply` and document that.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": "plugins/shipwright-security/scripts/lib/pr_review_gh.py — `\"maximum number of files\" in err",
+          "line": null,
+          "finding": "The fallback triggers on an English substring of gh's stderr. GitHub/ghCLI wording varies across versions (\"This pull request has too many files to display the diff\", localized runners, etc.); a differently-worded >300-file failure would be treated as \"any other failure\" and stop the review, silently defeating AC #1 for some PRs. It fails closed, so not a security issue, but the acceptance criterion is fragile.",
+          "suggestion": "Also match on the exit code / known variants, or check the PR's `changed_files` count via the pulls API before falling back, rather than relying on one literal phrase.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "regression",
+          "file": "shared/scripts/lib/doc_inbox_text.py",
+          "line": 46,
+          "finding": "\" \".join(...split())` normalizes whitespace throughout every rule, including rules without dates. This can alter significant whitespace inside quoted strings, regular expressions, and inline code.",
+          "suggestion": "Restrict whitespace cleanup to the locations where date groups are removed.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "shared/tests/test_doc_inbox.py",
+          "line": 223,
+          "finding": "The test exercises `undated()` directly. Removing the call to `undated()` from `_apply()` would leave this test passing while reintroducing the original defect.",
+          "suggestion": "Add an integration test that applies a dated note and validates the resulting document using `entry_date()`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "plugins/shipwright-security/tests/test_pr_review_large_diff.py",
+          "line": 40,
+          "finding": "The fallback test mocks fetching and creates both commits in the current checkout. It would pass even if the implementation omitted the fetch entirely. It also does not verify that the checkout remains on the base commit.",
+          "suggestion": "Use separate repositories to exercise the actual fetch and assert that the checked-out commit remains unchanged.  Overall assessment: Ship-with-fixes. Both requested behaviors are implemented, but the whitespace regression and incomplete integration coverage warrant correction before release.  SHIPWRIGHT_VERDICT: revise",
+          "source": "external-review"
+        }
+      ],
+      "provider": "codex",
+      "completed_at": "2026-12-25T11:05:32.084502+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- Category: bug\n  Severity: medium\n  File: plugins/shipwright-security/scripts/lib/pr_review_gh.py — `_diff_with_git` (fetch line)\n  Finding: The fallback fetches both `merge_base` and `head` from `https://github.com/{repo}.git`, i.e. the *base* repo only. For a PR from a fork, `pull[\"head\"][\"sha\"]` names an object that does not exist in the base repository, so `git fetch` fails (\"no such object\") and the review stops — exactly the situation the change is meant to fix. The compare API works cross-fork, but the fetch does not.\n  Suggestion: Fetch `head` from `pull[\"head\"][\"repo\"][\"full_name\"]`'s remote URL (falling back to `repo` when `head.repo` is null for same-repo branches), and keep fetching `merge_base` from the base repo (or fetch head from the head repo's full clone which also contains merge_base).\n\n- Category: test\n  Severity: medium\n  File: shared/tests/test_doc_inbox.py — new `test_a_rule_line_carries_no_parenthesised_date`\n  Finding: The test exercises `doc_inbox_text.undated` directly, but the spec behaviour is \"a rule line written from a note carries no parenthesised date\" — that is enforced by the one-line change in `doc_inbox._apply`. Deleting `undated(...)` from `_apply` leaves every test green while the shipped rule lines regress. The ledger claims this behaviour is \"tested\" but the wiring is untested.\n  Suggestion: Add one test that goes through `doc_inbox._apply` (or whatever the public apply path is) with a bullet whose `rule_text` contains `(2026-12-06)` and asserts the written line passes `entry_date`.\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/lib/doc_inbox_text.py — `_DATED_GROUP`\n  Finding: `[^()]*?` cannot see through one level of nesting. `(see ADR-7 (2026-01-01))` is left untouched (outer parens contain parens, inner parens are just a bare date but sit inside the un-matched outer group), so the written rule line still carries a parenthesised date and the agent-docs test would reject it.\n  Sugge […truncated]\n\n[openai] - **Category:** regression\n- **Severity:** medium\n- **File:** `shared/scripts/lib/doc_inbox_text.py:46`\n- **Finding:** `\" \".join(...split())` normalizes whitespace throughout every rule, including rules without dates. This can alter significant whitespace inside quoted strings, regular expressions, and inline code.\n- **Suggestion:** Restrict whitespace cleanup to the locations where date groups are removed.\n\n- **Category:** test\n- **Severity:** medium\n- **File:** `shared/tests/test_doc_inbox.py:223`\n- **Finding:** The test exercises `undated()` directly. Removing the call to `undated()` from `_apply()` would leave this test passing while reintroducing the original defect.\n- **Suggestion:** Add an integration test that applies a dated note and validates the resulting document using `entry_date()`.\n\n- **Category:** test\n- **Severity:** medium\n- **File:** `plugins/shipwright-security/tests/test_pr_review_large_diff.py:40`\n- **Finding:** The fallback test mocks fetching and creates both commits in the current checkout. It would pass even if the implementation omitted the fetch entirely. It also does not verify that the checkout remains on the base commit.\n- **Suggestion:** Use separate repositories to exercise the actual fetch and assert that the checked-out commit remains unchanged.\n\n**Overall assessment:** Ship-with-fixes. Both requested behaviors are implemented, but the whitespace regression and incomplete integration coverage warrant correction before release.\n\nSHIPWRIGHT_VERDICT: revise",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-25T11:05:31.635609+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "81898a061a20879d82d46e38c227377bf3cb8de7",
+      "payload_sha256": "416921979e8515a2ef34c880fe725b72772c1453c23834b669dc71b22d683271",
+      "payload_reviewed_commit": "81898a061a20879d82d46e38c227377bf3cb8de7"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-25T11:05:32.694191+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "close-missing",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-25T11:05:32.694191+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "close-missing",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}
