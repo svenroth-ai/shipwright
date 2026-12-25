@@ -24,7 +24,7 @@ pytestmark = pytest.mark.covers("FR-01.09")
     ("x (decided, 2026-12-09 (PR 12)).", "x [decided, 2026-12-09 [PR 12]]."),
     ("x (open 2026-12-09 (y)", "x [open 2026-12-09 [y]"),
     ("x (open 2026-12-09", "x [open 2026-12-09"),
-    ("see [spec](planning/2026-12-25-x.md).", "see spec `planning/2026-12-25-x.md`."),
+    ("see [spec](notes/2026-12-25-x.md).", "see spec `notes/2026-12-25-x.md`."),
 ])
 def test_a_rule_line_carries_no_parenthesised_date(text: str, expected: str) -> None:
     out = doc_inbox_text.undated(text)
