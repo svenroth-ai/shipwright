@@ -1,0 +1,55 @@
+{
+  "run_id": "iterate-2026-12-25-release-notes-large-review",
+  "date": "2026-12-25T11:49:56.617957Z",
+  "event_at": "2026-12-25T09:55:22.440937+00:00",
+  "type": "bug",
+  "complexity": "small",
+  "prior_source": "default",
+  "branch": "iterate/release-notes-and-large-review",
+  "spec": ".shipwright/planning/iterate/2026-12-25-release-notes-large-review.md",
+  "tests_passed": true,
+  "adr": "iterate-2026-12-25-release-notes-large-review",
+  "declared_removals": [],
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "risk_flags": [
+    "touches_ci_supplychain"
+  ],
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "A rule line carries no parenthesised date",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_doc_inbox_undated.py::test_applying_a_dated_note_writes_an_undated_rule"
+      },
+      {
+        "behavior": "Above 300 files the diff is computed with git",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-security/tests/test_pr_review_large_diff.py::test_a_diff_github_refuses_for_its_file_count_is_computed_with_git"
+      },
+      {
+        "behavior": "Other diff failures stop the review",
+        "disposition": "tested",
+        "evidence": "plugins/shipwright-security/tests/test_pr_review_large_diff.py::test_any_other_diff_failure_still_stops_the_review"
+      }
+    ],
+    "counts": {
+      "testable": 3,
+      "tested": 3,
+      "untestable": 0,
+      "untested_testable": 0
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run python .shipwright/runs/iterate-2026-12-25-release-notes-large-review/probe.py",
+    "exit_code": 0,
+    "tests_run": 1,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\release-notes-and-large-review\\.shipwright\\runs\\iterate-2026-12-25-release-notes-large-review\\surface_verification.log",
+    "timestamp": "2026-12-25T11:49:54.176Z",
+    "attempts": 1
+  }
+}
