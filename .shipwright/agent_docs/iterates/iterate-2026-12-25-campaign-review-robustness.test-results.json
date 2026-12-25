@@ -4,9 +4,9 @@
     "date": "2026-12-25",
     "unit": {
       "status": "passed",
-      "passed": 34305,
+      "passed": 34306,
       "skipped": 108,
-      "total": 34413
+      "total": 34414
     },
     "integration": {
       "status": "not_run"
@@ -51,11 +51,17 @@
           "behavior": "A removal unit may add only its own spec",
           "disposition": "tested",
           "evidence": "shared/tests/test_campaign_review_recovery.py::test_a_removal_unit_may_add_only_its_own_specification"
+        },
+        {
+          "behavior": "Bind, review and candidate check compose on an ignored spec",
+          "category": "integration",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_campaign_review_recovery_integration.py::test_a_unit_with_an_ignored_spec_is_bound_reviewed_and_cleared"
         }
       ],
       "counts": {
-        "testable": 5,
-        "tested": 5,
+        "testable": 6,
+        "tested": 6,
         "untestable": 0,
         "untested_testable": 0
       }
@@ -66,7 +72,7 @@
       "exit_code": 0,
       "tests_run": 37,
       "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-review-robustness\\.shipwright\\runs\\iterate-2026-12-25-campaign-review-robustness\\surface_verification.log",
-      "timestamp": "2026-12-25T15:44:57.048Z",
+      "timestamp": "2026-12-25T16:09:10.324Z",
       "attempts": 1
     }
   },
@@ -78,7 +84,7 @@
   },
   "source_state": {
     "run_id": "iterate-2026-12-25-campaign-review-robustness",
-    "commit": "8ef10a3d955f80bbb806c467d8be79dc36f4d9a0",
+    "commit": "0d769b54b5f22ef82283a320ff6a3b6fa27efa90",
     "dirty": false,
     "base": null,
     "release": null

@@ -1,7 +1,7 @@
 {
   "run_id": "iterate-2026-12-25-campaign-review-robustness",
-  "date": "2026-12-25T15:45:01.058241Z",
-  "event_at": "2026-12-25T11:49:57.117280+00:00",
+  "date": "2026-12-25T16:09:13.624630Z",
+  "event_at": "2026-12-25T15:45:01.474757+00:00",
   "type": "bug",
   "complexity": "small",
   "prior_source": "history",
@@ -42,11 +42,17 @@
         "behavior": "A removal unit may add only its own spec",
         "disposition": "tested",
         "evidence": "shared/tests/test_campaign_review_recovery.py::test_a_removal_unit_may_add_only_its_own_specification"
+      },
+      {
+        "behavior": "Bind, review and candidate check compose on an ignored spec",
+        "category": "integration",
+        "disposition": "tested",
+        "evidence": "shared/tests/test_campaign_review_recovery_integration.py::test_a_unit_with_an_ignored_spec_is_bound_reviewed_and_cleared"
       }
     ],
     "counts": {
-      "testable": 5,
-      "tested": 5,
+      "testable": 6,
+      "tested": 6,
       "untestable": 0,
       "untested_testable": 0
     }
@@ -57,7 +63,7 @@
     "exit_code": 0,
     "tests_run": 37,
     "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-review-robustness\\.shipwright\\runs\\iterate-2026-12-25-campaign-review-robustness\\surface_verification.log",
-    "timestamp": "2026-12-25T15:44:57.048Z",
+    "timestamp": "2026-12-25T16:09:10.324Z",
     "attempts": 1
   }
 }
