@@ -32,3 +32,4 @@ same change reads as a deletion (ordinary commands cannot be told apart from che
 
 Heredoc bodies are not read. A quoted string spanning several lines is not recognised: a
 tag inside it is read as real.
+The requirement split tool also rewrites a moved tag that sits inside a heredoc body.

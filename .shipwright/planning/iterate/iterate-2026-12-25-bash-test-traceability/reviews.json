@@ -40,15 +40,57 @@
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "pending",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 4,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "hidden coupling & blast radius",
+          "file": "shared/scripts/lib/fr_cluster_evidence.py",
+          "line": null,
+          "finding": "Claim under doubt: A project that has NOT opted in behaves exactly as before ('Without the switch, shell scripts are not read') — The switch only guards the compliance collector (io.shell_suffixes). shared/scripts/lib/fr_cluster_evidence.py adds '.sh' to _SRC_EXTS, and holds_tags() accepts EVERY .sh file in the repo; neither reads traceability.shell_tests. Three consumers change for every project: (1) plugins/shipwright-compliance/scripts/audit/group_i_clusters.py:62 (audit I10, reused by I11) calls collect_evidence(), so a '# @covers FR-01.11/AC21' above a check line now counts as test evidence and can change the splittable / no-evidence verdicts, while the manifest of the same project shows no such link. (2) fr_cluster_report.py:34 changes the same way. (3) fr_split.py plan() walks all .sh files: '--apply' rewrites tags in shell scripts of a non-opted project, and a non-UTF-8 .sh anywhere that mentions the source FR, even in an ordinary comment, now yields the hard problem 'is not UTF-8 and names FR-..' (line 188), exit 1, blocking a split that worked before. An opted-in project also diverges: these tools read .sh outside the scanned test roots, which the collector never links. test_shell_tag_gates.py::test_the_split_tool_reads_and_rewrites_shell_tags runs on a tmp project with no config, so it locks in the un-gated behaviour.",
+          "suggestion": "Read traceability.shell_tests in collect_evidence/_walk/plan and skip .sh when it is not true, with a test on a non-opted project; or state in the spec, AC32 and the guide that the split and cluster tools always read shell tags.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": "shared/scripts/tools/verifiers/_tag_binding_identity.py",
+          "line": null,
+          "finding": "Claim under doubt: An opted-in project gets no false gate block: two checks with one label merely 'share one result' — body_digests() now returns one digest per matching .sh line, but sibling_tag_sets() was not extended and returns None for .sh (_tag_binding_identity.py:68-77). In _tag_binding_core._touch, a newly added or edited tagged label that occurs twice gives len(after) > 1 and calls _ambiguous(); tags is None, so the 'all siblings carry the same tags -> warning only' branch can never be taken and a hard 'ambiguous-name' finding is raised. Concrete case: if/else branches that each contain '# @covers FR-01.01' above check 'symlink refused' ... . The same shape in Python or TS only warns. The message is also wrong: it claims one is untagged or the tags differ. Because check_lines matches any command, a tagged check 'setup' plus an ordinary log 'setup' in the same file also blocks. The spec limitation mentions a shared result, not a blocked merge.",
+          "suggestion": "Add a .sh branch to sibling_tag_sets that returns one tag set per occurrence of the label, and test it through evaluate(); or document that a duplicated label blocks the gate.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "boundary & contract",
+          "file": "shared/scripts/lib/fr_tag_grammar_shell.py",
+          "line": null,
+          "finding": "Claim under doubt: Only real checks bind, so an opted-in project gets no false links and no false gate block — parse_shell and check_lines are purely line based and have no heredoc or multi-line-string state. A Bash suite that writes a fixture script, e.g. cat > \"$tmp/s.sh\" <<'EOF' / # @covers FR-99.01 / check 'x' true / EOF, has that heredoc text read as a real tag. FR-99.01 becomes an orphan and _flag_tags raises a hard 'unresolved-tag'; a malformed or label-less sample raises a hard 'invalid-tag'; a live FR id gets a link to a check that does not exist in that file (shown not_run, so no false pass unless a report carries the same file and label). Neither finding kind is exemptable (_EXEMPTABLE is only untagged-added / untagged-modified). The 'fixtures' path fence does not help because the text sits inside the suite file. The Python parser avoids this because string content never binds. This is not among the listed limitations.",
+          "suggestion": "Skip heredoc bodies (<<WORD, <<-WORD, quoted WORD) in both parse_shell and check_lines and test it; or list it as a known limitation with the workaround.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "boundary & contract",
+          "file": "shared/scripts/tools/verifiers/_layer_coverage_removal.py",
+          "line": null,
+          "finding": "Claim under doubt: A moved shell check that lost its tag is caught when its requirement is removed — _classify_removed_test takes the name with test_id.partition('::') but compares it with u.rsplit('::', 1)[-1]. Shell labels are free text: for check 'hook::blocks secrets' the name is 'hook::blocks secrets' while the head side yields 'blocks secrets', so they never match. If git does not detect the file rename, the move plus lost tag reads as 'deleted at head'. For untagged Python/TS tests the same-file rule is a second net; this change deliberately switches that rule off for shell checks.",
+          "suggestion": "Compare with u.partition('::')[2] for shell ids, or reject labels containing '::' as invalid tags.",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": null,
+      "completed_at": "2026-12-25T19:49:30.042383+00:00",
       "disposition": null,
-      "recorded_by": null,
-      "parse_status": null,
-      "raw_excerpt": null
+      "recorded_by": "doubt-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "77240202f3f451112adda452ca25317198169459",
+      "payload_sha256": "235f49de9ea7871827cfa9ae2cc73df9a7ae33e7e1e6fcf7aa60fe00ff082bee",
+      "payload_reviewed_commit": "77240202f3f451112adda452ca25317198169459"
     },
     "external_code": {
       "review_type": "external_code",

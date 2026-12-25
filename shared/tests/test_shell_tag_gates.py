@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -15,6 +17,7 @@ from lib.fr_cluster_evidence import collect_evidence  # noqa: E402
 from lib.fr_split_tags import rewrite_tags  # noqa: E402
 from lib.fr_tag_grammar_shell import check_lines, parse_shell  # noqa: E402
 from tools import fr_split  # noqa: E402
+from verifiers._layer_coverage_regen import clear_regen_cache, regenerate_base_head  # noqa: E402
 from verifiers._layer_coverage_removal import evaluate_removal  # noqa: E402
 from verifiers._tag_binding_identity import body_digests, sibling_tag_sets  # noqa: E402
 
@@ -42,6 +45,8 @@ def test_an_unrelated_new_command_does_not_block_a_real_removal():
     assert evaluate_removal(base, head).hard == []
     moved = {"requirements": _req("removed", []), "shell_checks": ["qa/t.sh::blocks"]}
     assert evaluate_removal(base, moved).hard
+    python = {"requirements": _req("active", ["tests/test_a.py::blocks"])}
+    assert evaluate_removal(python, moved).hard == []
 
 
 @COVERS
@@ -68,6 +73,34 @@ def test_a_moved_check_with_a_double_colon_in_its_label_is_still_seen():
     base = {"requirements": _req("active", ["tests/s.sh::hook::blocks"])}
     head = {"requirements": _req("removed", []), "shell_checks": ["qa/t.sh::hook::blocks"]}
     assert evaluate_removal(base, head).hard
+
+
+@COVERS
+def test_switching_shell_tests_off_cannot_hide_the_base_links(tmp_path):
+    def git(*args: str) -> str:
+        done = subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                               "-c", "commit.gpgsign=false", *args], capture_output=True, text=True, check=True)
+        return done.stdout.strip()
+
+    def write(rel: str, text: str) -> None:
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text(text, encoding="utf-8")
+
+    config = ".shipwright/config/shipwright_compliance_config.json"
+    write(".shipwright/planning/01-a/spec.md", "# Spec\n\n## Functional Requirements\n\n| ID | Priority | Requirement "
+          "| Description |\n|---|---|---|---|\n| FR-01.01 | Must | Guard | Block |\n")
+    write("tests/s.sh", "# @covers FR-01.01\ncheck 'blocks' true\n")
+    write(config, '{"traceability": {"shell_tests": true}}')
+    git("init", "-q", "-b", "main")
+    git("add", "-A")
+    git("commit", "-qm", "base")
+    git("checkout", "-qb", "work")
+    write(config, '{"traceability": {"shell_tests": false}}')
+    git("commit", "-qam", "switch off")
+    clear_regen_cache()
+    base, head, _renames = regenerate_base_head(tmp_path, git("rev-parse", "HEAD"), with_evidence=False)
+    for manifest in (base, head):
+        assert "tests/s.sh::blocks" in json.dumps(manifest["requirements"])
 
 
 @COVERS

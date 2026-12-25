@@ -138,9 +138,10 @@ def _classify_removed_test(
     new_untagged = [
         u for u in hx.untagged | hx.shell_checks
         if u not in base_ids and (
-            (u in hx.untagged and u.rsplit("::", 1)[0] in candidate_files)  # not any new shell command
-            or (name and u.rsplit("::", 1)[-1] == name)
-            or (name and u in hx.shell_checks and u.partition("::")[2] == name)  # labels are free text
+            (u in hx.untagged and (u.rsplit("::", 1)[0] in candidate_files
+                                   or (name and u.rsplit("::", 1)[-1] == name)))
+            # a shell command only stands in for a shell check of the same (free-text) label
+            or (u in hx.shell_checks and path.endswith(".sh") and u.partition("::")[2] == name)
         )
     ]
     if new_untagged:
