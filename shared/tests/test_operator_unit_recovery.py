@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
 import pytest
 
-import test_operator_unit_commands as base
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_operator_unit_commands as base  # noqa: E402
 
 
 @pytest.mark.covers("FR-01.29/AC146")
