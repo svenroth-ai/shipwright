@@ -30,7 +30,7 @@ from pathlib import Path
 from .atomic_write import durable_atomic_write
 from .doc_bullets import Bullet, TARGETS, bullets_dir, has_control, pending, routing_dir, visible
 from .doc_inbox_ledger import record_applied
-from .doc_inbox_text import RULES_HEADING, InboxError, add_rule_line, check_rule_text, check_section, propose, rule_text
+from .doc_inbox_text import RULES_HEADING, InboxError, add_rule_line, check_rule_text, check_section, propose, rule_text, undated
 from .file_lock import file_lock
 from .git_blob import GitReadError, blob_at
 
@@ -127,7 +127,9 @@ def _apply(root: Path, bullet: Bullet, record: dict, warnings: list[str]) -> dic
     answer = record["answer"]
     entry: dict = {"file": bullet.path.name, "answer": answer}
     if answer != "delete":
-        text = check_rule_text(str(record.get("rule_text") or "").strip() or rule_text(bullet))
+        text = check_rule_text(undated(str(record.get("rule_text") or "").strip() or rule_text(bullet)))
+        if not text:
+            raise InboxError("the note holds nothing but a date")
         heading = check_section(str(record.get("section") or ""))
         filename = TARGETS[bullet.target][0]
         line = f"- {text}"

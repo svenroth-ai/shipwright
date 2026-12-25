@@ -10,7 +10,7 @@ code and reads the PR API data plus the review record at the trusted head SHA.
 Stage 1 runs from the PR head and is never trusted. See B4.5 in
 `Spec/early-access-readiness-plan.md`.
 
-Steps: fetch the PR diff (`gh pr diff`) → load system+user prompts → POST to
+Steps: fetch the PR diff (`gh pr diff`; git above 300 files) → load system+user prompts → POST to
 OpenRouter (`/chat/completions`, strict JSON) → parse the decision → post a
 rendered comment + (best-effort) review state → exit per decision.
 

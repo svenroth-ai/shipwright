@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-25-release-notes-large-review",
+  "ci_supplychain_ack": {
+    "run_id": "iterate-2026-12-25-release-notes-large-review",
+    "paths_fingerprint": "62bf97899971f46974b961ec23679caab9b13f6aa33e513f7a5bb680f2e31598",
+    "consistent_with": "ADR-167",
+    "statement": "pr-review-run.yml changes in comments only: same base-only checkout, permissions, secrets and pinned actions. The reviewer it runs now fetches merge base and head as git objects when GitHub refuses the diff (more than 300 files), using gh as a per-command credential helper; nothing from the PR head is checked out or executed, and external diff and textconv are off.",
+    "ci_paths": [
+      ".github/workflows/pr-review-run.yml"
+    ],
+    "provenance": "worktree",
+    "provenance_ref": null
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "reviewed_commit": "81898a061a20879d82d46e38c227377bf3cb8de7",
+  "spec_citations": [],
+  "summary": "Both earlier AC-1 divergences are resolved. undated() now tests the text with a closing parenthesis added, so an unclosed dated group is rewritten before _apply appends the card mark. Nested groups fall back to square brackets throughout. After that fallback no opening parenthesis is left, so entry_date cannot match the written line, whichever answer was given. The spec (L15) now names the dated-link case, and the code matches it. A note that holds only a date stays waiting with a warning. AC-2 is unchanged and still met: the git fallback runs only on the file-count refusal, nothing of the PR is checked out, external diff and textconv are off, and every other failure still stops the review. No scope creep found. Checked by reading the code and diff at this commit; I did not run the tests. Code-reviewer may run next."
+}

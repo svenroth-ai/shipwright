@@ -1,0 +1,10 @@
+{"items": [
+ {"name": "Spec Compliance", "verdict": "pass", "note": "Both acceptance criteria are implemented, nothing beyond them."},
+ {"name": "Error Handling", "verdict": "pass", "note": "A failing fetch, merge base or diff raises; a note holding only a date stays waiting."},
+ {"name": "Security Basics", "verdict": "pass", "note": "Argument lists only, SHAs checked, nothing of the PR is checked out, diff drivers off, no stored credential."},
+ {"name": "Test Quality", "verdict": "pass", "note": "Real git diff, asserted fetch arguments, apply path covered."},
+ {"name": "Performance Basics", "verdict": "pass", "note": "The fallback runs only above 300 files."},
+ {"name": "Naming & Structure", "verdict": "pass", "note": "Changed source and test files stay within 300 lines."},
+ {"name": "Affected Boundaries", "verdict": "pass", "note": "gh and git boundary probed against the real release PR (707 files); the Actions job itself is first exercised by the next large PR."},
+ {"name": "Test Hygiene Probe", "verdict": "pass", "note": "No skips added."}
+]}

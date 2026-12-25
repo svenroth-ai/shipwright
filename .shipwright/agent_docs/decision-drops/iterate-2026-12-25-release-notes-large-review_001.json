@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-25-release-notes-large-review",
+  "date": "2026-12-25",
+  "section": "plugins/shipwright-security/scripts/lib/pr_review_gh.py",
+  "title": "PR Review computes the diff with git above 300 files",
+  "context": "GitHub serves no diff for a PR of more than 300 files, so the required review of the 0.39.0 release PR could not run.",
+  "decision": "Only for that refusal the reviewer fetches merge base and head as objects and runs git diff with external diff and textconv off; nothing is checked out.",
+  "consequences": "Release PRs are reviewed again, subject to the size cap. The privileged job now runs git fetch with a per-command credential helper.",
+  "rationale": "git gives the same diff format the parser already trusts.",
+  "rejected": "Rebuilding a diff from the files API: patches are missing for large files.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}
