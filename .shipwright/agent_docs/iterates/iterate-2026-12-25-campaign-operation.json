@@ -1,7 +1,7 @@
 {
   "run_id": "iterate-2026-12-25-campaign-operation",
-  "date": "2026-12-25T18:00:26.532648Z",
-  "event_at": "2026-12-25T15:45:01.474757+00:00",
+  "date": "2026-12-25T18:19:01.836672Z",
+  "event_at": "2026-12-25T18:00:27.137272+00:00",
   "type": "bug",
   "complexity": "medium",
   "prior_source": "history",
@@ -48,7 +48,7 @@
     "exit_code": 0,
     "tests_run": 27,
     "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-operation\\.shipwright\\runs\\iterate-2026-12-25-campaign-operation\\surface_verification.log",
-    "timestamp": "2026-12-25T18:00:22.776Z",
+    "timestamp": "2026-12-25T18:18:59.467Z",
     "attempts": 1
   }
 }
