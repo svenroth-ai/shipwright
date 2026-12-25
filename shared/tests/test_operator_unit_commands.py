@@ -73,6 +73,17 @@ def test_refusals_leave_the_spec_alone(tmp_path, monkeypatch, unit_env, typed, r
     assert spec.read_text(encoding="utf-8") == SPEC
 
 
+@pytest.mark.covers("FR-01.29/AC146")
+def test_a_second_confirmation_replaces_the_first(tmp_path, monkeypatch):
+    spec = tmp_path / "unit.md"
+    spec.write_text(SPEC, encoding="utf-8")
+    for level in ("trivial", "medium"):
+        _person(monkeypatch, level)
+        assert confirm_tool.main(["--spec", str(spec), "--level", level, "--reason", REASON]) == 0
+    assert spec.read_text(encoding="utf-8").count("Complexity confirmed:") == 1
+    assert _classify(tmp_path, spec)["estimate"] == "medium"
+
+
 def _git(cwd: Path, *args: str) -> str:
     return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
 
@@ -140,6 +151,19 @@ def test_hand_merge_is_recorded_with_the_review_state(tmp_path, monkeypatch, rev
 def test_open_pull_request_is_refused(tmp_path, monkeypatch):
     work, _ = _campaign(tmp_path, None)
     monkeypatch.setattr(mark_tool, "pull_request", lambda _cwd, _n: {"state": "OPEN", "mergeCommit": None})
+    _person(monkeypatch, "U1")
+    assert _mark(work) == 1
+    assert _row(work)["status"] == "failed"
+
+
+@pytest.mark.covers("FR-01.29/AC147")
+def test_another_units_pull_request_is_refused(tmp_path, monkeypatch):
+    work, merged = _campaign(tmp_path, None)
+    state = work / ".shipwright" / "loop_state.json"
+    state.write_text(state.read_text(encoding="utf-8").replace('"failed"', '"failed", "branch": "iterate/u1"'),
+                     encoding="utf-8")
+    monkeypatch.setattr(mark_tool, "pull_request", lambda _cwd, _n: {
+        "state": "MERGED", "mergeCommit": {"oid": merged}, "headRefName": "iterate/u2", "title": "other"})
     _person(monkeypatch, "U1")
     assert _mark(work) == 1
     assert _row(work)["status"] == "failed"

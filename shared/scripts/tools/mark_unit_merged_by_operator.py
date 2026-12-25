@@ -5,7 +5,7 @@
 
 Verifies the pull request is merged, marks the unit ``merged`` with its merge
 commit, notes whether the spec and code reviews were completed, clears the
-campaign's hard blocker and fast-forwards the campaign worktree.
+campaign's hard blocker and fast-forwards the campaign worktree. Safe to run again.
 Exit 0: done; 1: refused or failed; 2: usage.
 """
 
@@ -53,11 +53,19 @@ def review_state(cwd: Path, commit: str) -> str:
     return "missing"
 
 
+def unit_branch(worktree: Path, unit: str) -> str | None:
+    state = json.loads((worktree / ".shipwright" / "loop_state.json").read_text(encoding="utf-8"))
+    return next((u.get("branch") for u in state["units"] if u.get("id") == unit), None)
+
+
 def mark(worktree: Path, unit: str, number: int, operator: str, reason: str) -> str:
     pr = pull_request(worktree, number)
     commit = (pr.get("mergeCommit") or {}).get("oid")
     if pr.get("state") != "MERGED" or not commit:
         raise ValueError(f"pull request {number} is not merged")
+    branch = unit_branch(worktree, unit)
+    if branch and pr.get("headRefName") != branch:
+        raise ValueError(f"pull request {number} is from {pr.get('headRefName')}, unit {unit} builds on {branch}")
     require_person(unit, f"PR {number} ({pr.get('headRefName')}): {pr.get('title')}\n"
                    f"Mark unit {unit} merged at {commit[:12]}. Confirm no agent is still working on it.",
                    min_reason=reason)

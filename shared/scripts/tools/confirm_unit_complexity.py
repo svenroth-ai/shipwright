@@ -29,6 +29,7 @@ def confirm(spec: Path, level: str, reason: str) -> None:
     text = spec.read_text(encoding="utf-8-sig")
     require_person(level, f"{spec}\nConfirm this unit as {level}: {reason}", min_reason=reason)
     line = f"Complexity confirmed: {level} - {' '.join(reason.split())} ({date.today().isoformat()})\n\n"
+    text = re.sub(r"^Complexity confirmed:.*\n\n?", "", text, flags=re.MULTILINE)  # one confirmation at a time
     body = re.search(r"^## ", text, re.MULTILINE)
     at = body.start() if body else len(text)
     head = text[:at].rstrip("\n") + "\n\n" if at else ""
