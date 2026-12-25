@@ -4,16 +4,15 @@
   "reviews": {
     "self": {
       "review_type": "self",
-      "status": "not_applicable",
+      "status": "completed",
       "findings_count": 0,
       "findings": [],
       "provider": null,
-      "completed_at": "2026-12-25T14:45:31.598427+00:00",
-      "disposition": "closed by reason_code complexity-below-threshold",
-      "recorded_by": "close-missing",
+      "completed_at": "2026-12-25T14:45:41.177235+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
       "parse_status": null,
-      "raw_excerpt": null,
-      "reason_code": "complexity-below-threshold"
+      "raw_excerpt": null
     },
     "plan": {
       "review_type": "plan",
@@ -181,16 +180,39 @@
     },
     "doubt": {
       "review_type": "doubt",
-      "status": "not_applicable",
-      "findings_count": 0,
-      "findings": [],
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "hidden coupling",
+          "file": ".gitignore:302-307",
+          "line": null,
+          "finding": "Claim under doubt: The gitignore wording is corrected everywhere — Only the template got the new sentence. This repository's own managed block still says campaign dirs, including `sub-iterates/`, are 'local-only operational planning' and 'Keep them out of git', without saying that unit specs are force-added. The block's header describes the congruence check as covering rule lines, so a comment-only difference is not expected to fail it. Comment only: no behaviour is affected, and the constitution, which agents follow, is correct.",
+          "suggestion": "Copy the same two comment lines into the root .gitignore block, or accept it in one line.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "reversibility",
+          "file": ".shipwright/planning/iterate/2026-12-25-campaign-review-robustness.md:25",
+          "line": null,
+          "finding": "Claim under doubt: The decision covers campaigns whose unit specs were written under the old rule — The iterate spec's Limits line says the copied spec is as public as the repository, but does not record that the operator decided this, nor that specs written before this change may hold detail the old constitution allowed there. The first force-add in such a campaign publishes them without a prompt. This is a record gap, not a code defect, if the operator's decision was meant to include them.",
+          "suggestion": "Add one sentence to Limits or the decision drop: operator decision, 25 December 2026, unit specs are committed; pending specs of existing campaigns are checked for sensitive detail before their first bind.",
+          "source": "doubt-reviewer"
+        }
+      ],
       "provider": null,
-      "completed_at": "2026-12-25T14:45:31.598427+00:00",
-      "disposition": "closed by reason_code complexity-below-threshold",
-      "recorded_by": "close-missing",
-      "parse_status": null,
+      "completed_at": "2026-12-25T14:45:40.954784+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": "structured",
       "raw_excerpt": null,
-      "reason_code": "complexity-below-threshold"
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "1ef4876ba89d9b7c9af897cff1d372a19b596ea6",
+      "payload_sha256": "ac488dbf7d8e46ac95badc7b849119340497b844f0b7f38a85dc2bb134358110",
+      "payload_reviewed_commit": "1ef4876ba89d9b7c9af897cff1d372a19b596ea6"
     },
     "external_code": {
       "review_type": "external_code",
