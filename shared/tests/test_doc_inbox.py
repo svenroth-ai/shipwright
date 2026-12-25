@@ -16,6 +16,7 @@ if str(_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS))
 
 from lib import architecture_doc, doc_bullets, doc_inbox, doc_inbox_text  # noqa: E402
+from lib.agent_doc_budget import entry_date  # noqa: E402
 from tools import aggregate_decisions, route_bullets  # noqa: E402
 from tools.write_doc_bullet import write_doc_bullet  # noqa: E402
 
@@ -210,6 +211,17 @@ def test_the_listing_shows_proposal_and_answer(repo: Path, capsys: pytest.Captur
 ])
 def test_rule_wording_drops_anchor_date_and_pointer(target: str, text: str, expected: str) -> None:
     assert doc_inbox_text.rule_text(doc_bullets.Bullet(target, "k", text, Path("x.md"))) == expected
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("keep it. (iterate-2026-12-09-s1a-tag)", "keep it. [-> iterate-2026-12-09-s1a-tag]"),
+    ("(2026-12-06) Release audit runs first.", "Release audit runs first."),
+    ("decide from state (operator decision, 2026-12-09) here.", "decide from state [operator decision, 2026-12-09] here."),
+    ("no date (at all).", "no date (at all)."),
+])
+def test_a_rule_line_carries_no_parenthesised_date(text: str, expected: str) -> None:
+    out = doc_inbox_text.undated(text)
+    assert out == expected and entry_date(f"- {out}") is None
 
 
 def test_a_rule_is_never_written_into_imported_or_generated_text() -> None:

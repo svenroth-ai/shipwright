@@ -15,6 +15,7 @@ See `pr_review_diff_filter._split_sections` for why the fetch reads bytes.
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 
 __all__ = ["dismiss_pr_review", "fetch_pr_diff", "fetch_pr_head_sha",
@@ -39,8 +40,33 @@ def fetch_pr_diff(pr_number: int, repo: str) -> str:
     )
     if proc.returncode != 0:
         err = proc.stderr.decode("utf-8", "replace").strip()
+        if "maximum number of files" in err:  # GitHub serves no diff above 300 files (a release PR)
+            return _diff_with_git(pr_number, repo)
         raise RuntimeError(f"`gh pr diff` failed ({proc.returncode}): {err}")
     return proc.stdout.decode("utf-8", "replace")
+
+
+def _run(args: list[str]) -> bytes:
+    proc = subprocess.run(args, capture_output=True, timeout=300)
+    if proc.returncode != 0:
+        raise RuntimeError(f"`{' '.join(args[:3])}` failed ({proc.returncode}): {proc.stderr.decode('utf-8', 'replace').strip()}")
+    return proc.stdout
+
+
+def _diff_with_git(pr_number: int, repo: str) -> str:
+    """The same merge-base diff, computed by git from objects fetched into this (base) checkout.
+
+    Nothing of the PR is checked out, and external diff and textconv drivers are off, so no PR content runs.
+    """
+    pull = json.loads(_run(["gh", "api", f"repos/{repo}/pulls/{pr_number}"]))
+    base, head = pull["base"]["sha"], pull["head"]["sha"]
+    merge_base = _run(["gh", "api", f"repos/{repo}/compare/{base}...{head}", "--jq", ".merge_base_commit.sha"]).decode().strip()
+    if not all(re.fullmatch(r"[0-9a-f]{40}", sha) for sha in (merge_base, head)):
+        raise RuntimeError("cannot resolve the PR's merge base and head")
+    _run(["git", "-c", "credential.helper=!gh auth git-credential", "fetch", "--quiet", "--no-tags", "--depth=1",
+          f"https://github.com/{repo}.git", merge_base, head])
+    return _run(["git", "diff", "--no-ext-diff", "--no-textconv", "--no-color", "--src-prefix=a/", "--dst-prefix=b/",
+                 merge_base, head, "--"]).decode("utf-8", "replace")
 
 
 # `encoding=` rather than `text=True` on every call that carries a body: the

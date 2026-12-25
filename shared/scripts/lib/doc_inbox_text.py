@@ -15,6 +15,8 @@ CLOSED_SECTIONS = ("architecture updates", "convention updates", "learnings", "a
 _PATH_TOKEN = re.compile(r"`([\w.\-]+(?:/[\w.\-]+)+\.[A-Za-z]{1,6})`")
 _CHECKABLE = re.compile(r"\b(tests?|checks?|gates?|lint(?:er)?|hooks?|verifiers?|guards?)\b", re.IGNORECASE)
 _POINTER = re.compile(r"\s*\[?→\s*(?:decision_log|archive|ADR|iterate-|run_id)[^→]*$")
+_DATED_GROUP = re.compile(r"\(([^()]*?\d{4}-\d{2}-\d{2}[^()]*)\)")
+_RUN_ID = re.compile(r"iterate-\d{4}-\d{2}-\d{2}-[\w-]+")
 _SECTION_STOP = re.compile(r"^## (?:[^\n]*(?:Updates|Learnings)\s*$|Imported from )", re.IGNORECASE)
 
 
@@ -31,6 +33,17 @@ def rule_text(bullet: Bullet) -> str:
     if bullet.target == "learnings":
         body = re.sub(r"^[\w /\-]{1,30} — ", "", body)
     return _POINTER.sub("", body).strip() or bullet.text[2:].strip()
+
+
+def undated(text: str) -> str:
+    """``text`` without a parenthesised date, which the agent docs refuse: a run id stays as a ``[-> ...]``
+    pointer, a bare date goes, anything else keeps its words in brackets."""
+    def keep(match: re.Match) -> str:
+        inner = match.group(1).strip()
+        if _RUN_ID.fullmatch(inner):
+            return f"[-> {inner}]"
+        return "" if re.fullmatch(r"\d{4}-\d{2}-\d{2}", inner) else f"[{inner}]"
+    return " ".join(_DATED_GROUP.sub(keep, text).split())
 
 
 def propose(project_root: Path, bullet: Bullet) -> tuple[str, str]:
