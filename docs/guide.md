@@ -1984,6 +1984,8 @@ Every iterate run -- regardless of complexity -- ends with the same mandatory fi
 
 > **Autonomous delivery waits for a dependency, not a decision.** If an unrelated defect prevents delivery, file or reuse its triage card and record `blocked-by-dependency` with `record_hard_blocker.py --card <id>`; report that id and wait for the fix. A denied required action is `action-denied`. Continue any work the blocker does not prevent.
 
+> **Two campaign commands only you can run** (in your own terminal; both ask you to type a confirmation and need a reason). A unit stopped as *large* that you know is smaller: `uv run shared/scripts/tools/confirm_unit_complexity.py --campaign-worktree <path> --unit <id> --spec <unit spec> --level small --operator <name> --reason "..."`; risk checks still apply. A unit you merged by hand: `uv run shared/scripts/tools/mark_unit_merged_by_operator.py --campaign-worktree <path> --unit <id> --pr <number> --operator <name> --reason "..."` checks the pull request is merged and records whether the spec and code reviews were completed. Both reopen the stopped campaign (units that never started become pending again) and clear its blocker; then run the campaign again. The prompt stops accidents; it is not a security boundary.
+
 > **Branch-integration rule.** Use `git merge` (not `git rebase` / `gh pr merge --rebase`) for branches carrying `Run-ID:` commits. Rebase rewrites the Run-ID SHAs that the snapshot-provenance audit (Group E) follows via `git log --grep=Run-ID:` and can silently strip merge-bearing trailers. Recover an accidental rebase via `git reflog`.
 
 ### Degraded Mode

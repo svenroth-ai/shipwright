@@ -14,7 +14,6 @@ Exit 0: discarded; 1: refused; 2: usage. Never commits and records no verdict.
 from __future__ import annotations
 
 import argparse
-import os
 import sys
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -26,25 +25,19 @@ if str(_SCRIPTS_ROOT) not in sys.path:
 
 from lib.campaign_review_candidates import candidate_path  # noqa: E402
 from lib.file_lock import LockTimeout, file_lock  # noqa: E402
+from lib.operator_terminal import require_person  # noqa: E402
 from lib.review_discard import DISCARDED, has_usable_verdict, reads_as_rejection  # noqa: E402
 from lib.review_record_core import lock_path, new_record, read_record, record_dir, write_record  # noqa: E402
 from lib.review_rounds import NATIVE_REVIEWERS  # noqa: E402
 
-_MIN_REASON = 20
 def discard(root: Path, run_id: str, kind: str, pin: str, reason: str) -> None:
-    if os.environ.get("SHIPWRIGHT_LOOP_UNIT_ID") or not sys.stdin.isatty():
-        raise ValueError("a person runs this in their own terminal; an agent or campaign runner may not")
-    if len(reason.strip()) < _MIN_REASON:
-        raise ValueError(f"give a reason of at least {_MIN_REASON} characters")
     path = candidate_path(root, run_id, kind, pin)
     text = path.read_text(encoding="utf-8")
     if reads_as_rejection(text):
         raise ValueError("this reply reads as a rejection; it can never be set aside")
     if has_usable_verdict(kind, text, pin):
         raise ValueError("this reply carries a readable verdict; record it instead")
-    print(f"--- {path}\n{text}\n---\nReason: {reason}")
-    if input("Type DISCARD to set this reply aside: ").strip() != "DISCARD":
-        raise ValueError("not confirmed")
+    require_person("DISCARD", f"--- {path}\n{text}\n---\nReason: {reason}", min_reason=reason)
     record_dir(root, run_id).mkdir(parents=True, exist_ok=True)
     with file_lock(lock_path(root, run_id)):
         record = read_record(root, run_id) or new_record(run_id)

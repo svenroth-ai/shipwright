@@ -1,0 +1,3 @@
+{"items":[
+{"kind":"add","owner_fr":"FR-01.29","new_text":"Given a campaign unit stopped as large because of its wording, when a person confirms a smaller size with a reason, then the confirmation is recorded and the unit is classified at that size unless its declared level or a risk check requires more."},
+{"kind":"add","owner_fr":"FR-01.29","new_text":"Given a unit whose pull request a person merged by hand, when the person records it, then it counts as merged only if the pull request really is merged, the record says whether its reviews had been completed, and the campaign is no longer blocked."}]}

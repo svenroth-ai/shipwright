@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "### 1. Completed reviews can be incorrectly recorded as missing\n\n- **Category:** bug\n- **Severity:** medium\n- **File:line:** `shared/scripts/tools/mark_unit_merged_by_operator.py:53`\n- **Finding:** `review_state()` examines only review files changed between the merge commit and its first parent. For a rebase-merged PR containing multiple commits, completed review records introduced in earlier commits will be missed. This produces an inaccurate audit record and partially fails AC147.\n- **Suggestion:** Identify the unit's review records using the complete PR change set and inspect their contents at the merged revision. Add a multi-commit rebase-merge test.\n\n### 2. Size confirmation accepts units that were never escalated\n\n- **Category:** spec\n- **Severity:** medium\n- **File:line:** `shared/scripts/lib/loop_reopen.py:54`\n- **Finding:** `require_unbuilt()` accepts any unsuccessful or pending unit without a recorded commit. Consequently, confirming complexity for a unit that failed for an unrelated reason can requeue it and clear the campaign blocker. The test fixtures reinforce this behavior by using failed units without an escalation reason.\n- **Suggestion:** Require a recorded complexity escalation or evidence of a previous confirmation awaiting recovery. Test that unrelated failures are refused.\n\n### 3. Failed fetch can leave the campaign behind the recorded merge\n\n- **Category:** bug\n- **Severity:** medium\n- **File:line:** `shared/scripts/tools/mark_unit_merged_by_operator.py:116`\n- **Finding:** A failed fetch is treated as a warning. The command subsequently marks the unit merged, reopens the campaign and clears its blocker. The final fast-forward can succeed against a stale remote-tracking reference, allowing dependent units to proceed without the merged changes.\n- **Suggestion:** Require a successful fetch and verify that the recorded merge commit is an ancestor of the updated campaign worktree before reopening the campaign.\n\n### 4. Campaign board update failures return success\n\n- **Category:** bug\n- **Severity:** medium\n- **File:line:** `shared/scripts/tools/mark_unit_merged_by_operator.py:84`\n- **Finding:** A missing campaign board, missing update script or unsuccessful board update produces only a warning. The command can exit successfully while the board still reports the unit as incomplete, leaving campaign records inconsistent and requiring additional operator intervention.\n- **Suggestion:** Propagate board update failures into the cleanup result and allow the operator to retry the command. Add a test covering a failed board update.\n\n**Overall assessment: ship-with-fixes.** The approach implements the main operator workflows and TMPDIR guidance, but recovery eligibility, review accuracy and campaign state consistency need correction before shipping.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "## Findings\n\n- Category: bug\n  Severity: medium\n  File: shared/scripts/lib/loop_reopen.py \u2014 `old_unit_checkout`\n  Finding: If the campaign worktree has no `origin` remote (or no `refs/remotes/origin/HEAD`), `symbolic-ref` fails and the code falls back to `origin/main`; `git rev-list origin/main..HEAD` then errors, and the nonzero return code is interpreted as \"holds uncommitted or committed work\" \u2014 a false refusal with a misleading message. The same happens if the leftover path exists but is not a valid git worktree (stale directory): `status`/`rev-list` fail and the operator is told the attempt \"holds work\" when it holds nothing.\n  Suggestion: Distinguish command failure from actual work: check `returncode` separately and, when a probe command itself fails, report \"cannot inspect the leftover checkout at <path>; remove it yourself\" instead of asserting it holds work.\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/lib/loop_reopen.py \u2014 `require_unbuilt`\n  Finding: A unit with status `pending` passes `require_unbuilt`, so `confirm_unit_complexity.py` can \"confirm\" a unit that never escalated (it isn't stopped). Harmless in effect, but it violates the command's own contract (\"a stopped unit that was never built\") and lets a confirmation line be written into any pending unit's spec, including in a campaign whose other units are all merely pending (so `require_stopped` doesn't catch it).\n  Suggestion: Restrict `require_unbuilt` to `failed` and `held`/`swept_never_started` rows, dropping the bare `pending` case.\n\n- Category: test\n  Severity: low\n  File: shared/tests/test_operator_unit_commands.py \u2014 `_campaign` / `pull_request` monkeypatching\n  Finding: Every hand-merge test replaces `pull_request` with a stub, so the real `gh pr view` invocation (JSON shape, error path, the `state != \"MERGED\"` guard against real `gh` output) is never exercised; a wrong `--json` field name would still pass the suite. The reopen/review-state/board logic is well covered, though.\n  Suggestion: Add at least one test that runs `pull_request` against a stubbed `gh` executable on PATH (or asserts the exact `gh` argv) so the field names are pinned.\n\n- Category: edge-case\n  Severity: low\n  File: shared/scripts/tools/mark_unit_merged_by_operator.py \u2014 `review_state`\n  Finding: `git diff {commit}^1 {commit}` on a squash merge shows only files the PR changed, which is correct; but for a *merge commit* (true merge), `^1` is the base branch and the diff includes only the PR's changes \u2014 correct too. However, when the merge commit's first parent is not the branch the campaign worktree has fetched (the pre-prompt `git fetch` failure is only warned about), `git show {commit}:{path}` silently produces empty stdout and every record degrades to `unknown`, which is then recorded as a fact in the audit reason. This is disclosed behavior (\"review state is a recorded fact, not a verdict\") and the fetch failure is warned, so acceptable \u2014 but consider making the fetch failure fail the command instead, since the whole point of the command is to record review state accurately.\n\n## Positive notes\n\n- Spec coverage is genuine: AC146 (confirmation overrides keyword/history but not declared level or risk floors \u2014 both tested), AC147 (merged-PR-only guard, branch-mismatch guard, review state, blocker clear, reopen-and-requeue proven end-to-end by an actual `next-batch` claim), and the TMPDIR refusal now names the way out with a matching test update. The stale-state re-reads after the interactive prompt and the \"campaign changed while typing\" refusals are tested, including the race where `input` mutates state mid-prompt.\n- `strip_confirmation`/`parse_confirmed_complexity` correctly confine confirmation to the spec header, and header-replacement without touching the body is tested.\n- `discard_review_candidate.py` refactor to the shared `require_person` preserves behavior.\n\nOverall: ship-with-fixes is overstating it \u2014 the two commands implement the acceptance criteria with unusually thorough behavioral tests; the findings above are edge-case hardening (misleading refusal message in no-origin repos, `pending` units passing the stopped-unit check) worth fixing but not blocking.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-25-campaign-operation",
+    "at": "2026-12-25T17:27:05.214250+00:00"
+  },
+  "verdicts": {
+    "openai": "revise",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=revise"
+  }
+}

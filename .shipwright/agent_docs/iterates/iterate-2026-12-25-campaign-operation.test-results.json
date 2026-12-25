@@ -1,0 +1,77 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-25-campaign-operation",
+    "date": "2026-12-25",
+    "unit": {
+      "status": "passed",
+      "passed": 34333,
+      "skipped": 108,
+      "total": 34441
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "A confirmed size replaces the wording estimate",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_operator_unit_commands.py::test_confirmed_size_replaces_the_wording_estimate"
+        },
+        {
+          "behavior": "A hand merge is recorded with its review state",
+          "disposition": "tested",
+          "evidence": "shared/tests/test_operator_unit_commands.py::test_hand_merge_is_recorded_with_the_review_state"
+        },
+        {
+          "behavior": "A reopened campaign claims the next unit through the real claim tool",
+          "disposition": "tested",
+          "category": "integration",
+          "evidence": "shared/tests/test_operator_unit_commands.py::test_a_finalized_campaign_claims_the_next_unit_after_a_hand_merge"
+        }
+      ],
+      "counts": {
+        "testable": 3,
+        "tested": 3,
+        "untestable": 0,
+        "untested_testable": 0
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run python .shipwright/runs/iterate-2026-12-25-campaign-operation/probe.py",
+      "exit_code": 0,
+      "tests_run": 27,
+      "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\campaign-operation\\.shipwright\\runs\\iterate-2026-12-25-campaign-operation\\surface_verification.log",
+      "timestamp": "2026-12-25T18:18:59.467Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-25-campaign-operation",
+    "commit": "4cea6ce478f5ca5a9f317bef6d57fd84393e47b4",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}

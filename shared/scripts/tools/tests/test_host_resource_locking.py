@@ -209,5 +209,5 @@ def test_posix_fallback_rejects_arbitrary_private_tmpdir(tmp_path, monkeypatch):
     monkeypatch.delenv("XDG_RUNTIME_DIR", raising=False)
     monkeypatch.setenv("TMPDIR", str(arbitrary))
     monkeypatch.setattr(lease, "_posix_shared_temp_root", lambda: approved)
-    with pytest.raises(lease.HostLeaseError, match="untrusted TMPDIR"):
+    with pytest.raises(lease.HostLeaseError, match="untrusted TMPDIR.*unset TMPDIR"):
         lease._private_location()

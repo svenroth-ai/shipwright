@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "**Findings**\n\n1. **Category: security / Severity: high** \u2014 \"Agents and campaign runners cannot confirm through the command\" is an acceptance criterion, but item 1 has no enforcement mechanism. The plan relies on a human-typed line in the unit spec header; `classify_complexity.py` presumably can't distinguish who wrote it, and if any agent/tool can edit the spec file, the confirmation is spoofable. The plan needs an explicit identity gate (e.g., require the confirmation to come through an operator-authenticated path, or at minimum verify the commit author / that the write went through an audited operator command rather than the spec file directly).\n   **Suggestion:** Define what enforces \"person-only\" \u2014 e.g., the confirmation must be recorded via an audited operator command that writes a signed/attributed entry, not free text that any spec-editing agent can add.\n\n2. **Category: approach / Severity: medium** \u2014 \"Keyword and history estimates no longer raise it; declared level and risk floors still do\" is a subtle precedence rule buried inside `classify_complexity.py`. Confirm this is implemented as \"confirmation overrides the escalation *estimate* only, while floors remain max(confirm, floor)\" \u2014 otherwise a confirmed \"small\" could silently bypass a declared-large floor. The plan states the intent but the plan should call out that this is a merge-with-floors, not a replacement, so the reviewer of the change doesn't miss it.\n   **Suggestion:** Add an explicit test case: confirmed small + declared large + risky keyword \u21d2 large.\n\n3. **Category: edge-case / Severity: medium** \u2014 Item 2 bundles four operations (verify MERGED, mark, read reviews.json, clear blocker, fast-forward). Failure between steps leaves state inconsistent (e.g., marked but blocker not cleared, or worktree behind after partial failure). Also: what happens if the PR is MERGED but reviews.json shows neither review ran \u2014 the plan says \"naming whether spec and code reviews were completed,\" but does the command still succeed and record \"no review ran\"? Acceptance implies yes; confirm that's the designed behavior, including the case where reviews.json is missing entirely.\n   **Suggestion:** Sequence so the audited mark happens last (after all verification and bookkeeping), and specify behavior for missing/incomplete reviews.json.\n\n4. **Category: risk / Severity: medium** \u2014 Fast-forwarding the campaign worktree during `mark_unit_merged_by_operator` can fail if the worktree is dirty or mid-operation by a runner. Unhandled, this either aborts the whole command after the mark already ran (inconsistent) or silently skips the fast-forward.\n   **Suggestion:** Check worktree cleanliness first; on fast-forward failure after marking, exit with a clear message rather than crashing, and make re-running idempotent.\n\n5. **Category: edge-case / Severity: low** \u2014 The confirmation marker format `Complexity confirmed: <level> - <reason> (date)` is free-text parsed from a header. Parsing edge cases: a reason containing \" - \" or \"(date)\", multi-line specs, duplicate confirmations, or an agent echoing the phrase in generated docs. A regex with one canonical position/shape plus a \"last confirmation wins or reject duplicates\" rule would be cheap insurance.\n   **Suggestion:** Anchor the parse to the header region, document duplicate handling.\n\n6. **Category: approach / Severity: low** \u2014 Item 3 (shared terminal prompt lib) is fine, but verify the existing discard command's prompt behavior isn't changed for non-TTY or scripted callers \u2014 the prompt must not hang when invoked from automation. The spec notes the prompt is a guard, not a boundary; make sure piping/closed stdin degrades to refusal, not a block.\n   **Suggestion:** Add a non-interactive test for the refactored prompt.\n\n7. **Category: edge-case / Severity: low** \u2014 Item 4 (TMPDIR message) is trivial but confirm the message actually names the actionable escape (e.g., the supported way to relocate the working tree), not just \"TMPDIR rejected.\"\n\n**Overall assessment:** The approach is sound and well-scoped, but the person-only enforcement for complexity confirmation is currently just an assumption and needs a concrete mechanism, and the multi-step merge command needs ordering/idempotency for partial failure.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "### 1. Validate complexity confirmations against safety floors\n\n- **Category:** approach\n- **Severity:** medium\n- **Finding:** A confirmation below the declared complexity or applicable risk floor could be accepted while leaving the effective classification unchanged.\n- **Suggestion:** Validate the requested level before writing the confirmation and report the effective complexity to the operator.\n\n### 2. Ensure confirmations are unambiguous\n\n- **Category:** edge-case\n- **Severity:** medium\n- **Finding:** Repeated confirmations, malformed header entries or subsequent changes to the unit specification could leave an outdated override active.\n- **Suggestion:** Maintain a single canonical confirmation entry, validate its level and reason, and define when specification changes invalidate it.\n\n### 3. Verify pull request identity\n\n- **Category:** risk\n- **Severity:** high\n- **Finding:** Checking that a pull request is merged is insufficient to establish that it belongs to the specified campaign unit.\n- **Suggestion:** Verify the PR's association with the unit, repository and intended target branch before updating campaign state.\n\n### 4. Handle partial completion and retries\n\n- **Category:** risk\n- **Severity:** high\n- **Finding:** Marking the unit, clearing the blocker and fast-forwarding the worktree are separate operations. A failure between them could leave the campaign inconsistent.\n- **Suggestion:** Make the command safely retryable, verify worktree synchronization prerequisites and clear the matching blocker only after all required operations succeed.\n\n### 5. Establish reliable review evidence\n\n- **Category:** edge-case\n- **Severity:** medium\n- **Finding:** A missing, malformed or outdated `reviews.json` could produce misleading review completion records.\n- **Suggestion:** Read review evidence from the merged revision, validate its association with the unit and explicitly record unavailable or unverified review evidence.\n\n### 6. Enforce interactive confirmation\n\n- **Category:** security\n- **Severity:** medium\n- **Finding:** The shared terminal prompt needs explicit behavior for non-interactive execution, redirected input and existing automated callers.\n- **Suggestion:** Require interactive confirmation for the new operator commands, fail closed when unavailable and preserve the existing discard command's behavior. Document the terminal check as an accident guard.\n\n### 7. Make the TMPDIR remedy actionable\n\n- **Category:** approach\n- **Severity:** low\n- **Finding:** The plan does not specify the recovery instruction.\n- **Suggestion:** State the supported method for restoring an acceptable temporary directory configuration without weakening the existing rejection logic.\n\n### Overall assessment\n\nThe approach is proportionate and appropriately reuses existing campaign infrastructure. Pull request identity verification, retry safety and reliable review evidence need explicit treatment before implementation.\n\nSHIPWRIGHT_VERDICT: revise",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "iterate",
+  "capture": {
+    "run_id": "iterate-2026-12-25-campaign-operation",
+    "at": "2026-12-25T17:04:37.071575+00:00"
+  },
+  "verdicts": {
+    "glm": "revise",
+    "openai": "revise"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=revise, openai=revise"
+  }
+}

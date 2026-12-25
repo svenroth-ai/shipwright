@@ -62,7 +62,7 @@ uv run "{plugin_root}/scripts/lib/classify_complexity.py" \
   --project-root "{project_root}" --message "$(cat {sub_iterate_spec})" --spec "{sub_iterate_spec}"
 ```
 
-**If complexity == "large":** STOP immediately. Return the escalation
+**Never write a `Complexity confirmed:` line.** **If complexity == "large":** STOP immediately. Return the escalation
 result-JSON (exact shape: Output → Escalation below).
 
 ### Step 3: Build
@@ -378,7 +378,7 @@ Escalation — Step 2 (complexity large):
 {
   "sub_iterate_id": "{sub_iterate_id}",
   "status": "escalated",
-  "reason": "Complexity classified as large — requires manual intervention or split",
+  "reason": "Classified large: split the unit, or a person confirms a smaller size with shared/scripts/tools/confirm_unit_complexity.py",
   "reason_code": "complexity_large",
   "detected_complexity": "large"
 }

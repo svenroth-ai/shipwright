@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-25-campaign-operation",
+  "date": "2026-12-25",
+  "section": "Iterate - campaign operation",
+  "title": "Two operator-only commands restart a stopped campaign",
+  "context": "An escalated or hand-merged unit left a finalized loop that could never claim again",
+  "decision": "Add confirm and hand-merge commands that reopen the loop",
+  "consequences": "A finalized loop can be reopened by a person; the terminal prompt is an accident guard, not a security boundary",
+  "rationale": "Keeps the automatic escalation and puts the override with a person",
+  "rejected": "Documenting manual steps; letting a declared size always win",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}
