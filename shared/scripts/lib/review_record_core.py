@@ -222,7 +222,7 @@ def upsert_review(
             message = ("record an evidenced reviewer verdict on a later descendant commit"
                        if is_rejection(existing) else "a completed review is immutable — pass --force only to correct a genuinely wrong record")
             raise ImmutableReviewError(f"{review_type} is already recorded as {existing['status']!r}: {message}")
-        if is_rejection(existing) or existing.get("superseded"):
+        if is_rejection(existing) or existing.get("superseded") or existing.get("pass_reply"):
             entry = with_history(existing, entry)
     updated = {**record, _WRITE_SECTION: {**(record.get(_WRITE_SECTION) or {}), review_type: entry}}
     return drop_unanswered_legacy(updated, review_type)

@@ -791,6 +791,7 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
        **Decide against the pinned record:** `review_attested.py` may lower `fires` for current committed proof.
        `must_review` raises `fires` even below the floor. Recover refused earlier candidates at their original pin,
        commit their proof without relabelling it, then re-enter. A saved current candidate takes priority.
+       A saved reply with no usable verdict is the operator's to set aside (`tools/discard_review_candidate.py`, own terminal); never delete it.
          run_dir="{project_root}/.shipwright/runs/{loop_id}/{id}"; was=$(cat "$run_dir/fires"); unit_wt=$(cat "$run_dir/unit_worktree"); diff_head=$(cat "$run_dir/diff_head"); diff_lines=$(cat "$run_dir/diff_lines"); [ -n "$unit_wt" ] || unit_wt="{project_root}"; [ -n "$diff_head" ] || STRICT-STOP
          decision=$(uv run "{shared_root}/scripts/tools/review_attested.py" --project-root "$unit_wt" --run-id "{run_id}" --head "$diff_head" --diff-lines "$diff_lines" --check-candidates) || { printf '%s\n' "$decision"; STRICT-STOP; }
          jq -e '[.attested,.must_review,.doubt_required] | all(type == "boolean")' <<<"$decision" >/dev/null || STRICT-STOP

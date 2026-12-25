@@ -23,6 +23,15 @@ def _candidate_directory(root: Path, run_id: str) -> Path:
     return root / ".shipwright" / "runs" / run_id / "review-candidates"
 
 
+DISCARDED = "discarded_candidates"
+
+
+def candidate_path(root: Path, run_id: str, kind: str, pin: str) -> Path:
+    if kind not in NATIVE_REVIEWERS or not COMMIT_SHA.fullmatch(pin):
+        raise ValueError("campaign candidates require a native role and a full review pin")
+    return _candidate_directory(root, run_id) / pin / CANONICAL_PAYLOAD_BASENAMES[kind]
+
+
 def publish_candidate(root: Path, run_id: str, kind: str, pin: str, text: str) -> Path:
     """Publish a complete reply at the recovery path, without replacing any earlier reply."""
     if kind not in NATIVE_REVIEWERS or not COMMIT_SHA.fullmatch(pin):
@@ -41,6 +50,19 @@ def publish_candidate(root: Path, run_id: str, kind: str, pin: str, text: str) -
     return target
 
 
+def keep_replaced_pass(directory: Path, current: dict, entry: dict) -> None:
+    """A later round replaces a PASS: keep its exact reply in the row that becomes history."""
+    kind, old = entry["review_type"], current.get("reviewed_commit")
+    if kind not in NATIVE_REVIEWERS or current.get("verdict") != "pass" or old == entry.get("reviewed_commit"):
+        return
+    try:
+        text = (directory / CANONICAL_PAYLOAD_BASENAMES[kind]).read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return
+    if sha256(text.encode("utf-8")).hexdigest() == current.get("payload_sha256"):
+        current["pass_reply"] = text
+
+
 def _recorded(record: dict, kind: str, pin: str, text: str,
               canonical_texts: Callable[[str, bool], Iterable[str]]) -> bool:
     digest = sha256(text.encode("utf-8")).hexdigest()
@@ -56,12 +78,17 @@ def _recorded(record: dict, kind: str, pin: str, text: str,
             return False
         return True
 
+    if any((item.get("review_type"), item.get("reviewed_commit"), item.get("reply")) == (kind, pin, text)
+           for item in record.get(DISCARDED, [])):
+        return True  # a person set this unusable reply aside (tools/discard_review_candidate.py)
     if any(item.get("reply") == text and matches(item) for item in record.get(KEY, [])):
         return True
     row = entry_for(record, kind)
     history = row.get("superseded", [])
     if any(item.get("rejection_reply") == text and item.get("verdict") == "reject" and matches(item)
            for item in (row, *history)):
+        return True
+    if any(item.get("pass_reply") == text and item.get("verdict") == "pass" and matches(item) for item in history):
         return True
     if matches(row) and any(blob == text for blob in canonical_texts(kind, False)):
         return True

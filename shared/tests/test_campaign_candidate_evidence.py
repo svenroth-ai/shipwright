@@ -65,7 +65,8 @@ def test_runner_can_commit_both_review_rounds_at_finalization(project, force):
     fixed = _commit(project, "Fix the missing result")
     rc, out = _record(project, "code", fixed, verdict="pass", extra=_reply(project, "code", "pass"))
     assert rc == 0, out
-    [archived] = read_record(project, RUN_ID)["reviews"]["code"]["superseded"]
+    *replaced, archived = read_record(project, RUN_ID)["reviews"]["code"]["superseded"]
+    assert [row["verdict"] for row in replaced] == (["pass"] if force else [])  # a forced-over PASS stays
     assert archived["rejection_reply"] == candidate.read_text(encoding="utf-8")
     assert len(archived["raw_excerpt"]) < len(archived["rejection_reply"])
     _git(project, "add", str(record / "reviews.json"), str(record / candidate.name))
