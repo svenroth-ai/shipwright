@@ -1,1 +1,0 @@
-- (2026-12-12) Iterate: Compare all configured test roots, including bare links, for a catalog-only requirement split. [→ iterate-2026-12-12-k5-cut-delivery-merge]

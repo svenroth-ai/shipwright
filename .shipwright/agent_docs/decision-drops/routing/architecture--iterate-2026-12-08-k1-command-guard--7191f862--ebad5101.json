@@ -1,0 +1,17 @@
+{
+  "file": "architecture--iterate-2026-12-08-k1-command-guard--7191f862--ebad5101.md",
+  "target": "architecture",
+  "run_key": "iterate-2026-12-08-k1-command-guard",
+  "text": "- **iterate-2026-12-08-k1-command-guard** (2026-12-08): Component — The build plugin's PreToolUse Bash hook also stops a hard git reset and flags that skip git hooks (git_bypass_guard.py with shell_commands.py); on by default, off per project via command_guard.enabled in the iterate config. → decision_log (ADR via Run-ID: iterate-2026-12-08-k1-command-guard)",
+  "proposal": "check",
+  "why": "it names a test or check, so code may be able to hold it",
+  "answer": "",
+  "rule_text": "",
+  "section": "",
+  "panel": {
+    "outcome": "operator",
+    "why": "not sent: a link or command, a safeguard, the constitution, a reviewer or the other notes",
+    "voices": {},
+    "attempts": 0
+  }
+}

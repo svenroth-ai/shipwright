@@ -1,0 +1,30 @@
+{
+  "file": "learnings--iterate-2026-12-08-c4-hooks-doc-shorten--8e011eaf--e76ea3d9.md",
+  "target": "learnings",
+  "run_key": "iterate-2026-12-08-c4-hooks-doc-shorten",
+  "text": "- (2026-12-08) docs — Condensing a reference loses qualifiers (\"after the run started\"), not names; an identifier check misses them, so compare conditions side by side. [-> iterate-2026-12-08-c4-hooks-doc-shorten]",
+  "proposal": "check",
+  "why": "it names a test or check, so code may be able to hold it",
+  "answer": "",
+  "rule_text": "",
+  "section": "",
+  "panel": {
+    "outcome": "operator",
+    "why": "the reviewers disagree",
+    "voices": {
+      "claude": {
+        "verdict": "keep",
+        "constitution": false
+      },
+      "gpt": {
+        "verdict": "keep",
+        "constitution": false
+      },
+      "glm": {
+        "verdict": "delete",
+        "constitution": false
+      }
+    },
+    "attempts": 1
+  }
+}

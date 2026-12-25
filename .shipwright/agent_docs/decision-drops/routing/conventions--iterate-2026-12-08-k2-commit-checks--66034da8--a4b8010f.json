@@ -1,0 +1,30 @@
+{
+  "file": "conventions--iterate-2026-12-08-k2-commit-checks--66034da8--a4b8010f.md",
+  "target": "conventions",
+  "run_key": "iterate-2026-12-08-k2-commit-checks",
+  "text": "- **iterate-2026-12-08-k2-commit-checks** (2026-12-08): Convention — Commits in this repository follow Conventional Commits, checked by the git hooks and by CI on the line that lands on main; scripts/commit_checks.py also refuses staged .env files and unpaired migrations. → decision_log (ADR via Run-ID: iterate-2026-12-08-k2-commit-checks)",
+  "proposal": "check",
+  "why": "it names a test or check, so code may be able to hold it",
+  "answer": "",
+  "rule_text": "",
+  "section": "",
+  "panel": {
+    "outcome": "operator",
+    "why": "a reviewer says it changes the constitution",
+    "voices": {
+      "claude": {
+        "verdict": "keep",
+        "constitution": false
+      },
+      "gpt": {
+        "verdict": "keep",
+        "constitution": true
+      },
+      "glm": {
+        "verdict": "keep",
+        "constitution": false
+      }
+    },
+    "attempts": 1
+  }
+}

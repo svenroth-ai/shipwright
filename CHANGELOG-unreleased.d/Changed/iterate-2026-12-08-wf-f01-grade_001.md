@@ -1,1 +1,0 @@
-shipwright-grade: the consent promise now names its one exception. With --allow-network (or a typed github.com address) one question naming owner and repository asks GitHub whether the repository is public, also when it turns out to be private.

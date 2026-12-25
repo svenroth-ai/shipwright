@@ -1,1 +1,0 @@
-- (2026-12-10) Review recovery: exercise the registered stop handlers with distinct parent and agent transcripts before relying on the fallback.

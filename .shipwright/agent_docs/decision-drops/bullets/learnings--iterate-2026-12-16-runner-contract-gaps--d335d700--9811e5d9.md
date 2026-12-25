@@ -1,1 +1,0 @@
-- (2026-12-16) F5c - a replace flag on an immutable write must validate everything that can fail BEFORE it swaps the old bytes; autouse stubs of install_current_evidence must accept new keyword arguments. [→ iterate-2026-12-16-runner-contract-gaps]

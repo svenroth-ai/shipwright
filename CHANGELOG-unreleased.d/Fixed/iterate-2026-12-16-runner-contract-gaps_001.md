@@ -1,1 +1,0 @@
-A campaign runner can renew its own F5c entry after a fix round with append_iterate_entry.py --replace, must not edit or skip a gate script, and a unit whose lease was revoked is reassigned instead of continued

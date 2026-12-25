@@ -1,0 +1,30 @@
+{
+  "file": "learnings--iterate-2026-12-08-t1-grade-trace-harness--82c7307c--26f6d649.md",
+  "target": "learnings",
+  "run_key": "iterate-2026-12-08-t1-grade-trace-harness",
+  "text": "- (2026-12-08) test: golden_trace masks commit ids and dates and the value after -b; a conversion harness must check those unmasked in its oracle. [iterate-2026-12-08-t1-grade-trace-harness]",
+  "proposal": "check",
+  "why": "it names a test or check, so code may be able to hold it",
+  "answer": "",
+  "rule_text": "",
+  "section": "",
+  "panel": {
+    "outcome": "undecided",
+    "why": "a reviewer flagged another note of the same batch",
+    "voices": {
+      "claude": {
+        "verdict": "keep",
+        "constitution": false
+      },
+      "gpt": {
+        "verdict": "keep",
+        "constitution": false
+      },
+      "glm": {
+        "verdict": "keep",
+        "constitution": false
+      }
+    },
+    "attempts": 1
+  }
+}
