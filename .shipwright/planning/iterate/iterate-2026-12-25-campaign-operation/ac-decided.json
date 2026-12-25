@@ -1,0 +1,74 @@
+{
+  "unattended": true,
+  "resolved_items": [
+    {
+      "kind": "add",
+      "owner_fr": "FR-01.29",
+      "new_text": "Given a campaign unit stopped as large because of its wording, when a person confirms a smaller size with a reason, then the confirmation is recorded and the unit is classified at that size unless its declared level or a risk check requires more.",
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "kind": "add",
+      "owner_fr": "FR-01.29",
+      "new_text": "Given a unit whose pull request a person merged by hand, when the person records it, then it counts as merged only if the pull request really is merged, the record says whether its reviews had been completed, and the campaign is no longer blocked.",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "ac_decisions": [
+    {
+      "ac": "FR-01.29.new",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    },
+    {
+      "ac": "FR-01.29.new",
+      "mode": "auto",
+      "answer": "auto",
+      "kind": "add",
+      "answered_via": "none",
+      "decided_by": "code",
+      "confirmed": false
+    }
+  ],
+  "counts": {
+    "total": 2,
+    "auto": 2,
+    "asked": 0,
+    "exempt": 0,
+    "restore": 0,
+    "unchanged": 0,
+    "answered_inline": 0,
+    "unconfirmed": 0,
+    "exempt_share": 0.0,
+    "restore_share": 0.0
+  },
+  "status": "ok",
+  "ac_mode": {
+    "mode": "auto",
+    "source": "default (unattended)"
+  },
+  "run_id": "iterate-2026-12-25-campaign-operation",
+  "bind_id": "iterate-2026-12-25-campaign-operation",
+  "exemption_check": "tested against the current diff (14 file(s), 5 not observable)",
+  "surface": {
+    "observable": true,
+    "files": [
+      "plugins/shipwright-iterate/agents/sub-iterate-runner.md",
+      "plugins/shipwright-iterate/scripts/lib/classify_complexity.py",
+      "plugins/shipwright-iterate/scripts/lib/declared_complexity.py",
+      "plugins/shipwright-iterate/skills/iterate/references/campaign-mode.md",
+      "shared/scripts/lib/host_resource_lease.py",
+      "shared/scripts/lib/operator_terminal.py",
+      "shared/scripts/tools/confirm_unit_complexity.py",
+      "shared/scripts/tools/discard_review_candidate.py",
+      "shared/scripts/tools/mark_unit_merged_by_operator.py"
+    ],
+    "ignored": 5
+  }
+}

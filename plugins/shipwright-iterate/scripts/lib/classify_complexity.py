@@ -19,7 +19,7 @@ if _LIB_DIR not in sys.path:
     sys.path.insert(0, _LIB_DIR)
 
 from complexity_history import load_history_prior  # noqa: E402
-from declared_complexity import apply_floor, read_declared_complexity  # noqa: E402
+from declared_complexity import apply_floor, parse_confirmed_complexity, read_declared_complexity  # noqa: E402
 from complexity_vocabulary import (  # noqa: E402, F401 — re-exported surface
     COMPLEXITY_ORDER, SCOPE_LARGE_KEYWORDS, SCOPE_MEDIUM_KEYWORDS,
     SCOPE_SMALL_KEYWORDS, estimate_scope, match_scope_keyword,
@@ -69,6 +69,7 @@ def classify(
     sync_config_path: str | None = None,
     project_root=None,
     declared_complexity: str | None = None,
+    confirmed_complexity: str | None = None,
 ) -> dict:
     """Stage 1: Quick complexity estimate from prompt + risk flags.
 
@@ -98,6 +99,9 @@ def classify(
             scope_estimate, prior_source = history["prior"], "history"
         else:
             scope_estimate, prior_source = "trivial", "default"
+
+    if confirmed_complexity is not None:  # a person settled what the wording suggested
+        scope_estimate, prior_source = confirmed_complexity, "operator"
 
     # Apply risk flag minimums
     effective_min = "trivial"
@@ -172,13 +176,14 @@ def main():
     args = parser.parse_args()
     try:
         declared = read_declared_complexity(args.spec)
+        confirmed = parse_confirmed_complexity(Path(args.spec).read_text(encoding="utf-8-sig")) if args.spec else None
     except (OSError, ValueError) as exc:
         print(f"classify_complexity: {exc}", file=sys.stderr)
         sys.exit(2)
 
     result = classify(
         args.message, args.sync_config, args.project_root,
-        declared_complexity=declared,
+        declared_complexity=declared, confirmed_complexity=confirmed,
     )
     print(json.dumps(result, indent=2))
     # Additive, opt-in: persist the WebUI session plan (never perturbs stdout;

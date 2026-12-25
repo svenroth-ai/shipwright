@@ -2132,12 +2132,12 @@ Codex (elements stay `assumption`).
   stretch of work (reset when a unit becomes terminal). A lock untouched for 2 h with nothing
   running is asked about once, then `ownership-stale`. A merge-timeout hold is reconciled before a
   stalled stop.
-- **Blocker:** `record_hard_blocker.py --campaign campaign-<slug>` (refused for a non-owner session;
+- **Blocker:** `record_hard_blocker.py --campaign campaign-<slug>` (owner session only;
   a single unit's problem uses `--run-id`). It ends when work resumes; persistent codes
   (`abandoned-by-operator`, `admin-merge-required`, `operator-only-decision`, `action-denied`,
   `credential-missing`, `non-converging-delivery`, `blocked-by-dependency`) end only on a
-  unit-status change plus work, or authorized `--clear`. A dependency needs `--card <id>`.
-- Fail-open and recorded; repeated fail-opens are named on stderr and in the log. Kill switch
+  unit-status change plus work, authorized `--clear`, or `mark_unit_merged_by_operator.py`. A dependency needs `--card <id>`.
+- Fail-open and recorded; repeats go to stderr and the log. Kill switch
   `SHIPWRIGHT_CAMPAIGN_STOP_GUARD=0` (read before any I/O, not logged, not named in the block
   message).
 

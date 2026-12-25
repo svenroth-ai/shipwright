@@ -86,7 +86,7 @@ def _private_shipwright_base(*, host_wide: bool = False) -> tuple[Path, Path, bo
         for name in ("TMPDIR", "TEMP", "TMP"):
             override = os.environ.get(name)
             if override and Path(override).resolve() != anchor:
-                raise HostLeaseError(f"untrusted {name} cannot select the private Shipwright root")
+                raise HostLeaseError(f"untrusted {name} cannot select the private Shipwright root; unset {name} for this command")
     return anchor / f"shipwright-{uid}", anchor, True
 
 

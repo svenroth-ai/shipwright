@@ -2043,6 +2043,8 @@ _Where the work detail lives_ at the end of this document.
 - (E) [AC145] Given a saved reviewer reply that carries no readable verdict, when a person sets it aside in
   their own terminal with a reason, then the unit continues with the reply and the reason on record, and a
   readable approval or rejection can never be set aside. (iterate-2026-12-25-campaign-review-robustness)
+- (E) [AC146] Given a campaign unit stopped as large because of its wording, when a person confirms a smaller size with a reason, then the confirmation is recorded and the unit is classified at that size unless its declared level or a risk check requires more. (iterate-2026-12-25-campaign-operation)
+- (E) [AC147] Given a unit whose pull request a person merged by hand, when the person records it, then it counts as merged only if the pull request really is merged, the record says whether its reviews had been completed, and the campaign is no longer blocked. (iterate-2026-12-25-campaign-operation)
 
 <a id="fr-0130"></a>
 ### FR-01.30 — Deliver finished changes

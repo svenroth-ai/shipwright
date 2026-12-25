@@ -378,7 +378,7 @@ Escalation — Step 2 (complexity large):
 {
   "sub_iterate_id": "{sub_iterate_id}",
   "status": "escalated",
-  "reason": "Complexity classified as large — requires manual intervention or split",
+  "reason": "Classified large: split the unit, or a person confirms a smaller size with shared/scripts/tools/confirm_unit_complexity.py",
   "reason_code": "complexity_large",
   "detected_complexity": "large"
 }

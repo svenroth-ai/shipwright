@@ -45,6 +45,18 @@ _DECLARING_LINE = re.compile(
     re.IGNORECASE | re.MULTILINE,
 )
 
+#: Written by ``tools/confirm_unit_complexity.py`` after a person confirmed a size.
+_CONFIRMED_LINE = re.compile(
+    rf"^{_B}complexity confirmed{_B}:{_B}(trivial|small|medium){_B}-{_B}\S.*$", re.IGNORECASE | re.MULTILINE,
+)
+
+
+def parse_confirmed_complexity(text: str | None) -> str | None:
+    """The level a person confirmed in the spec header, or ``None``."""
+    match = _CONFIRMED_LINE.search(_BODY_START.split(text or "", maxsplit=1)[0])
+    return match.group(1).lower() if match else None
+
+
 #: The header ends at the first level-2 heading.
 _BODY_START = re.compile(r"^## ", re.MULTILINE)
 

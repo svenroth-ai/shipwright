@@ -548,7 +548,7 @@ codes and today's exit `2` while gating isn't live): `references/campaign-depend
          row can reach this point: 3e's own pass (including its release-
          before-STRICT-STOP branch above) already runs to completion over
          every unit before 3f's record loop begins, so every unit still
-         `claimed` at reconcile time was released there, never here. **Exception: `reason_code: "ac_question_requires_operator"` holds ONLY its own unit** (`held`, `record` exits `0`, no STRICT-STOP; `path-a-feature.md` Step 2a).
+         `claimed` at reconcile time was released there, never here. **Exception: `reason_code: "ac_question_requires_operator"` holds ONLY its own unit** (`held`, `record` exits `0`, no STRICT-STOP; `path-a-feature.md` Step 2a). A person, never an agent: `tools/confirm_unit_complexity.py` (escalated as large) or `tools/mark_unit_merged_by_operator.py` (merged by hand).
 
    **3f-bis through 3h drain the wave, ONE UNIT AT A TIME, in the SAME fixed
    order `claimed` returned at 3a** — for each unit that reached `built` at
