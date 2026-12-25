@@ -22,5 +22,6 @@
 - Surface: cli. Tests: `shared/tests/test_campaign_review_recovery.py`.
 
 ## Limits
-- The copied spec becomes part of the unit's pull request, so it is as public as the repository.
+- The copied spec becomes part of the unit's pull request, so it is as public as the repository. Operator decision, 25 December 2026: unit specs are committed; a spec written
+  before this change is checked for sensitive detail before its first bind.
 - The terminal check stops an agent's ordinary tool call; it is not a security boundary.
