@@ -1,1 +1,47 @@
-{"section": "iterate-2026-12-30-stale-plugin-mirrors (round 2, cache_release_refresh.py only)", "reviewed_commit": "d3719b6852cf76a34c1a0cdd7e8538d0bd5906af", "review": [{"severity": "medium", "category": "correctness", "file": "shared/templates/hooks/cache_release_refresh.py", "line": 138, "finding": "Repair and read-only check disagree about a real directory containing a link.", "suggestion": "Use one verdict for both."}, {"severity": "low", "category": "correctness", "file": "shared/templates/hooks/cache_release_refresh.py", "line": 191, "finding": "The copying stamp is ignored when a release is unknown.", "suggestion": "Test the stamp first."}, {"severity": "low", "category": "correctness", "file": "shared/templates/hooks/cache_release_refresh.py", "line": 200, "finding": "A linked shared/ is not named on stderr.", "suggestion": "Name it when it is not current."}], "notes": "Static review."}
+{
+ "section": "iterate-2026-12-30-stale-plugin-mirrors (858b37788, add-missing-files fix)",
+ "review": [
+  {
+   "severity": "medium",
+   "category": "correctness",
+   "file": "shared/templates/hooks/cache_release_refresh.py",
+   "line": 237,
+   "finding": "Ready is claimed for a mixed tree: the add-only path leaves an existing stamp in place. The stamp asserts that shared/ was copied whole at this release (docstring, lines 10-11). Sequence: shared/ is stamped 2.0.0 and loses b.py; the clone is on 3.0.0, so b.py is added in its 3.0.0 version and the stamp still reads 2.0.0. When the clone is back on 2.0.0, shared_current sees clone == wanted, stamp == wanted and a whole file set (lines 199-200). It returns True for good, and b.py stays at 3.0.0 beside 2.0.0 code. That is the mix issue #1364 is about. The comment 'needs no stamp' is only right when no stamp exists. Likelihood is low (a lost file plus a clone that returns to the installed release), but nothing repairs it afterwards.",
+   "suggestion": "Call stamp.unlink(missing_ok=True) before the add-only copytree. Under a mismatch a missing stamp still means 'judge by file set', so hooks stay on. The cost is one full overlay once the releases match. Add a test: stamp 2.0.0, file missing, clone 3.0.0, run; then clone 2.0.0, run; expect the file to hold the 2.0.0 content."
+  },
+  {
+   "severity": "medium",
+   "category": "correctness",
+   "file": "shared/templates/hooks/cache_release_refresh.py",
+   "line": 197,
+   "finding": "Hooks can be switched off without good reason. Under a mismatch, readiness now depends on the file list of a release that is not installed. If the clone is merely ahead with one new file, a shared/ that is healthy for the installed release becomes not ready whenever that file cannot be added. Before this commit these states were ready. Cases: (a) shared/ contains a nested link or junction: line 234 never writes and returns not ready every session, until the link is removed or the releases match and the files are present. The same yardstick already applied to a shared/ that is itself a link. (b) File/directory type change between the releases: where the clone has a file and shared/ a directory, _add_file returns without adding, `incomplete` stays True, and every session prints 'self-healed' while hooks stay off. The reverse raises shutil.Error and gives (False, False). (c) shared/ not writable or disk full, even when the stamp equals the installed release and so vouches for the tree.",
+   "suggestion": "In the mismatch case, treat a failed or impossible top-up as a warning when there is no evidence that the tree is broken for the installed release. At minimum, a tree stamped with the installed release before the add should stay ready. For unstamped linked trees, decide explicitly: either ready with a warning (the behaviour before this commit), or document that the hooks go off. shared_current and refresh_shared must apply the same rule. If finding 1 is fixed by dropping the stamp, read it before the unlink; to keep the tree ready in later sessions too, unlink only once a file is really about to be added."
+  },
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "shared/templates/hooks/cache_release_refresh.py",
+   "line": 249,
+   "finding": "The add-only copy reports (False, False) on any OSError, even when all files arrived. shutil.copytree collects errors and raises at the end, so a directory copystat failure (POSIX, directory owned by another user) or a dangling link in the clone fails the call after every regular file was added. Hooks are off for that session and the 'self-healed' line is missing. The next session finds the set whole and is ready, so it recovers by itself.",
+   "suggestion": "In the add-only branch, catch OSError locally and judge the result by `incomplete(source, shared) is False`. This is safe because each file is swapped in whole."
+  },
+  {
+   "severity": "low",
+   "category": "correctness",
+   "file": "shared/tests/test_ensure_shared_cache_release_refresh.py",
+   "line": 165,
+   "finding": "The test covers only the unstamped tree with a successful add. Not covered: a stamped tree (finding 1), an add that fails or is impossible (finding 2), and an interrupted add that is retried, which the comment on line 237 of the helper claims. It also does not assert that a second run is quiet, so a repeated 'self-healed' line would go unnoticed.",
+   "suggestion": "Add the stamped sequence and one failing-add case, and assert that 'self-healed' is absent on the second run."
+  },
+  {
+   "severity": "low",
+   "category": "readability",
+   "file": ".shipwright/planning/iterate/2026-12-30-stale-plugin-mirrors.md",
+   "line": 58,
+   "finding": "The settled rules table still says 'both releases known and different | copy nothing, one stderr line | yes'. That contradicts the changed criterion on line 24 and the new code. The iterate evidence is stale too: .shipwright/agent_docs/iterates/iterate-2026-12-30-stale-plugin-mirrors.json:57 and the matching .test-results.json:63 cite test_a_clone_of_another_release_overwrites_nothing, which is no longer in the test file (now test_a_clone_of_another_release_only_adds_missing_files).",
+   "suggestion": "Change the row to 'add missing files, overwrite none, one stderr line | if the file set is whole afterwards', and regenerate the evidence through the finalization step."
+  }
+ ],
+ "notes": "Verdict: the core of the fix is right. I recommend fixing finding 1 before merge (one line plus a test) and deciding finding 2 explicitly. Static review only: I had no shell, so I ran no tests, did not view the commit as a diff (I read the files at the worktree state), did not run the optional external review, and did not re-check that the vendored copies are identical. 'Before this commit' statements rest on your intent description and the old spec row, not on the old code. Checked and found sound: existing files are never overwritten in the add-only path; an add killed midway leaves no half-written module, only possibly a stray .tmp-<pid> file, and is retried; `copying` still takes precedence over a mismatch and completes with a full overlay; the sentinel-missing restore is unchanged; `differs` is always bound where add_only is true; run_if_cache_ready runs the repair before its check, so a short tree that can be topped up does not cost a session its hooks. An unreadable clone or shared/ (`incomplete` is None) is not ready under a mismatch, consistent with the other branches. Architecture rules: the block is present once with paired markers. I found no violation of the rules I could read, but several long rule lines were cut from my search output, so that check is partial. docs/hooks-and-pipeline.md:1305 already describes the new behaviour.",
+ "reviewed_commit": "858b37788ada82fb8f50a55b49ae1e536165df54"
+}
