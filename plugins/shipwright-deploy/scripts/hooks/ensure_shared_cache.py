@@ -13,6 +13,10 @@ except (ImportError, OSError, SyntaxError):
     acquire_cache_lock = await_fanout_observers = observe_completion = None
     read_claim_token = read_completion_age = None
     session_event_key = session_repair_state = unlock_cache_lock = None
+try:
+    import cache_release_refresh as refresh
+except (ImportError, OSError, SyntaxError):
+    refresh = None
 _SHARED_SENTINEL = ("scripts", "lib", "project_root.py")
 _IGNORE_NAMES = ("__pycache__", "*.pyc", "*.pyo", ".venv", ".pytest_cache",
                  ".git", "node_modules", ".in_use", ".orphaned_at", ".python-version")
@@ -152,11 +156,6 @@ def _incomplete(src: Path, dst: Path) -> bool | None:
     if have is None:
         return None
     return bool(want - have)
-def _symlink_matches(src: Path, dst: Path) -> bool:
-    try:
-        return dst.is_symlink() and dst.resolve(strict=True) == src.resolve(strict=True)
-    except OSError:
-        return False
 def _same_name_shared(cache_marketplace_root: Path) -> Path | None:
     same = cache_marketplace_root.parent.parent / "marketplaces" / \
         cache_marketplace_root.name / "shared"
@@ -212,29 +211,34 @@ def _plugin_mirrors(cache_marketplace_root: Path, plugins_target: Path,
             yield versions[-1], plugins_target / plugin_dir.name
     if enumeration is not None:
         enumeration.append(enumerable)
+def _installed(cache_root: Path) -> list[Path]:
+    return [src for src, _ in _plugin_mirrors(cache_root, cache_root / "plugins")]
+def _cache_current(cache_root: Path) -> bool:
+    """Read-only verdict, for ``run_if_cache_ready`` when session coordination is unavailable."""
+    shared = cache_root / "shared"
+    if refresh is None or not _shared_healthy(shared) or not refresh.shared_current(
+            cache_root, _same_name_shared(cache_root), shared, _installed(cache_root), _version_key, _IGNORE,
+            _incomplete):
+        return False
+    enumeration: list[bool] = []
+    for src, dst in _plugin_mirrors(cache_root, cache_root / "plugins", enumeration):
+        if not refresh.mirror_current(src, dst, _IGNORE, _incomplete):
+            return False
+    return enumeration == [True]
 def _heal_plugins(cache_marketplace_root: Path, plugins_target: Path,
                   readiness: list[bool] | None = None) -> bool:
-    """Overlay partial mirrors; complete mirrors self-no-op."""
+    """Bring every mirror to the newest installed release; a current one self-no-ops."""
     healed = False
     ready = True
     enumeration: list[bool] = []
     for src, dst in _plugin_mirrors(
         cache_marketplace_root, plugins_target, enumeration,
     ):
-        if dst.is_symlink():
-            ready = ready and _symlink_matches(src, dst)
-            continue
-        state = _incomplete(src, dst)
-        if state is not True:
-            ready = ready and state is False
-            continue
-        try:
-            shutil.copytree(src, dst, ignore=_IGNORE, dirs_exist_ok=True)
-        except OSError:
-            ready = False
-            continue  # one unwritable mirror must not block the other thirteen
-        healed = True
-        ready = ready and _incomplete(src, dst) is False
+        changed, current = refresh.refresh_mirror(
+            cache_marketplace_root, src, dst, _IGNORE, _incomplete,
+        )  # one unwritable mirror must not block the others
+        healed = healed or changed
+        ready = ready and current
     if readiness is not None:
         readiness.append(ready and enumeration == [True])
     return healed
@@ -242,6 +246,9 @@ def main(payload: object = None, participant: str = "") -> int:
     if payload is None:
         try: payload = json.load(sys.stdin)
         except Exception: payload = {}
+    if refresh is None:
+        print("shipwright: cache_release_refresh.py unavailable; repair skipped", file=sys.stderr)
+        return 0
     try:
         plugin_root = Path(__file__).resolve().parents[2]  # scripts/hooks/<f> -> plugin root
         cache_root = plugin_root.parent.parent             # cache/<name> (or the repo, in dev)
@@ -271,22 +278,15 @@ def main(payload: object = None, participant: str = "") -> int:
             if isinstance(coordination, Path) and session_repair_state and \
                     session_repair_state(cache_root, event_key) is True:
                 repair_ready = True; return 0
-            if not _shared_healthy(shared_target):
-                source = _find_marketplace_shared(cache_root)
-                shared_ready = False
-            else:
-                authoritative = _same_name_shared(cache_root)
-                state = _incomplete(authoritative, shared_target) \
-                    if authoritative is not None else None
-                source = authoritative if state is True else None
-                shared_ready = state is False
-            if source is not None:
-                try:
-                    shutil.copytree(source, shared_target, ignore=_IGNORE, dirs_exist_ok=True)
-                    healed.append("shared")
-                    shared_ready = (authoritative := _same_name_shared(cache_root)) is not None and _incomplete(authoritative, shared_target) is False
-                except OSError:
-                    shared_ready = False
+            fallback = None if _shared_healthy(shared_target) else _find_marketplace_shared(cache_root)
+            changed, shared_ready = False, False
+            if fallback is not None or _shared_healthy(shared_target):
+                changed, shared_ready = refresh.refresh_shared(
+                    cache_root, shared_target, _same_name_shared(cache_root), fallback,
+                    _installed(cache_root), _version_key, _IGNORE, _incomplete,
+                )
+            if changed:
+                healed.append("shared")
             plugin_ready: list[bool] = []
             if _heal_plugins(cache_root, plugins_target, plugin_ready):
                 healed.append("plugins")

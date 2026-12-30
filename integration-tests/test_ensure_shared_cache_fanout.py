@@ -115,8 +115,8 @@ def _layout(tmp_path: Path) -> tuple[list[Path], Path, Path, Path]:
         script = version / "scripts" / "hooks" / "ensure_shared_cache.py"
         script.parent.mkdir(parents=True, exist_ok=True)
         script.write_bytes(_CANONICAL.read_bytes())
-        script.with_name("cache_repair_lock.py").write_bytes(_LOCK_HELPER.read_bytes())
-        script.with_name("run_if_cache_ready.py").write_bytes(_READY_GUARD.read_bytes())
+        for helper in (_LOCK_HELPER, _READY_GUARD, _CANONICAL.with_name("cache_release_refresh.py")):
+            script.with_name(helper.name).write_bytes(helper.read_bytes())
         hooks = version / "hooks" / "hooks.json"
         _write(hooks, json.dumps({"hooks": {"SessionStart": [{"hooks": [{
             "type": "command", "command": "run_if_cache_ready.py",

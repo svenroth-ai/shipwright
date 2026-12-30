@@ -36,22 +36,7 @@ def _cache_ready(cache_root: Path) -> bool:
         import ensure_shared_cache as healer
     except (ImportError, OSError, SyntaxError):
         return False
-    shared = cache_root / "shared"
-    if not healer._shared_healthy(shared):
-        return False
-    source = healer._same_name_shared(cache_root)
-    if source is None or healer._incomplete(source, shared) is not False:
-        return False
-    enumeration: list[bool] = []
-    for source, target in healer._plugin_mirrors(
-        cache_root, cache_root / "plugins", enumeration,
-    ):
-        if target.is_symlink():
-            if not healer._symlink_matches(source, target):
-                return False
-        elif healer._incomplete(source, target) is not False:
-            return False
-    return enumeration == [True]
+    return healer._cache_current(cache_root)
 
 
 def main() -> int:

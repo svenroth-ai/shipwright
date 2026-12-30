@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "glm": {
+      "feedback": "**1. The question, answered in one sentence.** Yes \u2014 but almost nothing new: the fix belongs inside the existing session-start repair hook, and the only genuinely new standing artifact is one small release-stamp file beside `shared/`.\n\n**2. The smallest thing that would do.** Option A, as proposed: extend the existing repair hook with version-awareness (manifest version for plugin trees, a single stamp file for `shared/`). No new workflow, service, or credential; the stamp is a file the hook itself writes and reads on the next session \u2014 self-contained, no external keeper.\n\n**3. What it costs to keep.** Two things future changes must reason about: (a) the stamp's semantics \u2014 \"shared/ was refreshed for release X\" \u2014 which becomes load-bearing for anyone touching `shared/` or the update flow; (b) the repair hook's rules for \"when is a tree healthy\" get one notch more complex (missing-file *and* version-match). Both live in one already-owned hook, which is the right home.\n\n**4. What it forecloses.** `none identified` \u2014 the stamp is additive; a future move to full content comparison (Option B) could ignore or delete it without contortion.\n\n**Findings**\n\n- Category: proportionality\n- Severity: low\n- Finding: Option B (content-compare all trees at session start) solves the same problem but costs a full tree walk per session and duplicates the developer drift checker's job in production; the version/stamp approach gets correctness per release, not per file, which matches the actual failure mode (stale release, not stale file).\n- Suggestion: none \u2014 stay with A.\n- Category: ownership\n- Severity: low\n- Finding: Option D (document running the developer sync script after updates) is the failure mode this review exists to flag: installed users will never run it, and nothing will tell anyone it wasn't run. Reject D on those grounds regardless of how it reads.\n- Suggestion: none.\n- Category: forecloses\n- Severity: low\n- Finding: Acceptance criterion \"a clone ahead of or behind installed plugins does not overwrite a complete `shared/`\" ties the stamp's meaning to agreement between clone release and installed release; a future change that decouples clone updates from plugin installs must re-derive this rule. Cheap to document now in the stamp's semantics.\n- Suggestion: state in one comment beside the stamp writer what the stamp asserts and who may invalidate it.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    },
+    "openai": {
+      "feedback": "**1. Should it exist?** Yes. Option A is proportionate to a recurring release-consistency problem.\n\n**2. Smallest thing that would do:** Extend the existing repair hook using plugin manifest versions and a single release stamp for `shared/`. This avoids comparing every file at session start and requiring manual intervention.\n\n**3. What it costs to keep:** Maintaining the release stamp and the relationship between installed release versions and marketplace content. The existing hook and its tests own that obligation.\n\n**4. What it forecloses:** None identified.\n\n**5. Findings**\n\nNo findings.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "architecture",
+  "capture": {
+    "run_id": "iterate-2026-12-30-stale-plugin-mirrors",
+    "at": "2026-12-30T09:13:38.132655+00:00"
+  },
+  "verdicts": {
+    "glm": "approve",
+    "openai": "approve"
+  },
+  "statuses": {
+    "glm": "success",
+    "openai": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

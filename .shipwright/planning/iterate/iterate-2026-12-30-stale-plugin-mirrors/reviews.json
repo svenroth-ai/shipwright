@@ -1,0 +1,553 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-30-stale-plugin-mirrors",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-30T09:14:05.132587+00:00",
+      "disposition": "closed by reason_code independent-review-follows",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "independent-review-follows"
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 14,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The fail-open import of the new helper (`cache_release_refresh.py`) means that on any machine where the vendored helper is missing or older than the hook, `_heal_plugins` silently proceeds and reports the cache ready — exactly the stale-mirror state this change exists to detect. A missing helper restores the bug being fixed, but now with tests that all pass (since tests run with the helper present).",
+          "suggestion": "When the helper import fails, either fail-closed on the staleness criteria the hook itself can check cheaply (manifest version mismatch is already a local file read), or downgrade the \"ready\" report and log prominently. Also add a vendoring-drift CI check that the helper exists in every hook-bearing plugin at the right version, not just that copies match each other.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "\"Newest installed version\" is the core decision input but the plan never defines how versions are compared. If it's directory-name string sort or mtime, `1.10.0` vs `1.9.0` or out-of-order installs will pick the wrong winner, and then a good mirror gets re-pointed at an older release — the exact regression the issue describes, in the other direction.",
+          "suggestion": "Pin this down: parse the plugin manifest version and compare semantically (or, simpler and equally safe for this bug, pick the release the installer most recently wrote — the cache repair's job is to converge on what the installer installed, not to arbitrate). The acceptance criterion \"A clone that is ahead of or behind the installed plugins does not overwrite a complete `shared/`\" already implies this discipline; mirror re-pointing needs the same.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The `shared/` release stamp has no specified write order or atomicity. If the stamp is written before the overlay completes, an interrupted session marks `shared/` as refreshed for a release it doesn't match — permanent silent staleness, the failure mode the whole change targets. The manifest-last trick covers plugin overlays but the plan doesn't say the stamp is the equivalent last-write for `shared/`.",
+          "suggestion": "State explicitly: overlay `shared/` first, write the stamp last via temp-file + rename, and treat a present stamp with mismatched content-digest-optional spot check as authoritative only if you also handle the stamp being stale across plugin rollbacks (see next finding).",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Rollback / multiple releases: if the newest installed release goes backwards (user rolls back a plugin), the stamp says \"refreshed for release X\" while the installed newest is now older. Does the criterion \"clone's release equals the newest installed release\" handle the case where the stamp names a newer release than anything installed? The plan is silent, and the likely implementation (stamp != current release ⇒ overlay) is fine, but the clone-vs-installed comparison must be re-evaluated, not short-circuited by the stamp.",
+          "suggestion": "Add one test: install release B, refresh `shared/` (stamped B), roll back to release A — assert no overlay from a clone at B and no version mix.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "Re-pointing a symlink \"atomically\" and the leave-alone rule for links pointing \"anywhere else\" need a precise definition. A symlink inside `plugins/` pointing to an arbitrary path (e.g., attacker-controlled or a user's real source tree) must not be read through during staleness comparison or overlayed through as a destination — \"no file is written through a link\" is stated for the re-point case but not for the mirror-target read side or the `shared/` overlay. Also, the \"same plugin\" identification for a foreign-pointing link must be by resolved-path comparison against installed plugin roots, not by link name alone.",
+          "suggestion": "Specify: staleness checks resolve the link and compare the resolved absolute path against known installed plugin release directories; a link resolving outside those is the \"left alone, not ready\" case. Never open the link target for reading manifest data used in decisions.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Test coverage for symlinks is POSIX-only (WSL/CI-Linux) but the helper ships on all platforms including native Windows, where symlink creation is permission-gated and Windows junctions/dir-links can appear in user trees. A junction on native Windows may not be detected as a symlink at all by `os.path.islink` semantics depending on how it's read, so a junctioned mirror could be treated as a copied mirror and overlaid through the junction into the real target.",
+          "suggestion": "At minimum, assert in the helper that the mirror directory is not a link/junction before overlaying, and add a Windows CI lane or an explicit documented decision that native Windows junctions are out of scope for this fix.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "Vendoring the helper \"into every hook-bearing plugin's `scripts/hooks/`\" is a build/release-time action with no step in the mini-plan that actually performs the vendoring, and no note on how stale vendored copies in already-installed plugin releases get the fix (session-start repair runs from the installed tree — an old installed release can't ship the new helper).",
+          "suggestion": "Add a step or note: which release train carries the helper, and what the behavior is in the interim (this interacts with the fail-open finding — likely the interim must be \"not ready + log\" rather than silent pass). Confirm the drift test covers the new file for all vendoring targets.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Manifest-last overlay retry assumes the retry path detects incompleteness by manifest mismatch, but a copied mirror whose manifest was already copied (matching the new release) while body files are stale is indistinguishable from healthy — the interrupted-overlay case where the manifest write did land. This is the intersection of \"overlay is retried\" and \"root cause was: complete file set = healthy.\"",
+          "suggestion": "Either write the manifest with a marker of overlay completion (e.g., temp manifest name, rename last — i.e., make two last-writes: body files, then manifest via rename), or accept and document that this window exists and is bounded.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Writing the manifest last makes an interrupted overlay retryable, but concurrent sessions could observe a partially updated cache containing incompatible versions.",
+          "suggestion": "Hold the existing cache repair lock across plugin refresh, shared refresh, and readiness checks. Report readiness only after both trees have been successfully refreshed.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "A release stamp can become unreliable if an incomplete `shared/` tree is subsequently repaired from a clone containing a different release.",
+          "suggestion": "Invalidate the stamp whenever files are copied from a different or unidentified release. Write the new stamp only after a successful matching-release overlay.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "Determining whether a dangling symlink belongs to the same plugin requires careful target validation. Directory-name matching alone could authorize replacement of an unrelated link.",
+          "suggestion": "Validate the target against the expected marketplace and plugin installation hierarchy using normalized paths. Include tests for unrelated and dangling symlinks.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The plan does not define how the newest installed release is selected when multiple versions exist or manifests are malformed.",
+          "suggestion": "Reuse the existing installed-version selection logic and explicitly test missing manifests and version ordering such as `1.9.0` versus `1.10.0`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "POSIX-only symlink tests leave native Windows behavior unverified, particularly link replacement and permission failures.",
+          "suggestion": "Verify atomic replacement on supported platforms and ensure a failed replacement preserves the original link and reports the cache as unready.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "A fail-open helper import could silently restore the defective behavior if the new vendored helper is absent.",
+          "suggestion": "Ensure the vendoring checks cover every hook-bearing plugin and define how missing helper imports affect cache readiness.",
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-30T09:14:04.667286+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: edge-case — Severity: high**\n  **Finding:** The fail-open import of the new helper (`cache_release_refresh.py`) means that on any machine where the vendored helper is missing or older than the hook, `_heal_plugins` silently proceeds and reports the cache ready — exactly the stale-mirror state this change exists to detect. A missing helper restores the bug being fixed, but now with tests that all pass (since tests run with the helper present).\n  **Suggestion:** When the helper import fails, either fail-closed on the staleness criteria the hook itself can check cheaply (manifest version mismatch is already a local file read), or downgrade the \"ready\" report and log prominently. Also add a vendoring-drift CI check that the helper exists in *every* hook-bearing plugin at the right version, not just that copies match each other.\n\n- **Category: approach — Severity: medium**\n  **Finding:** \"Newest installed version\" is the core decision input but the plan never defines how versions are compared. If it's directory-name string sort or mtime, `1.10.0` vs `1.9.0` or out-of-order installs will pick the wrong winner, and then a *good* mirror gets re-pointed at an older release — the exact regression the issue describes, in the other direction.\n  **Suggestion:** Pin this down: parse the plugin manifest version and compare semantically (or, simpler and equally safe for this bug, pick the release the *installer* most recently wrote — the cache repair's job is to converge on what the installer installed, not to arbitrate). The acceptance criterion \"A clone that is ahead of or behind the installed plugins does not overwrite a complete `shared/`\" already implies this discipline; mirror re-pointing needs the same.\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** The `shared/` release stamp has no specified write order or atomicity. If the stamp is written before the overlay completes, an interrupted session marks `shared/` as refreshe […truncated]\n\n[openai] ### Findings\n\n1. **Category:** risk  \n   **Severity:** high  \n   **Finding:** Writing the manifest last makes an interrupted overlay retryable, but concurrent sessions could observe a partially updated cache containing incompatible versions.  \n   **Suggestion:** Hold the existing cache repair lock across plugin refresh, shared refresh, and readiness checks. Report readiness only after both trees have been successfully refreshed.\n\n2. **Category:** edge-case  \n   **Severity:** medium  \n   **Finding:** A release stamp can become unreliable if an incomplete `shared/` tree is subsequently repaired from a clone containing a different release.  \n   **Suggestion:** Invalidate the stamp whenever files are copied from a different or unidentified release. Write the new stamp only after a successful matching-release overlay.\n\n3. **Category:** security  \n   **Severity:** medium  \n   **Finding:** Determining whether a dangling symlink belongs to the same plugin requires careful target validation. Directory-name matching alone could authorize replacement of an unrelated link.  \n   **Suggestion:** Validate the target against the expected marketplace and plugin installation hierarchy using normalized paths. Include tests for unrelated and dangling symlinks.\n\n4. **Category:** edge-case  \n   **Severity:** medium  \n   **Finding:** The plan does not define how the newest installed release is selected when multiple versions exist or manifests are malformed.  \n   **Suggestion:** Reuse the existing installed-version selection logic and explicitly test missing manifests and version ordering such as `1.9.0` versus `1.10.0`.\n\n5. **Category:** risk  \n   **Severity:** medium  \n   **Finding:** POSIX-only symlink tests leave native Windows behavior unverified, particularly link replacement and permission failures.  \n   **Suggestion:** Verify atomic replacement on supported platforms and ensure a failed replacement preserves the original link and reports the cache as unready.\n\n6. **Ca […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/templates/hooks/cache_release_refresh.py",
+          "line": 237,
+          "finding": "Ready is claimed for a mixed tree: the add-only path leaves an existing stamp in place. The stamp asserts that shared/ was copied whole at this release (docstring, lines 10-11). Sequence: shared/ is stamped 2.0.0 and loses b.py; the clone is on 3.0.0, so b.py is added in its 3.0.0 version and the stamp still reads 2.0.0. When the clone is back on 2.0.0, shared_current sees clone == wanted, stamp == wanted and a whole file set (lines 199-200). It returns True for good, and b.py stays at 3.0.0 beside 2.0.0 code. That is the mix issue #1364 is about. The comment 'needs no stamp' is only right when no stamp exists. Likelihood is low (a lost file plus a clone that returns to the installed release), but nothing repairs it afterwards.",
+          "suggestion": "Call stamp.unlink(missing_ok=True) before the add-only copytree. Under a mismatch a missing stamp still means 'judge by file set', so hooks stay on. The cost is one full overlay once the releases match. Add a test: stamp 2.0.0, file missing, clone 3.0.0, run; then clone 2.0.0, run; expect the file to hold the 2.0.0 content.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "correctness",
+          "file": "shared/templates/hooks/cache_release_refresh.py",
+          "line": 197,
+          "finding": "Hooks can be switched off without good reason. Under a mismatch, readiness now depends on the file list of a release that is not installed. If the clone is merely ahead with one new file, a shared/ that is healthy for the installed release becomes not ready whenever that file cannot be added. Before this commit these states were ready. Cases: (a) shared/ contains a nested link or junction: line 234 never writes and returns not ready every session, until the link is removed or the releases match and the files are present. The same yardstick already applied to a shared/ that is itself a link. (b) File/directory type change between the releases: where the clone has a file and shared/ a directory, _add_file returns without adding, `incomplete` stays True, and every session prints 'self-healed' while hooks stay off. The reverse raises shutil.Error and gives (False, False). (c) shared/ not writable or disk full, even when the stamp equals the installed release and so vouches for the tree.",
+          "suggestion": "In the mismatch case, treat a failed or impossible top-up as a warning when there is no evidence that the tree is broken for the installed release. At minimum, a tree stamped with the installed release before the add should stay ready. For unstamped linked trees, decide explicitly: either ready with a warning (the behaviour before this commit), or document that the hooks go off. shared_current and refresh_shared must apply the same rule. If finding 1 is fixed by dropping the stamp, read it before the unlink; to keep the tree ready in later sessions too, unlink only once a file is really about to be added.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/templates/hooks/cache_release_refresh.py",
+          "line": 249,
+          "finding": "The add-only copy reports (False, False) on any OSError, even when all files arrived. shutil.copytree collects errors and raises at the end, so a directory copystat failure (POSIX, directory owned by another user) or a dangling link in the clone fails the call after every regular file was added. Hooks are off for that session and the 'self-healed' line is missing. The next session finds the set whole and is ready, so it recovers by itself.",
+          "suggestion": "In the add-only branch, catch OSError locally and judge the result by `incomplete(source, shared) is False`. This is safe because each file is swapped in whole.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/tests/test_ensure_shared_cache_release_refresh.py",
+          "line": 165,
+          "finding": "The test covers only the unstamped tree with a successful add. Not covered: a stamped tree (finding 1), an add that fails or is impossible (finding 2), and an interrupted add that is retried, which the comment on line 237 of the helper claims. It also does not assert that a second run is quiet, so a repeated 'self-healed' line would go unnoticed.",
+          "suggestion": "Add the stamped sequence and one failing-add case, and assert that 'self-healed' is absent on the second run.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": ".shipwright/planning/iterate/2026-12-30-stale-plugin-mirrors.md",
+          "line": 58,
+          "finding": "The settled rules table still says 'both releases known and different | copy nothing, one stderr line | yes'. That contradicts the changed criterion on line 24 and the new code. The iterate evidence is stale too: .shipwright/agent_docs/iterates/iterate-2026-12-30-stale-plugin-mirrors.json:57 and the matching .test-results.json:63 cite test_a_clone_of_another_release_overwrites_nothing, which is no longer in the test file (now test_a_clone_of_another_release_only_adds_missing_files).",
+          "suggestion": "Change the row to 'add missing files, overwrite none, one stderr line | if the file set is whole afterwards', and regenerate the evidence through the finalization step.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-30T12:20:59.774224+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "858b37788ada82fb8f50a55b49ae1e536165df54",
+      "reviewer_notes": "Verdict: the core of the fix is right. I recommend fixing finding 1 before merge (one line plus a test) and deciding finding 2 explicitly. Static review only: I had no shell, so I ran no tests, did not view the commit as a diff (I read the files at the worktree state), did not run the optional external review, and did not re-check that the vendored copies are identical. 'Before this commit' statements rest on your intent description and the old spec row, not on the old code. Checked and found sound: existing files are never overwritten in the add-only path; an add killed midway leaves no half-written module, only possibly a stray .tmp-<pid> file, and is retried; `copying` still takes precedence over a mismatch and completes with a full overlay; the sentinel-missing restore is unchanged; `differs` is always bound where add_only is true; run_if_cache_ready runs the repair before its check, so a short tree that can be topped up does not cost a session its hooks. An unreadable […truncated]",
+      "payload_sha256": "6847703e66e74dd2d0b7f44dff1e383594ae01da0bf3424efe5911577b144b63",
+      "payload_reviewed_commit": "858b37788ada82fb8f50a55b49ae1e536165df54",
+      "superseded": [
+        {
+          "review_type": "code",
+          "status": "completed",
+          "findings_count": 5,
+          "findings": [
+            {
+              "severity": "medium",
+              "category": "correctness",
+              "file": "shared/templates/hooks/cache_release_refresh.py",
+              "line": 162,
+              "finding": "refresh_shared returns ready=True (and shared_current returns True) whenever clone and installed releases differ, without checking that shared/ is whole. Failure path: a shared/ overlay is interrupted (stamp removed, sentinel file present, tree half old and half new), then the marketplace clone moves to another release before the next session. Every later session now runs the dependent hooks against the mixed tree, and nothing retries until the releases match again. The acceptance criterion only protects a *complete* shared/. The settled table says ready=yes for this state, so this is a gap in the table as well as in the code. The hook cannot tell a new file in the clone from a missing one, but it can tell an interrupted copy.",
+              "suggestion": "Make an interrupted copy recognisable: write an 'in progress' value to .shared-release before the copy (instead of only deleting it) and report not ready on a mismatch while that value is present. A cache that was never stamped stays ready as today. If you prefer not to change it, add the case to 'Known limits' in the spec and to docs/hooks-and-pipeline.md.",
+              "source": "code-reviewer"
+            },
+            {
+              "severity": "low",
+              "category": "correctness",
+              "file": "shared/templates/hooks/cache_release_refresh.py",
+              "line": 67,
+              "finding": "_is_junction treats every non-symlink reparse point as a junction. On Windows, FILE_ATTRIBUTE_REPARSE_POINT is also set on other directories, for example OneDrive cloud folders. A real copied mirror in such a location would never be repaired and never be 'current', so the dependent SessionStart hooks would be skipped on every start, after the 10 s ready wait. Before this change such a directory was handled as a normal copy.",
+              "suggestion": "Compare the tag: getattr(os.lstat(path), 'st_reparse_tag', 0) == getattr(stat, 'IO_REPARSE_TAG_MOUNT_POINT', -1). Both are stdlib and available on Python 3.11 on Windows.",
+              "source": "code-reviewer"
+            },
+            {
+              "severity": "low",
+              "category": "correctness",
+              "file": "shared/templates/hooks/cache_release_refresh.py",
+              "line": 111,
+              "finding": "On Windows, os.replace(tmp, dst) onto an existing directory symlink is expected to fail, because MoveFileEx does not replace directories (not run here). _relink then returns False, leaves '.<plugin>.relink' behind in plugins/, and the mirror stays stale and not ready every session. The sync script normally makes copies on Windows, so this affects only hand-made or developer-mode symlinks. The leftover link after a failed replace applies on every platform.",
+              "suggestion": "Remove tmp in the OSError branch. Then either state in the docs that re-pointing is POSIX-only, or on Windows unlink dst and rename tmp under the writer lock that is already held.",
+              "source": "code-reviewer"
+            },
+            {
+              "severity": "low",
+              "category": "correctness",
+              "file": "shared/tests/test_ensure_shared_cache_release_refresh.py",
+              "line": 155,
+              "finding": "test_a_failed_shared_copy_leaves_no_stamp_and_is_retried never tests the retry: it ends after asserting that the stamp is gone. Three other rows or rules of the settled spec also have no test in this file: a missing sentinel restores shared/ and drops the stamp, an unknown release falls back to the file-set check, and a mirror with a missing manifest counts as stale.",
+              "suggestion": "After the stamp assertion, call refresh_shared again without the patch and assert (True, True), the 2.0.0 content and the stamp. Add short cases for the three untested rules.",
+              "source": "code-reviewer"
+            },
+            {
+              "severity": "low",
+              "category": "readability",
+              "file": "docs/hooks-and-pipeline.md",
+              "line": 1281,
+              "finding": "The section's 'Canonical ... with helpers cache_repair_lock.py and run_if_cache_ready.py, vendored byte-identically' sentence was not updated, so the new vendored helper cache_release_refresh.py is missing from the list a maintainer uses to know what to copy. Lines 1331-1334 are also out of date: they say completion is published only after a second completeness scan, but on a release mismatch shared/ is declared ready without one.",
+              "suggestion": "Add cache_release_refresh.py to the helper list, state the mismatch exception at lines 1331-1334, and add test_ensure_shared_cache_release_refresh.py to the 'Tests:' line.",
+              "source": "code-reviewer"
+            }
+          ],
+          "provider": null,
+          "completed_at": "2026-12-30T09:32:59.669270+00:00",
+          "disposition": null,
+          "recorded_by": "code-reviewer",
+          "parse_status": "structured",
+          "raw_excerpt": null,
+          "model_tier": "opus",
+          "verdict": "pass",
+          "reviewed_commit": "4407e03be64aa92b1d89f98be1b03d0c7dde1ffb",
+          "reviewer_notes": "Static review only: I ran no tests and did not re-check the vendored copies' bytes (all 12 cache_release_refresh.py copies exist). Line numbers for cache_release_refresh.py and the new test file are file lines derived from the diff. External LLM review not run. Architecture rules block read (one block, paired markers, no rule problems reported): no violations. Bloat: ensure_shared_cache.py is 321 lines against a baseline of 322, and the new helper is 181 lines, under the limit. No contract-complete reducibility finding. No changelog drop file whose name contains 'stale-plugin' exists under CHANGELOG-unreleased.d yet; not raised as a finding because finalization may add it. The spec's disclosed limits (equal release is not equal code, a stray higher version directory wins, leftover files stay) were not re-raised. None of the findings blocks a session: main() still exits 0 on any error.",
+          "payload_sha256": "a4308ec6f6bf7413a66130844ae1eb45e5b86f253e6b8c20db2684559f2c1e6d",
+          "payload_reviewed_commit": "4407e03be64aa92b1d89f98be1b03d0c7dde1ffb",
+          "pass_reply": "{\n  \"section\": \"iterate-2026-12-30-stale-plugin-mirrors\",\n  \"reviewed_commit\": \"4407e03be64aa92b1d89f98be1b03d0c7dde1ffb\",\n  \"review\": [\n    {\n      \"severity\": \"medium\",\n      \"category\": \"correctness\",\n      \"file\": \"shared/templates/hooks/cache_release_refresh.py\",\n      \"line\": 162,\n      \"finding\": \"refresh_shared returns ready=True (and shared_current returns True) whenever clone and installed releases differ, without checking that shared/ is whole. Failure path: a shared/ overlay is interrupted (stamp removed, sentinel file present, tree half old and half new), then the marketplace clone moves to another release before the next session. Every later session now runs the dependent hooks against the mixed tree, and nothing retries until the releases match again. The acceptance criterion only protects a *complete* shared/. The settled table says ready=yes for this state, so this is a gap in the table as well as in the code. The hook cannot tell a new file in the clone from a missing one, but it can tell an interrupted copy.\",\n      \"suggestion\": \"Make an interrupted copy recognisable: write an 'in progress' value to .shared-release before the copy (instead of only deleting it) and report not ready on a mismatch while that value is present. A cache that was never stamped stays ready as today. If you prefer not to change it, add the case to 'Known limits' in the spec and to docs/hooks-and-pipeline.md.\"\n    },\n    {\n      \"severity\": \"low\",\n      \"category\": \"correctness\",\n      \"file\": \"shared/templates/hooks/cache_release_refresh.py\",\n      \"line\": 67,\n      \"finding\": \"_is_junction treats every non-symlink reparse point as a junction. On Windows, FILE_ATTRIBUTE_REPARSE_POINT is also set on other directories, for example OneDrive cloud folders. A real copied mirror in such a location would never be repaired and never be 'current', so the dependent SessionStart hooks would be skipped on every start, after the 10 s ready wait. Before this change such a directory was handled as a normal copy.\",\n      \"suggestion\": \"Compare the tag: getattr(os.lstat(path), 'st_reparse_tag', 0) == getattr(stat, 'IO_REPARSE_TAG_MOUNT_POINT', -1). Both are stdlib and available on Python 3.11 on Windows.\"\n    },\n    {\n      \"severity\": \"low\",\n      \"category\": \"correctness\",\n      \"file\": \"shared/templates/hooks/cache_release_refresh.py\",\n      \"line\": 111,\n      \"finding\": \"On Windows, os.replace(tmp, dst) onto an existing directory symlink is expected to fail, because MoveFileEx does not replace directories (not run here). _relink then returns False, leaves '.<plugin>.relink' behind in plugins/, and the mirror stays stale and not ready every session. The sync script normally makes copies on Windows, so this affects only hand-made or developer-mode symlinks. The leftover link after a failed replace applies on every platform.\",\n      \"suggestion\": \"Remove tmp in the OSError branch. Then either state in the docs that re-pointing is POSIX-only, or on Windows unlink dst and rename tmp under the writer lock that is already held.\"\n    },\n    {\n      \"severity\": \"low\",\n      \"category\": \"correctness\",\n      \"file\": \"shared/tests/test_ensure_shared_cache_release_refresh.py\",\n      \"line\": 155,\n      \"finding\": \"test_a_failed_shared_copy_leaves_no_stamp_and_is_retried never tests the retry: it ends after asserting that the stamp is gone. Three other rows or rules of the settled spec also have no test in this file: a missing sentinel restores shared/ and drops the stamp, an unknown release falls back to the file-set check, and a mirror with a missing manifest counts as stale.\",\n      \"suggestion\": \"After the stamp assertion, call refresh_shared again without the patch and assert (True, True), the 2.0.0 content and the stamp. Add short cases for the three untested rules.\"\n    },\n    {\n      \"severity\": \"low\",\n      \"category\": \"readability\",\n      \"file\": \"docs/hooks-and-pipeline.md\",\n      \"line\": 1281,\n      \"finding\": \"The section's 'Canonical ... with helpers cache_repair_lock.py and run_if_cache_ready.py, vendored byte-identically' sentence was not updated, so the new vendored helper cache_release_refresh.py is missing from the list a maintainer uses to know what to copy. Lines 1331-1334 are also out of date: they say completion is published only after a second completeness scan, but on a release mismatch shared/ is declared ready without one.\",\n      \"suggestion\": \"Add cache_release_refresh.py to the helper list, state the mismatch exception at lines 1331-1334, and add test_ensure_shared_cache_release_refresh.py to the 'Tests:' line.\"\n    }\n  ],\n  \"notes\": \"Static review only: I ran no tests and did not re-check the vendored copies' bytes (all 12 cache_release_refresh.py copies exist). Line numbers for cache_release_refresh.py and the new test file are file lines derived from the diff. External LLM review not run. Architecture rules block read (one block, paired markers, no rule problems reported): no violations. Bloat: ensure_shared_cache.py is 321 lines against a baseline of 322, and the new helper is 181 lines, under the limit. No contract-complete reducibility finding. No changelog drop file whose name contains 'stale-plugin' exists under CHANGELOG-unreleased.d yet; not raised as a finding because finalization may add it. The spec's disclosed limits (equal release is not equal code, a stray higher version directory wins, leftover files stay) were not re-raised. None of the findings blocks a session: main() still exits 0 on any error.\"\n}"
+        },
+        {
+          "review_type": "code",
+          "status": "completed",
+          "findings_count": 3,
+          "findings": [
+            {
+              "severity": "medium",
+              "category": "correctness",
+              "file": "shared/templates/hooks/cache_release_refresh.py",
+              "line": 138,
+              "finding": "Repair and read-only check disagree about a real directory containing a link.",
+              "suggestion": "Use one verdict for both.",
+              "source": "code-reviewer"
+            },
+            {
+              "severity": "low",
+              "category": "correctness",
+              "file": "shared/templates/hooks/cache_release_refresh.py",
+              "line": 191,
+              "finding": "The copying stamp is ignored when a release is unknown.",
+              "suggestion": "Test the stamp first.",
+              "source": "code-reviewer"
+            },
+            {
+              "severity": "low",
+              "category": "correctness",
+              "file": "shared/templates/hooks/cache_release_refresh.py",
+              "line": 200,
+              "finding": "A linked shared/ is not named on stderr.",
+              "suggestion": "Name it when it is not current.",
+              "source": "code-reviewer"
+            }
+          ],
+          "provider": null,
+          "completed_at": "2026-12-30T09:36:33.231978+00:00",
+          "disposition": null,
+          "recorded_by": "code-reviewer",
+          "parse_status": "structured",
+          "raw_excerpt": null,
+          "model_tier": "opus",
+          "verdict": "pass",
+          "reviewed_commit": "d3719b6852cf76a34c1a0cdd7e8538d0bd5906af",
+          "reviewer_notes": "Static review.",
+          "payload_sha256": "f5b4eadc35c63b9031eda83f22a24ff60e5dcadb89031b7504dca2feddb922fb",
+          "payload_reviewed_commit": "d3719b6852cf76a34c1a0cdd7e8538d0bd5906af",
+          "pass_reply": "{\"section\": \"iterate-2026-12-30-stale-plugin-mirrors (round 2, cache_release_refresh.py only)\", \"reviewed_commit\": \"d3719b6852cf76a34c1a0cdd7e8538d0bd5906af\", \"review\": [{\"severity\": \"medium\", \"category\": \"correctness\", \"file\": \"shared/templates/hooks/cache_release_refresh.py\", \"line\": 138, \"finding\": \"Repair and read-only check disagree about a real directory containing a link.\", \"suggestion\": \"Use one verdict for both.\"}, {\"severity\": \"low\", \"category\": \"correctness\", \"file\": \"shared/templates/hooks/cache_release_refresh.py\", \"line\": 191, \"finding\": \"The copying stamp is ignored when a release is unknown.\", \"suggestion\": \"Test the stamp first.\"}, {\"severity\": \"low\", \"category\": \"correctness\", \"file\": \"shared/templates/hooks/cache_release_refresh.py\", \"line\": 200, \"finding\": \"A linked shared/ is not named on stderr.\", \"suggestion\": \"Name it when it is not current.\"}], \"notes\": \"Static review.\"}\n"
+        }
+      ]
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "completed",
+      "findings_count": 5,
+      "findings": [
+        {
+          "severity": "medium",
+          "category": "concurrency",
+          "file": "shared/templates/hooks/cache_release_refresh.py (refresh_shared, `if clone and wanted and clone != wanted`; shared_current, `return clone != wanted or ...`)",
+          "line": null,
+          "finding": "Claim under doubt: An interrupted copy into shared/ is always retried, because the stamp is removed first and written last. — The clone/installed mismatch branch never looks at the stamp. Sequence: (1) installed 2.0, clone 2.0, shared/ 1.0; the overlay unlinks the stamp and is killed or hits disk-full halfway, leaving a 1.0/2.0 mixture with the sentinel present. (2) Before the next good session start the marketplace clone moves to 3.0 (marketplace updated, plugins not yet). (3) refresh_shared hits `clone != wanted` and returns (False, True), and shared_current returns True. The half-copied shared/ is declared current, completion is published and all dependent hooks run on mixed code until the plugins are updated. A shared/ that has the sentinel but lacks files is also certified as ready there. Before this change that tree was topped up (copied from whatever release the clone had). 'Never stamped / healthy' and 'stamp removed because a copy is in flight' look identical on disk.",
+          "suggestion": "Make 'copy in flight' distinguishable: write a sentinel value such as `incomplete` into .shared-release instead of unlinking it, and in the mismatch branch return ready only if that value is absent. Add a test: failed copy, then clone moves ahead, then _cache_current must be False (or the tree is repaired). Alternatively, rebut in writing that hooks on a mixed tree are preferred to no hooks in this window.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "blast-radius",
+          "file": "shared/templates/hooks/cache_release_refresh.py (refresh_mirror and mirror_current junction branches; _relink)",
+          "line": null,
+          "finding": "Claim under doubt: Leaving junctions alone is safe. — This is a behaviour regression for a junctioned mirror. Before, a junction (is_symlink() is False) was judged by file set, so a junction to an older or a developer tree with a whole file set counted as ready. Now refresh_mirror returns (False, _points_at) = (False, False) for any junction not resolving to the newest version directory. One such mirror makes repair_ready False for the whole cache. No completion is published, so run_if_cache_ready skips EVERY SessionStart dependent hook of ALL plugins, in every session, permanently, because nothing repairs a junction. Each peer also pays the 5 s claim wait plus the up-to-10 s ready wait. The only output is the generic 'cache repair incomplete; completion not published', which names neither the mirror nor a remedy. After `claude plugin update` creates a new version directory, a previously correct junction falls into this state. The same end state applies to a native Windows directory symlink: os.replace over an existing directory link is expected to be refused by Windows, so _relink would fail each time (unverified; the relink tests are skipped on nt). That case was already not-ready before this change, so it is an AC171 gap, not a regression. This contradicts the principle the change itself tests for shared/: 'a mismatched clone must not switch the session hooks off'.",
+          "suggestion": "For a junction, keep the old readiness verdict (file set whole = ready) while never writing through it, or at minimum print one stderr line naming the mirror and the remedy. shared_current already treats a linked shared/ as 'judged, never written'; mirrors should follow the same rule. Test: a junction to an older version with a whole file set, asserting the chosen readiness explicitly.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "reversibility",
+          "file": "shared/templates/hooks/cache_release_refresh.py (_overlay, refresh_shared)",
+          "line": null,
+          "finding": "Claim under doubt: After the overlay, shared/ and the mirrors ARE the installed release ('brought to that same release'). — copytree(dirs_exist_ok=True) only adds and overwrites. (a) Files deleted between releases stay forever, while the stamp/manifest certifies the new release and _incomplete only checks want - have. A package `foo/` (with __init__.py) replaced by `foo.py` keeps importing the OLD package, because a package wins over a same-named module in one directory. (b) If a file becomes a directory (`foo.py`-style path `x` -> `x/`), copytree's makedirs raises FileExistsError on every attempt: the manifest or stamp has already been removed, the tree never becomes current, and all SessionStart hooks stay off permanently. (c) If a directory becomes a file, copy2 writes into the directory (`x/x`), and _incomplete stays True: same permanent not-ready state. Previously, stale-but-complete trees were not overlaid across releases, so this change makes cross-release overlay the normal upgrade path. update-marketplace.sh prunes shared/ for this reason, though its real-directory mirrors deliberately use noprune.",
+          "suggestion": "Either build a sibling staging tree and swap by rename (this also resolves the next doubt), or remove destination entries not in the source set for shared/ and handle type clashes. If rejected, state the leftover limitation in docs/hooks-and-pipeline.md beside 'Equal release does not prove equal content' and say why type clashes are acceptable.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "medium",
+          "category": "concurrency",
+          "file": "shared/templates/hooks/cache_release_refresh.py (refresh_shared copytree; _overlay copytree)",
+          "line": null,
+          "finding": "Claim under doubt: The writer lock makes the overlay safe with concurrent sessions. — Only run_if_cache_ready takes the reader lease. The Stop, PostToolUse, UserPromptSubmit and PreToolUse commands in hooks.json run shared/ scripts directly without it (e.g. iterate_worktree_gate.py imports shipwright_paths from shared/scripts/lib), as do skill scripts. Session B is mid-work while session A starts after an update: A rewrites the live shared/ in place for about 3 s (the documented figure), and shutil.copy2 truncates each target before writing. B can import an empty or half-written module, or a mixture of old and new modules. An empty module imports successfully and then fails with AttributeError, which `except ImportError` guards do not catch. update-marketplace.sh stages and renames precisely to shrink this window to two renames, and justifies the remainder with 'only runs when a developer manually triggers a sync - not on every session'. That justification does not cover this hook. In-place copying existed before, but only for trees with missing files; it now happens after every release for every user.",
+          "suggestion": "Per-file atomic writes are the cheap fix: pass copytree a copy_function that writes to a temp name and calls os.replace. That removes truncated reads and leaves only the short version mixture. Or stage and rename. Or rebut in writing with the accepted window.",
+          "source": "doubt-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "contract",
+          "file": "shared/templates/hooks/ensure_shared_cache.py (main: early returns on coordination False / session_repair_state True)",
+          "line": null,
+          "finding": "Claim under doubt: AC171: 'when the NEXT session starts' the trees are brought to the installed release. — If some plugins are updated and at least one hook-bearing plugin is still 0.39.0, the 0.39.0 hook copy can win the claim. It judges by file set only, sees a complete stale tree and publishes completion. The new copies then return at `coordination is False` or at session_repair_state True without checking releases, and their dependent hooks run on the stale tree. I found no lasting damage: the old copy does not touch a complete tree, an unstamped or older stamp still forces a later refresh, and a new copy eventually wins an election. When all plugins are updated together (the normal 0.39.0 upgrade) the scenario does not occur.",
+          "suggestion": "A written rebuttal or one sentence in docs/hooks-and-pipeline.md is enough: with a partial update, the repair happens at the first session start where an updated plugin wins the election.",
+          "source": "doubt-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-30T09:33:00.403265+00:00",
+      "disposition": null,
+      "recorded_by": "doubt-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "4407e03be64aa92b1d89f98be1b03d0c7dde1ffb",
+      "payload_sha256": "4524e2941a975793dd974e2f803e1f121cc8c5cf2275c57ca76fef600bdd0b0a",
+      "payload_reviewed_commit": "4407e03be64aa92b1d89f98be1b03d0c7dde1ffb"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 9,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": "shared/templates/hooks/cache_release_refresh.py` — `mirror_current` / `refresh_shared` junction branches",
+          "line": null,
+          "finding": "The spec's refresh rules say \"A directory junction is never written through: not ready.\" The code treats a junction that already points at the newest source as current/ready (`mirror_current` returns `_points_at(src, dst)` for junctions; same for `shared/`). Only a junction pointing elsewhere is not ready. If \"not ready\" was meant categorically (junction ⇒ never ready), this is a partial implementation; the new test (`test_a_junction_to_an_older_version...`) only covers the not-ready case, so a categorical reading would fail untested.",
+          "suggestion": "Either confirm with the spec owner that \"not ready\" meant only \"when it isn't the current tree\" (then no change), or make junctions unconditionally non-current and extend the test to a junction pointing at the newest version.  2. Stamp is written during a sentinel-missing restore",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "spec",
+          "file": "shared/templates/hooks/cache_release_refresh.py` — `refresh_shared`, stamp-write condition (`source == authoritative and wanted and clone == wanted`)",
+          "line": null,
+          "finding": "Spec table row 1 (\"sentinel missing → restore from any clone, drop the stamp\") implies the stamp is not asserted after an arbitrary-clone restore. The code drops the stamp before the copy but then writes it back whenever the restore source happens to be the same-name clone on the installed release. Functionally the stamp's claim (\"copied whole from same-name clone at this release\") is then true, so this is a benign deviation — but it means the \"drop the stamp\" row and the code disagree on the literal outcome.",
+          "suggestion": "If intentional, note it in the docstring; otherwise gate the stamp write on `fallback is None`.  3. Overlay retry test patches a different module's attribute but only works by aliasing",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_ensure_shared_cache_release_refresh.py` — `test_an_interrupted_overlay_is_retried` (`patch.setattr(hook.shutil, \"copytree\", half)`)",
+          "line": null,
+          "finding": "The overlay actually runs in `cache_release_refresh`, not `ensure_shared_cache`; the patch works only because both modules share the same `shutil` module object (monkeypatching a module attribute is global). That's fine today, but if `cache_release_refresh` ever imports `copytree` directly (`from shutil import copytree`) the test silently stops exercising the copy and still passes the retry assertions via the second, unpatched `heal` — actually no: the first patched call would then not raise, and the assertion `(False, False)` would fail, so it degrades loudly. No action needed; noting only that the coupling is implicit.",
+          "suggestion": "Optionally patch `hook.refresh.shutil.copytree` to make the target explicit.  4. Stamp-differs overlay (files complete, stamp stale) has no direct test",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test",
+          "file": "shared/tests/test_ensure_shared_cache_release_refresh.py` — `test_shared_follows_the_installed_release...` and `test_a_failed_shared_copy...",
+          "line": null,
+          "finding": "AC \"stamp differs → drop stamp, overlay, write stamp last\" is exercised only via an absent stamp (first test) and a forged `\"1.0.0\"` stamp in a failure-path test. The exact \"stale stamp on a complete, correct `shared/` triggers a needless-but-correct overlay and a new stamp\" sequence is not asserted end-to-end. A regression that ignored the stamp entirely (treating any complete `shared/` as current) would still pass `test_shared_follows_the_installed_release` only because the file content differs — but would pass `test_a_clone_of_another_release_overwrites_nothing` and the retry test, and the \"self-healed not in second run\" assertion could mask it depending on content.",
+          "suggestion": "Add a case: clone and `shared/` both at 2.0.0 with identical files, stamp says 1.0.0 → overlay runs (or at minimum the stamp is rewritten to 2.0.0) and the second run is a no-op.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "spec",
+          "file": "shared/templates/hooks/cache_release_refresh.py",
+          "line": 123,
+          "finding": "The specification requires directory junctions to be reported as not ready. Both `refresh_mirror()` and `mirror_current()` accept junctions when their resolved target matches the newest installed directory.",
+          "suggestion": "Return false readiness unconditionally for junctions in both functions. Test junctions pointing at both older and current versions.  ### 2. Nested symlinks permit writes outside the mirror",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "security",
+          "file": "shared/templates/hooks/cache_release_refresh.py",
+          "line": 77,
+          "finding": "Link protection applies only to the mirror root. If a copied mirror contains a symlinked subdirectory, `shutil.copytree()` can write through it into another installation or an external directory. A symlinked `.claude-plugin` directory also allows manifest deletion outside the mirror.",
+          "suggestion": "Reject destination trees containing symlinks or junctions before performing an overlay, including before deleting the manifest.  ### 3. Shared fallback restoration can incorrectly report readiness",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "bug",
+          "file": "shared/templates/hooks/cache_release_refresh.py",
+          "line": 178,
+          "finding": "When the fallback clone differs from the authoritative clone, the repair can return `(True, True)` without writing a release stamp. Under matching installed and authoritative releases, `shared_current()` subsequently reports the same tree as not ready because the stamp is missing.",
+          "suggestion": "Evaluate readiness using the common read-only check after restoration, and test restoration from a different-name fallback clone.  ### 4. The new helper is missing from the vendored plugin changes",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "regression",
+          "file": "shared/templates/hooks/ensure_shared_cache.py",
+          "line": 17,
+          "finding": "The supplied diff introduces a mandatory helper without including its vendored plugin copies. Updated hooks without this helper skip cache repair entirely. The new vendoring test also requires those copies.",
+          "suggestion": "Include the regenerated plugin-local hooks and helper files in the change.  ### 5. Interrupted-copy test does not establish manifest-last behavior",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "test",
+          "file": "shared/tests/test_ensure_shared_cache_release_refresh.py",
+          "line": 72,
+          "finding": "The simulated failure leaves the mirror's original stale content in place. An implementation that never removes the old manifest would still pass because the original release mismatch independently triggers another overlay.",
+          "suggestion": "Assert that the manifest is absent after the simulated failure. Add an interrupted overlay starting from a matching manifest with missing files.",
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-30T09:33:01.018979+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n**1. Junction readiness contradicts the stated refresh rule**\n- Category: spec\n- Severity: low\n- File: `shared/templates/hooks/cache_release_refresh.py` — `mirror_current` / `refresh_shared` junction branches\n- Finding: The spec's refresh rules say \"A directory junction is never written through: not ready.\" The code treats a junction that already points at the newest source as *current/ready* (`mirror_current` returns `_points_at(src, dst)` for junctions; same for `shared/`). Only a junction pointing elsewhere is not ready. If \"not ready\" was meant categorically (junction ⇒ never ready), this is a partial implementation; the new test (`test_a_junction_to_an_older_version...`) only covers the not-ready case, so a categorical reading would fail untested.\n- Suggestion: Either confirm with the spec owner that \"not ready\" meant only \"when it isn't the current tree\" (then no change), or make junctions unconditionally non-current and extend the test to a junction pointing at the newest version.\n\n**2. Stamp is written during a sentinel-missing restore**\n- Category: spec\n- Severity: low\n- File: `shared/templates/hooks/cache_release_refresh.py` — `refresh_shared`, stamp-write condition (`source == authoritative and wanted and clone == wanted`)\n- Finding: Spec table row 1 (\"sentinel missing → restore from any clone, drop the stamp\") implies the stamp is not asserted after an arbitrary-clone restore. The code drops the stamp before the copy but then writes it back whenever the restore source happens to be the same-name clone on the installed release. Functionally the stamp's claim (\"copied whole from same-name clone at this release\") is then true, so this is a benign deviation — but it means the \"drop the stamp\" row and the code disagree on the literal outcome.\n- Suggestion: If intentional, note it in the docstring; otherwise gate the stamp write on `fallback is None`.\n\n**3. Overlay retry test patches a different module's attribute but only works by al […truncated]\n\n[openai] ### 1. Junctions pointing at the newest version are incorrectly accepted\n\n- **Category:** spec\n- **Severity:** medium\n- **File:** `shared/templates/hooks/cache_release_refresh.py:123`\n- **Finding:** The specification requires directory junctions to be reported as not ready. Both `refresh_mirror()` and `mirror_current()` accept junctions when their resolved target matches the newest installed directory.\n- **Suggestion:** Return false readiness unconditionally for junctions in both functions. Test junctions pointing at both older and current versions.\n\n### 2. Nested symlinks permit writes outside the mirror\n\n- **Category:** security\n- **Severity:** high\n- **File:** `shared/templates/hooks/cache_release_refresh.py:77`\n- **Finding:** Link protection applies only to the mirror root. If a copied mirror contains a symlinked subdirectory, `shutil.copytree()` can write through it into another installation or an external directory. A symlinked `.claude-plugin` directory also allows manifest deletion outside the mirror.\n- **Suggestion:** Reject destination trees containing symlinks or junctions before performing an overlay, including before deleting the manifest.\n\n### 3. Shared fallback restoration can incorrectly report readiness\n\n- **Category:** bug\n- **Severity:** medium\n- **File:** `shared/templates/hooks/cache_release_refresh.py:178`\n- **Finding:** When the fallback clone differs from the authoritative clone, the repair can return `(True, True)` without writing a release stamp. Under matching installed and authoritative releases, `shared_current()` subsequently reports the same tree as not ready because the stamp is missing.\n- **Suggestion:** Evaluate readiness using the common read-only check after restoration, and test restoration from a different-name fallback clone.\n\n### 4. The new helper is missing from the vendored plugin changes\n\n- **Category:** regression\n- **Severity:** high\n- **File:** `shared/templates/hooks/ensure_shared_cache.py:17`\n- **Finding:* […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "approve"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-30T09:23:04.878482+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "2aab5b19158331c1a4fa4222bd49400326c64eb8",
+      "ac_verdicts": [
+        {
+          "ac": "item-1",
+          "verdict": "matches",
+          "diff_location": "shared/templates/hooks/cache_release_refresh.py:118",
+          "reason": "Copied mirrors are overlaid, links into older versions are re-pointed, and shared/ is overlaid from a clone on the installed release at session start; the one doubt is that shared/ stays on the old release when the marketplace clone is on another release, which the spec's refresh rules require explicitly and which is reported on stderr.",
+          "weakens": false
+        }
+      ],
+      "payload_sha256": "7f0fdfa558dcee4ee0b798bbd38d7e413b3bd8ea3977a0f748b3997a6f08d109",
+      "payload_reviewed_commit": "2aab5b19158331c1a4fa4222bd49400326c64eb8"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-30T09:14:01.383238+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-30T09:14:04.036279+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

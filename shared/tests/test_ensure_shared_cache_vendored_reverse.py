@@ -15,6 +15,7 @@ its canonical source.
 from __future__ import annotations
 
 from pathlib import Path
+import pytest
 
 _REPO = Path(__file__).resolve().parents[2]
 _CANONICAL = _REPO / "shared" / "templates" / "hooks" / "ensure_shared_cache.py"
@@ -35,6 +36,7 @@ def _hook_bearing_plugins() -> list[Path]:
     return out
 
 
+@pytest.mark.covers("FR-01.24")
 def test_reverse_no_orphan_vendored_copies():
     hb = {p.name for p in _hook_bearing_plugins()}
     canon = _norm(_CANONICAL.read_bytes())
@@ -54,6 +56,12 @@ def test_reverse_no_orphan_vendored_copies():
         assert _norm(copy.read_bytes()) == lock_canon, (
             f"{plugin_name} cache_repair_lock copy drifted"
         )
+
+    refresh_canon = _norm(_CANONICAL.with_name("cache_release_refresh.py").read_bytes())
+    for copy in sorted((_REPO / "plugins").glob("*/scripts/hooks/cache_release_refresh.py")):
+        plugin_name = copy.parents[2].name
+        assert plugin_name in hb, f"orphan cache_release_refresh copy in {plugin_name}"
+        assert _norm(copy.read_bytes()) == refresh_canon, f"{plugin_name} cache_release_refresh copy drifted"
 
     guard_canon = _norm(_GUARD_CANONICAL.read_bytes())
     for copy in sorted((_REPO / "plugins").glob("*/scripts/hooks/run_if_cache_ready.py")):

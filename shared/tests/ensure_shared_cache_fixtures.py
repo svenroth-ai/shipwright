@@ -133,6 +133,8 @@ def place_hook(cache_sw: Path) -> Path:
     script.parent.mkdir(parents=True, exist_ok=True)
     script.write_bytes(CANONICAL.read_bytes())
     script.with_name("cache_repair_lock.py").write_bytes(LOCK_HELPER.read_bytes())
+    refresh = CANONICAL.with_name("cache_release_refresh.py")
+    script.with_name(refresh.name).write_bytes(refresh.read_bytes())
     return script
 
 

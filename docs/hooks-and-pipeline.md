@@ -1278,18 +1278,17 @@ injection), `check_drift`, `audit_compliance_on_stop`, `plugin_sync_reminder_on_
 
 ### Shared Hook: ensure_shared_cache.py (marketplace-install self-heal)
 
-**Canonical:** `shared/templates/hooks/ensure_shared_cache.py` with helpers `cache_repair_lock.py`
-and `run_if_cache_ready.py`, **vendored** byte-identically into every hook-bearing plugin's
+**Canonical:** `shared/templates/hooks/ensure_shared_cache.py` with helpers `cache_repair_lock.py`,
+`cache_release_refresh.py` and `run_if_cache_ready.py`, **vendored** byte-identically into every hook-bearing plugin's
 `scripts/hooks/` (drift gate: `shared/tests/test_ensure_shared_cache_vendored.py`). Each plugin
 registers one `SessionStart` command, `run_if_cache_ready.py`, which joins the healer election,
 waits for completion, takes a reader lease, runs the SessionStart targets in manifest order and
 merges their `additionalContext` into one JSON envelope.
 
-**Why it exists:** hooks reach `${CLAUDE_PLUGIN_ROOT}/../../shared/` and
-`../../plugins/shipwright-X/`, but a plain `claude plugin install` copies neither into the cache
-(only `scripts/update-marketplace.sh` creates them).
+**Why it exists:** hooks reach `shared/` and sibling plugins by relative path, but only
+`scripts/update-marketplace.sh` puts those in the cache; a plain `claude plugin install` does not.
 
-**What it repairs** (a tree that is missing or incomplete, judged by comparing file sets with the repair source):
+**What it repairs** (a tree that is missing, incomplete or left on an older release):
 
 - `shared/` from the marketplace full clone `~/.claude/plugins/marketplaces/<name>/shared`.
   Restoring an absent tree accepts any clone carrying the sentinel; topping up a short tree accepts
@@ -1301,12 +1300,15 @@ merges their `additionalContext` into one JSON envelope.
 
 - stdlib-only and plugin-local, so it never depends on the `shared/` it repairs (its ignore set
   copies `scripts/cache_tree_compare.SKIP_DIRS`, pinned by `test_ensure_shared_cache_walk.py`);
-- presence, not content: truncated or stale files are `check_plugin_cache_sync.py`'s job;
+- release (the `.claude-plugin/plugin.json` version), not content (`cache_release_refresh.py`): copied mirrors behind
+  the newest installed directory are overlaid; symlinked ones are re-pointed (POSIX). `shared/` follows the clone when
+  it is on the highest installed release (stamp `<cache>/.shared-release`), else only adds missing files. Trees with links or junctions are never
+  written. Old files are not deleted. Stale content on an equal release stays `check_plugin_cache_sync.py`'s job;
 - fail-open: any error exits 0 (no clone found prints "run `update-marketplace.sh`"). An unreadable
   tree is *unknown*: neither declared healthy nor copied;
 - idempotent: a whole cache and the `--plugin-dir` dev model are no-ops; `.in_use/<pid>` and
   `.orphaned_at` files are ignored;
-- about 200 ms once per session start.
+- about 200 ms once per session start (a few seconds on the first start after an update).
 
 **Coordination across the 12 parallel wrappers:**
 
@@ -1314,36 +1316,27 @@ merges their `additionalContext` into one JSON envelope.
   token-specific completion sentinel. The claim name is a bounded SHA-256 of `session_id`,
   SessionStart `source` and transcript path (no payload path is stat-ed); `resume`/`compact` get
   their own verdict.
-- Participants record hashed observation markers. One seen before completion belongs to that
-  fan-out; one arriving after completion elects an immutable successor (even inside the 30-second
-  TTL). The owner probes 100 ms for peers and, in a fan-out, waits up to 3 s (less once no further
-  peer arrives for 1 s) for all installed plugins that register `run_if_cache_ready.py` (falls back
-  to the probe without a manifest).
-- Claim generations are immutable; completion is a separate owner-only O_EXCL file, published only
-  after a second completeness scan. An existing `shared/` is not declared ready without its
-  enumerable same-marketplace source, and a plugin-mirror symlink only when it resolves exactly to
-  the selected installed version. Known limit: the payload has no event-unique field, so a very late
-  member of one fan-out looks like the first of a later event with an identical payload. TTL counts
-  from the completion file's mtime (1 s clock tolerance). A running owner is never declared stale
-  from wall time. Each election has a random fencing token. A partially written token is "still
-  initialising" until the deadline.
-- `cache_repair_lock.py`, a cache-global writer lease directly under the marketplace cache root,
-  serialises scan and copy across sessions (released on process exit; acquisition deadline 5 s). A
-  killed owner's claim is recovered by a peer under that lease.
-- The ready wrapper polls 10 s for completion without a lease, then holds a shared reader lease for
-  the whole target run. If the wait expires it warns, exits 0 and does not run the cache-dependent
-  targets; a later SessionStart retries. Without a usable claim or identity it still requires the
-  global lease; without the lease it does nothing.
-- Claim, completion and lease files are opened no-follow/non-blocking and validated as single-link
-  regular files; anything unsafe takes the fail-open, no-mutation path. Claim files are never
-  deleted by a hook.
+- Participants record hashed observation markers: one seen before completion belongs to that fan-out, one arriving
+  later elects an immutable successor (even inside the 30-second TTL). The owner probes 100 ms for peers and, in a
+  fan-out, waits up to 3 s (less once none arrives for 1 s) for all installed plugins that register
+  `run_if_cache_ready.py` (without a manifest only the probe).
+- Claim generations are immutable; completion is a separate owner-only O_EXCL file, published only after a second
+  completeness scan. An existing `shared/` is not declared ready without its same-marketplace source, a mirror
+  symlink only when it resolves to the selected version. Known limit: the payload has no event-unique field, so a
+  very late member of one fan-out looks like the first of a later one. TTL counts from the completion file's mtime
+  (1 s tolerance); a running owner is never stale by wall time; each election has a random fencing token.
+- `cache_repair_lock.py`, a cache-global writer lease, serialises scan and copy across sessions (released on
+  process exit; acquisition deadline 5 s). A killed owner's claim is recovered by a peer under that lease.
+- The ready wrapper polls 10 s for completion, then holds a shared reader lease for the whole target run. If the
+  wait expires it warns, exits 0 and skips the cache-dependent targets until a later SessionStart. Without a usable
+  claim or identity it still requires the global lease, else it does nothing.
+- Claim, completion and lease files are opened no-follow and must be single-link regular files; anything unsafe
+  takes the fail-open, no-mutation path. A hook never deletes claim files.
 - Target stderr is preserved; invalid target stdout is warned and skipped; the first non-zero target
   status is retained after the full chain.
 - Update all hook-bearing plugins before restarting a session; a half-updated set is unsupported.
 
-Tests: `shared/tests/test_ensure_shared_cache_integration.py`,
-`test_ensure_shared_cache_partial_reap.py`, `test_ensure_shared_cache_fanout.py` (fixtures
-`ensure_shared_cache_fixtures.py`) and `integration-tests/test_ensure_shared_cache_fanout.py`.
+Tests: `shared/tests/test_ensure_shared_cache_*.py` and `integration-tests/test_ensure_shared_cache_fanout.py`.
 
 ### Shared Hook: capture_session_id.py
 
