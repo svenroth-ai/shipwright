@@ -129,13 +129,16 @@ def _overlay(src: Path, dst: Path, ignore) -> None:
         _write_atomically(manifest, (src / _MANIFEST).read_bytes())
 
 
-def mirror_current(src: Path, dst: Path, incomplete) -> bool:
+def mirror_current(src: Path, dst: Path, ignore, incomplete) -> bool:
+    """Read-only: the verdict ``refresh_mirror`` would reach for a tree it need not (or must not) write."""
     if dst.is_symlink():
         return _points_at(src, dst)
     if _is_junction(dst):
         return incomplete(src, dst) is False  # never written, so judged by its files alone
     wanted = release(src)
-    return (wanted is None or release(dst) == wanted) and incomplete(src, dst) is False
+    if wanted is None or release(dst) == wanted:
+        return incomplete(src, dst) is False
+    return dst.is_dir() and _linked(dst, ignore) and incomplete(src, dst) is False
 
 
 def _relink(cache_root: Path, src: Path, dst: Path) -> bool:
@@ -174,10 +177,10 @@ def refresh_mirror(cache_root: Path, src: Path, dst: Path, ignore, incomplete) -
         _overlay(src, dst, ignore)
     except OSError:
         return False, False
-    return True, mirror_current(src, dst, incomplete)
+    return True, mirror_current(src, dst, ignore, incomplete)
 
 
-def shared_current(cache_root: Path, authoritative: Path | None, shared: Path, installed, key,
+def shared_current(cache_root: Path, authoritative: Path | None, shared: Path, installed, key, ignore,
                    incomplete) -> bool:
     """Read-only: is a ``shared/`` that carries the sentinel the one to run?"""
     if authoritative is None:
@@ -186,31 +189,38 @@ def shared_current(cache_root: Path, authoritative: Path | None, shared: Path, i
         return incomplete(authoritative, shared) is False  # somebody else's tree: judged, never written
     clone, wanted = _releases(authoritative, installed, key)
     stamp = _read_stamp(cache_root)
-    if clone and wanted and clone != wanted:
-        return stamp != _IN_FLIGHT
-    if clone and wanted and stamp != wanted:
-        return False
-    return incomplete(authoritative, shared) is False
+    if stamp != _IN_FLIGHT:
+        if clone and wanted and clone != wanted:
+            return True
+        if not (clone and wanted) or stamp == wanted:
+            return incomplete(authoritative, shared) is False
+    # The stamp does not vouch for it: only a tree that is never written may still be judged by its files.
+    return _linked(shared, ignore) and incomplete(authoritative, shared) is False
 
 
 def refresh_shared(cache_root: Path, shared: Path, authoritative: Path | None, fallback: Path | None,
                    installed, key, ignore, incomplete) -> tuple[bool, bool]:
     """``(changed, current)``. ``fallback`` restores a ``shared/`` that lost its sentinel (``None``: it has it)."""
     if shared.is_symlink() or _is_junction(shared):
-        return False, shared_current(cache_root, authoritative, shared, installed, key, incomplete)
+        current = shared_current(cache_root, authoritative, shared, installed, key, ignore, incomplete)
+        clone, wanted = _releases(authoritative, installed, key)
+        if not current or _read_stamp(cache_root) != wanted:
+            _left_alone(shared, current)
+        return False, current
     clone, wanted = _releases(authoritative, installed, key)
     if fallback is None:
         if authoritative is None:
             return False, False
         mismatch = bool(clone and wanted and clone != wanted)
-        if shared_current(cache_root, authoritative, shared, installed, key, incomplete):
+        if shared_current(cache_root, authoritative, shared, installed, key, ignore, incomplete):
             if mismatch:
                 print(f"shipwright: shared/ left as it is: the marketplace clone is release {clone}, the "
                       f"installed plugins are {wanted}. Update the Shipwright plugins.", file=sys.stderr)
             return False, True
         # An unfinished copy is completed from the clone whatever its release: one release beats two halves.
         state = incomplete(authoritative, shared)
-        if state is None or (not (clone and wanted) and state is not True):
+        unfinished = _read_stamp(cache_root) == _IN_FLIGHT
+        if state is None or (not (clone and wanted) and state is not True and not unfinished):
             return False, False  # an unreadable tree is unknown, so not copied
     source = fallback or authoritative
     if shared.exists() and _linked(shared, ignore):

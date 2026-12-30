@@ -217,11 +217,12 @@ def _cache_current(cache_root: Path) -> bool:
     """Read-only verdict, for ``run_if_cache_ready`` when session coordination is unavailable."""
     shared = cache_root / "shared"
     if refresh is None or not _shared_healthy(shared) or not refresh.shared_current(
-            cache_root, _same_name_shared(cache_root), shared, _installed(cache_root), _version_key, _incomplete):
+            cache_root, _same_name_shared(cache_root), shared, _installed(cache_root), _version_key, _IGNORE,
+            _incomplete):
         return False
     enumeration: list[bool] = []
     for src, dst in _plugin_mirrors(cache_root, cache_root / "plugins", enumeration):
-        if not refresh.mirror_current(src, dst, _incomplete):
+        if not refresh.mirror_current(src, dst, _IGNORE, _incomplete):
             return False
     return enumeration == [True]
 def _heal_plugins(cache_marketplace_root: Path, plugins_target: Path,

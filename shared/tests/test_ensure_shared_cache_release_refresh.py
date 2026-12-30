@@ -127,6 +127,8 @@ def test_a_mirror_containing_a_link_is_not_written(cache: Path, tmp_path: Path) 
     shutil.move(str(mirror / "scripts"), outside)
     (mirror / "scripts").symlink_to(outside, target_is_directory=True)
     assert heal(cache) == (False, True)
+    assert hook_module().refresh.mirror_current(cache / NAME / "0.10.0", mirror, hook_module()._IGNORE,
+                                                hook_module()._incomplete), "check and repair must agree"
     assert (outside / "a.py").read_text(encoding="utf-8") == "V = '0.9.0'\n"
 
 
@@ -208,3 +210,24 @@ def test_an_unreadable_release_falls_back_to_the_file_set(released) -> None:
     cache, _clone_is, script, shared_code = released
     result = run(script)
     assert shared_code() == "# 1.0.0\n" and "(shared" not in result.stderr, result.stderr
+
+
+@posix_links
+def test_a_shared_tree_containing_a_link_is_current_for_check_and_repair(released, tmp_path: Path) -> None:
+    cache, clone_is, _script, shared_code = released
+    clone_is("2.0.0")
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (cache / "shared" / "linked").symlink_to(outside, target_is_directory=True)
+    assert refresh_once(cache) == (False, True)
+    assert hook_module()._cache_current(cache) is False  # the plugin mirror is still absent here
+    heal(cache)
+    assert hook_module()._cache_current(cache) and shared_code() == "# 1.0.0\n"
+
+
+def test_an_unfinished_copy_is_completed_when_no_release_can_be_read(released) -> None:
+    cache, _clone_is, _script, _shared_code = released
+    (cache / ".shared-release").write_text("copying", encoding="utf-8")
+    assert not hook_module()._cache_current(cache)
+    assert refresh_once(cache) == (True, True)
+    assert not (cache / ".shared-release").exists() or (cache / ".shared-release").read_text() != "copying"

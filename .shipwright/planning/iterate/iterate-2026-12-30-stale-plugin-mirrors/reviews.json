@@ -161,66 +161,115 @@
     "code": {
       "review_type": "code",
       "status": "completed",
-      "findings_count": 5,
+      "findings_count": 3,
       "findings": [
         {
           "severity": "medium",
           "category": "correctness",
           "file": "shared/templates/hooks/cache_release_refresh.py",
-          "line": 162,
-          "finding": "refresh_shared returns ready=True (and shared_current returns True) whenever clone and installed releases differ, without checking that shared/ is whole. Failure path: a shared/ overlay is interrupted (stamp removed, sentinel file present, tree half old and half new), then the marketplace clone moves to another release before the next session. Every later session now runs the dependent hooks against the mixed tree, and nothing retries until the releases match again. The acceptance criterion only protects a *complete* shared/. The settled table says ready=yes for this state, so this is a gap in the table as well as in the code. The hook cannot tell a new file in the clone from a missing one, but it can tell an interrupted copy.",
-          "suggestion": "Make an interrupted copy recognisable: write an 'in progress' value to .shared-release before the copy (instead of only deleting it) and report not ready on a mismatch while that value is present. A cache that was never stamped stays ready as today. If you prefer not to change it, add the case to 'Known limits' in the spec and to docs/hooks-and-pipeline.md.",
+          "line": 138,
+          "finding": "Repair and read-only check disagree about a real directory containing a link.",
+          "suggestion": "Use one verdict for both.",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "correctness",
           "file": "shared/templates/hooks/cache_release_refresh.py",
-          "line": 67,
-          "finding": "_is_junction treats every non-symlink reparse point as a junction. On Windows, FILE_ATTRIBUTE_REPARSE_POINT is also set on other directories, for example OneDrive cloud folders. A real copied mirror in such a location would never be repaired and never be 'current', so the dependent SessionStart hooks would be skipped on every start, after the 10 s ready wait. Before this change such a directory was handled as a normal copy.",
-          "suggestion": "Compare the tag: getattr(os.lstat(path), 'st_reparse_tag', 0) == getattr(stat, 'IO_REPARSE_TAG_MOUNT_POINT', -1). Both are stdlib and available on Python 3.11 on Windows.",
+          "line": 191,
+          "finding": "The copying stamp is ignored when a release is unknown.",
+          "suggestion": "Test the stamp first.",
           "source": "code-reviewer"
         },
         {
           "severity": "low",
           "category": "correctness",
           "file": "shared/templates/hooks/cache_release_refresh.py",
-          "line": 111,
-          "finding": "On Windows, os.replace(tmp, dst) onto an existing directory symlink is expected to fail, because MoveFileEx does not replace directories (not run here). _relink then returns False, leaves '.<plugin>.relink' behind in plugins/, and the mirror stays stale and not ready every session. The sync script normally makes copies on Windows, so this affects only hand-made or developer-mode symlinks. The leftover link after a failed replace applies on every platform.",
-          "suggestion": "Remove tmp in the OSError branch. Then either state in the docs that re-pointing is POSIX-only, or on Windows unlink dst and rename tmp under the writer lock that is already held.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "correctness",
-          "file": "shared/tests/test_ensure_shared_cache_release_refresh.py",
-          "line": 155,
-          "finding": "test_a_failed_shared_copy_leaves_no_stamp_and_is_retried never tests the retry: it ends after asserting that the stamp is gone. Three other rows or rules of the settled spec also have no test in this file: a missing sentinel restores shared/ and drops the stamp, an unknown release falls back to the file-set check, and a mirror with a missing manifest counts as stale.",
-          "suggestion": "After the stamp assertion, call refresh_shared again without the patch and assert (True, True), the 2.0.0 content and the stamp. Add short cases for the three untested rules.",
-          "source": "code-reviewer"
-        },
-        {
-          "severity": "low",
-          "category": "readability",
-          "file": "docs/hooks-and-pipeline.md",
-          "line": 1281,
-          "finding": "The section's 'Canonical ... with helpers cache_repair_lock.py and run_if_cache_ready.py, vendored byte-identically' sentence was not updated, so the new vendored helper cache_release_refresh.py is missing from the list a maintainer uses to know what to copy. Lines 1331-1334 are also out of date: they say completion is published only after a second completeness scan, but on a release mismatch shared/ is declared ready without one.",
-          "suggestion": "Add cache_release_refresh.py to the helper list, state the mismatch exception at lines 1331-1334, and add test_ensure_shared_cache_release_refresh.py to the 'Tests:' line.",
+          "line": 200,
+          "finding": "A linked shared/ is not named on stderr.",
+          "suggestion": "Name it when it is not current.",
           "source": "code-reviewer"
         }
       ],
       "provider": null,
-      "completed_at": "2026-12-30T09:32:59.669270+00:00",
+      "completed_at": "2026-12-30T09:36:33.231978+00:00",
       "disposition": null,
       "recorded_by": "code-reviewer",
       "parse_status": "structured",
       "raw_excerpt": null,
       "model_tier": "opus",
       "verdict": "pass",
-      "reviewed_commit": "4407e03be64aa92b1d89f98be1b03d0c7dde1ffb",
-      "reviewer_notes": "Static review only: I ran no tests and did not re-check the vendored copies' bytes (all 12 cache_release_refresh.py copies exist). Line numbers for cache_release_refresh.py and the new test file are file lines derived from the diff. External LLM review not run. Architecture rules block read (one block, paired markers, no rule problems reported): no violations. Bloat: ensure_shared_cache.py is 321 lines against a baseline of 322, and the new helper is 181 lines, under the limit. No contract-complete reducibility finding. No changelog drop file whose name contains 'stale-plugin' exists under CHANGELOG-unreleased.d yet; not raised as a finding because finalization may add it. The spec's disclosed limits (equal release is not equal code, a stray higher version directory wins, leftover files stay) were not re-raised. None of the findings blocks a session: main() still exits 0 on any error.",
-      "payload_sha256": "a4308ec6f6bf7413a66130844ae1eb45e5b86f253e6b8c20db2684559f2c1e6d",
-      "payload_reviewed_commit": "4407e03be64aa92b1d89f98be1b03d0c7dde1ffb"
+      "reviewed_commit": "d3719b6852cf76a34c1a0cdd7e8538d0bd5906af",
+      "reviewer_notes": "Static review.",
+      "payload_sha256": "f5b4eadc35c63b9031eda83f22a24ff60e5dcadb89031b7504dca2feddb922fb",
+      "payload_reviewed_commit": "d3719b6852cf76a34c1a0cdd7e8538d0bd5906af",
+      "superseded": [
+        {
+          "review_type": "code",
+          "status": "completed",
+          "findings_count": 5,
+          "findings": [
+            {
+              "severity": "medium",
+              "category": "correctness",
+              "file": "shared/templates/hooks/cache_release_refresh.py",
+              "line": 162,
+              "finding": "refresh_shared returns ready=True (and shared_current returns True) whenever clone and installed releases differ, without checking that shared/ is whole. Failure path: a shared/ overlay is interrupted (stamp removed, sentinel file present, tree half old and half new), then the marketplace clone moves to another release before the next session. Every later session now runs the dependent hooks against the mixed tree, and nothing retries until the releases match again. The acceptance criterion only protects a *complete* shared/. The settled table says ready=yes for this state, so this is a gap in the table as well as in the code. The hook cannot tell a new file in the clone from a missing one, but it can tell an interrupted copy.",
+              "suggestion": "Make an interrupted copy recognisable: write an 'in progress' value to .shared-release before the copy (instead of only deleting it) and report not ready on a mismatch while that value is present. A cache that was never stamped stays ready as today. If you prefer not to change it, add the case to 'Known limits' in the spec and to docs/hooks-and-pipeline.md.",
+              "source": "code-reviewer"
+            },
+            {
+              "severity": "low",
+              "category": "correctness",
+              "file": "shared/templates/hooks/cache_release_refresh.py",
+              "line": 67,
+              "finding": "_is_junction treats every non-symlink reparse point as a junction. On Windows, FILE_ATTRIBUTE_REPARSE_POINT is also set on other directories, for example OneDrive cloud folders. A real copied mirror in such a location would never be repaired and never be 'current', so the dependent SessionStart hooks would be skipped on every start, after the 10 s ready wait. Before this change such a directory was handled as a normal copy.",
+              "suggestion": "Compare the tag: getattr(os.lstat(path), 'st_reparse_tag', 0) == getattr(stat, 'IO_REPARSE_TAG_MOUNT_POINT', -1). Both are stdlib and available on Python 3.11 on Windows.",
+              "source": "code-reviewer"
+            },
+            {
+              "severity": "low",
+              "category": "correctness",
+              "file": "shared/templates/hooks/cache_release_refresh.py",
+              "line": 111,
+              "finding": "On Windows, os.replace(tmp, dst) onto an existing directory symlink is expected to fail, because MoveFileEx does not replace directories (not run here). _relink then returns False, leaves '.<plugin>.relink' behind in plugins/, and the mirror stays stale and not ready every session. The sync script normally makes copies on Windows, so this affects only hand-made or developer-mode symlinks. The leftover link after a failed replace applies on every platform.",
+              "suggestion": "Remove tmp in the OSError branch. Then either state in the docs that re-pointing is POSIX-only, or on Windows unlink dst and rename tmp under the writer lock that is already held.",
+              "source": "code-reviewer"
+            },
+            {
+              "severity": "low",
+              "category": "correctness",
+              "file": "shared/tests/test_ensure_shared_cache_release_refresh.py",
+              "line": 155,
+              "finding": "test_a_failed_shared_copy_leaves_no_stamp_and_is_retried never tests the retry: it ends after asserting that the stamp is gone. Three other rows or rules of the settled spec also have no test in this file: a missing sentinel restores shared/ and drops the stamp, an unknown release falls back to the file-set check, and a mirror with a missing manifest counts as stale.",
+              "suggestion": "After the stamp assertion, call refresh_shared again without the patch and assert (True, True), the 2.0.0 content and the stamp. Add short cases for the three untested rules.",
+              "source": "code-reviewer"
+            },
+            {
+              "severity": "low",
+              "category": "readability",
+              "file": "docs/hooks-and-pipeline.md",
+              "line": 1281,
+              "finding": "The section's 'Canonical ... with helpers cache_repair_lock.py and run_if_cache_ready.py, vendored byte-identically' sentence was not updated, so the new vendored helper cache_release_refresh.py is missing from the list a maintainer uses to know what to copy. Lines 1331-1334 are also out of date: they say completion is published only after a second completeness scan, but on a release mismatch shared/ is declared ready without one.",
+              "suggestion": "Add cache_release_refresh.py to the helper list, state the mismatch exception at lines 1331-1334, and add test_ensure_shared_cache_release_refresh.py to the 'Tests:' line.",
+              "source": "code-reviewer"
+            }
+          ],
+          "provider": null,
+          "completed_at": "2026-12-30T09:32:59.669270+00:00",
+          "disposition": null,
+          "recorded_by": "code-reviewer",
+          "parse_status": "structured",
+          "raw_excerpt": null,
+          "model_tier": "opus",
+          "verdict": "pass",
+          "reviewed_commit": "4407e03be64aa92b1d89f98be1b03d0c7dde1ffb",
+          "reviewer_notes": "Static review only: I ran no tests and did not re-check the vendored copies' bytes (all 12 cache_release_refresh.py copies exist). Line numbers for cache_release_refresh.py and the new test file are file lines derived from the diff. External LLM review not run. Architecture rules block read (one block, paired markers, no rule problems reported): no violations. Bloat: ensure_shared_cache.py is 321 lines against a baseline of 322, and the new helper is 181 lines, under the limit. No contract-complete reducibility finding. No changelog drop file whose name contains 'stale-plugin' exists under CHANGELOG-unreleased.d yet; not raised as a finding because finalization may add it. The spec's disclosed limits (equal release is not equal code, a stray higher version directory wins, leftover files stay) were not re-raised. None of the findings blocks a session: main() still exits 0 on any error.",
+          "payload_sha256": "a4308ec6f6bf7413a66130844ae1eb45e5b86f253e6b8c20db2684559f2c1e6d",
+          "payload_reviewed_commit": "4407e03be64aa92b1d89f98be1b03d0c7dde1ffb",
+          "pass_reply": "{\n  \"section\": \"iterate-2026-12-30-stale-plugin-mirrors\",\n  \"reviewed_commit\": \"4407e03be64aa92b1d89f98be1b03d0c7dde1ffb\",\n  \"review\": [\n    {\n      \"severity\": \"medium\",\n      \"category\": \"correctness\",\n      \"file\": \"shared/templates/hooks/cache_release_refresh.py\",\n      \"line\": 162,\n      \"finding\": \"refresh_shared returns ready=True (and shared_current returns True) whenever clone and installed releases differ, without checking that shared/ is whole. Failure path: a shared/ overlay is interrupted (stamp removed, sentinel file present, tree half old and half new), then the marketplace clone moves to another release before the next session. Every later session now runs the dependent hooks against the mixed tree, and nothing retries until the releases match again. The acceptance criterion only protects a *complete* shared/. The settled table says ready=yes for this state, so this is a gap in the table as well as in the code. The hook cannot tell a new file in the clone from a missing one, but it can tell an interrupted copy.\",\n      \"suggestion\": \"Make an interrupted copy recognisable: write an 'in progress' value to .shared-release before the copy (instead of only deleting it) and report not ready on a mismatch while that value is present. A cache that was never stamped stays ready as today. If you prefer not to change it, add the case to 'Known limits' in the spec and to docs/hooks-and-pipeline.md.\"\n    },\n    {\n      \"severity\": \"low\",\n      \"category\": \"correctness\",\n      \"file\": \"shared/templates/hooks/cache_release_refresh.py\",\n      \"line\": 67,\n      \"finding\": \"_is_junction treats every non-symlink reparse point as a junction. On Windows, FILE_ATTRIBUTE_REPARSE_POINT is also set on other directories, for example OneDrive cloud folders. A real copied mirror in such a location would never be repaired and never be 'current', so the dependent SessionStart hooks would be skipped on every start, after the 10 s ready wait. Before this change such a directory was handled as a normal copy.\",\n      \"suggestion\": \"Compare the tag: getattr(os.lstat(path), 'st_reparse_tag', 0) == getattr(stat, 'IO_REPARSE_TAG_MOUNT_POINT', -1). Both are stdlib and available on Python 3.11 on Windows.\"\n    },\n    {\n      \"severity\": \"low\",\n      \"category\": \"correctness\",\n      \"file\": \"shared/templates/hooks/cache_release_refresh.py\",\n      \"line\": 111,\n      \"finding\": \"On Windows, os.replace(tmp, dst) onto an existing directory symlink is expected to fail, because MoveFileEx does not replace directories (not run here). _relink then returns False, leaves '.<plugin>.relink' behind in plugins/, and the mirror stays stale and not ready every session. The sync script normally makes copies on Windows, so this affects only hand-made or developer-mode symlinks. The leftover link after a failed replace applies on every platform.\",\n      \"suggestion\": \"Remove tmp in the OSError branch. Then either state in the docs that re-pointing is POSIX-only, or on Windows unlink dst and rename tmp under the writer lock that is already held.\"\n    },\n    {\n      \"severity\": \"low\",\n      \"category\": \"correctness\",\n      \"file\": \"shared/tests/test_ensure_shared_cache_release_refresh.py\",\n      \"line\": 155,\n      \"finding\": \"test_a_failed_shared_copy_leaves_no_stamp_and_is_retried never tests the retry: it ends after asserting that the stamp is gone. Three other rows or rules of the settled spec also have no test in this file: a missing sentinel restores shared/ and drops the stamp, an unknown release falls back to the file-set check, and a mirror with a missing manifest counts as stale.\",\n      \"suggestion\": \"After the stamp assertion, call refresh_shared again without the patch and assert (True, True), the 2.0.0 content and the stamp. Add short cases for the three untested rules.\"\n    },\n    {\n      \"severity\": \"low\",\n      \"category\": \"readability\",\n      \"file\": \"docs/hooks-and-pipeline.md\",\n      \"line\": 1281,\n      \"finding\": \"The section's 'Canonical ... with helpers cache_repair_lock.py and run_if_cache_ready.py, vendored byte-identically' sentence was not updated, so the new vendored helper cache_release_refresh.py is missing from the list a maintainer uses to know what to copy. Lines 1331-1334 are also out of date: they say completion is published only after a second completeness scan, but on a release mismatch shared/ is declared ready without one.\",\n      \"suggestion\": \"Add cache_release_refresh.py to the helper list, state the mismatch exception at lines 1331-1334, and add test_ensure_shared_cache_release_refresh.py to the 'Tests:' line.\"\n    }\n  ],\n  \"notes\": \"Static review only: I ran no tests and did not re-check the vendored copies' bytes (all 12 cache_release_refresh.py copies exist). Line numbers for cache_release_refresh.py and the new test file are file lines derived from the diff. External LLM review not run. Architecture rules block read (one block, paired markers, no rule problems reported): no violations. Bloat: ensure_shared_cache.py is 321 lines against a baseline of 322, and the new helper is 181 lines, under the limit. No contract-complete reducibility finding. No changelog drop file whose name contains 'stale-plugin' exists under CHANGELOG-unreleased.d yet; not raised as a finding because finalization may add it. The spec's disclosed limits (equal release is not equal code, a stray higher version directory wins, leftover files stay) were not re-raised. None of the findings blocks a session: main() still exits 0 on any error.\"\n}"
+        }
+      ]
     },
     "doubt": {
       "review_type": "doubt",
