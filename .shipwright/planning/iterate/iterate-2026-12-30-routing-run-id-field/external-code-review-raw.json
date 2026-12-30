@@ -1,0 +1,44 @@
+{
+  "review_schema": 2,
+  "success": true,
+  "provider": "codex",
+  "degraded": false,
+  "reviews_succeeded": 2,
+  "reviews_expected": 2,
+  "reviewed": true,
+  "reviews": {
+    "openai": {
+      "feedback": "No concrete defects found.\n\nThe diff implements the field rename, preserves backward compatibility, and migrates legacy records when rewritten. The tests cover new records, legacy migration, and applied-note retention.\n\nThe only limitation is that the acceptance test approximates Gitleaks' detection rule instead of executing the actual scanner.\n\n**Overall assessment:** Ship-as-is.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "codex",
+      "status": "success"
+    },
+    "glm": {
+      "feedback": "Findings:\n\n- Category: spec | Severity: low\n  File: shared/scripts/lib/doc_inbox.py:75 (`return stored, \"run_key\" in stored`)\n  Finding: The rename-on-next-write path only triggers when the note is still waiting (so `record_of` is called). An old record whose note was already answered/applied is never rewritten \u2014 its `run_key` stays on disk indefinitely. The spec says \"rename an old record the next time it is written,\" so this is technically in-spec, but note that any already-committed `run_key` records remain and will keep tripping the scanner until the sweep deletes or rewrites them; if the intent is to clear scan failures on release PRs, those files still block.\n  Suggestion: If historical records block the release, consider also migrating `run_key` \u2192 `run_id` during `_sweep` for applied records it reads (or confirm committed history is rewritten separately).\n\n- Category: test | Severity: low\n  File: shared/tests/test_doc_inbox_run_id_field.py:16\n  Finding: Module-level `pytestmark = pytest.mark.covers(\"FR-01.11\")` doesn't match the FR the change implements (FR-01.32/AC170), which could mis-attribute coverage reporting.\n  Suggestion: Change the module mark to FR-01.32 (or drop it since individual tests already carry the correct mark).\n\n- Category: edge-case | Severity: low\n  File: shared/scripts/lib/doc_bullets.py:209 (`record.get(\"run_id\") or record.get(\"run_key\")`)\n  Finding: A record with `run_id: \"\"` (or another falsy value) silently falls back to `run_key`; behaviorally harmless here since both paths then read the same field's value, but `or`-chaining makes the fallback apply on empty values, not just absence. No real failure expected with these records.\n  Suggestion: Prefer `record.get(\"run_id\", record.get(\"run_key\"))` or an explicit `in` check if precision matters.\n\nNotes on what's good: the write-side rewrite in `_write` covers all writers, so any rewrite of an old record (waiting-note rename, new writes) strips `run_key`; `_sweep` and `noted_runs` correctly read both field names; `record_of`'s truthy second element correctly forces a rewrite of an unchanged old record so `_write`'s rename fires (the dedicated test proves this end-to-end via `route`, not just a unit call). The scanner-word regex test would fail against a regression to `run_key`, so the tests are not vacuous. Error-path handling in `noted_runs` remains intact (dropping `KeyError` is fine now that `.get` is used).\n\nOverall assessment: the change is correct and spec-compliant; the remaining findings are refinements around legacy applied records and a test marker. Ship-as-is with optional fixes.\n\nSHIPWRIGHT_VERDICT: approve",
+      "via": "openrouter",
+      "status": "success"
+    }
+  },
+  "missing_legs": [],
+  "driver": "claude",
+  "driver_requested": "claude",
+  "codextender_active": false,
+  "mode": "code",
+  "capture": {
+    "run_id": "iterate-2026-12-30-routing-run-id-field",
+    "at": "2026-12-30T08:41:56.509041+00:00"
+  },
+  "verdicts": {
+    "openai": "approve",
+    "glm": "approve"
+  },
+  "statuses": {
+    "openai": "success",
+    "glm": "success"
+  },
+  "contradiction": {
+    "detected": false,
+    "comparable": true,
+    "requires_resolution": false,
+    "reason": "verdicts agree within one step: glm=approve, openai=approve"
+  }
+}

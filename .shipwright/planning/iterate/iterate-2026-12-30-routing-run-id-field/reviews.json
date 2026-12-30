@@ -1,0 +1,177 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-30-routing-run-id-field",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-30T08:02:01.073344+00:00",
+      "disposition": null,
+      "recorded_by": "self-review",
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-30T08:02:00.064725+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "code": {
+      "review_type": "code",
+      "status": "completed",
+      "findings_count": 2,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "correctness",
+          "file": "shared/tests/test_doc_inbox_run_id_field.py",
+          "line": 60,
+          "finding": "The backward-compatible read in _sweep (doc_inbox.py:184) has no test with an old-format record. The parametrized run_id/run_key test covers only noted_runs. If the fallback in _sweep were lost, a release would delete a kept, applied run_key record while its run's ADR drop is still open, and no test in this file would fail.",
+          "suggestion": "Add a case that writes an applied record with run_key and no note, plus an open decision drop with the same run_id, calls doc_inbox.route, and asserts the record still exists.",
+          "source": "code-reviewer"
+        },
+        {
+          "severity": "low",
+          "category": "readability",
+          "file": "shared/scripts/lib/doc_bullets.py",
+          "line": 220,
+          "finding": "record_run(data) is evaluated twice. KeyError in the except tuple below is now unreachable, because the only subscript access (data[\"run_key\"]) was removed. Optional, non-blocking.",
+          "suggestion": "Bind it once, e.g. `if data.get(\"applied\") and data.get(\"target\") == target and (run := record_run(data)): runs.add(str(run))`, and drop KeyError from the except tuple.",
+          "source": "code-reviewer"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-30T08:01:37.152770+00:00",
+      "disposition": null,
+      "recorded_by": "code-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "ec85e574ec03879b0e1ef6e8cd1d0e9b3002ece8",
+      "reviewer_notes": "No blocking findings; both items are optional. The review was by reading only: I ran neither the tests nor gitleaks, so AC170 rests on the test's copied word list, not on a real scan. Checked: every routing-record write (route, _apply, answer_note, note_panel._save) goes through _write, which emits run_id. The ledger decided.jsonl has no run field and no scanner word in its field names. A code search of .py, .md, .json, .toml and .yml files found no other reader of the routing record's run_key. AC170 is a unique id in spec.md. doc_inbox.py is 289 lines, under the 300 limit. The 21 committed run_key records are unanswered and their note files still exist, so the next release renames them (or applies and sweeps them). Two kinds of old record keep run_key on disk, both still read correctly: an applied record kept for an open ADR drop, and an answered record whose note text changed. Limits: the fix covers the field name only, so free note text that itself looks like a credenti […truncated]",
+      "payload_sha256": "9ee0027af61da9468043e5ffcf3e5b70bfbdfb3f7e0e0646c7a5f2449c18b74a",
+      "payload_reviewed_commit": "ec85e574ec03879b0e1ef6e8cd1d0e9b3002ece8"
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-30T08:01:59.384509+00:00",
+      "disposition": "closed by reason_code diff-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "diff-below-threshold"
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "completed",
+      "findings_count": 3,
+      "findings": [
+        {
+          "severity": "low",
+          "category": "spec |",
+          "file": "shared/scripts/lib/doc_inbox.py:75 (`return stored, \"run_key\" in stored`)",
+          "line": null,
+          "finding": "The rename-on-next-write path only triggers when the note is still waiting (so `record_of` is called). An old record whose note was already answered/applied is never rewritten — its `run_key` stays on disk indefinitely. The spec says \"rename an old record the next time it is written,\" so this is technically in-spec, but note that any already-committed `run_key` records remain and will keep tripping the scanner until the sweep deletes or rewrites them; if the intent is to clear scan failures on release PRs, those files still block.",
+          "suggestion": "If historical records block the release, consider also migrating `run_key` → `run_id` during `_sweep` for applied records it reads (or confirm committed history is rewritten separately).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "test |",
+          "file": "shared/tests/test_doc_inbox_run_id_field.py",
+          "line": 16,
+          "finding": "Module-level `pytestmark = pytest.mark.covers(\"FR-01.11\")` doesn't match the FR the change implements (FR-01.32/AC170), which could mis-attribute coverage reporting.",
+          "suggestion": "Change the module mark to FR-01.32 (or drop it since individual tests already carry the correct mark).",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case |",
+          "file": "shared/scripts/lib/doc_bullets.py:209 (`record.get(\"run_id\") or record.get(\"run_key\")`)",
+          "line": null,
+          "finding": "A record with `run_id: \"\"` (or another falsy value) silently falls back to `run_key`; behaviorally harmless here since both paths then read the same field's value, but `or`-chaining makes the fallback apply on empty values, not just absence. No real failure expected with these records.",
+          "suggestion": "Prefer `record.get(\"run_id\", record.get(\"run_key\"))` or an explicit `in` check if precision matters.  Notes on what's good: the write-side rewrite in `_write` covers all writers, so any rewrite of an old record (waiting-note rename, new writes) strips `run_key`; `_sweep` and `noted_runs` correctly read both field names; `record_of`'s truthy second element correctly forces a rewrite of an unchanged old record so `_write`'s rename fires (the dedicated test proves this end-to-end via `route`, not just a unit call). The scanner-word regex test would fail against a regression to `run_key`, so the tests are not vacuous. Error-path handling in `noted_runs` remains intact (dropping `KeyError` is fine now that `.get` is used).  Overall assessment: the change is correct and spec-compliant; the remaining findings are refinements around legacy applied records and a test marker. Ship-as-is with optional fixes.  SHIPWRIGHT_VERDICT: approve",
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-30T08:42:33.858335+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "partial",
+      "raw_excerpt": "[glm] Findings:\n\n- Category: spec | Severity: low\n  File: shared/scripts/lib/doc_inbox.py:75 (`return stored, \"run_key\" in stored`)\n  Finding: The rename-on-next-write path only triggers when the note is still waiting (so `record_of` is called). An old record whose note was already answered/applied is never rewritten — its `run_key` stays on disk indefinitely. The spec says \"rename an old record the next time it is written,\" so this is technically in-spec, but note that any already-committed `run_key` records remain and will keep tripping the scanner until the sweep deletes or rewrites them; if the intent is to clear scan failures on release PRs, those files still block.\n  Suggestion: If historical records block the release, consider also migrating `run_key` → `run_id` during `_sweep` for applied records it reads (or confirm committed history is rewritten separately).\n\n- Category: test | Severity: low\n  File: shared/tests/test_doc_inbox_run_id_field.py:16\n  Finding: Module-level `pytestmark = pytest.mark.covers(\"FR-01.11\")` doesn't match the FR the change implements (FR-01.32/AC170), which could mis-attribute coverage reporting.\n  Suggestion: Change the module mark to FR-01.32 (or drop it since individual tests already carry the correct mark).\n\n- Category: edge-case | Severity: low\n  File: shared/scripts/lib/doc_bullets.py:209 (`record.get(\"run_id\") or record.get(\"run_key\")`)\n  Finding: A record with `run_id: \"\"` (or another falsy value) silently falls back to `run_key`; behaviorally harmless here since both paths then read the same field's value, but `or`-chaining makes the fallback apply on empty values, not just absence. No real failure expected with these records.\n  Suggestion: Prefer `record.get(\"run_id\", record.get(\"run_key\"))` or an explicit `in` check if precision matters.\n\nNotes on what's good: the write-side rewrite in `_write` covers all writers, so any rewrite of an old record (waiting-note rename, new writes) strips `run_key`; `_sweep` and `noted […truncated]\n\n[openai] No concrete defects found.\n\nThe diff implements the field rename, preserves backward compatibility, and migrates legacy records when rewritten. The tests cover new records, legacy migration, and applied-note retention.\n\nThe only limitation is that the acceptance test approximates Gitleaks' detection rule instead of executing the actual scanner.\n\n**Overall assessment:** Ship-as-is.\n\nSHIPWRIGHT_VERDICT: approve",
+      "verdicts": {
+        "openai": "approve",
+        "glm": "approve"
+      }
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-30T08:00:16.587474+00:00",
+      "disposition": null,
+      "recorded_by": "spec-reviewer",
+      "parse_status": "structured",
+      "raw_excerpt": null,
+      "model_tier": "opus",
+      "verdict": "pass",
+      "reviewed_commit": "ec85e574ec03879b0e1ef6e8cd1d0e9b3002ece8",
+      "ac_verdicts": [
+        {
+          "ac": "item-1",
+          "verdict": "matches",
+          "diff_location": "shared/scripts/lib/doc_inbox.py:57",
+          "reason": "Every routing-record write goes through _write, which emits run_id instead of run_key, and no other record field name (including the panel fields) contains a scanner keyword; judged by reading, gitleaks itself was not run and the test checks field names against a copied word list only.",
+          "weakens": false
+        }
+      ],
+      "payload_sha256": "602af1ef2a52c642f4f3cdd637bfc0e773f165ad7ff0c8c674d7de54a6af2f09",
+      "payload_reviewed_commit": "ec85e574ec03879b0e1ef6e8cd1d0e9b3002ece8"
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-30T08:02:00.400078+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-30T08:02:00.716434+00:00",
+      "disposition": "closed by reason_code complexity-below-threshold",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "complexity-below-threshold"
+    }
+  }
+}

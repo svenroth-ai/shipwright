@@ -206,15 +206,21 @@ def routing_dir(project_root: Path | str) -> Path:
     return bullets_dir(project_root).parent / "routing"
 
 
+def record_run(record: dict) -> str | None:
+    """The run of a routing record; records written up to 0.39.0 call the field ``run_key``."""
+    return record.get("run_id") or record.get("run_key")
+
+
 def noted_runs(project_root: Path | str, target: str) -> set[str]:
     """Run keys whose ``target`` note is waiting in the inbox or was already routed."""
     runs = {b.key for b in pending(project_root, target)[0]}
     for path in routing_dir(project_root).glob("*.json"):
         try:
             data = json.loads(path.read_text(encoding="utf-8-sig"))
-            if data.get("applied") and data.get("target") == target:
-                runs.add(str(data["run_key"]))
-        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            run = record_run(data)
+            if data.get("applied") and data.get("target") == target and run:
+                runs.add(str(run))
+        except (OSError, ValueError, TypeError, AttributeError):
             continue
     return runs
 

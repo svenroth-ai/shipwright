@@ -1,0 +1,16 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "reviewed_commit": "ec85e574ec03879b0e1ef6e8cd1d0e9b3002ece8",
+  "spec_citations": [],
+  "ac_verdicts": [
+    {
+      "ac": "item-1",
+      "verdict": "matches",
+      "diff_location": "shared/scripts/lib/doc_inbox.py:57",
+      "reason": "Every routing-record write goes through _write, which emits run_id instead of run_key, and no other record field name (including the panel fields) contains a scanner keyword; judged by reading, gitleaks itself was not run and the test checks field names against a copied word list only.",
+      "weakens": false
+    }
+  ],
+  "summary": "Uncommitted working-tree changes on top of the pin match AC170 and issue #1363. New records use run_id (doc_inbox.py:81). Both readers, noted_runs and _sweep, accept either name through record_run. An old record is renamed on its next write: route() now stores a waiting unanswered record that still has run_key, and the answer, panel and apply paths all go through _write. No scope creep. Non-blocking notes: (1) An old record that is not rewritten keeps run_key: an already applied one kept by _sweep while its run's ADR drop is open, or an answered one whose note text changed. This fits the stated 'next time it is written' rule. (2) For the code-reviewer: noted_runs (doc_bullets.py:221) used to skip an applied record with no run field via KeyError; it now adds the string 'None' to the set. The spec does not cover this. (3) I read the code and tests but ran neither the tests nor gitleaks."
+}

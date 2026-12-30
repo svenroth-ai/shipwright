@@ -1,0 +1,23 @@
+{
+  "section": "iterate-2026-12-30-routing-run-id-field",
+  "reviewed_commit": "ec85e574ec03879b0e1ef6e8cd1d0e9b3002ece8",
+  "review": [
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "shared/tests/test_doc_inbox_run_id_field.py",
+      "line": 60,
+      "finding": "The backward-compatible read in _sweep (doc_inbox.py:184) has no test with an old-format record. The parametrized run_id/run_key test covers only noted_runs. If the fallback in _sweep were lost, a release would delete a kept, applied run_key record while its run's ADR drop is still open, and no test in this file would fail.",
+      "suggestion": "Add a case that writes an applied record with run_key and no note, plus an open decision drop with the same run_id, calls doc_inbox.route, and asserts the record still exists."
+    },
+    {
+      "severity": "low",
+      "category": "readability",
+      "file": "shared/scripts/lib/doc_bullets.py",
+      "line": 220,
+      "finding": "record_run(data) is evaluated twice. KeyError in the except tuple below is now unreachable, because the only subscript access (data[\"run_key\"]) was removed. Optional, non-blocking.",
+      "suggestion": "Bind it once, e.g. `if data.get(\"applied\") and data.get(\"target\") == target and (run := record_run(data)): runs.add(str(run))`, and drop KeyError from the except tuple."
+    }
+  ],
+  "notes": "No blocking findings; both items are optional. The review was by reading only: I ran neither the tests nor gitleaks, so AC170 rests on the test's copied word list, not on a real scan. Checked: every routing-record write (route, _apply, answer_note, note_panel._save) goes through _write, which emits run_id. The ledger decided.jsonl has no run field and no scanner word in its field names. A code search of .py, .md, .json, .toml and .yml files found no other reader of the routing record's run_key. AC170 is a unique id in spec.md. doc_inbox.py is 289 lines, under the 300 limit. The 21 committed run_key records are unanswered and their note files still exist, so the next release renames them (or applies and sweeps them). Two kinds of old record keep run_key on disk, both still read correctly: an applied record kept for an open ADR drop, and an answered record whose note text changed. Limits: the fix covers the field name only, so free note text that itself looks like a credential assignment could still be flagged. An installed plugin at 0.39.0 or older does not recognise run_id records in noted_runs or _sweep, so sync the plugin cache after merge. Architecture rules: the block (profile shipwright-monorepo) is present with one marker pair. Several of its long lines were omitted from my search output, so only the rules shown in full were checked (logic-in-scripts-judgement-to-ai, scripts-run-via-uv-run, generated-files-next-to-source, hooks-json-quote-plugin-root); no violation of those. Rule ids were not compared with the profile. No external LLM review was run."
+}
