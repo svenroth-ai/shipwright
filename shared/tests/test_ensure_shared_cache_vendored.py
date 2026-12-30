@@ -24,6 +24,8 @@ import json
 import shlex
 from pathlib import Path
 
+import pytest
+
 _REPO = Path(__file__).resolve().parents[2]
 _CANONICAL = _REPO / "shared" / "templates" / "hooks" / "ensure_shared_cache.py"
 _VENDOR_REL = ("scripts", "hooks", "ensure_shared_cache.py")
@@ -31,6 +33,8 @@ _LOCK_CANONICAL = _CANONICAL.with_name("cache_repair_lock.py")
 _LOCK_VENDOR_REL = ("scripts", "hooks", "cache_repair_lock.py")
 _GUARD_CANONICAL = _CANONICAL.with_name("run_if_cache_ready.py")
 _GUARD_VENDOR_REL = ("scripts", "hooks", "run_if_cache_ready.py")
+_REFRESH_CANONICAL = _CANONICAL.with_name("cache_release_refresh.py")
+_REFRESH_VENDOR_REL = ("scripts", "hooks", "cache_release_refresh.py")
 _COMMON_TARGETS = (
     "capture_session_id.py",
     "check_artifact_drift.py",
@@ -173,24 +177,19 @@ def test_forward_every_hook_bearing_plugin_has_identical_copy():
     )
 
 
-def test_forward_every_hook_bearing_plugin_has_identical_lock_helper():
-    canon = _norm(_LOCK_CANONICAL.read_bytes())
+@pytest.mark.parametrize(("canonical", "vendor_rel"), [
+    (_LOCK_CANONICAL, _LOCK_VENDOR_REL),
+    (_GUARD_CANONICAL, _GUARD_VENDOR_REL),
+    (_REFRESH_CANONICAL, _REFRESH_VENDOR_REL),
+], ids=["lock", "ready-guard", "release-refresh"])
+def test_forward_every_hook_bearing_plugin_has_identical_helper(canonical: Path, vendor_rel: tuple):
+    canon = _norm(canonical.read_bytes())
     offenders = []
     for plugin in _hook_bearing_plugins():
-        copy = plugin.joinpath(*_LOCK_VENDOR_REL)
+        copy = plugin.joinpath(*vendor_rel)
         if not copy.is_file() or _norm(copy.read_bytes()) != canon:
             offenders.append(plugin.name)
-    assert not offenders, f"missing or drifted cache_repair_lock helper: {offenders}"
-
-
-def test_forward_every_hook_bearing_plugin_has_identical_ready_guard():
-    canon = _norm(_GUARD_CANONICAL.read_bytes())
-    offenders = []
-    for plugin in _hook_bearing_plugins():
-        copy = plugin.joinpath(*_GUARD_VENDOR_REL)
-        if not copy.is_file() or _norm(copy.read_bytes()) != canon:
-            offenders.append(plugin.name)
-    assert not offenders, f"missing or drifted run_if_cache_ready guard: {offenders}"
+    assert not offenders, f"missing or drifted {canonical.name}: {offenders}"
 
 
 def test_forward_registered_as_one_consolidated_session_start_command():

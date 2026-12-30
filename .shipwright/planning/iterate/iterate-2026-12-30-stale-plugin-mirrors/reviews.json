@@ -1,0 +1,236 @@
+{
+  "schema_version": 1,
+  "run_id": "iterate-2026-12-30-stale-plugin-mirrors",
+  "reviews": {
+    "self": {
+      "review_type": "self",
+      "status": "not_applicable",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-30T09:14:05.132587+00:00",
+      "disposition": "closed by reason_code independent-review-follows",
+      "recorded_by": "none",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "reason_code": "independent-review-follows"
+    },
+    "plan": {
+      "review_type": "plan",
+      "status": "completed",
+      "findings_count": 14,
+      "findings": [
+        {
+          "severity": "high",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The fail-open import of the new helper (`cache_release_refresh.py`) means that on any machine where the vendored helper is missing or older than the hook, `_heal_plugins` silently proceeds and reports the cache ready — exactly the stale-mirror state this change exists to detect. A missing helper restores the bug being fixed, but now with tests that all pass (since tests run with the helper present).",
+          "suggestion": "When the helper import fails, either fail-closed on the staleness criteria the hook itself can check cheaply (manifest version mismatch is already a local file read), or downgrade the \"ready\" report and log prominently. Also add a vendoring-drift CI check that the helper exists in every hook-bearing plugin at the right version, not just that copies match each other.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "approach",
+          "file": null,
+          "line": null,
+          "finding": "\"Newest installed version\" is the core decision input but the plan never defines how versions are compared. If it's directory-name string sort or mtime, `1.10.0` vs `1.9.0` or out-of-order installs will pick the wrong winner, and then a good mirror gets re-pointed at an older release — the exact regression the issue describes, in the other direction.",
+          "suggestion": "Pin this down: parse the plugin manifest version and compare semantically (or, simpler and equally safe for this bug, pick the release the installer most recently wrote — the cache repair's job is to converge on what the installer installed, not to arbitrate). The acceptance criterion \"A clone that is ahead of or behind the installed plugins does not overwrite a complete `shared/`\" already implies this discipline; mirror re-pointing needs the same.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The `shared/` release stamp has no specified write order or atomicity. If the stamp is written before the overlay completes, an interrupted session marks `shared/` as refreshed for a release it doesn't match — permanent silent staleness, the failure mode the whole change targets. The manifest-last trick covers plugin overlays but the plan doesn't say the stamp is the equivalent last-write for `shared/`.",
+          "suggestion": "State explicitly: overlay `shared/` first, write the stamp last via temp-file + rename, and treat a present stamp with mismatched content-digest-optional spot check as authoritative only if you also handle the stamp being stale across plugin rollbacks (see next finding).",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Rollback / multiple releases: if the newest installed release goes backwards (user rolls back a plugin), the stamp says \"refreshed for release X\" while the installed newest is now older. Does the criterion \"clone's release equals the newest installed release\" handle the case where the stamp names a newer release than anything installed? The plan is silent, and the likely implementation (stamp != current release ⇒ overlay) is fine, but the clone-vs-installed comparison must be re-evaluated, not short-circuited by the stamp.",
+          "suggestion": "Add one test: install release B, refresh `shared/` (stamped B), roll back to release A — assert no overlay from a clone at B and no version mix.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "Re-pointing a symlink \"atomically\" and the leave-alone rule for links pointing \"anywhere else\" need a precise definition. A symlink inside `plugins/` pointing to an arbitrary path (e.g., attacker-controlled or a user's real source tree) must not be read through during staleness comparison or overlayed through as a destination — \"no file is written through a link\" is stated for the re-point case but not for the mirror-target read side or the `shared/` overlay. Also, the \"same plugin\" identification for a foreign-pointing link must be by resolved-path comparison against installed plugin roots, not by link name alone.",
+          "suggestion": "Specify: staleness checks resolve the link and compare the resolved absolute path against known installed plugin release directories; a link resolving outside those is the \"left alone, not ready\" case. Never open the link target for reading manifest data used in decisions.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Test coverage for symlinks is POSIX-only (WSL/CI-Linux) but the helper ships on all platforms including native Windows, where symlink creation is permission-gated and Windows junctions/dir-links can appear in user trees. A junction on native Windows may not be detected as a symlink at all by `os.path.islink` semantics depending on how it's read, so a junctioned mirror could be treated as a copied mirror and overlaid through the junction into the real target.",
+          "suggestion": "At minimum, assert in the helper that the mirror directory is not a link/junction before overlaying, and add a Windows CI lane or an explicit documented decision that native Windows junctions are out of scope for this fix.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "Vendoring the helper \"into every hook-bearing plugin's `scripts/hooks/`\" is a build/release-time action with no step in the mini-plan that actually performs the vendoring, and no note on how stale vendored copies in already-installed plugin releases get the fix (session-start repair runs from the installed tree — an old installed release can't ship the new helper).",
+          "suggestion": "Add a step or note: which release train carries the helper, and what the behavior is in the interim (this interacts with the fail-open finding — likely the interim must be \"not ready + log\" rather than silent pass). Confirm the drift test covers the new file for all vendoring targets.",
+          "source": "external-review"
+        },
+        {
+          "severity": "low",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "Manifest-last overlay retry assumes the retry path detects incompleteness by manifest mismatch, but a copied mirror whose manifest was already copied (matching the new release) while body files are stale is indistinguishable from healthy — the interrupted-overlay case where the manifest write did land. This is the intersection of \"overlay is retried\" and \"root cause was: complete file set = healthy.\"",
+          "suggestion": "Either write the manifest with a marker of overlay completion (e.g., temp manifest name, rename last — i.e., make two last-writes: body files, then manifest via rename), or accept and document that this window exists and is bounded.",
+          "source": "external-review"
+        },
+        {
+          "severity": "high",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "Writing the manifest last makes an interrupted overlay retryable, but concurrent sessions could observe a partially updated cache containing incompatible versions.",
+          "suggestion": "Hold the existing cache repair lock across plugin refresh, shared refresh, and readiness checks. Report readiness only after both trees have been successfully refreshed.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "A release stamp can become unreliable if an incomplete `shared/` tree is subsequently repaired from a clone containing a different release.",
+          "suggestion": "Invalidate the stamp whenever files are copied from a different or unidentified release. Write the new stamp only after a successful matching-release overlay.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "security",
+          "file": null,
+          "line": null,
+          "finding": "Determining whether a dangling symlink belongs to the same plugin requires careful target validation. Directory-name matching alone could authorize replacement of an unrelated link.",
+          "suggestion": "Validate the target against the expected marketplace and plugin installation hierarchy using normalized paths. Include tests for unrelated and dangling symlinks.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "edge-case",
+          "file": null,
+          "line": null,
+          "finding": "The plan does not define how the newest installed release is selected when multiple versions exist or manifests are malformed.",
+          "suggestion": "Reuse the existing installed-version selection logic and explicitly test missing manifests and version ordering such as `1.9.0` versus `1.10.0`.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "risk",
+          "file": null,
+          "line": null,
+          "finding": "POSIX-only symlink tests leave native Windows behavior unverified, particularly link replacement and permission failures.",
+          "suggestion": "Verify atomic replacement on supported platforms and ensure a failed replacement preserves the original link and reports the cache as unready.",
+          "source": "external-review"
+        },
+        {
+          "severity": "medium",
+          "category": "dependency",
+          "file": null,
+          "line": null,
+          "finding": "A fail-open helper import could silently restore the defective behavior if the new vendored helper is absent.",
+          "suggestion": "Ensure the vendoring checks cover every hook-bearing plugin and define how missing helper imports affect cache readiness.",
+          "source": "external-review"
+        }
+      ],
+      "provider": null,
+      "completed_at": "2026-12-30T09:14:04.667286+00:00",
+      "disposition": null,
+      "recorded_by": "external-review-json",
+      "parse_status": "structured",
+      "raw_excerpt": "[glm] ## Findings\n\n- **Category: edge-case — Severity: high**\n  **Finding:** The fail-open import of the new helper (`cache_release_refresh.py`) means that on any machine where the vendored helper is missing or older than the hook, `_heal_plugins` silently proceeds and reports the cache ready — exactly the stale-mirror state this change exists to detect. A missing helper restores the bug being fixed, but now with tests that all pass (since tests run with the helper present).\n  **Suggestion:** When the helper import fails, either fail-closed on the staleness criteria the hook itself can check cheaply (manifest version mismatch is already a local file read), or downgrade the \"ready\" report and log prominently. Also add a vendoring-drift CI check that the helper exists in *every* hook-bearing plugin at the right version, not just that copies match each other.\n\n- **Category: approach — Severity: medium**\n  **Finding:** \"Newest installed version\" is the core decision input but the plan never defines how versions are compared. If it's directory-name string sort or mtime, `1.10.0` vs `1.9.0` or out-of-order installs will pick the wrong winner, and then a *good* mirror gets re-pointed at an older release — the exact regression the issue describes, in the other direction.\n  **Suggestion:** Pin this down: parse the plugin manifest version and compare semantically (or, simpler and equally safe for this bug, pick the release the *installer* most recently wrote — the cache repair's job is to converge on what the installer installed, not to arbitrate). The acceptance criterion \"A clone that is ahead of or behind the installed plugins does not overwrite a complete `shared/`\" already implies this discipline; mirror re-pointing needs the same.\n\n- **Category: edge-case — Severity: medium**\n  **Finding:** The `shared/` release stamp has no specified write order or atomicity. If the stamp is written before the overlay completes, an interrupted session marks `shared/` as refreshe […truncated]\n\n[openai] ### Findings\n\n1. **Category:** risk  \n   **Severity:** high  \n   **Finding:** Writing the manifest last makes an interrupted overlay retryable, but concurrent sessions could observe a partially updated cache containing incompatible versions.  \n   **Suggestion:** Hold the existing cache repair lock across plugin refresh, shared refresh, and readiness checks. Report readiness only after both trees have been successfully refreshed.\n\n2. **Category:** edge-case  \n   **Severity:** medium  \n   **Finding:** A release stamp can become unreliable if an incomplete `shared/` tree is subsequently repaired from a clone containing a different release.  \n   **Suggestion:** Invalidate the stamp whenever files are copied from a different or unidentified release. Write the new stamp only after a successful matching-release overlay.\n\n3. **Category:** security  \n   **Severity:** medium  \n   **Finding:** Determining whether a dangling symlink belongs to the same plugin requires careful target validation. Directory-name matching alone could authorize replacement of an unrelated link.  \n   **Suggestion:** Validate the target against the expected marketplace and plugin installation hierarchy using normalized paths. Include tests for unrelated and dangling symlinks.\n\n4. **Category:** edge-case  \n   **Severity:** medium  \n   **Finding:** The plan does not define how the newest installed release is selected when multiple versions exist or manifests are malformed.  \n   **Suggestion:** Reuse the existing installed-version selection logic and explicitly test missing manifests and version ordering such as `1.9.0` versus `1.10.0`.\n\n5. **Category:** risk  \n   **Severity:** medium  \n   **Finding:** POSIX-only symlink tests leave native Windows behavior unverified, particularly link replacement and permission failures.  \n   **Suggestion:** Verify atomic replacement on supported platforms and ensure a failed replacement preserves the original link and reports the cache as unready.\n\n6. **Ca […truncated]",
+      "verdicts": {
+        "openai": "revise",
+        "glm": "revise"
+      }
+    },
+    "code": {
+      "review_type": "code",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "doubt": {
+      "review_type": "doubt",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "external_code": {
+      "review_type": "external_code",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "spec": {
+      "review_type": "spec",
+      "status": "pending",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": null,
+      "disposition": null,
+      "recorded_by": null,
+      "parse_status": null,
+      "raw_excerpt": null
+    },
+    "plan_internal": {
+      "review_type": "plan_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-30T09:14:01.383238+00:00",
+      "disposition": null,
+      "recorded_by": "opus-plan-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    },
+    "architecture_internal": {
+      "review_type": "architecture_internal",
+      "status": "completed",
+      "findings_count": 0,
+      "findings": [],
+      "provider": null,
+      "completed_at": "2026-12-30T09:14:04.036279+00:00",
+      "disposition": null,
+      "recorded_by": "architecture-internal-reviewer",
+      "parse_status": null,
+      "raw_excerpt": null,
+      "model_tier": "opus"
+    }
+  }
+}

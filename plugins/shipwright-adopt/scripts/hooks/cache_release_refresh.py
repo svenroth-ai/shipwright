@@ -1,0 +1,180 @@
+"""Release-aware refresh of the plugin cache (stdlib only), used by ``ensure_shared_cache``.
+
+A tree can be complete and still hold the previous release, so the file-set check alone never repairs it.
+A release is the ``version`` of a tree's ``.claude-plugin/plugin.json``; directory names are not trusted
+(a developer cache is synced into the existing directory). Equal release does not prove equal code.
+
+``incomplete`` is the caller's file-set check (``True`` short, ``False`` whole, ``None`` unknown) and
+``key`` its version ordering.
+
+The stamp ``<cache>/.shared-release`` asserts: ``shared/`` was copied whole from the same-name marketplace
+clone at this release. It is removed before any copy into ``shared/`` and written only after one.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import stat
+import sys
+from pathlib import Path
+
+_MANIFEST = Path(".claude-plugin") / "plugin.json"
+STAMP_NAME = ".shared-release"
+
+
+def release(tree: Path) -> str | None:
+    try:
+        version = json.loads((tree / _MANIFEST).read_text(encoding="utf-8-sig"))["version"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return version if isinstance(version, str) and version else None
+
+
+def highest_release(trees, key) -> str | None:
+    found = [r for r in map(release, trees) if r is not None]
+    return max(found, key=key) if found else None
+
+
+def _releases(authoritative: Path | None, installed, key) -> tuple[str | None, str | None]:
+    """``(marketplace clone, installed plugins)``."""
+    if authoritative is None:
+        return None, None
+    clone = authoritative.parent / "plugins"
+    trees = sorted(clone.glob("shipwright-*")) if clone.is_dir() else []
+    return highest_release(trees, key), highest_release(installed, key)
+
+
+def _read_stamp(cache_root: Path) -> str | None:
+    try:
+        return (cache_root / STAMP_NAME).read_text(encoding="utf-8").strip()
+    except (OSError, ValueError):
+        return None
+
+
+def _write_atomically(path: Path, data: bytes) -> None:
+    tmp = path.with_name(f".{path.name}.tmp")
+    tmp.write_bytes(data)
+    os.replace(tmp, path)
+
+
+def _is_junction(path: Path) -> bool:
+    try:
+        attributes = getattr(os.lstat(path), "st_file_attributes", 0)
+    except OSError:
+        return False
+    return bool(attributes & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)) and not path.is_symlink()
+
+
+def _points_at(src: Path, dst: Path) -> bool:
+    try:
+        return dst.resolve(strict=True) == src.resolve(strict=True)
+    except OSError:
+        return False
+
+
+def _overlay(src: Path, dst: Path, ignore) -> None:
+    """Copy ``src`` over ``dst``, the manifest removed first and written last: an interrupted copy stays stale."""
+    manifest = dst / _MANIFEST
+    if (src / _MANIFEST).is_file():
+        manifest.unlink(missing_ok=True)
+
+    def skip(current: str, names: list[str]) -> set[str]:
+        out = set(ignore(current, names))
+        if Path(current) == src / _MANIFEST.parent:
+            out.add(_MANIFEST.name)
+        return out
+
+    shutil.copytree(src, dst, ignore=skip, dirs_exist_ok=True)
+    if (src / _MANIFEST).is_file():
+        manifest.parent.mkdir(parents=True, exist_ok=True)
+        _write_atomically(manifest, (src / _MANIFEST).read_bytes())
+
+
+def mirror_current(src: Path, dst: Path, incomplete) -> bool:
+    if dst.is_symlink() or _is_junction(dst):
+        return _points_at(src, dst)
+    wanted = release(src)
+    return (wanted is None or release(dst) == wanted) and incomplete(src, dst) is False
+
+
+def _relink(cache_root: Path, src: Path, dst: Path) -> bool:
+    """Re-point a link into an older (or removed) version of the same plugin; any other link is not ours."""
+    target = Path(os.path.realpath(dst))
+    if target.parent != Path(os.path.realpath(cache_root / dst.name)) or release(src) is None:
+        return False
+    tmp = dst.with_name(f".{dst.name}.relink")
+    try:
+        tmp.unlink(missing_ok=True)
+        os.symlink(src, tmp, target_is_directory=True)
+        os.replace(tmp, dst)
+    except OSError as exc:
+        print(f"shipwright: could not re-point {dst.name} ({exc})", file=sys.stderr)
+        return False
+    return True
+
+
+def refresh_mirror(cache_root: Path, src: Path, dst: Path, ignore, incomplete) -> tuple[bool, bool]:
+    """``(changed, current)`` for one plugin mirror. Never writes through a link or a junction."""
+    if dst.is_symlink():
+        if _points_at(src, dst):
+            return False, True
+        changed = _relink(cache_root, src, dst)
+        return changed, changed and _points_at(src, dst)
+    if _is_junction(dst):
+        return False, _points_at(src, dst)
+    wanted = release(src)
+    if wanted is None or release(dst) == wanted:  # the release matches: only the file set decides
+        state = incomplete(src, dst)
+        if state is not True:
+            return False, state is False  # unreadable tree: unknown, so not copied
+    try:
+        _overlay(src, dst, ignore)
+    except OSError:
+        return False, False
+    return True, mirror_current(src, dst, incomplete)
+
+
+def shared_current(cache_root: Path, authoritative: Path | None, shared: Path, installed, key,
+                   incomplete) -> bool:
+    """Read-only: is a ``shared/`` that carries the sentinel the one to run?"""
+    if authoritative is None:
+        return False
+    if shared.is_symlink() or _is_junction(shared):
+        return incomplete(authoritative, shared) is False  # somebody else's tree: judged, never written
+    clone, wanted = _releases(authoritative, installed, key)
+    if clone and wanted:
+        return clone != wanted or (_read_stamp(cache_root) == wanted
+                                   and incomplete(authoritative, shared) is False)
+    return incomplete(authoritative, shared) is False
+
+
+def refresh_shared(cache_root: Path, shared: Path, authoritative: Path | None, fallback: Path | None,
+                   installed, key, ignore, incomplete) -> tuple[bool, bool]:
+    """``(changed, current)``. ``fallback`` restores a ``shared/`` that lost its sentinel (``None``: it has it)."""
+    if shared.is_symlink() or _is_junction(shared):
+        return False, shared_current(cache_root, authoritative, shared, installed, key, incomplete)
+    clone, wanted = _releases(authoritative, installed, key)
+    if fallback is None:
+        if authoritative is None:
+            return False, False
+        if clone and wanted and clone != wanted:
+            print(f"shipwright: shared/ left as it is: the marketplace clone is release {clone}, the installed "
+                  f"plugins are {wanted}. Update the Shipwright plugins.", file=sys.stderr)
+            return False, True
+        if shared_current(cache_root, authoritative, shared, installed, key, incomplete):
+            return False, True
+        if not (clone and wanted) and incomplete(authoritative, shared) is not True:
+            return False, False
+    source = fallback or authoritative
+    try:
+        (cache_root / STAMP_NAME).unlink(missing_ok=True)
+        shutil.copytree(source, shared, ignore=ignore, dirs_exist_ok=True)
+        if authoritative is None or incomplete(authoritative, shared) is not False:
+            return True, False
+        if source == authoritative and wanted and clone == wanted:
+            _write_atomically(cache_root / STAMP_NAME, wanted.encode("utf-8"))
+    except OSError:
+        return False, False
+    return True, True

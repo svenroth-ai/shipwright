@@ -1289,7 +1289,7 @@ merges their `additionalContext` into one JSON envelope.
 `../../plugins/shipwright-X/`, but a plain `claude plugin install` copies neither into the cache
 (only `scripts/update-marketplace.sh` creates them).
 
-**What it repairs** (a tree that is missing or incomplete, judged by comparing file sets with the repair source):
+**What it repairs** (a tree that is missing, incomplete or left on an older release):
 
 - `shared/` from the marketplace full clone `~/.claude/plugins/marketplaces/<name>/shared`.
   Restoring an absent tree accepts any clone carrying the sentinel; topping up a short tree accepts
@@ -1301,12 +1301,21 @@ merges their `additionalContext` into one JSON envelope.
 
 - stdlib-only and plugin-local, so it never depends on the `shared/` it repairs (its ignore set
   copies `scripts/cache_tree_compare.SKIP_DIRS`, pinned by `test_ensure_shared_cache_walk.py`);
-- presence, not content: truncated or stale files are `check_plugin_cache_sync.py`'s job;
+- release, not content (`cache_release_refresh.py`): a release is the `version` in a tree's
+  `.claude-plugin/plugin.json`. A copied mirror on another release than the newest installed directory is overlaid,
+  its manifest removed first and written last. A symlinked mirror into an older or removed version of the same
+  plugin is re-pointed; any other link, and any junction, is never written through. `shared/` is overlaid when the
+  marketplace clone is on the highest installed release and `<cache>/.shared-release` does not name it (the stamp
+  is removed before any copy into `shared/` and written after a whole one). A clone on another release copies
+  nothing over an existing `shared/`; the cache stays ready and one stderr line names both releases. Where a
+  release cannot be read, only the file sets decide. Equal release does not prove equal content: truncated or
+  stale files stay `check_plugin_cache_sync.py`'s job;
 - fail-open: any error exits 0 (no clone found prints "run `update-marketplace.sh`"). An unreadable
   tree is *unknown*: neither declared healthy nor copied;
 - idempotent: a whole cache and the `--plugin-dir` dev model are no-ops; `.in_use/<pid>` and
   `.orphaned_at` files are ignored;
-- about 200 ms once per session start.
+- about 200 ms once per session start; the first start after an update copies the trees (about 3 s for `shared/`
+  on a Windows developer machine).
 
 **Coordination across the 12 parallel wrappers:**
 

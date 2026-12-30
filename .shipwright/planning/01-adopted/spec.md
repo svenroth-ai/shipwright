@@ -1783,6 +1783,8 @@ _Where the work detail lives_ at the end of this document.
 - (E) [AC04] Given the project pins a Python version for its own maintainers, when the plugins are copied for users, then that pin is left out and is not counted as drift, so a user's own Python choice is never forced to the maintainers' version.
 - (E) [AC05] Given a maintainer runs the drift check and the installed plugins, the shared scripts or the cross-plugin copies differ from the source — a changed, missing or leftover file, when the check finishes, then it names what drifted and which of the three it read, so a green result never claims something that was not looked at.
 - (E) [AC06] Given a maintainer runs the drift check, when it finds drift, then it warns and still succeeds by default and fails only when asked to be strict, and on a machine with no installed copy it does nothing and succeeds, so a build server is never failed by it.
+- (E) [AC171] Given the installed plugins have been updated to a newer release, when the next session starts, then the shared scripts and the plugin copies and links that plugins use to reach each other are brought to that same release.
+  (iterate-2026-12-30-stale-plugin-mirrors)
 
 
 <a id="fr-0125"></a>

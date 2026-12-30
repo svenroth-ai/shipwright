@@ -55,6 +55,12 @@ def test_reverse_no_orphan_vendored_copies():
             f"{plugin_name} cache_repair_lock copy drifted"
         )
 
+    refresh_canon = _norm(_CANONICAL.with_name("cache_release_refresh.py").read_bytes())
+    for copy in sorted((_REPO / "plugins").glob("*/scripts/hooks/cache_release_refresh.py")):
+        plugin_name = copy.parents[2].name
+        assert plugin_name in hb, f"orphan cache_release_refresh copy in {plugin_name}"
+        assert _norm(copy.read_bytes()) == refresh_canon, f"{plugin_name} cache_release_refresh copy drifted"
+
     guard_canon = _norm(_GUARD_CANONICAL.read_bytes())
     for copy in sorted((_REPO / "plugins").glob("*/scripts/hooks/run_if_cache_ready.py")):
         plugin_name = copy.parents[2].name
