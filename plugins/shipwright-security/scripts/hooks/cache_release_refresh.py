@@ -165,8 +165,9 @@ def refresh_shared(cache_root: Path, shared: Path, authoritative: Path | None, f
             return False, True
         if shared_current(cache_root, authoritative, shared, installed, key, incomplete):
             return False, True
-        if not (clone and wanted) and incomplete(authoritative, shared) is not True:
-            return False, False
+        state = incomplete(authoritative, shared)
+        if state is None or (not (clone and wanted) and state is not True):
+            return False, False  # an unreadable tree is unknown, so not copied
     source = fallback or authoritative
     try:
         (cache_root / STAMP_NAME).unlink(missing_ok=True)
