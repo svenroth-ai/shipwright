@@ -104,6 +104,10 @@ def _replace_file(src: str, dst: str) -> str:
     return dst
 
 
+def _add_file(src: str, dst: str) -> str:
+    return dst if os.path.lexists(dst) else _replace_file(src, dst)
+
+
 def _points_at(src: Path, dst: Path) -> bool:
     try:
         return dst.resolve(strict=True) == src.resolve(strict=True)
@@ -190,8 +194,8 @@ def shared_current(cache_root: Path, authoritative: Path | None, shared: Path, i
     clone, wanted = _releases(authoritative, installed, key)
     stamp = _read_stamp(cache_root)
     if stamp != _IN_FLIGHT:
-        if clone and wanted and clone != wanted:
-            return True
+        if clone and wanted and clone != wanted:  # short of files: the repair adds them, overwriting none
+            return incomplete(authoritative, shared) is False
         if not (clone and wanted) or stamp == wanted:
             return incomplete(authoritative, shared) is False
     # The stamp does not vouch for it: only a tree that is never written may still be judged by its files.
@@ -208,25 +212,32 @@ def refresh_shared(cache_root: Path, shared: Path, authoritative: Path | None, f
             _left_alone(shared, current)
         return False, current
     clone, wanted = _releases(authoritative, installed, key)
+    add_only = False
     if fallback is None:
         if authoritative is None:
             return False, False
         mismatch = bool(clone and wanted and clone != wanted)
+        differs = (f"the marketplace clone is release {clone}, the installed plugins are {wanted}. "
+                   "Update the Shipwright plugins.")
         if shared_current(cache_root, authoritative, shared, installed, key, ignore, incomplete):
             if mismatch:
-                print(f"shipwright: shared/ left as it is: the marketplace clone is release {clone}, the "
-                      f"installed plugins are {wanted}. Update the Shipwright plugins.", file=sys.stderr)
+                print(f"shipwright: shared/ left as it is: {differs}", file=sys.stderr)
             return False, True
         # An unfinished copy is completed from the clone whatever its release: one release beats two halves.
         state = incomplete(authoritative, shared)
         unfinished = _read_stamp(cache_root) == _IN_FLIGHT
         if state is None or (not (clone and wanted) and state is not True and not unfinished):
             return False, False  # an unreadable tree is unknown, so not copied
+        add_only = mismatch and not unfinished
     source = fallback or authoritative
     if shared.exists() and _linked(shared, ignore):
         return False, _left_alone(shared, incomplete(source, shared) is False)
     stamp = cache_root / STAMP_NAME
     try:
+        if add_only:  # needs no stamp: an interrupted add is simply added to again
+            print(f"shipwright: adding the files shared/ is missing: {differs}", file=sys.stderr)
+            shutil.copytree(source, shared, ignore=ignore, dirs_exist_ok=True, copy_function=_add_file)
+            return True, incomplete(source, shared) is False
         _write_atomically(stamp, _IN_FLIGHT.encode("utf-8"))
         shutil.copytree(source, shared, ignore=ignore, dirs_exist_ok=True, copy_function=_replace_file)
         if authoritative is None or incomplete(authoritative, shared) is not False:

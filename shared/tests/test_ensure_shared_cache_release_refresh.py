@@ -162,12 +162,13 @@ def test_shared_follows_the_installed_release_although_no_file_is_missing(releas
 
 
 @pytest.mark.parametrize("clone", ["1.0.0", "3.0.0"])
-def test_a_clone_of_another_release_overwrites_nothing(released, clone: str) -> None:
+def test_a_clone_of_another_release_only_adds_missing_files(released, clone: str) -> None:
     cache, clone_is, script, shared_code = released
     clone_is(clone)
     (cache.parent.parent / "marketplaces" / "shipwright" / "shared" / "added.py").write_text("", encoding="utf-8")
     result = run(script)
-    assert shared_code() == "# 1.0.0\n" and not (cache / "shared" / "added.py").exists()
+    assert shared_code() == "# 1.0.0\n" and (cache / "shared" / "added.py").exists()
+    assert not (cache / ".shared-release").exists()
     assert f"clone is release {clone}" in result.stderr
     assert hook_module()._cache_current(cache), "a mismatched clone must not switch the session hooks off"
 
@@ -230,4 +231,4 @@ def test_an_unfinished_copy_is_completed_when_no_release_can_be_read(released) -
     (cache / ".shared-release").write_text("copying", encoding="utf-8")
     assert not hook_module()._cache_current(cache)
     assert refresh_once(cache) == (True, True)
-    assert not (cache / ".shared-release").exists() or (cache / ".shared-release").read_text() != "copying"
+    assert not (cache / ".shared-release").exists()

@@ -1302,7 +1302,7 @@ merges their `additionalContext` into one JSON envelope.
   copies `scripts/cache_tree_compare.SKIP_DIRS`, pinned by `test_ensure_shared_cache_walk.py`);
 - release (the `.claude-plugin/plugin.json` version), not content (`cache_release_refresh.py`): copied mirrors behind
   the newest installed directory are overlaid; symlinked ones are re-pointed (POSIX). `shared/` follows the clone when
-  it is on the highest installed release (stamp `<cache>/.shared-release`). Trees with links or junctions are never
+  it is on the highest installed release (stamp `<cache>/.shared-release`), else only adds missing files. Trees with links or junctions are never
   written. Old files are not deleted. Stale content on an equal release stays `check_plugin_cache_sync.py`'s job;
 - fail-open: any error exits 0 (no clone found prints "run `update-marketplace.sh`"). An unreadable
   tree is *unknown*: neither declared healthy nor copied;

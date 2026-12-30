@@ -21,7 +21,7 @@ overlays a copied mirror whose files all exist, and never refreshes `shared/` un
       written last, so an interrupted overlay is retried.
 - [ ] `shared/` is overlaid from the marketplace clone when the clone's release equals the newest installed release and
       `shared/` was not yet refreshed for that release.
-- [ ] A clone that is ahead of or behind the installed plugins does not overwrite a complete `shared/`.
+- [ ] A clone that is ahead of or behind the installed plugins does not overwrite any file of `shared/`; files `shared/` is missing are added from it.
 - [ ] The `--plugin-dir` developer layout is untouched.
 
 ## Spec Impact
@@ -110,3 +110,5 @@ glm approve, openai approve: option A. No changes.
   reset; re-pointing links works on POSIX only; after a partial update an older hook copy may win one session.
 - **Not a defect:** vendored copies "missing" from the reviewed diff (left out on purpose, drift test covers them);
   fallback restore from a differently named clone (that path has no same-name clone and is never reported ready).
+
+**PR review on #1366:** with a clone on another release a short `shared/` was reported ready and never topped up (the previous hook did top it up). Fixed: missing files are added, existing ones are left alone.
