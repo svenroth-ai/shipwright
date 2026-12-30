@@ -28,7 +28,7 @@ from contextlib import nullcontext
 from pathlib import Path
 
 from .atomic_write import durable_atomic_write
-from .doc_bullets import Bullet, TARGETS, bullets_dir, has_control, pending, routing_dir, visible
+from .doc_bullets import Bullet, TARGETS, bullets_dir, has_control, pending, record_run, routing_dir, visible
 from .doc_inbox_ledger import record_applied
 from .doc_inbox_text import RULES_HEADING, InboxError, add_rule_line, check_rule_text, check_section, propose, rule_text, undated
 from .file_lock import file_lock
@@ -58,6 +58,8 @@ def _read(path: Path) -> dict | None:
 
 
 def _write(path: Path, record: dict) -> None:
+    # ``run_key`` (written up to 0.39.0) trips gitleaks' generic-api-key rule (#1363).
+    record = {("run_id" if name == "run_key" else name): value for name, value in record.items()}
     path.parent.mkdir(parents=True, exist_ok=True)
     durable_atomic_write(path, (json.dumps(record, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
 
@@ -70,13 +72,13 @@ def record_of(project_root: Path | str, bullet: Bullet, warnings: list[str] | No
     or the note changed since. An answered record of other text is neither applied nor overwritten."""
     stored = _read(record_path(project_root, bullet.path.name))
     if stored is not None and stored.get("text") == bullet.text:
-        return stored, False
+        return stored, "run_key" in stored  # an old field name is rewritten once
     held = bool(stored and stored.get("answer"))
     if held and warnings is not None:
         warnings.append(f"bullets/{bullet.path.name}: the note changed after it was answered "
                         f"{stored['answer']!r}; the answer stays on file and is not applied, answer it again")
     proposal, why = propose(Path(project_root), bullet)
-    return {"file": bullet.path.name, "target": bullet.target, "run_key": bullet.key, "text": bullet.text,
+    return {"file": bullet.path.name, "target": bullet.target, "run_id": bullet.key, "text": bullet.text,
             "proposal": proposal, "why": why, "answer": "", "rule_text": "", "section": ""}, not held
 
 
@@ -179,7 +181,7 @@ def _sweep(root: Path, waiting: set[str], result: dict) -> None:
         except InboxError as exc:
             result["warnings"].append(str(exc))
             continue
-        if record.get("applied") and record.get("run_key") in runs:
+        if record.get("applied") and record_run(record) in runs:
             continue
         if record.get("answer") and not record.get("applied"):
             result["warnings"].append(f"{path.stem}.md: answered {record['answer']!r} but the note is gone; nothing applied")

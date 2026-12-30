@@ -2215,6 +2215,8 @@ _Where the work detail lives_ at the end of this document.
   (iterate-2026-12-08-a5-supersede-answer)
 - (E) [AC147] Given a project managed with Shipwright, when two branches each edit the same sentence of the project's conventions or architecture document and are merged locally, then the merge reports a conflict instead of silently keeping both versions, in a new project from the start and in an older project after its next iterate has repaired the attribute rules, while the event log and the triage log still merge by keeping both sides' lines.
   (iterate-2026-12-09-gitattributes-merge-text)
+- (E) [AC170] Given a release records how it handled a waiting note, when the project's secret scan reads that record, then the scan does not report a leaked secret for it.
+  (iterate-2026-12-30-routing-run-id-field)
 
 <a id="fr-0133"></a>
 ### FR-01.33 — Apply project quality controls

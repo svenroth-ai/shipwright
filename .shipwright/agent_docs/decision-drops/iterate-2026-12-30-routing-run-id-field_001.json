@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-30-routing-run-id-field",
+  "date": "2026-12-30",
+  "section": "Iterate — bug: routing record field name",
+  "title": "Committed record fields avoid secret-scanner words",
+  "context": "gitleaks' generic-api-key rule reads the field run_key plus a long run id as a leaked secret, which blocks a release pull request (issue 1363).",
+  "decision": "Doc-note routing records write run_id; run_key is still read and is renamed the next time a record is written.",
+  "consequences": "New release records pass a default scan. Commits that already hold run_key stay in git history, so a history scan needs a one-time allowlist entry.",
+  "rationale": "Renaming the field fixes every project on update.",
+  "rejected": "An allowlist in the scaffolded gitleaks config only reaches projects that take the scaffold again.",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

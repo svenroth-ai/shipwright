@@ -1,0 +1,10 @@
+{"items": [
+{"name": "Spec Compliance", "verdict": "pass", "note": "AC170 added; records written with run_id, run_key still read"},
+{"name": "Error Handling", "verdict": "pass", "note": "record without a run field names no run; route stays fail-soft"},
+{"name": "Security Basics", "verdict": "pass", "note": "field rename only, no new input or command"},
+{"name": "Test Quality", "verdict": "pass", "note": "new record, old record, both readers, no-run record"},
+{"name": "Performance Basics", "verdict": "pass", "note": "an old record is rewritten once"},
+{"name": "Naming & Structure", "verdict": "pass", "note": "record_run is the single read path; files under 300 lines"},
+{"name": "Affected Boundaries", "verdict": "pass", "note": "writer doc_inbox._write, readers noted_runs and _sweep, round-trip tests"},
+{"name": "Test Hygiene Probe", "verdict": "pass", "note": "tmp_path only"}
+]}

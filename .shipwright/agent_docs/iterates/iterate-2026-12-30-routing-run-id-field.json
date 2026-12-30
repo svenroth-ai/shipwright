@@ -1,0 +1,69 @@
+{
+  "run_id": "iterate-2026-12-30-routing-run-id-field",
+  "date": "2026-12-30T08:33:15.993216Z",
+  "event_at": "2026-12-25T21:03:30.199511+00:00",
+  "type": "bug",
+  "complexity": "small",
+  "prior_source": "history",
+  "branch": "iterate/routing-run-id-field",
+  "spec": null,
+  "tests_passed": true,
+  "adr": "iterate-2026-12-30-routing-run-id-field",
+  "exemptions": {
+    "count": 0,
+    "items": []
+  },
+  "declared_removals": [],
+  "risk_flags": [
+    "touches_io_boundary"
+  ],
+  "test_completeness": {
+    "status": "complete",
+    "behaviors": [
+      {
+        "behavior": "a new routing record has no field name a secret scanner flags",
+        "disposition": "tested",
+        "evidence": "test_doc_inbox_run_id_field.py::test_a_new_record_has_no_field_name_a_secret_scanner_flags PASSED"
+      },
+      {
+        "behavior": "an old record of a waiting note is renamed at the next release",
+        "disposition": "tested",
+        "evidence": "test_doc_inbox_run_id_field.py::test_an_old_record_of_a_waiting_note_is_renamed_at_the_next_release PASSED"
+      },
+      {
+        "behavior": "an applied record counts its run under either field name",
+        "disposition": "tested",
+        "evidence": "test_doc_inbox_run_id_field.py::test_an_applied_note_stays_noted_under_either_field_name PASSED"
+      },
+      {
+        "behavior": "an applied record without a run names no run",
+        "disposition": "tested",
+        "evidence": "test_doc_inbox_run_id_field.py::test_an_applied_record_without_a_run_names_no_run PASSED"
+      },
+      {
+        "behavior": "a release keeps an old applied record while its decision is open",
+        "disposition": "tested",
+        "evidence": "test_doc_inbox_run_id_field.py::test_a_release_keeps_an_old_applied_record_while_its_decision_is_open PASSED"
+      }
+    ],
+    "counts": {
+      "testable": 5,
+      "tested": 5,
+      "untestable": 0,
+      "untested_testable": 0
+    },
+    "enumeration_basis": {
+      "acs": 1,
+      "covered_acs": 1
+    }
+  },
+  "surface_verification": {
+    "surface": "cli",
+    "runner": "uv run pytest shared/tests/test_doc_inbox_run_id_field.py -q",
+    "exit_code": 0,
+    "tests_run": 6,
+    "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\routing-run-id-field\\.shipwright\\runs\\iterate-2026-12-30-routing-run-id-field\\surface_verification.log",
+    "timestamp": "2026-12-30T08:32:40.016Z",
+    "attempts": 1
+  }
+}
