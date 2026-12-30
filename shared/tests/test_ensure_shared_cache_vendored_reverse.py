@@ -15,6 +15,7 @@ its canonical source.
 from __future__ import annotations
 
 from pathlib import Path
+import pytest
 
 _REPO = Path(__file__).resolve().parents[2]
 _CANONICAL = _REPO / "shared" / "templates" / "hooks" / "ensure_shared_cache.py"
@@ -35,6 +36,7 @@ def _hook_bearing_plugins() -> list[Path]:
     return out
 
 
+@pytest.mark.covers("FR-01.24")
 def test_reverse_no_orphan_vendored_copies():
     hb = {p.name for p in _hook_bearing_plugins()}
     canon = _norm(_CANONICAL.read_bytes())

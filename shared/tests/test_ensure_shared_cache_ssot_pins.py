@@ -25,6 +25,7 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+import pytest
 
 _HERE = Path(__file__).resolve().parent
 _REPO = _HERE.parents[1]
@@ -105,6 +106,7 @@ def test_version_key_ranks_a_release_above_its_own_prereleases_in_both_copies():
         assert key("1.0.0") > key("1.0.0-beta")
 
 
+@pytest.mark.covers("FR-01.24")
 def test_every_copy_site_passes_the_shared_ignore_callable():
     """The walk and the copies must share ONE ignore callable.
 

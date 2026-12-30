@@ -182,6 +182,7 @@ def test_forward_every_hook_bearing_plugin_has_identical_copy():
     (_GUARD_CANONICAL, _GUARD_VENDOR_REL),
     (_REFRESH_CANONICAL, _REFRESH_VENDOR_REL),
 ], ids=["lock", "ready-guard", "release-refresh"])
+@pytest.mark.covers("FR-01.24")
 def test_forward_every_hook_bearing_plugin_has_identical_helper(canonical: Path, vendor_rel: tuple):
     canon = _norm(canonical.read_bytes())
     offenders = []
