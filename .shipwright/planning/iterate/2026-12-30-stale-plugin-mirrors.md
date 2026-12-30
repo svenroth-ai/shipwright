@@ -52,7 +52,8 @@ The release `shared/` follows is the highest release among installed plugins.
 
 | `shared/` state | Action | Ready |
 |---|---|---|
-| sentinel missing | restore from any clone, drop the stamp | as today |
+| sentinel missing | restore from any clone | as today |
+| stamp reads `copying` (unfinished copy) | complete it from the clone, any release | if it succeeds |
 | clone release = installed release, stamp differs or files missing | drop stamp, overlay, write stamp last | if it succeeds |
 | both releases known and different | copy nothing, one stderr line | yes |
 | a release unknown | today's presence check only | as today |
@@ -60,7 +61,9 @@ The release `shared/` follows is the highest release among installed plugins.
 - Copied mirror: stale when the source release is known and the mirror manifest is missing or differs. Every mirror
   copy (absent, short, stale) removes the mirror manifest first and writes it last.
 - Symlinked mirror: re-pointed only when its resolved target is `cache/<name>/<same plugin>/<one segment>` and the
-  newest directory has a manifest. A directory junction is never written through: not ready.
+  newest directory has a manifest.
+- A mirror or `shared/` that is, or contains, a link or junction is never written: judged by its file set, named
+  on stderr. Not ready would switch every session hook off with nothing able to repair it.
 - `run_if_cache_ready.py` uses the same read-only "current?" check.
 - If the helper cannot be imported, the repair is skipped with a warning and the cache is not ready (as for the
   lock helper).
@@ -97,3 +100,13 @@ link and junction rules, readiness on failure, a missing helper is not ready.
 
 ## Architecture Review
 glm approve, openai approve: option A. No changes.
+
+## Code review dispositions
+- **Fixed:** unfinished `shared/` copy certified as current; junction switching all hooks off; cloud folders read as
+  junctions; files half written while other sessions read them; writing through links nested in a mirror; temporary
+  link left after a failed re-point; missing tests and docs.
+- **Changed rule (external: junction "not ready"):** a junction is judged by its file set and never written.
+- **Disclosed:** files removed by a release stay; a file/directory type change between releases needs a manual cache
+  reset; re-pointing links works on POSIX only; after a partial update an older hook copy may win one session.
+- **Not a defect:** vendored copies "missing" from the reviewed diff (left out on purpose, drift test covers them);
+  fallback restore from a differently named clone (that path has no same-name clone and is never reported ready).

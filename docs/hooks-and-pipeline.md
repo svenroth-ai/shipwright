@@ -1278,8 +1278,8 @@ injection), `check_drift`, `audit_compliance_on_stop`, `plugin_sync_reminder_on_
 
 ### Shared Hook: ensure_shared_cache.py (marketplace-install self-heal)
 
-**Canonical:** `shared/templates/hooks/ensure_shared_cache.py` with helpers `cache_repair_lock.py`
-and `run_if_cache_ready.py`, **vendored** byte-identically into every hook-bearing plugin's
+**Canonical:** `shared/templates/hooks/ensure_shared_cache.py` with helpers `cache_repair_lock.py`,
+`cache_release_refresh.py` and `run_if_cache_ready.py`, **vendored** byte-identically into every hook-bearing plugin's
 `scripts/hooks/` (drift gate: `shared/tests/test_ensure_shared_cache_vendored.py`). Each plugin
 registers one `SessionStart` command, `run_if_cache_ready.py`, which joins the healer election,
 waits for completion, takes a reader lease, runs the SessionStart targets in manifest order and
@@ -1304,12 +1304,17 @@ merges their `additionalContext` into one JSON envelope.
 - release, not content (`cache_release_refresh.py`): a release is the `version` in a tree's
   `.claude-plugin/plugin.json`. A copied mirror on another release than the newest installed directory is overlaid,
   its manifest removed first and written last. A symlinked mirror into an older or removed version of the same
-  plugin is re-pointed; any other link, and any junction, is never written through. `shared/` is overlaid when the
+  plugin is re-pointed (POSIX; Windows refuses to replace a directory link); any other link is left alone. A tree
+  that is, or contains, a link or junction is never written: it is judged by its file set and named on stderr.
+  Copies only add and overwrite, file by file and atomically, so files an older release left behind stay (and a
+  path that changed from file to directory between releases would need a manual cache reset). `shared/` is overlaid when the
   marketplace clone is on the highest installed release and `<cache>/.shared-release` does not name it (the stamp
-  is removed before any copy into `shared/` and written after a whole one). A clone on another release copies
+  reads `copying` while a copy is unfinished; an unfinished copy is never current and is completed from the clone,
+  whatever its release). Otherwise a clone on another release copies
   nothing over an existing `shared/`; the cache stays ready and one stderr line names both releases. Where a
   release cannot be read, only the file sets decide. Equal release does not prove equal content: truncated or
-  stale files stay `check_plugin_cache_sync.py`'s job;
+  stale files stay `check_plugin_cache_sync.py`'s job. After a partial plugin update an older hook copy may win the
+  election; the refresh then happens at the first session start an updated copy wins;
 - fail-open: any error exits 0 (no clone found prints "run `update-marketplace.sh`"). An unreadable
   tree is *unknown*: neither declared healthy nor copied;
 - idempotent: a whole cache and the `--plugin-dir` dev model are no-ops; `.in_use/<pid>` and
@@ -1329,7 +1334,7 @@ merges their `additionalContext` into one JSON envelope.
   peer arrives for 1 s) for all installed plugins that register `run_if_cache_ready.py` (falls back
   to the probe without a manifest).
 - Claim generations are immutable; completion is a separate owner-only O_EXCL file, published only
-  after a second completeness scan. An existing `shared/` is not declared ready without its
+  after a second completeness scan (none on a release mismatch, see above). An existing `shared/` is not declared ready without its
   enumerable same-marketplace source, and a plugin-mirror symlink only when it resolves exactly to
   the selected installed version. Known limit: the payload has no event-unique field, so a very late
   member of one fan-out looks like the first of a later event with an identical payload. TTL counts
@@ -1351,7 +1356,8 @@ merges their `additionalContext` into one JSON envelope.
 - Update all hook-bearing plugins before restarting a session; a half-updated set is unsupported.
 
 Tests: `shared/tests/test_ensure_shared_cache_integration.py`,
-`test_ensure_shared_cache_partial_reap.py`, `test_ensure_shared_cache_fanout.py` (fixtures
+`test_ensure_shared_cache_partial_reap.py`,
+`test_ensure_shared_cache_release_refresh.py`, `test_ensure_shared_cache_fanout.py` (fixtures
 `ensure_shared_cache_fixtures.py`) and `integration-tests/test_ensure_shared_cache_fanout.py`.
 
 ### Shared Hook: capture_session_id.py

@@ -73,8 +73,9 @@ def test_an_interrupted_overlay_is_retried(cache: Path, monkeypatch: pytest.Monk
         raise OSError("disk full")
 
     with monkeypatch.context() as patch:
-        patch.setattr(hook.shutil, "copytree", half)
+        patch.setattr(hook.refresh.shutil, "copytree", half)
         assert heal(cache) == (False, False)
+    assert not (mirror / MANIFEST).exists(), "the manifest must be written last"
     assert read(mirror) == "V = '0.9.0'\n"
     assert heal(cache) == (True, True) and read(mirror) == "V = '0.10.0'\n"
 
@@ -103,13 +104,30 @@ def test_a_link_leading_elsewhere_is_left_alone(cache: Path, tmp_path: Path) -> 
 
 
 @pytest.mark.skipif(os.name != "nt", reason="directory junctions exist on Windows only")
-def test_a_junction_to_an_older_version_is_never_written_through(cache: Path) -> None:
+def test_a_junction_is_never_written_through_and_does_not_switch_hooks_off(cache: Path) -> None:
     link = cache / "plugins" / NAME
     link.parent.mkdir()
     subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(cache / NAME / "0.9.0")],
                    check=True, capture_output=True)
-    assert heal(cache) == (False, False)
+    assert heal(cache) == (False, True)
     assert read(cache / NAME / "0.9.0") == "V = '0.9.0'\n"
+
+
+def test_a_mirror_without_a_manifest_is_stale(cache: Path) -> None:
+    mirror = mirror_of(cache, "0.10.0")
+    (mirror / MANIFEST).unlink()
+    (mirror / "scripts" / "a.py").write_text("half", encoding="utf-8")
+    assert heal(cache) == (True, True) and read(mirror) == "V = '0.10.0'\n"
+
+
+@posix_links
+def test_a_mirror_containing_a_link_is_not_written(cache: Path, tmp_path: Path) -> None:
+    mirror = mirror_of(cache, "0.9.0")
+    outside = tmp_path / "outside"
+    shutil.move(str(mirror / "scripts"), outside)
+    (mirror / "scripts").symlink_to(outside, target_is_directory=True)
+    assert heal(cache) == (False, True)
+    assert (outside / "a.py").read_text(encoding="utf-8") == "V = '0.9.0'\n"
 
 
 @pytest.fixture
@@ -152,20 +170,41 @@ def test_a_clone_of_another_release_overwrites_nothing(released, clone: str) -> 
     assert hook_module()._cache_current(cache), "a mismatched clone must not switch the session hooks off"
 
 
-def test_a_failed_shared_copy_leaves_no_stamp_and_is_retried(released, monkeypatch: pytest.MonkeyPatch) -> None:
-    cache, clone_is, script, shared_code = released
+def refresh_once(cache: Path, fallback: Path | None = None) -> tuple[bool, bool]:
+    hook = hook_module()
+    return hook.refresh.refresh_shared(cache, cache / "shared", hook._same_name_shared(cache), fallback,
+                                       hook._installed(cache), hook._version_key, hook._IGNORE, hook._incomplete)
+
+
+@pytest.mark.parametrize("clone_afterwards", ["2.0.0", "3.0.0"])
+def test_an_unfinished_shared_copy_is_never_current_and_is_completed(
+        released, monkeypatch: pytest.MonkeyPatch, clone_afterwards: str) -> None:
+    cache, clone_is, _script, shared_code = released
     clone_is("2.0.0")
     assert not hook_module()._cache_current(cache), "a stale shared/ must not count as current"
-    run(script)
-    (cache / ".shared-release").write_text("1.0.0", encoding="utf-8")
-    hook = hook_module()
-    clone_shared = hook._same_name_shared(cache)
 
     def fail(*_a, **_kw):
         raise OSError("disk full")
 
     with monkeypatch.context() as patch:
-        patch.setattr(hook.shutil, "copytree", fail)
-        assert hook.refresh.refresh_shared(cache, cache / "shared", clone_shared, None, hook._installed(cache),
-                                           hook._version_key, hook._IGNORE, hook._incomplete) == (False, False)
-    assert not (cache / ".shared-release").exists()
+        patch.setattr(hook_module().refresh.shutil, "copytree", fail)
+        assert refresh_once(cache) == (False, False)
+    clone_is(clone_afterwards)
+    assert not hook_module()._cache_current(cache)
+    assert refresh_once(cache) == (True, True)
+    assert shared_code() == f"# {clone_afterwards}\n"
+    assert (cache / ".shared-release").read_text(encoding="utf-8") == clone_afterwards
+
+
+def test_a_shared_tree_that_lost_its_sentinel_is_restored(released) -> None:
+    cache, clone_is, script, shared_code = released
+    clone_is("3.0.0")
+    (cache / "shared" / "scripts" / "lib" / "project_root.py").unlink()
+    run(script)
+    assert shared_code() == "# 3.0.0\n"
+
+
+def test_an_unreadable_release_falls_back_to_the_file_set(released) -> None:
+    cache, _clone_is, script, shared_code = released
+    result = run(script)
+    assert shared_code() == "# 1.0.0\n" and "(shared" not in result.stderr, result.stderr

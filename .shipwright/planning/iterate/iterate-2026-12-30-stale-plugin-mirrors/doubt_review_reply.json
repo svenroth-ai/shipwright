@@ -1,0 +1,61 @@
+```json
+{
+  "stage": "doubt",
+  "gating": "advisory-must-address",
+  "trigger": "async/concurrency + irreversible operations (in-place overwrite of installed plugin trees)",
+  "reviewed_commit": "4407e03be64aa92b1d89f98be1b03d0c7dde1ffb",
+  "method": "Static reading only (diff, the full hook/lock/guard sources, update-marketplace.sh). Nothing was executed; every scenario below is derived from the code, not reproduced.",
+  "doubts": [
+    {
+      "severity": "medium",
+      "lens": "concurrency",
+      "claim_under_doubt": "An interrupted copy into shared/ is always retried, because the stamp is removed first and written last.",
+      "disproof_attempt": "The clone/installed mismatch branch never looks at the stamp. Sequence: (1) installed 2.0, clone 2.0, shared/ 1.0; the overlay unlinks the stamp and is killed or hits disk-full halfway, leaving a 1.0/2.0 mixture with the sentinel present. (2) Before the next good session start the marketplace clone moves to 3.0 (marketplace updated, plugins not yet). (3) refresh_shared hits `clone != wanted` and returns (False, True), and shared_current returns True. The half-copied shared/ is declared current, completion is published and all dependent hooks run on mixed code until the plugins are updated. A shared/ that has the sentinel but lacks files is also certified as ready there. Before this change that tree was topped up (copied from whatever release the clone had). 'Never stamped / healthy' and 'stamp removed because a copy is in flight' look identical on disk.",
+      "file": "shared/templates/hooks/cache_release_refresh.py (refresh_shared, `if clone and wanted and clone != wanted`; shared_current, `return clone != wanted or ...`)",
+      "what_would_resolve_it": "Make 'copy in flight' distinguishable: write a sentinel value such as `incomplete` into .shared-release instead of unlinking it, and in the mismatch branch return ready only if that value is absent. Add a test: failed copy, then clone moves ahead, then _cache_current must be False (or the tree is repaired). Alternatively, rebut in writing that hooks on a mixed tree are preferred to no hooks in this window."
+    },
+    {
+      "severity": "medium",
+      "lens": "blast-radius",
+      "claim_under_doubt": "Leaving junctions alone is safe.",
+      "disproof_attempt": "This is a behaviour regression for a junctioned mirror. Before, a junction (is_symlink() is False) was judged by file set, so a junction to an older or a developer tree with a whole file set counted as ready. Now refresh_mirror returns (False, _points_at) = (False, False) for any junction not resolving to the newest version directory. One such mirror makes repair_ready False for the whole cache. No completion is published, so run_if_cache_ready skips EVERY SessionStart dependent hook of ALL plugins, in every session, permanently, because nothing repairs a junction. Each peer also pays the 5 s claim wait plus the up-to-10 s ready wait. The only output is the generic 'cache repair incomplete; completion not published', which names neither the mirror nor a remedy. After `claude plugin update` creates a new version directory, a previously correct junction falls into this state. The same end state applies to a native Windows directory symlink: os.replace over an existing directory link is expected to be refused by Windows, so _relink would fail each time (unverified; the relink tests are skipped on nt). That case was already not-ready before this change, so it is an AC171 gap, not a regression. This contradicts the principle the change itself tests for shared/: 'a mismatched clone must not switch the session hooks off'.",
+      "file": "shared/templates/hooks/cache_release_refresh.py (refresh_mirror and mirror_current junction branches; _relink)",
+      "what_would_resolve_it": "For a junction, keep the old readiness verdict (file set whole = ready) while never writing through it, or at minimum print one stderr line naming the mirror and the remedy. shared_current already treats a linked shared/ as 'judged, never written'; mirrors should follow the same rule. Test: a junction to an older version with a whole file set, asserting the chosen readiness explicitly."
+    },
+    {
+      "severity": "medium",
+      "lens": "reversibility",
+      "claim_under_doubt": "After the overlay, shared/ and the mirrors ARE the installed release ('brought to that same release').",
+      "disproof_attempt": "copytree(dirs_exist_ok=True) only adds and overwrites. (a) Files deleted between releases stay forever, while the stamp/manifest certifies the new release and _incomplete only checks want - have. A package `foo/` (with __init__.py) replaced by `foo.py` keeps importing the OLD package, because a package wins over a same-named module in one directory. (b) If a file becomes a directory (`foo.py`-style path `x` -> `x/`), copytree's makedirs raises FileExistsError on every attempt: the manifest or stamp has already been removed, the tree never becomes current, and all SessionStart hooks stay off permanently. (c) If a directory becomes a file, copy2 writes into the directory (`x/x`), and _incomplete stays True: same permanent not-ready state. Previously, stale-but-complete trees were not overlaid across releases, so this change makes cross-release overlay the normal upgrade path. update-marketplace.sh prunes shared/ for this reason, though its real-directory mirrors deliberately use noprune.",
+      "file": "shared/templates/hooks/cache_release_refresh.py (_overlay, refresh_shared)",
+      "what_would_resolve_it": "Either build a sibling staging tree and swap by rename (this also resolves the next doubt), or remove destination entries not in the source set for shared/ and handle type clashes. If rejected, state the leftover limitation in docs/hooks-and-pipeline.md beside 'Equal release does not prove equal content' and say why type clashes are acceptable."
+    },
+    {
+      "severity": "medium",
+      "lens": "concurrency",
+      "claim_under_doubt": "The writer lock makes the overlay safe with concurrent sessions.",
+      "disproof_attempt": "Only run_if_cache_ready takes the reader lease. The Stop, PostToolUse, UserPromptSubmit and PreToolUse commands in hooks.json run shared/ scripts directly without it (e.g. iterate_worktree_gate.py imports shipwright_paths from shared/scripts/lib), as do skill scripts. Session B is mid-work while session A starts after an update: A rewrites the live shared/ in place for about 3 s (the documented figure), and shutil.copy2 truncates each target before writing. B can import an empty or half-written module, or a mixture of old and new modules. An empty module imports successfully and then fails with AttributeError, which `except ImportError` guards do not catch. update-marketplace.sh stages and renames precisely to shrink this window to two renames, and justifies the remainder with 'only runs when a developer manually triggers a sync - not on every session'. That justification does not cover this hook. In-place copying existed before, but only for trees with missing files; it now happens after every release for every user.",
+      "file": "shared/templates/hooks/cache_release_refresh.py (refresh_shared copytree; _overlay copytree)",
+      "what_would_resolve_it": "Per-file atomic writes are the cheap fix: pass copytree a copy_function that writes to a temp name and calls os.replace. That removes truncated reads and leaves only the short version mixture. Or stage and rename. Or rebut in writing with the accepted window."
+    },
+    {
+      "severity": "low",
+      "lens": "contract",
+      "claim_under_doubt": "AC171: 'when the NEXT session starts' the trees are brought to the installed release.",
+      "disproof_attempt": "If some plugins are updated and at least one hook-bearing plugin is still 0.39.0, the 0.39.0 hook copy can win the claim. It judges by file set only, sees a complete stale tree and publishes completion. The new copies then return at `coordination is False` or at session_repair_state True without checking releases, and their dependent hooks run on the stale tree. I found no lasting damage: the old copy does not touch a complete tree, an unstamped or older stamp still forces a later refresh, and a new copy eventually wins an election. When all plugins are updated together (the normal 0.39.0 upgrade) the scenario does not occur.",
+      "file": "shared/templates/hooks/ensure_shared_cache.py (main: early returns on coordination False / session_repair_state True)",
+      "what_would_resolve_it": "A written rebuttal or one sentence in docs/hooks-and-pipeline.md is enough: with a partial update, the repair happens at the first session start where an updated plugin wins the election."
+    }
+  ],
+  "attacked_without_finding": [
+    "12 parallel new copies: the OS writer lock serialises them; late peers re-check session_repair_state under the lock.",
+    "Killed _overlay of a copied mirror: manifest removed first and written last, so the next run retries (except for the type clashes above).",
+    "0.39.0 upgrade of shared/: no stamp exists, so it is recopied when clone and installed releases match.",
+    "Old hook copying into shared/ without clearing the stamp: a later installed release no longer matches the stamp and forces a recopy.",
+    "update-marketplace.sh interplay: its hard links are between old dst and staging, and the old tree is removed, so in-place writes do not reach another version directory in the normal case.",
+    "Developer cache with old directory names (0.2.1) and a newer manifest: releases are read from manifests, so this is handled.",
+    "--plugin-dir dev model: authoritative is None and there are no mirrors, so nothing is written."
+  ],
+  "summary": "4 medium doubts and 1 low; no high. Most worth fixing before commit: (1) a half-copied shared/ is certified as current once the clone moves to another release, and (2) one stale junction now silently switches off all SessionStart hooks, which it did not before. The overlay doubts (leftovers/type clashes, non-atomic writes under live sessions) need a fix or a written acceptance. The low one needs one sentence."
+}
+```

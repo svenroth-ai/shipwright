@@ -1,0 +1,16 @@
+{
+  "stage": "spec-compliance",
+  "verdict": "PASS",
+  "reviewed_commit": "2aab5b19158331c1a4fa4222bd49400326c64eb8",
+  "spec_citations": [],
+  "summary": "Read-only review by code reading; no tests were run. All six acceptance criteria and the 'Refresh rules' table are implemented as written. AC1/AC2: _relink only re-points a link whose resolved target is cache/<name>/<same plugin>/<one segment>, swaps it with os.replace, and reports not ready for any other link; junctions are never written through. AC3: _overlay removes the mirror manifest first and writes it last, for absent, short and stale copies. AC4/AC5: shared/ is overlaid only when clone release equals the highest installed release and the stamp differs or files are missing; the stamp is dropped first and written last; a mismatched clone copies nothing, prints one stderr line and stays ready. AC6: the dev layout has no shipwright-* version directories at the repo root and no same-name marketplace clone, so nothing is touched. run_if_cache_ready.py uses the same read-only check, and a missing helper means repair skipped plus not ready. The new helper file is present in all 12 plugins that carry ensure_shared_cache.py; I did not compare the copies' content. Non-blocking notes for the code reviewer: (1) refresh_shared, when releases and stamp match but the file-set check returns None (unreadable tree), drops the stamp and attempts a copy, while docs/hooks-and-pipeline.md says an unreadable tree is not copied; the spec table does not define this state. (2) If os.replace cannot replace a directory symlink on Windows, the re-point fails safe (message, not ready); the symlink tests are skipped on Windows, so that path is unproven there.",
+  "ac_verdicts": [
+    {
+      "ac": "item-1",
+      "verdict": "matches",
+      "diff_location": "shared/templates/hooks/cache_release_refresh.py:118",
+      "reason": "Copied mirrors are overlaid, links into older versions are re-pointed, and shared/ is overlaid from a clone on the installed release at session start; the one doubt is that shared/ stays on the old release when the marketplace clone is on another release, which the spec's refresh rules require explicitly and which is reported on stderr.",
+      "weakens": false
+    }
+  ]
+}

@@ -8,7 +8,10 @@ A release is the ``version`` of a tree's ``.claude-plugin/plugin.json``; directo
 ``key`` its version ordering.
 
 The stamp ``<cache>/.shared-release`` asserts: ``shared/`` was copied whole from the same-name marketplace
-clone at this release. It is removed before any copy into ``shared/`` and written only after one.
+clone at this release. It reads ``copying`` while a copy into ``shared/`` is unfinished.
+
+A tree that is, or contains, a link or junction is never written: it is judged by its file set and named on
+stderr. Files an older release left behind stay.
 """
 
 from __future__ import annotations
@@ -22,6 +25,7 @@ from pathlib import Path
 
 _MANIFEST = Path(".claude-plugin") / "plugin.json"
 STAMP_NAME = ".shared-release"
+_IN_FLIGHT = "copying"
 
 
 def release(tree: Path) -> str | None:
@@ -59,12 +63,45 @@ def _write_atomically(path: Path, data: bytes) -> None:
     os.replace(tmp, path)
 
 
-def _is_junction(path: Path) -> bool:
+def _is_junction(path: str | Path) -> bool:
+    """A Windows mount point. Other reparse points (cloud folders) are ordinary directories here."""
     try:
-        attributes = getattr(os.lstat(path), "st_file_attributes", 0)
+        tag = getattr(os.lstat(path), "st_reparse_tag", 0)
     except OSError:
         return False
-    return bool(attributes & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)) and not path.is_symlink()
+    return bool(tag) and tag == getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", None)
+
+
+def _linked(tree: Path, ignore) -> bool:
+    """``True`` when a copy into ``tree`` could land outside it."""
+    if tree.is_symlink() or _is_junction(tree):
+        return True
+    for current, dirs, files in os.walk(tree):
+        skipped = ignore(current, dirs + files)
+        dirs[:] = [d for d in dirs if d not in skipped]
+        for name in dirs + [f for f in files if f not in skipped]:
+            entry = os.path.join(current, name)
+            if os.path.islink(entry) or _is_junction(entry):
+                return True
+    return False
+
+
+def _left_alone(tree: Path, whole: bool) -> bool:
+    print(f"shipwright: {tree} is or contains a link, so it is not updated. Remove the link to let the "
+          "session start refresh it.", file=sys.stderr)
+    return whole
+
+
+def _replace_file(src: str, dst: str) -> str:
+    """One file, swapped in whole: a running session never reads a half-written module."""
+    tmp = f"{dst}.tmp-{os.getpid()}"
+    try:
+        shutil.copy2(src, tmp)
+        os.replace(tmp, dst)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+    return dst
 
 
 def _points_at(src: Path, dst: Path) -> bool:
@@ -86,15 +123,17 @@ def _overlay(src: Path, dst: Path, ignore) -> None:
             out.add(_MANIFEST.name)
         return out
 
-    shutil.copytree(src, dst, ignore=skip, dirs_exist_ok=True)
+    shutil.copytree(src, dst, ignore=skip, dirs_exist_ok=True, copy_function=_replace_file)
     if (src / _MANIFEST).is_file():
         manifest.parent.mkdir(parents=True, exist_ok=True)
         _write_atomically(manifest, (src / _MANIFEST).read_bytes())
 
 
 def mirror_current(src: Path, dst: Path, incomplete) -> bool:
-    if dst.is_symlink() or _is_junction(dst):
+    if dst.is_symlink():
         return _points_at(src, dst)
+    if _is_junction(dst):
+        return incomplete(src, dst) is False  # never written, so judged by its files alone
     wanted = release(src)
     return (wanted is None or release(dst) == wanted) and incomplete(src, dst) is False
 
@@ -110,6 +149,8 @@ def _relink(cache_root: Path, src: Path, dst: Path) -> bool:
         os.symlink(src, tmp, target_is_directory=True)
         os.replace(tmp, dst)
     except OSError as exc:
+        if tmp.is_symlink():
+            tmp.unlink(missing_ok=True)
         print(f"shipwright: could not re-point {dst.name} ({exc})", file=sys.stderr)
         return False
     return True
@@ -122,13 +163,13 @@ def refresh_mirror(cache_root: Path, src: Path, dst: Path, ignore, incomplete) -
             return False, True
         changed = _relink(cache_root, src, dst)
         return changed, changed and _points_at(src, dst)
-    if _is_junction(dst):
-        return False, _points_at(src, dst)
     wanted = release(src)
     if wanted is None or release(dst) == wanted:  # the release matches: only the file set decides
         state = incomplete(src, dst)
         if state is not True:
             return False, state is False  # unreadable tree: unknown, so not copied
+    if dst.exists() and _linked(dst, ignore):
+        return False, _left_alone(dst, incomplete(src, dst) is False)
     try:
         _overlay(src, dst, ignore)
     except OSError:
@@ -144,9 +185,11 @@ def shared_current(cache_root: Path, authoritative: Path | None, shared: Path, i
     if shared.is_symlink() or _is_junction(shared):
         return incomplete(authoritative, shared) is False  # somebody else's tree: judged, never written
     clone, wanted = _releases(authoritative, installed, key)
-    if clone and wanted:
-        return clone != wanted or (_read_stamp(cache_root) == wanted
-                                   and incomplete(authoritative, shared) is False)
+    stamp = _read_stamp(cache_root)
+    if clone and wanted and clone != wanted:
+        return stamp != _IN_FLIGHT
+    if clone and wanted and stamp != wanted:
+        return False
     return incomplete(authoritative, shared) is False
 
 
@@ -159,23 +202,29 @@ def refresh_shared(cache_root: Path, shared: Path, authoritative: Path | None, f
     if fallback is None:
         if authoritative is None:
             return False, False
-        if clone and wanted and clone != wanted:
-            print(f"shipwright: shared/ left as it is: the marketplace clone is release {clone}, the installed "
-                  f"plugins are {wanted}. Update the Shipwright plugins.", file=sys.stderr)
-            return False, True
+        mismatch = bool(clone and wanted and clone != wanted)
         if shared_current(cache_root, authoritative, shared, installed, key, incomplete):
+            if mismatch:
+                print(f"shipwright: shared/ left as it is: the marketplace clone is release {clone}, the "
+                      f"installed plugins are {wanted}. Update the Shipwright plugins.", file=sys.stderr)
             return False, True
+        # An unfinished copy is completed from the clone whatever its release: one release beats two halves.
         state = incomplete(authoritative, shared)
         if state is None or (not (clone and wanted) and state is not True):
             return False, False  # an unreadable tree is unknown, so not copied
     source = fallback or authoritative
+    if shared.exists() and _linked(shared, ignore):
+        return False, _left_alone(shared, incomplete(source, shared) is False)
+    stamp = cache_root / STAMP_NAME
     try:
-        (cache_root / STAMP_NAME).unlink(missing_ok=True)
-        shutil.copytree(source, shared, ignore=ignore, dirs_exist_ok=True)
+        _write_atomically(stamp, _IN_FLIGHT.encode("utf-8"))
+        shutil.copytree(source, shared, ignore=ignore, dirs_exist_ok=True, copy_function=_replace_file)
         if authoritative is None or incomplete(authoritative, shared) is not False:
             return True, False
-        if source == authoritative and wanted and clone == wanted:
-            _write_atomically(cache_root / STAMP_NAME, wanted.encode("utf-8"))
+        if source == authoritative and clone:
+            _write_atomically(stamp, clone.encode("utf-8"))
+        else:
+            stamp.unlink(missing_ok=True)
     except OSError:
         return False, False
     return True, True
