@@ -173,6 +173,23 @@ def test_a_clone_of_another_release_only_adds_missing_files(released, clone: str
     assert hook_module()._cache_current(cache), "a mismatched clone must not switch the session hooks off"
 
 
+def test_added_files_are_replaced_once_the_releases_match_again(released) -> None:
+    cache, clone_is, script, _shared_code = released
+    source = cache.parent.parent / "marketplaces" / "shipwright" / "shared" / "added.py"
+    clone_is("2.0.0")
+    source.write_text("2", encoding="utf-8")
+    run(script)
+    (cache / "shared" / "added.py").unlink()
+    clone_is("3.0.0")
+    source.write_text("3", encoding="utf-8")
+    run(script)
+    clone_is("2.0.0")
+    source.write_text("2", encoding="utf-8")
+    run(script)
+    assert (cache / "shared" / "added.py").read_text(encoding="utf-8") == "2"
+    assert "self-healed" not in run(script).stderr
+
+
 def refresh_once(cache: Path, fallback: Path | None = None) -> tuple[bool, bool]:
     hook = hook_module()
     return hook.refresh.refresh_shared(cache, cache / "shared", hook._same_name_shared(cache), fallback,

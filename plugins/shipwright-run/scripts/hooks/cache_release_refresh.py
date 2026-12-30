@@ -16,6 +16,7 @@ stderr. Files an older release left behind stay.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import shutil
@@ -234,9 +235,11 @@ def refresh_shared(cache_root: Path, shared: Path, authoritative: Path | None, f
         return False, _left_alone(shared, incomplete(source, shared) is False)
     stamp = cache_root / STAMP_NAME
     try:
-        if add_only:  # needs no stamp: an interrupted add is simply added to again
+        if add_only:  # the tree is then mixed: no stamp, so matching releases copy it whole again
             print(f"shipwright: adding the files shared/ is missing: {differs}", file=sys.stderr)
-            shutil.copytree(source, shared, ignore=ignore, dirs_exist_ok=True, copy_function=_add_file)
+            stamp.unlink(missing_ok=True)
+            with contextlib.suppress(OSError):  # the file set below is the verdict
+                shutil.copytree(source, shared, ignore=ignore, dirs_exist_ok=True, copy_function=_add_file)
             return True, incomplete(source, shared) is False
         _write_atomically(stamp, _IN_FLIGHT.encode("utf-8"))
         shutil.copytree(source, shared, ignore=ignore, dirs_exist_ok=True, copy_function=_replace_file)

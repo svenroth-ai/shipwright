@@ -52,9 +52,9 @@
         "evidence": "test_ensure_shared_cache_release_refresh.py::test_shared_follows_the_installed_release_although_no_file_is_missing PASSED"
       },
       {
-        "behavior": "a clone of another release overwrites nothing",
+        "behavior": "a clone of another release only adds missing files",
         "disposition": "tested",
-        "evidence": "test_ensure_shared_cache_release_refresh.py::test_a_clone_of_another_release_overwrites_nothing PASSED"
+        "evidence": "test_ensure_shared_cache_release_refresh.py::test_a_clone_of_another_release_only_adds_missing_files PASSED"
       },
       {
         "behavior": "an unfinished shared copy is never current and is completed",

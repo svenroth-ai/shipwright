@@ -55,7 +55,7 @@ The release `shared/` follows is the highest release among installed plugins.
 | sentinel missing | restore from any clone | as today |
 | stamp reads `copying` (unfinished copy) | complete it from the clone, any release | if it succeeds |
 | clone release = installed release, stamp differs or files missing | drop stamp, overlay, write stamp last | if it succeeds |
-| both releases known and different | copy nothing, one stderr line | yes |
+| both releases known and different | add missing files, overwrite none, one stderr line | if the file set is whole afterwards |
 | a release unknown | today's presence check only | as today |
 
 - Copied mirror: stale when the source release is known and the mirror manifest is missing or differs. Every mirror
