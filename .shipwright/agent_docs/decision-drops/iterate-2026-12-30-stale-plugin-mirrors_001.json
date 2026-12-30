@@ -1,0 +1,16 @@
+{
+  "run_id": "iterate-2026-12-30-stale-plugin-mirrors",
+  "date": "2026-12-30",
+  "section": "Iterate — bug: stale plugin copies after an update",
+  "title": "The cache self-heal compares releases, not only file lists",
+  "context": "After a plugin update, mirrored plugins and shared scripts stayed on the old release because the SessionStart repair only looked for missing files (issue 1364).",
+  "decision": "The repair compares the plugin release number: copied mirrors are overlaid, older symlinks re-pointed, shared/ follows the marketplace clone on the newest installed release.",
+  "consequences": "One session start after an update copies the trees. Trees containing links or junctions are never written; files removed by a release stay behind.",
+  "rationale": "A release number is cheap to read at every session start; content hashing is not.",
+  "rejected": "Comparing file contents at each start (too slow) and delete-and-recreate (can break running sessions).",
+  "commit": "",
+  "architecture_impact": "none",
+  "spec_ref": "",
+  "kind": "decision",
+  "supersedes_none": true
+}

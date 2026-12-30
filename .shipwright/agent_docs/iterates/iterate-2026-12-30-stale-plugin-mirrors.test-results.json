@@ -1,0 +1,136 @@
+{
+  "iterate_latest": {
+    "run_id": "iterate-2026-12-30-stale-plugin-mirrors",
+    "date": "2026-12-30",
+    "unit": {
+      "status": "passed",
+      "passed": 20720,
+      "skipped": 81,
+      "total": 20801
+    },
+    "integration": {
+      "status": "not_run"
+    },
+    "pgtap": {
+      "status": "not_run"
+    },
+    "e2e": {
+      "status": "not_run"
+    },
+    "design_fidelity": {
+      "status": "not_run"
+    },
+    "smoke": {
+      "status": "not_run"
+    },
+    "degraded": [],
+    "test_completeness": {
+      "status": "complete",
+      "behaviors": [
+        {
+          "behavior": "a complete copied mirror of an older release is overlaid once",
+          "disposition": "tested",
+          "evidence": "test_ensure_shared_cache_release_refresh.py::test_a_complete_copied_mirror_of_an_older_release_is_overlaid_once PASSED"
+        },
+        {
+          "behavior": "an interrupted overlay is retried",
+          "disposition": "tested",
+          "evidence": "test_ensure_shared_cache_release_refresh.py::test_an_interrupted_overlay_is_retried PASSED"
+        },
+        {
+          "behavior": "a junction is never written through and hooks stay on",
+          "disposition": "tested",
+          "evidence": "test_ensure_shared_cache_release_refresh.py::test_a_junction_is_never_written_through_and_does_not_switch_hooks_off PASSED"
+        },
+        {
+          "behavior": "a mirror without a manifest is stale",
+          "disposition": "tested",
+          "evidence": "test_ensure_shared_cache_release_refresh.py::test_a_mirror_without_a_manifest_is_stale PASSED"
+        },
+        {
+          "behavior": "a mirror containing a link is not written",
+          "disposition": "tested",
+          "evidence": "test_ensure_shared_cache_release_refresh.py::test_a_mirror_containing_a_link_is_not_written PASSED"
+        },
+        {
+          "behavior": "shared follows the installed release although no file is missing",
+          "disposition": "tested",
+          "evidence": "test_ensure_shared_cache_release_refresh.py::test_shared_follows_the_installed_release_although_no_file_is_missing PASSED"
+        },
+        {
+          "behavior": "a clone of another release overwrites nothing",
+          "disposition": "tested",
+          "evidence": "test_ensure_shared_cache_release_refresh.py::test_a_clone_of_another_release_overwrites_nothing PASSED"
+        },
+        {
+          "behavior": "an unfinished shared copy is never current and is completed",
+          "disposition": "tested",
+          "evidence": "test_ensure_shared_cache_release_refresh.py::test_an_unfinished_shared_copy_is_never_current_and_is_completed PASSED"
+        },
+        {
+          "behavior": "a shared tree that lost its sentinel is restored",
+          "disposition": "tested",
+          "evidence": "test_ensure_shared_cache_release_refresh.py::test_a_shared_tree_that_lost_its_sentinel_is_restored PASSED"
+        },
+        {
+          "behavior": "an unreadable release falls back to the file set",
+          "disposition": "tested",
+          "evidence": "test_ensure_shared_cache_release_refresh.py::test_an_unreadable_release_falls_back_to_the_file_set PASSED"
+        },
+        {
+          "behavior": "check and repair agree on a shared tree containing a link",
+          "disposition": "tested",
+          "evidence": "test_ensure_shared_cache_release_refresh.py::test_a_shared_tree_containing_a_link_is_current_for_check_and_repair PASSED"
+        },
+        {
+          "behavior": "an unfinished copy is completed when no release can be read",
+          "disposition": "tested",
+          "evidence": "test_ensure_shared_cache_release_refresh.py::test_an_unfinished_copy_is_completed_when_no_release_can_be_read PASSED"
+        },
+        {
+          "behavior": "the twelve vendored hooks heal once before their consumers run",
+          "category": "integration",
+          "disposition": "tested",
+          "evidence": "test_ensure_shared_cache_fanout.py::test_twelve_consolidated_hook_processes_heal_once_before_consumers PASSED"
+        },
+        {
+          "behavior": "symlinked mirrors are re-pointed to the newest release and foreign links left alone (POSIX)",
+          "disposition": "tested",
+          "evidence": "test_ensure_shared_cache_release_refresh.py::test_a_link_into_an_older_version_is_repointed PASSED in the WSL F0 run"
+        }
+      ],
+      "counts": {
+        "testable": 14,
+        "tested": 14,
+        "untestable": 0,
+        "untested_testable": 0
+      },
+      "enumeration_basis": {
+        "acs": 1,
+        "covered_acs": 1
+      }
+    },
+    "surface_verification": {
+      "surface": "cli",
+      "runner": "uv run pytest shared/tests/test_ensure_shared_cache_release_refresh.py -q",
+      "exit_code": 0,
+      "tests_run": 12,
+      "evidence_path": "C:\\01_Development\\shipwright\\.worktrees\\stale-plugin-mirrors\\.shipwright\\runs\\iterate-2026-12-30-stale-plugin-mirrors\\surface_verification.log",
+      "timestamp": "2026-12-30T11:21:47.073Z",
+      "attempts": 1
+    }
+  },
+  "coverage": {
+    "total": 87.2,
+    "measured_tier": "repo",
+    "source": "combined coverage.xml (all plugins + shared + integration)",
+    "measured_at": "2026-09-02T15:32:00Z"
+  },
+  "source_state": {
+    "run_id": "iterate-2026-12-30-stale-plugin-mirrors",
+    "commit": "f51a33cf3761bc576ed6830cfbf63e9ac035c817",
+    "dirty": false,
+    "base": null,
+    "release": null
+  }
+}
