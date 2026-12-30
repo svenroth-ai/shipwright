@@ -256,6 +256,14 @@ A release appends its answered notes below this line.
 - K7 catalogue split: verify bare marker sources in changed test blobs as well as the production manifest, which keeps only the test identity and requirement for a bare binding.
 - Confirming open intent elements needs no iterate: /shipwright-intent-confirm prepares its own worktree, asks only assumption elements (--open-only) and delivers intent.md plus the records as its own PR.
 - F5c - a replace flag on an immutable write must validate everything that can fail BEFORE it swaps the old bytes; autouse stubs of install_current_evidence must accept new keyword arguments.
+- release - the golden CLI driver copies a fixed field set of the prepare JSON and the scratch repos have no requirements, so a new advisory prepare key moves no trace; test the routed path with the real tool in a plain test [-> iterate-2026-12-05-u6c-release-grade].
+- A report reshape must grep the tests of the OLD body shape in every root (test_change_history, the table-wrap drift test, the snapshot count) before F0; a green plugin run alone does not cover the shared roots, and a killed F0 leaves a WSL run directory, lock and marker that block the next start until removed.
+- iterate - a Markdown field reader that also rewrites must tell a field from a sentence that starts like one: require bold, or a value that is nothing but the expected vocabulary. -> iterate-2026-12-07-a2-adr-superseded-index
+- a new acceptance criterion under FR-01.09 needs a changelog promise entry (frozen); put shared release behaviour under FR-01.11 or get the operator's words first.
+- build - A new git hook step also runs in other plugins' hook tests (they use the real scripts/hooks); run every test root that names scripts/hooks before F0. [-> iterate-2026-12-08-k2-commit-checks]
+- A shell hook registered for Bash also registers PowerShell, or is listed as an exception in integration-tests/test_shell_hooks_cover_both_tools.py.
+- test: golden_trace masks commit ids and dates and the value after -b; a conversion harness must check those unmasked in its oracle. [iterate-2026-12-08-t1-grade-trace-harness]
+- offline with a cold cache, `--with <pkg>` does not resolve even after a `--project` sync cached that package; start audit-like children in an already provisioned project environment, with `--quiet` so uv warnings do not displace their message.
 
 ## Contributing
 

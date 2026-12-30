@@ -3,14 +3,14 @@
     "critical": 0,
     "high": 3,
     "low": 0,
-    "medium": 14
+    "medium": 22
   },
   "critical_gate": "pass",
   "degraded": false,
   "open_high_critical": 3,
   "prompt_injection": 21,
-  "scan_date": "2026-12-24T13:07:19Z",
+  "scan_date": "2026-12-30T14:17:24Z",
   "schema": 1,
-  "source": "security.yml#51591345123",
-  "total": 17
+  "source": "security.yml#52768174886",
+  "total": 25
 }

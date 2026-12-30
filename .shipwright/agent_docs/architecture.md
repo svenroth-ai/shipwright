@@ -411,6 +411,10 @@ Standing rules for changes to this structure.
 - Freeze revisions serialize on a per-run lock, publish to the acceptance record first, and then refresh the readable plan.
 - Native reviewer replies are staged separately from accepted proof; the recorder publishes the accepted reply under its lock and keeps each replaced rejection in the row's flat history, while campaign recovery binds each reviewed range before dispatch.
 - Review salvage resolves a run's worktree through iterate_active/by_run/<run_id>.json when the session pointer was replaced; the hook also takes the final turn's SubagentHandback message.
+- release.py prepare starts one read-only subprocess, shared/scripts/tools/intent_drift_sweep.py (the audit's I11 code, advisory notice, never a gate); the grade's text reports carry an Intent line passed beside the report model, no model field. -> decision_log.md [ADR via Run-ID: iterate-2026-12-05-u6c-release-grade].
+- The SBOM collector merges its dependency rows once (ecosystem, canonical name, version) and sbom_generator writes sbom.md (summary plus folded table) with sbom.cdx.json (CycloneDX 1.5, gitignored, a derived snapshot) beside it; change-history.md is a pointer and the dashboard fold Change activity carries the per-capability counts.
+- Decisions can replace earlier ones (--supersedes; lib/adr_supersede.py), and decision_log_index.md lists only those in force, the rest in decision_log_index_superseded.md.
+- doc notes are routed at release (lib/doc_inbox, tools/route_bullets.py): only answered notes change architecture.md / conventions.md; records live in decision-drops/routing/.
 
 ## See also
 

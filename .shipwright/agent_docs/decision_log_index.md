@@ -800,3 +800,9 @@ _Regenerate:_ `uv run {shared_root}/scripts/tools/rebuild_decision_log_index.py 
 - ADR-966 2026-12-23 Visual review works for campaign runners and after a strict type check
 - ADR-967 2026-12-24 Plain bullets are acceptance criteria until a numbered one
 - ADR-969 2026-12-24 A release passes an operator-approved evidence shrink and its own lock files
+- ADR-970 2026-12-25 Shell tests count for requirements, opt-in per project
+- ADR-971 2026-12-25 Two operator-only commands restart a stopped campaign
+- ADR-972 2026-12-25 Campaign unit specs are committed for review; only a person sets an unusable reply…
+- ADR-973 2026-12-25 PR Review computes the diff with git above 300 files
+- ADR-974 2026-12-30 Committed record fields avoid secret-scanner words
+- ADR-975 2026-12-30 The cache self-heal compares releases, not only file lists

@@ -12295,3 +12295,81 @@ shipwright/
 - **Rationale:** A blanket switch would also waive documents nobody looked at; lock files are named one by one so anything else still stops the release.
 - **Consequences:** FR-01.09 gains AC17 and AC18, proven in the frozen changelog harness. The approval is bound to a path; the skill compares the reported sizes before committing.
 - **Rejected:** Automatic waiver; ignoring every .lock file; deleting the lock files.
+
+---
+
+### ADR-970: Shell tests count for requirements, opt-in per project
+- **Date:** 2026-12-25
+- **Section:** Bash test traceability
+- **Run-ID:** iterate-2026-12-25-bash-test-traceability
+- **Context:** Projects with Bash test suites could not link tests to requirements (issue 1342).
+- **Decision:** A '# @covers' comment above a check line with a literal label links it, only when traceability.shell_tests is true.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Opt-in keeps every existing project unchanged and needs no shell parser.
+- **Consequences:** Gates, move detection and the split tool understand shell tags; multi-line quoted strings stay a known limitation.
+- **Rejected:** Tag suffix in the title; scanning every script by default; a full shell parser.
+
+---
+
+### ADR-971: Two operator-only commands restart a stopped campaign
+- **Date:** 2026-12-25
+- **Section:** Iterate - campaign operation
+- **Run-ID:** iterate-2026-12-25-campaign-operation
+- **Context:** An escalated or hand-merged unit left a finalized loop that could never claim again
+- **Decision:** Add confirm and hand-merge commands that reopen the loop
+- **Commit:** (assigned post-merge)
+- **Rationale:** Keeps the automatic escalation and puts the override with a person
+- **Consequences:** A finalized loop can be reopened by a person; the terminal prompt is an accident guard, not a security boundary
+- **Rejected:** Documenting manual steps; letting a declared size always win
+
+---
+
+### ADR-972: Campaign unit specs are committed for review; only a person sets an unusable reply aside
+- **Date:** 2026-12-25
+- **Section:** shared/scripts/tools/bind_campaign_review_spec.py
+- **Run-ID:** iterate-2026-12-25-campaign-review-robustness
+- **Context:** GitHub issue 1345: the managed gitignore hides the campaign folder, so reviews had no committed spec; a replaced pass was forgotten and blocked the unit.
+- **Decision:** The binder copies the unit spec into the unit worktree and it is force-added; a replaced pass keeps its reply; an operator-only tool discards replies that cannot be recorded and never a rejection. Operator decision, 25 December 2026: unit specs are published, sensitive detail belongs in Spec/ only.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Same practice as iterate specs and briefs; smallest change to the review gate.
+- **Consequences:** Unit specs become part of pull requests. The rejection check is a text heuristic, not a security boundary. A fenced approval naming no commit whose finding mentions rejecting is over-refused.
+- **Rejected:** Binding by content hash only: larger change and nobody can read what was reviewed. Honouring an unignore in each project.
+
+---
+
+### ADR-973: PR Review computes the diff with git above 300 files
+- **Date:** 2026-12-25
+- **Section:** plugins/shipwright-security/scripts/lib/pr_review_gh.py
+- **Run-ID:** iterate-2026-12-25-release-notes-large-review
+- **Context:** GitHub serves no diff for a PR of more than 300 files, so the required review of the 0.39.0 release PR could not run.
+- **Decision:** Only for that refusal the reviewer fetches merge base and head as objects and runs git diff with external diff and textconv off; nothing is checked out.
+- **Commit:** (assigned post-merge)
+- **Rationale:** git gives the same diff format the parser already trusts.
+- **Consequences:** Release PRs are reviewed again, subject to the size cap. The privileged job now runs git fetch with a per-command credential helper.
+- **Rejected:** Rebuilding a diff from the files API: patches are missing for large files.
+
+---
+
+### ADR-974: Committed record fields avoid secret-scanner words
+- **Date:** 2026-12-30
+- **Section:** Iterate — bug: routing record field name
+- **Run-ID:** iterate-2026-12-30-routing-run-id-field
+- **Context:** gitleaks' generic-api-key rule reads the field run_key plus a long run id as a leaked secret, which blocks a release pull request (issue 1363).
+- **Decision:** Doc-note routing records write run_id; run_key is still read and is renamed the next time a record is written.
+- **Commit:** (assigned post-merge)
+- **Rationale:** Renaming the field fixes every project on update.
+- **Consequences:** New release records pass a default scan. Commits that already hold run_key stay in git history, so a history scan needs a one-time allowlist entry.
+- **Rejected:** An allowlist in the scaffolded gitleaks config only reaches projects that take the scaffold again.
+
+---
+
+### ADR-975: The cache self-heal compares releases, not only file lists
+- **Date:** 2026-12-30
+- **Section:** Iterate — bug: stale plugin copies after an update
+- **Run-ID:** iterate-2026-12-30-stale-plugin-mirrors
+- **Context:** After a plugin update, mirrored plugins and shared scripts stayed on the old release because the SessionStart repair only looked for missing files (issue 1364).
+- **Decision:** The repair compares the plugin release number: copied mirrors are overlaid, older symlinks re-pointed, shared/ follows the marketplace clone on the newest installed release.
+- **Commit:** (assigned post-merge)
+- **Rationale:** A release number is cheap to read at every session start; content hashing is not.
+- **Consequences:** One session start after an update copies the trees. Trees containing links or junctions are never written; files removed by a release stay behind.
+- **Rejected:** Comparing file contents at each start (too slow) and delete-and-recreate (can break running sessions).
