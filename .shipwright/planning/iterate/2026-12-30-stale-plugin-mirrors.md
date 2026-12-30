@@ -21,7 +21,9 @@ overlays a copied mirror whose files all exist, and never refreshes `shared/` un
       written last, so an interrupted overlay is retried.
 - [ ] `shared/` is overlaid from the marketplace clone when the clone's release equals the newest installed release and
       `shared/` was not yet refreshed for that release.
-- [ ] A clone that is ahead of or behind the installed plugins does not overwrite any file of `shared/`; files `shared/` is missing are added from it.
+- [ ] A clone that is ahead of or behind the installed plugins does not overwrite any file of `shared/`; files `shared/` is missing are added from it. One exception, by design: a copy this hook started and did
+      not finish (stamp `copying`) is completed from the clone whatever its release, overwriting, because two halves of
+      two releases are worse than one release.
 - [ ] The `--plugin-dir` developer layout is untouched.
 
 ## Spec Impact
