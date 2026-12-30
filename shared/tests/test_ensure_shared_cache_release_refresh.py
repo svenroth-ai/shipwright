@@ -21,8 +21,7 @@ from ensure_shared_cache_fixtures import (  # noqa: E402
     run,
 )
 
-pytestmark = pytest.mark.covers("FR-01.24/AC171")
-
+ac171 = pytest.mark.covers("FR-01.24/AC171")
 NAME = "shipwright-x"
 MANIFEST = ".claude-plugin/plugin.json"
 posix_links = pytest.mark.skipif(os.name == "nt", reason="symlinked mirrors are a POSIX layout; CI is Linux")
@@ -56,6 +55,7 @@ def mirror_of(cache: Path, version: str) -> Path:
     return mirror
 
 
+@ac171
 def test_a_complete_copied_mirror_of_an_older_release_is_overlaid_once(cache: Path) -> None:
     mirror = mirror_of(cache, "0.9.0")
     assert heal(cache) == (True, True)
@@ -63,6 +63,7 @@ def test_a_complete_copied_mirror_of_an_older_release_is_overlaid_once(cache: Pa
     assert heal(cache) == (False, True)
 
 
+@ac171
 def test_an_interrupted_overlay_is_retried(cache: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     mirror = mirror_of(cache, "0.9.0")
     install(cache, NAME, "0.10.0", {"scripts/new.py": "N = 1\n"})
@@ -80,6 +81,7 @@ def test_an_interrupted_overlay_is_retried(cache: Path, monkeypatch: pytest.Monk
     assert heal(cache) == (True, True) and read(mirror) == "V = '0.10.0'\n"
 
 
+@ac171
 @posix_links
 @pytest.mark.parametrize("old", ["0.9.0", "0.1.0"])  # still installed, and already removed
 def test_a_link_into_an_older_version_is_repointed(cache: Path, old: str) -> None:
@@ -92,6 +94,7 @@ def test_a_link_into_an_older_version_is_repointed(cache: Path, old: str) -> Non
         assert read(cache / NAME / old) == "V = '0.9.0'\n", "written through the link"
 
 
+@ac171
 @posix_links
 def test_a_link_leading_elsewhere_is_left_alone(cache: Path, tmp_path: Path) -> None:
     elsewhere = tmp_path / "checkout"
@@ -103,6 +106,7 @@ def test_a_link_leading_elsewhere_is_left_alone(cache: Path, tmp_path: Path) -> 
     assert link.resolve() == elsewhere.resolve() and not list(elsewhere.iterdir())
 
 
+@pytest.mark.covers("FR-01.24")  # Windows only: skipped in the Linux gate, so it proves no AC
 @pytest.mark.skipif(os.name != "nt", reason="directory junctions exist on Windows only")
 def test_a_junction_is_never_written_through_and_does_not_switch_hooks_off(cache: Path) -> None:
     link = cache / "plugins" / NAME
@@ -113,6 +117,7 @@ def test_a_junction_is_never_written_through_and_does_not_switch_hooks_off(cache
     assert read(cache / NAME / "0.9.0") == "V = '0.9.0'\n"
 
 
+@ac171
 def test_a_mirror_without_a_manifest_is_stale(cache: Path) -> None:
     mirror = mirror_of(cache, "0.10.0")
     (mirror / MANIFEST).unlink()
@@ -120,6 +125,7 @@ def test_a_mirror_without_a_manifest_is_stale(cache: Path) -> None:
     assert heal(cache) == (True, True) and read(mirror) == "V = '0.10.0'\n"
 
 
+@ac171
 @posix_links
 def test_a_mirror_containing_a_link_is_not_written(cache: Path, tmp_path: Path) -> None:
     mirror = mirror_of(cache, "0.9.0")
@@ -152,6 +158,7 @@ def released(tmp_path: Path):
     return cache, clone_is, script, lambda: (cache / "shared" / code).read_text(encoding="utf-8")
 
 
+@ac171
 def test_shared_follows_the_installed_release_although_no_file_is_missing(released) -> None:
     cache, clone_is, script, shared_code = released
     clone_is("2.0.0")
@@ -161,6 +168,7 @@ def test_shared_follows_the_installed_release_although_no_file_is_missing(releas
     assert "self-healed" not in run(script).stderr
 
 
+@ac171
 @pytest.mark.parametrize("clone", ["1.0.0", "3.0.0"])
 def test_a_clone_of_another_release_only_adds_missing_files(released, clone: str) -> None:
     cache, clone_is, script, shared_code = released
@@ -173,6 +181,7 @@ def test_a_clone_of_another_release_only_adds_missing_files(released, clone: str
     assert hook_module()._cache_current(cache), "a mismatched clone must not switch the session hooks off"
 
 
+@ac171
 def test_added_files_are_replaced_once_the_releases_match_again(released) -> None:
     cache, clone_is, script, _shared_code = released
     source = cache.parent.parent / "marketplaces" / "shipwright" / "shared" / "added.py"
@@ -196,6 +205,7 @@ def refresh_once(cache: Path, fallback: Path | None = None) -> tuple[bool, bool]
                                        hook._installed(cache), hook._version_key, hook._IGNORE, hook._incomplete)
 
 
+@ac171
 @pytest.mark.parametrize("clone_afterwards", ["2.0.0", "3.0.0"])
 def test_an_unfinished_shared_copy_is_never_current_and_is_completed(
         released, monkeypatch: pytest.MonkeyPatch, clone_afterwards: str) -> None:
@@ -216,6 +226,7 @@ def test_an_unfinished_shared_copy_is_never_current_and_is_completed(
     assert (cache / ".shared-release").read_text(encoding="utf-8") == clone_afterwards
 
 
+@ac171
 def test_a_shared_tree_that_lost_its_sentinel_is_restored(released) -> None:
     cache, clone_is, script, shared_code = released
     clone_is("3.0.0")
@@ -224,12 +235,14 @@ def test_a_shared_tree_that_lost_its_sentinel_is_restored(released) -> None:
     assert shared_code() == "# 3.0.0\n"
 
 
+@ac171
 def test_an_unreadable_release_falls_back_to_the_file_set(released) -> None:
     cache, _clone_is, script, shared_code = released
     result = run(script)
     assert shared_code() == "# 1.0.0\n" and "(shared" not in result.stderr, result.stderr
 
 
+@ac171
 @posix_links
 def test_a_shared_tree_containing_a_link_is_current_for_check_and_repair(released, tmp_path: Path) -> None:
     cache, clone_is, _script, shared_code = released
@@ -243,6 +256,7 @@ def test_a_shared_tree_containing_a_link_is_current_for_check_and_repair(release
     assert hook_module()._cache_current(cache) and shared_code() == "# 1.0.0\n"
 
 
+@ac171
 def test_an_unfinished_copy_is_completed_when_no_release_can_be_read(released) -> None:
     cache, _clone_is, _script, _shared_code = released
     (cache / ".shared-release").write_text("copying", encoding="utf-8")
