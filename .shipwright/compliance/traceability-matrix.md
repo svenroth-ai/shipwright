@@ -1,10 +1,10 @@
 # Requirements Traceability Matrix
 
-Generated: 2026-12-24T12:45:58.505455+00:00
-Source-State: run=iterate-2026-12-24-compliance-regen-timeout base=791b107d4885 release=v0.39.0
-Consistency-audit: Audit for release v0.39.0 (base 791b107), ran 2026-12-25: 0 open findings; on demand: last run 2026-07-28 (149 days earlier) — FAIL
+Generated: 2026-12-30T11:24:17.827705+00:00
+Source-State: run=iterate-2026-12-30-stale-plugin-mirrors base=51f19d1f687f release=v0.40.0
+Consistency-audit: Audit for release v0.40.0 (base 51f19d1), ran 2026-12-30: 0 open findings; on demand: last run 2026-07-28 (155 days earlier) — FAIL
 
-**21 of 33 requirements are tested and current; 12 need attention: 8 never verified, 4 tested with a gap in the test layers.**
+**23 of 33 requirements are tested and current; 10 need attention: 6 never verified, 4 tested with a gap in the test layers.**
 
 ## Needs attention
 
@@ -12,8 +12,8 @@ Consistency-audit: Audit for release v0.39.0 (base 791b107), ran 2026-12-25: 0 o
 - [FR-01.12](../../.shipwright/planning/01-adopted/spec.md#fr-0112) Local project preview — Tested, but no end-to-end test tagged to it
 - [FR-01.15](../../.shipwright/planning/01-adopted/spec.md#fr-0115) Cross-repo output contract — Tested, but no end-to-end test tagged to it
 - [FR-01.21](../../.shipwright/planning/01-adopted/spec.md#fr-0121) Codex Plugin Distribution — Tested, but no end-to-end test tagged to it
-- [FR-01.24](../../.shipwright/planning/01-adopted/spec.md#fr-0124) Update the marketplace install — Never verified
-- … and 7 more in the table below
+- [FR-01.25](../../.shipwright/planning/01-adopted/spec.md#fr-0125) Technology profile selection — Never verified
+- … and 5 more in the table below
 
 ## Requirements by capability
 
@@ -32,20 +32,20 @@ Consistency-audit: Audit for release v0.39.0 (base 791b107), ran 2026-12-25: 0 o
 | [FR-01.06](../../.shipwright/planning/01-adopted/spec.md#fr-0106)<a id="rtm-fr-0106"></a> Multi-level project testing | Tested | 32492/32588 | 2026-12-08 ([iter](#evt-374c93657d3444ac)) | SCN-02 |
 | [FR-01.07](../../.shipwright/planning/01-adopted/spec.md#fr-0107)<a id="rtm-fr-0107"></a> Security scanning and remediation | Tested | 46/46 | 2026-12-05 ([iter](#evt-49f5112144724cc0)) | SCN-06 |
 | [FR-01.15](../../.shipwright/planning/01-adopted/spec.md#fr-0115)<a id="rtm-fr-0115"></a> Cross-repo output contract | Tested, but no end-to-end test tagged to it | 12433/12433 | 2026-09-15 ([iter](#evt-0bf72871)) | SCN-17 |
-| [FR-01.17](../../.shipwright/planning/01-adopted/spec.md#fr-0117)<a id="rtm-fr-0117"></a> Independent re-check on the code host | Tested | 32605/32704 (diff run) | 2026-12-11 ([iter](#evt-a7059a8765104ffd)) | SCN-07 |
+| [FR-01.17](../../.shipwright/planning/01-adopted/spec.md#fr-0117)<a id="rtm-fr-0117"></a> Independent re-check on the code host | Tested | 33184/33292 (diff run) | 2026-12-25 ([iter](#evt-2328b9fb14854a8c)) | SCN-07 |
 | [FR-01.19](../../.shipwright/planning/01-adopted/spec.md#fr-0119)<a id="rtm-fr-0119"></a> Recovery of a broken shared branch | Tested | 32872/32968 (diff run) | 2026-12-09 ([iter](#evt-f637e6df95de4879)) | SCN-07 |
-| [FR-01.29](../../.shipwright/planning/01-adopted/spec.md#fr-0129)<a id="rtm-fr-0129"></a> Independent review of ongoing changes | Tested | 34182/34289 | 2026-12-22 ([iter](#evt-8d07744762f14503)) | SCN-01 |
+| [FR-01.29](../../.shipwright/planning/01-adopted/spec.md#fr-0129)<a id="rtm-fr-0129"></a> Independent review of ongoing changes | Tested | 34333/34441 | 2026-12-25 ([iter](#evt-845180ef89da4c0e)) | SCN-01 |
 | [FR-01.30](../../.shipwright/planning/01-adopted/spec.md#fr-0130)<a id="rtm-fr-0130"></a> Deliver finished changes | Never verified | — | — | SCN-01, SCN-07 |
 | [FR-01.31](../../.shipwright/planning/01-adopted/spec.md#fr-0131)<a id="rtm-fr-0131"></a> Verify ongoing changes with local tests | Never verified | — | — | SCN-01 |
 | [FR-01.33](../../.shipwright/planning/01-adopted/spec.md#fr-0133)<a id="rtm-fr-0133"></a> Apply project quality controls | Never verified | — | — | — |
 | **CAP-03 Ship** (2 of 2 tested) | | | | |
 | [FR-01.08](../../.shipwright/planning/01-adopted/spec.md#fr-0108)<a id="rtm-fr-0108"></a> Deployment and rollback | Tested | 463/463 | 2026-10-31 ([iter](#evt-6e3151fd)) | SCN-03 |
-| [FR-01.09](../../.shipwright/planning/01-adopted/spec.md#fr-0109)<a id="rtm-fr-0109"></a> Release notes and changelog | Tested | 33170/33276 (diff run) | 2026-12-24 ([iter](#evt-08319114146c4464)) | SCN-03 |
-| **CAP-04 Prove** (3 of 4 tested) | | | | |
-| [FR-01.10](../../.shipwright/planning/01-adopted/spec.md#fr-0110)<a id="rtm-fr-0110"></a> Audit-ready compliance evidence | Tested | 34089/34196 | 2026-12-15 ([iter](#evt-0175ccccc72646a8)) | SCN-10 |
+| [FR-01.09](../../.shipwright/planning/01-adopted/spec.md#fr-0109)<a id="rtm-fr-0109"></a> Release notes and changelog | Tested | 33184/33292 (diff run) | 2026-12-25 ([iter](#evt-2328b9fb14854a8c)) | SCN-03 |
+| **CAP-04 Prove** (4 of 4 tested) | | | | |
+| [FR-01.10](../../.shipwright/planning/01-adopted/spec.md#fr-0110)<a id="rtm-fr-0110"></a> Audit-ready compliance evidence | Tested | 34356/34464 | 2026-12-25 ([iter](#evt-ea2dd53e940b4a3f)) | SCN-10 |
 | [FR-01.18](../../.shipwright/planning/01-adopted/spec.md#fr-0118)<a id="rtm-fr-0118"></a> /shipwright-grade | Tested | 33223/33319 | 2026-12-09 ([iter](#evt-8d547bff62284c1a)) | SCN-08 |
 | [FR-01.20](../../.shipwright/planning/01-adopted/spec.md#fr-0120)<a id="rtm-fr-0120"></a> Context-Cost Meter | Tested | 32990/33086 | 2026-12-08 ([iter](#evt-2d722ce1ec4a4fb0)) | SCN-16 |
-| [FR-01.32](../../.shipwright/planning/01-adopted/spec.md#fr-0132)<a id="rtm-fr-0132"></a> Curate decision records and agent guidance | Never verified | — | — | — |
+| [FR-01.32](../../.shipwright/planning/01-adopted/spec.md#fr-0132)<a id="rtm-fr-0132"></a> Curate decision records and agent guidance | Tested | 120/120 | 2026-12-30 ([iter](#evt-37fcfab199b147e4)) | — |
 | **CAP-05 Evolve** (4 of 4 tested) | | | | |
 | [FR-01.11](../../.shipwright/planning/01-adopted/spec.md#fr-0111)<a id="rtm-fr-0111"></a> Ongoing change at the depth it deserves | Tested | 33169/33275 (diff run) | 2026-12-24 ([iter](#evt-2d30ea9132024917)) | SCN-01, SCN-12 |
 | [FR-01.14](../../.shipwright/planning/01-adopted/spec.md#fr-0114)<a id="rtm-fr-0114"></a> Triage Inbox | Tested | 32352/32448 | 2026-12-07 ([iter](#evt-00a571a52f9849a2)) | SCN-06 |
@@ -53,9 +53,9 @@ Consistency-audit: Audit for release v0.39.0 (base 791b107), ran 2026-12-25: 0 o
 | [FR-01.28](../../.shipwright/planning/01-adopted/spec.md#fr-0128)<a id="rtm-fr-0128"></a> Run unattended campaigns | Tested | 34145/34252 | 2026-12-16 ([iter](#evt-41253d47528d4e2b)) | SCN-13, SCN-14 |
 | **CAP-06 Extend** (0 of 1 tested) | | | | |
 | [FR-01.26](../../.shipwright/planning/01-adopted/spec.md#fr-0126)<a id="rtm-fr-0126"></a> Architecture rules per technology profile | Never verified | — | — | SCN-05 |
-| **CAP-07 Install** (1 of 2 tested) | | | | |
+| **CAP-07 Install** (2 of 2 tested) | | | | |
 | [FR-01.23](../../.shipwright/planning/01-adopted/spec.md#fr-0123)<a id="rtm-fr-0123"></a> Install with a built-in setup check | Tested | 19538/19606 | 2026-12-06 ([iter](#evt-050ab19b32f84b41)) | SCN-09 |
-| [FR-01.24](../../.shipwright/planning/01-adopted/spec.md#fr-0124)<a id="rtm-fr-0124"></a> Update the marketplace install | Never verified | — | — | SCN-17 |
+| [FR-01.24](../../.shipwright/planning/01-adopted/spec.md#fr-0124)<a id="rtm-fr-0124"></a> Update the marketplace install | Tested | 20720/20801 (diff run) | 2026-12-30 ([iter](#evt-8165bb3e1e0e4e3d)) | SCN-17 |
 | **CAP-08 Take over** (1 of 1 tested) | | | | |
 | [FR-01.13](../../.shipwright/planning/01-adopted/spec.md#fr-0113)<a id="rtm-fr-0113"></a> Onboarding an existing codebase | Tested | 32492/32588 | 2026-12-08 ([iter](#evt-374c93657d3444ac)) | SCN-04 |
 | **CAP-09 Enforce** (0 of 2 tested) | | | | |
@@ -213,10 +213,11 @@ Per requirement, the 10 most recent work events that touched it (plus the run it
 </details>
 
 <details>
-<summary>FR-01.09 Release notes and changelog — 50 events (showing 10 of 50)</summary>
+<summary>FR-01.09 Release notes and changelog — 51 events (showing 10 of 51)</summary>
 
 | Event | Source | Type | Tests | Commit | Date |
 |-------|--------|------|-------|--------|------|
+| <a id="evt-2328b9fb14854a8c"></a>The next release is no longer blocked by a dated rule or an unreviewable pull request. | iterate | bug | 33184/33292 | — | 2026-12-25 |
 | <a id="evt-08319114146c4464"></a>A release on a large repository no longer fails while writing its evidence documents. | iterate | bug | 33170/33276 | — | 2026-12-24 |
 | <a id="evt-bb602e4cf2764350"></a>A release can now continue after you approve a much shorter report, and is no longer stopped by its own lock files. | iterate | bug | 34240/34347 | — | 2026-12-24 |
 | <a id="evt-64c0b8e112ec4078"></a>A release routes waiting doc notes on an answer instead of folding them into the agent docs | iterate | change | 31989/32084 | — | 2026-12-07 |
@@ -226,15 +227,15 @@ Per requirement, the 10 most recent work events that touched it (plus the run it
 | <a id="evt-8eced5623c1a4d92"></a>A changelog note written with --breaking makes the next release a major one and is listed under Breaking Changes; nothing is guessed from the note's wording and older notes read as before. | iterate | feature | 29006/29113 | — | 2026-12-02 |
 | <a id="evt-cb72d4cba2814bfd"></a>Starting a release by hand is now refused while an automatic release is still running or waiting for its merge, and says which one; the operator can take over on purpose. | iterate | feature | 28754/29085 | — | 2026-12-02 |
 | <a id="evt-29e9fa85996f4483"></a>The release rehearsal now runs the same merge step the real release runs, and the rule that a release merges only the checked version is tested end to end. | iterate | change | 28955/29062 | — | 2026-12-02 |
-| <a id="evt-359d8a5ee6fc4da0"></a>A release no longer creates empty decision index files, the upgrade note reads like a normal changelog line, and the conversion checker now rejects a broken registry cleanly. | iterate | change | 28941/29048 | — | 2026-12-02 |
 
 </details>
 
 <details>
-<summary>FR-01.10 Audit-ready compliance evidence — 77 events (showing 10 of 77)</summary>
+<summary>FR-01.10 Audit-ready compliance evidence — 78 events (showing 10 of 78)</summary>
 
 | Event | Source | Type | Tests | Commit | Date |
 |-------|--------|------|-------|--------|------|
+| <a id="evt-ea2dd53e940b4a3f"></a>Opt-in # @covers tags in shell scripts, understood by the collector, gates and split tool. | iterate | feature | 34356/34464 | — | 2026-12-25 |
 | <a id="evt-0175ccccc72646a8"></a>The test results of an iterate run are now built by a script from the real report files instead of being typed by the agent. | iterate | change | 34089/34196 | — | 2026-12-15 |
 | <a id="evt-398dc5ccc5224fcc"></a>Commit and deploy checks, shared test discovery and startup notices now have their own requirement; how they work is unchanged. | iterate | change | 33661/33768 | — | 2026-12-12 |
 | <a id="evt-66d0b7a759094a2e"></a>The compliance audit now accepts past changes that name a retired requirement. | iterate | bug | 32884/32980 | — | 2026-12-08 |
@@ -244,7 +245,6 @@ Per requirement, the 10 most recent work events that touched it (plus the run it
 | <a id="evt-fa59c28162f9416b"></a>A release can no longer record evidence that says the history was unreadable, and reports now name failed tests and say whether all tests ran. | iterate | change | 32359/32455 | — | 2026-12-07 |
 | <a id="evt-18cf19009002455a"></a>The drift reviewer no longer leaves the compliance plugin's modules behind when run inside another process, so tests no longer fail depending on file order. | iterate | bug | 13617/13691 | — | 2026-12-06 |
 | <a id="evt-693ba502c1d7425b"></a>A release now carries the audit taken before its commit, so its documents name the release itself; if the audit after the commit finds different open findings the release is tagged anyway and marked unverified with a card. | iterate | change | 19766/19825 | — | 2026-12-06 |
-| <a id="evt-555531c690bf40e1"></a>The compliance documents now name the audit of the latest release, and a release is no longer stopped by a failed audit; it leaves a card instead. | iterate | change | 19294/19337 | — | 2026-12-06 |
 
 </details>
 
@@ -350,10 +350,11 @@ Per requirement, the 10 most recent work events that touched it (plus the run it
 </details>
 
 <details>
-<summary>FR-01.17 Independent re-check on the code host — 16 events (showing 10 of 16)</summary>
+<summary>FR-01.17 Independent re-check on the code host — 17 events (showing 10 of 17)</summary>
 
 | Event | Source | Type | Tests | Commit | Date |
 |-------|--------|------|-------|--------|------|
+| The next release is no longer blocked by a dated rule or an unreviewable pull request. | iterate | bug | 33184/33292 | — | 2026-12-25 |
 | <a id="evt-a7059a8765104ffd"></a>An authorized iterate push no longer waits for a local PR review. GitHub still requires its review for merge. | iterate | bug | 32605/32704 | — | 2026-12-11 |
 | <a id="evt-312dadea1e9b4887"></a>This repository now refuses badly formed commit messages and committed secret files. | iterate | feature | 32843/32939 | — | 2026-12-08 |
 | <a id="evt-0a296a5528d0431f"></a>Commit hook and CI size check refuse files newly over their limit without a baseline entry | iterate | change | 32754/32850 | — | 2026-12-08 |
@@ -363,7 +364,6 @@ Per requirement, the 10 most recent work events that touched it (plus the run it
 | <a id="evt-e7044d6c2c8d4aa2"></a>Every pull request now runs all tests, including the slow ones, in several jobs side by side, so checks finish in about half the time. | iterate | change | 28517/28631 | — | 2026-11-29 |
 | <a id="evt-11288c50e9d7438f"></a>On Windows the local PR-review diff and the required-checks drift detector no longer garble non-ASCII text or turn a lone carriage return into a line break. | iterate | bug | 15665/15728 | — | 2026-11-12 |
 | <a id="evt-f79e099a"></a>Read repo-declared advisory check names from run config and feed them to the required-checks drift comparison | iterate | change | 12156/12161 | — | 2026-09-29 |
-| Added tests proving 24 existing behaviors already work as specified, across four requirement areas; the remaining 7 are documented as having no test seam yet, with the reason recorded. | iterate | change | 12433/12433 | — | 2026-09-15 |
 
 </details>
 
@@ -438,6 +438,15 @@ Per requirement, the 10 most recent work events that touched it (plus the run it
 </details>
 
 <details>
+<summary>FR-01.24 Update the marketplace install — 1 event</summary>
+
+| Event | Source | Type | Tests | Commit | Date |
+|-------|--------|------|-------|--------|------|
+| <a id="evt-8165bb3e1e0e4e3d"></a>Session-start self-heal refreshes stale plugin mirrors, links and shared/ by release | iterate | bug | 20720/20801 | — | 2026-12-30 |
+
+</details>
+
+<details>
 <summary>FR-01.28 Run unattended campaigns — 2 events</summary>
 
 | Event | Source | Type | Tests | Commit | Date |
@@ -448,13 +457,24 @@ Per requirement, the 10 most recent work events that touched it (plus the run it
 </details>
 
 <details>
-<summary>FR-01.29 Independent review of ongoing changes — 3 events</summary>
+<summary>FR-01.29 Independent review of ongoing changes — 5 events</summary>
 
 | Event | Source | Type | Tests | Commit | Date |
 |-------|--------|------|-------|--------|------|
+| <a id="evt-845180ef89da4c0e"></a>Confirm an escalated unit's size or record a hand merge; both reopen the loop (#1345 items 3-5). | iterate | bug | 34333/34441 | — | 2026-12-25 |
+| <a id="evt-63df0de27fda42d6"></a>Campaign units get reviewed again and can recover from a stuck reviewer reply. | iterate | bug | 34305/34413 | — | 2026-12-25 |
 | <a id="evt-8d07744762f14503"></a>The reviews that use Opus now run on the newer Opus 5.6 model instead of 5.5. | iterate | change | 34182/34289 | — | 2026-12-22 |
 | <a id="evt-fc562aca8bc645f8"></a>Fix review salvage for handback-only reviewers and keep a per-run iterate pointer | iterate | bug | 33115/33221 | — | 2026-12-18 |
 | A review that was rejected can now be followed by a fixed and re-reviewed round without a manual override, and every earlier rejection stays on record. | iterate | bug | 34049/34156 | — | 2026-12-15 |
+
+</details>
+
+<details>
+<summary>FR-01.32 Curate decision records and agent guidance — 1 event</summary>
+
+| Event | Source | Type | Tests | Commit | Date |
+|-------|--------|------|-------|--------|------|
+| <a id="evt-37fcfab199b147e4"></a>Routing records write run_id so secret scans pass | iterate | bug | 120/120 | — | 2026-12-30 |
 
 </details>
 

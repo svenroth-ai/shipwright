@@ -1,1 +1,0 @@
-- (2026-12-08) test: golden_trace masks commit ids and dates and the value after -b; a conversion harness must check those unmasked in its oracle. [iterate-2026-12-08-t1-grade-trace-harness]

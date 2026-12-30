@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.40.0] - 2026-12-30
+
+### Added
+
+- Bash tests can count for requirements: switch on traceability.shell_tests and put '# @covers FR-..' above a check line (#1342).
+
+### Fixed
+
+- A stopped campaign can be continued: confirm an escalated unit's size or record a hand-merged unit, each with one command you run yourself.
+- Campaign units are reviewed again when the campaign folder is gitignored (the unit spec is committed with the unit, so it is public with the repository), a review pass replaced after a fix no longer blocks the unit, and a person can set aside a reviewer reply that cannot be recorded.
+- PR Review runs again on pull requests with more than 300 files (release PRs), and a documentation note turned into a rule no longer carries a date that fails the next release.
+- Release notes routing records no longer trip the gitleaks secret scan: the field run_key is now run_id (#1363).
+- After a plugin update, the next session start brings shared scripts and the plugin copies and links to the new release instead of leaving the old ones in use. (#1364)
+
 ## [0.39.0] - 2026-12-25
 
 ### Added

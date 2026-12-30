@@ -1,6 +1,6 @@
 {
   "last_release_audit": {
-    "base_commit": "791b107d4885bfc955e824d991c6b4e0bcecc7d5",
+    "base_commit": "51f19d1f687f5ab45c4548c94b2195554719c607",
     "checks": {
       "fail": 0,
       "pass": 53,
@@ -10,8 +10,8 @@
     "kind": "release",
     "open_findings": 0,
     "open_ids": [],
-    "ran_at": "2026-12-25T09:52:39+00:00",
-    "release": "v0.39.0",
+    "ran_at": "2026-12-30T16:50:42+00:00",
+    "release": "v0.40.0",
     "scope": "release",
     "verdict": "pass",
     "verified": true

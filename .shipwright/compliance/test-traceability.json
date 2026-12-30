@@ -1,9 +1,9 @@
 {
   "schema_version": 4,
   "collector_version": "test_links/1.0.0",
-  "generated_at": "2026-12-24T12:45:58.505455+00:00",
-  "source_commit": "791b107d4885bfc955e824d991c6b4e0bcecc7d5",
-  "spec_hash": "sha256:478b8e63cbed299f16d7272a171886201b0c04a188bd7e6c64f0756778f36fe4",
+  "generated_at": "2026-12-30T11:24:17.827705+00:00",
+  "source_commit": "51f19d1f687f5ab45c4548c94b2195554719c607",
+  "spec_hash": "sha256:1d7c470d88ea78c7f87abb94ccac38889c8d4cc81e6388d445b920e172090430",
   "requirements": {
     "01::FR-01.01": {
       "id": "FR-01.01",
@@ -34489,6 +34489,38 @@
             "ac_id": "AC14"
           },
           {
+            "id": "shared/tests/test_doc_inbox_undated.py::test_a_rule_line_carries_no_parenthesised_date",
+            "path": "shared/tests/test_doc_inbox_undated.py::test_a_rule_line_carries_no_parenthesised_date",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker"
+          },
+          {
+            "id": "shared/tests/test_doc_inbox_undated.py::test_applying_a_dated_note_writes_an_undated_rule",
+            "path": "shared/tests/test_doc_inbox_undated.py::test_applying_a_dated_note_writes_an_undated_rule",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker"
+          },
+          {
+            "id": "shared/tests/test_doc_inbox_undated.py::test_a_note_that_is_only_a_date_stays_waiting",
+            "path": "shared/tests/test_doc_inbox_undated.py::test_a_note_that_is_only_a_date_stays_waiting",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker"
+          },
+          {
+            "id": "shared/tests/test_doc_inbox_undated.py::test_the_card_mark_does_not_close_an_open_dated_group",
+            "path": "shared/tests/test_doc_inbox_undated.py::test_the_card_mark_does_not_close_an_open_dated_group",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker"
+          },
+          {
             "id": "shared/tests/test_finalize_iterate_compliance_error_detail.py::test_the_regeneration_gets_time_for_a_large_repository",
             "path": "shared/tests/test_finalize_iterate_compliance_error_detail.py::test_the_regeneration_gets_time_for_a_large_repository",
             "layer": "unit",
@@ -50065,6 +50097,60 @@
             "tag_source": "pytest_marker"
           },
           {
+            "id": "shared/tests/test_fr_tag_grammar_shell.py::test_comment_binds_the_check_below_it",
+            "path": "shared/tests/test_fr_tag_grammar_shell.py::test_comment_binds_the_check_below_it",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC32"
+          },
+          {
+            "id": "shared/tests/test_fr_tag_grammar_shell.py::test_a_tag_without_a_literal_label_is_reported_not_bound",
+            "path": "shared/tests/test_fr_tag_grammar_shell.py::test_a_tag_without_a_literal_label_is_reported_not_bound",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC32"
+          },
+          {
+            "id": "shared/tests/test_fr_tag_grammar_shell.py::test_malformed_id_is_reported",
+            "path": "shared/tests/test_fr_tag_grammar_shell.py::test_malformed_id_is_reported",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC32"
+          },
+          {
+            "id": "shared/tests/test_fr_tag_grammar_shell.py::test_the_gate_can_force_shell_scanning_and_lists_untagged_checks",
+            "path": "shared/tests/test_fr_tag_grammar_shell.py::test_the_gate_can_force_shell_scanning_and_lists_untagged_checks",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC32"
+          },
+          {
+            "id": "shared/tests/test_fr_tag_grammar_shell.py::test_opted_in_project_links_the_check_to_its_junit_result",
+            "path": "shared/tests/test_fr_tag_grammar_shell.py::test_opted_in_project_links_the_check_to_its_junit_result",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC32"
+          },
+          {
+            "id": "shared/tests/test_fr_tag_grammar_shell.py::test_without_opting_in_scripts_are_not_read",
+            "path": "shared/tests/test_fr_tag_grammar_shell.py::test_without_opting_in_scripts_are_not_read",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC32"
+          },
+          {
             "id": "shared/tests/test_intent_drift_sweep.py::test_a_drifting_requirement_is_routed_and_nothing_is_written",
             "path": "shared/tests/test_intent_drift_sweep.py::test_a_drifting_requirement_is_routed_and_nothing_is_written",
             "layer": "unit",
@@ -51020,6 +51106,87 @@
             "executed": "not_run",
             "tag_source": "pytest_marker",
             "ac_id": "AC23"
+          },
+          {
+            "id": "shared/tests/test_shell_tag_gates.py::test_a_shell_check_that_lost_its_tag_is_not_read_as_deleted",
+            "path": "shared/tests/test_shell_tag_gates.py::test_a_shell_check_that_lost_its_tag_is_not_read_as_deleted",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC32"
+          },
+          {
+            "id": "shared/tests/test_shell_tag_gates.py::test_an_unrelated_new_command_does_not_block_a_real_removal",
+            "path": "shared/tests/test_shell_tag_gates.py::test_an_unrelated_new_command_does_not_block_a_real_removal",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC32"
+          },
+          {
+            "id": "shared/tests/test_shell_tag_gates.py::test_a_comment_ending_in_a_backslash_does_not_swallow_the_check",
+            "path": "shared/tests/test_shell_tag_gates.py::test_a_comment_ending_in_a_backslash_does_not_swallow_the_check",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC32"
+          },
+          {
+            "id": "shared/tests/test_shell_tag_gates.py::test_heredoc_text_is_data_not_tags",
+            "path": "shared/tests/test_shell_tag_gates.py::test_heredoc_text_is_data_not_tags",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC32"
+          },
+          {
+            "id": "shared/tests/test_shell_tag_gates.py::test_two_checks_with_one_label_report_their_tags_separately",
+            "path": "shared/tests/test_shell_tag_gates.py::test_two_checks_with_one_label_report_their_tags_separately",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC32"
+          },
+          {
+            "id": "shared/tests/test_shell_tag_gates.py::test_a_moved_check_with_a_double_colon_in_its_label_is_still_seen",
+            "path": "shared/tests/test_shell_tag_gates.py::test_a_moved_check_with_a_double_colon_in_its_label_is_still_seen",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC32"
+          },
+          {
+            "id": "shared/tests/test_shell_tag_gates.py::test_switching_shell_tests_off_cannot_hide_the_base_links",
+            "path": "shared/tests/test_shell_tag_gates.py::test_switching_shell_tests_off_cannot_hide_the_base_links",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC32"
+          },
+          {
+            "id": "shared/tests/test_shell_tag_gates.py::test_a_relabelled_or_moved_check_keeps_its_digest",
+            "path": "shared/tests/test_shell_tag_gates.py::test_a_relabelled_or_moved_check_keeps_its_digest",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC32"
+          },
+          {
+            "id": "shared/tests/test_shell_tag_gates.py::test_the_split_tool_reads_and_rewrites_shell_tags",
+            "path": "shared/tests/test_shell_tag_gates.py::test_the_split_tool_reads_and_rewrites_shell_tags",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC32"
           },
           {
             "id": "shared/tests/test_stamp_test_results.py::test_writes_the_block_with_code_resolved_values",
@@ -56530,6 +56697,150 @@
                 "executed": "not_run",
                 "tag_source": "pytest_marker",
                 "ac_id": "AC31"
+              }
+            ]
+          },
+          "coverage": {
+            "unit": "MISSING"
+          }
+        },
+        "AC32": {
+          "tests": {
+            "unit": [
+              {
+                "id": "shared/tests/test_fr_tag_grammar_shell.py::test_comment_binds_the_check_below_it",
+                "path": "shared/tests/test_fr_tag_grammar_shell.py::test_comment_binds_the_check_below_it",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC32"
+              },
+              {
+                "id": "shared/tests/test_fr_tag_grammar_shell.py::test_a_tag_without_a_literal_label_is_reported_not_bound",
+                "path": "shared/tests/test_fr_tag_grammar_shell.py::test_a_tag_without_a_literal_label_is_reported_not_bound",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC32"
+              },
+              {
+                "id": "shared/tests/test_fr_tag_grammar_shell.py::test_malformed_id_is_reported",
+                "path": "shared/tests/test_fr_tag_grammar_shell.py::test_malformed_id_is_reported",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC32"
+              },
+              {
+                "id": "shared/tests/test_fr_tag_grammar_shell.py::test_the_gate_can_force_shell_scanning_and_lists_untagged_checks",
+                "path": "shared/tests/test_fr_tag_grammar_shell.py::test_the_gate_can_force_shell_scanning_and_lists_untagged_checks",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC32"
+              },
+              {
+                "id": "shared/tests/test_fr_tag_grammar_shell.py::test_opted_in_project_links_the_check_to_its_junit_result",
+                "path": "shared/tests/test_fr_tag_grammar_shell.py::test_opted_in_project_links_the_check_to_its_junit_result",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC32"
+              },
+              {
+                "id": "shared/tests/test_fr_tag_grammar_shell.py::test_without_opting_in_scripts_are_not_read",
+                "path": "shared/tests/test_fr_tag_grammar_shell.py::test_without_opting_in_scripts_are_not_read",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC32"
+              },
+              {
+                "id": "shared/tests/test_shell_tag_gates.py::test_a_shell_check_that_lost_its_tag_is_not_read_as_deleted",
+                "path": "shared/tests/test_shell_tag_gates.py::test_a_shell_check_that_lost_its_tag_is_not_read_as_deleted",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC32"
+              },
+              {
+                "id": "shared/tests/test_shell_tag_gates.py::test_an_unrelated_new_command_does_not_block_a_real_removal",
+                "path": "shared/tests/test_shell_tag_gates.py::test_an_unrelated_new_command_does_not_block_a_real_removal",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC32"
+              },
+              {
+                "id": "shared/tests/test_shell_tag_gates.py::test_a_comment_ending_in_a_backslash_does_not_swallow_the_check",
+                "path": "shared/tests/test_shell_tag_gates.py::test_a_comment_ending_in_a_backslash_does_not_swallow_the_check",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC32"
+              },
+              {
+                "id": "shared/tests/test_shell_tag_gates.py::test_heredoc_text_is_data_not_tags",
+                "path": "shared/tests/test_shell_tag_gates.py::test_heredoc_text_is_data_not_tags",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC32"
+              },
+              {
+                "id": "shared/tests/test_shell_tag_gates.py::test_two_checks_with_one_label_report_their_tags_separately",
+                "path": "shared/tests/test_shell_tag_gates.py::test_two_checks_with_one_label_report_their_tags_separately",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC32"
+              },
+              {
+                "id": "shared/tests/test_shell_tag_gates.py::test_a_moved_check_with_a_double_colon_in_its_label_is_still_seen",
+                "path": "shared/tests/test_shell_tag_gates.py::test_a_moved_check_with_a_double_colon_in_its_label_is_still_seen",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC32"
+              },
+              {
+                "id": "shared/tests/test_shell_tag_gates.py::test_switching_shell_tests_off_cannot_hide_the_base_links",
+                "path": "shared/tests/test_shell_tag_gates.py::test_switching_shell_tests_off_cannot_hide_the_base_links",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC32"
+              },
+              {
+                "id": "shared/tests/test_shell_tag_gates.py::test_a_relabelled_or_moved_check_keeps_its_digest",
+                "path": "shared/tests/test_shell_tag_gates.py::test_a_relabelled_or_moved_check_keeps_its_digest",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC32"
+              },
+              {
+                "id": "shared/tests/test_shell_tag_gates.py::test_the_split_tool_reads_and_rewrites_shell_tags",
+                "path": "shared/tests/test_shell_tag_gates.py::test_the_split_tool_reads_and_rewrites_shell_tags",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC32"
               }
             ]
           },
@@ -100825,6 +101136,30 @@
       "tests": {
         "unit": [
           {
+            "id": "plugins/shipwright-security/tests/test_pr_review_large_diff.py::test_a_diff_github_refuses_for_its_file_count_is_computed_with_git",
+            "path": "plugins/shipwright-security/tests/test_pr_review_large_diff.py::test_a_diff_github_refuses_for_its_file_count_is_computed_with_git",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker"
+          },
+          {
+            "id": "plugins/shipwright-security/tests/test_pr_review_large_diff.py::test_any_other_diff_failure_still_stops_the_review",
+            "path": "plugins/shipwright-security/tests/test_pr_review_large_diff.py::test_any_other_diff_failure_still_stops_the_review",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker"
+          },
+          {
+            "id": "plugins/shipwright-security/tests/test_pr_review_large_diff.py::test_a_fallback_that_cannot_get_the_commits_stops_the_review",
+            "path": "plugins/shipwright-security/tests/test_pr_review_large_diff.py::test_a_fallback_that_cannot_get_the_commits_stops_the_review",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker"
+          },
+          {
             "id": "plugins/shipwright-security/tests/test_pr_review_local_diff.py::test_git_calls_capture_bytes_and_keep_a_lone_cr",
             "path": "plugins/shipwright-security/tests/test_pr_review_local_diff.py::test_git_calls_capture_bytes_and_keep_a_lone_cr",
             "layer": "unit",
@@ -110710,6 +111045,164 @@
             "ac_id": "AC03"
           },
           {
+            "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_complete_copied_mirror_of_an_older_release_is_overlaid_once",
+            "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_complete_copied_mirror_of_an_older_release_is_overlaid_once",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC171"
+          },
+          {
+            "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_an_interrupted_overlay_is_retried",
+            "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_an_interrupted_overlay_is_retried",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC171"
+          },
+          {
+            "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_link_into_an_older_version_is_repointed",
+            "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_link_into_an_older_version_is_repointed",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC171"
+          },
+          {
+            "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_link_leading_elsewhere_is_left_alone",
+            "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_link_leading_elsewhere_is_left_alone",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC171"
+          },
+          {
+            "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_junction_is_never_written_through_and_does_not_switch_hooks_off",
+            "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_junction_is_never_written_through_and_does_not_switch_hooks_off",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker"
+          },
+          {
+            "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_mirror_without_a_manifest_is_stale",
+            "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_mirror_without_a_manifest_is_stale",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC171"
+          },
+          {
+            "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_mirror_containing_a_link_is_not_written",
+            "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_mirror_containing_a_link_is_not_written",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC171"
+          },
+          {
+            "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_shared_follows_the_installed_release_although_no_file_is_missing",
+            "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_shared_follows_the_installed_release_although_no_file_is_missing",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC171"
+          },
+          {
+            "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_clone_of_another_release_only_adds_missing_files",
+            "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_clone_of_another_release_only_adds_missing_files",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC171"
+          },
+          {
+            "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_added_files_are_replaced_once_the_releases_match_again",
+            "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_added_files_are_replaced_once_the_releases_match_again",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC171"
+          },
+          {
+            "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_an_unfinished_shared_copy_is_never_current_and_is_completed",
+            "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_an_unfinished_shared_copy_is_never_current_and_is_completed",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC171"
+          },
+          {
+            "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_shared_tree_that_lost_its_sentinel_is_restored",
+            "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_shared_tree_that_lost_its_sentinel_is_restored",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC171"
+          },
+          {
+            "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_an_unreadable_release_falls_back_to_the_file_set",
+            "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_an_unreadable_release_falls_back_to_the_file_set",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC171"
+          },
+          {
+            "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_shared_tree_containing_a_link_is_current_for_check_and_repair",
+            "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_shared_tree_containing_a_link_is_current_for_check_and_repair",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC171"
+          },
+          {
+            "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_an_unfinished_copy_is_completed_when_no_release_can_be_read",
+            "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_an_unfinished_copy_is_completed_when_no_release_can_be_read",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC171"
+          },
+          {
+            "id": "shared/tests/test_ensure_shared_cache_ssot_pins.py::test_every_copy_site_passes_the_shared_ignore_callable",
+            "path": "shared/tests/test_ensure_shared_cache_ssot_pins.py::test_every_copy_site_passes_the_shared_ignore_callable",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker"
+          },
+          {
+            "id": "shared/tests/test_ensure_shared_cache_vendored.py::test_forward_every_hook_bearing_plugin_has_identical_helper",
+            "path": "shared/tests/test_ensure_shared_cache_vendored.py::test_forward_every_hook_bearing_plugin_has_identical_helper",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker"
+          },
+          {
+            "id": "shared/tests/test_ensure_shared_cache_vendored_reverse.py::test_reverse_no_orphan_vendored_copies",
+            "path": "shared/tests/test_ensure_shared_cache_vendored_reverse.py::test_reverse_no_orphan_vendored_copies",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker"
+          },
+          {
             "id": "shared/tests/test_marketplace_atomic_sync_dir.py::test_source_enumeration_failure_aborts_before_the_swap",
             "path": "shared/tests/test_marketplace_atomic_sync_dir.py::test_source_enumeration_failure_aborts_before_the_swap",
             "layer": "unit",
@@ -111617,6 +112110,141 @@
                 "executed": "not_run",
                 "tag_source": "pytest_marker",
                 "ac_id": "AC06"
+              }
+            ]
+          },
+          "coverage": {
+            "unit": "MISSING"
+          }
+        },
+        "AC171": {
+          "tests": {
+            "unit": [
+              {
+                "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_complete_copied_mirror_of_an_older_release_is_overlaid_once",
+                "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_complete_copied_mirror_of_an_older_release_is_overlaid_once",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC171"
+              },
+              {
+                "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_an_interrupted_overlay_is_retried",
+                "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_an_interrupted_overlay_is_retried",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC171"
+              },
+              {
+                "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_link_into_an_older_version_is_repointed",
+                "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_link_into_an_older_version_is_repointed",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC171"
+              },
+              {
+                "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_link_leading_elsewhere_is_left_alone",
+                "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_link_leading_elsewhere_is_left_alone",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC171"
+              },
+              {
+                "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_mirror_without_a_manifest_is_stale",
+                "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_mirror_without_a_manifest_is_stale",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC171"
+              },
+              {
+                "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_mirror_containing_a_link_is_not_written",
+                "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_mirror_containing_a_link_is_not_written",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC171"
+              },
+              {
+                "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_shared_follows_the_installed_release_although_no_file_is_missing",
+                "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_shared_follows_the_installed_release_although_no_file_is_missing",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC171"
+              },
+              {
+                "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_clone_of_another_release_only_adds_missing_files",
+                "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_clone_of_another_release_only_adds_missing_files",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC171"
+              },
+              {
+                "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_added_files_are_replaced_once_the_releases_match_again",
+                "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_added_files_are_replaced_once_the_releases_match_again",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC171"
+              },
+              {
+                "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_an_unfinished_shared_copy_is_never_current_and_is_completed",
+                "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_an_unfinished_shared_copy_is_never_current_and_is_completed",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC171"
+              },
+              {
+                "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_shared_tree_that_lost_its_sentinel_is_restored",
+                "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_shared_tree_that_lost_its_sentinel_is_restored",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC171"
+              },
+              {
+                "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_an_unreadable_release_falls_back_to_the_file_set",
+                "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_an_unreadable_release_falls_back_to_the_file_set",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC171"
+              },
+              {
+                "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_shared_tree_containing_a_link_is_current_for_check_and_repair",
+                "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_a_shared_tree_containing_a_link_is_current_for_check_and_repair",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC171"
+              },
+              {
+                "id": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_an_unfinished_copy_is_completed_when_no_release_can_be_read",
+                "path": "shared/tests/test_ensure_shared_cache_release_refresh.py::test_an_unfinished_copy_is_completed_when_no_release_can_be_read",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC171"
               }
             ]
           },
@@ -134546,6 +135174,135 @@
             "tag_source": "pytest_marker"
           },
           {
+            "id": "shared/tests/test_campaign_review_recovery.py::test_a_spec_only_the_campaign_worktree_holds_is_copied_and_bound",
+            "path": "shared/tests/test_campaign_review_recovery.py::test_a_spec_only_the_campaign_worktree_holds_is_copied_and_bound",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker"
+          },
+          {
+            "id": "shared/tests/test_campaign_review_recovery.py::test_a_different_spec_already_in_the_unit_worktree_is_refused",
+            "path": "shared/tests/test_campaign_review_recovery.py::test_a_different_spec_already_in_the_unit_worktree_is_refused",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker"
+          },
+          {
+            "id": "shared/tests/test_campaign_review_recovery.py::test_a_spec_from_outside_this_repository_is_refused",
+            "path": "shared/tests/test_campaign_review_recovery.py::test_a_spec_from_outside_this_repository_is_refused",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker"
+          },
+          {
+            "id": "shared/tests/test_campaign_review_recovery.py::test_a_pass_replaced_after_a_fix_stays_recorded",
+            "path": "shared/tests/test_campaign_review_recovery.py::test_a_pass_replaced_after_a_fix_stays_recorded",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker"
+          },
+          {
+            "id": "shared/tests/test_campaign_review_recovery.py::test_an_overwritten_canonical_reply_is_recovered_from_the_saved_candidate",
+            "path": "shared/tests/test_campaign_review_recovery.py::test_an_overwritten_canonical_reply_is_recovered_from_the_saved_candidate",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker"
+          },
+          {
+            "id": "shared/tests/test_campaign_review_recovery.py::test_a_removal_unit_may_add_only_its_own_specification",
+            "path": "shared/tests/test_campaign_review_recovery.py::test_a_removal_unit_may_add_only_its_own_specification",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker"
+          },
+          {
+            "id": "shared/tests/test_campaign_review_recovery.py::test_discarding_needs_a_person_who_confirms",
+            "path": "shared/tests/test_campaign_review_recovery.py::test_discarding_needs_a_person_who_confirms",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker"
+          },
+          {
+            "id": "shared/tests/test_campaign_review_recovery.py::test_an_unusable_reply_can_be_set_aside_and_stops_blocking",
+            "path": "shared/tests/test_campaign_review_recovery.py::test_an_unusable_reply_can_be_set_aside_and_stops_blocking",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker"
+          },
+          {
+            "id": "shared/tests/test_campaign_review_recovery.py::test_a_readable_rejection_can_never_be_discarded",
+            "path": "shared/tests/test_campaign_review_recovery.py::test_a_readable_rejection_can_never_be_discarded",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker"
+          },
+          {
+            "id": "shared/tests/test_campaign_review_recovery.py::test_a_rejection_without_a_commit_can_never_be_discarded",
+            "path": "shared/tests/test_campaign_review_recovery.py::test_a_rejection_without_a_commit_can_never_be_discarded",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker"
+          },
+          {
+            "id": "shared/tests/test_campaign_review_recovery.py::test_an_approval_that_names_no_commit_can_be_set_aside",
+            "path": "shared/tests/test_campaign_review_recovery.py::test_an_approval_that_names_no_commit_can_be_set_aside",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker"
+          },
+          {
+            "id": "shared/tests/test_campaign_review_recovery.py::test_an_approval_whose_minor_finding_mentions_rejecting_can_be_set_aside",
+            "path": "shared/tests/test_campaign_review_recovery.py::test_an_approval_whose_minor_finding_mentions_rejecting_can_be_set_aside",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker"
+          },
+          {
+            "id": "shared/tests/test_campaign_review_recovery.py::test_a_discard_row_written_for_a_rejection_is_ignored",
+            "path": "shared/tests/test_campaign_review_recovery.py::test_a_discard_row_written_for_a_rejection_is_ignored",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker"
+          },
+          {
+            "id": "shared/tests/test_campaign_review_recovery.py::test_a_committed_copy_checked_out_with_crlf_is_the_same_spec",
+            "path": "shared/tests/test_campaign_review_recovery.py::test_a_committed_copy_checked_out_with_crlf_is_the_same_spec",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker"
+          },
+          {
+            "id": "shared/tests/test_campaign_review_recovery.py::test_a_discard_row_written_for_a_recordable_approval_is_ignored",
+            "path": "shared/tests/test_campaign_review_recovery.py::test_a_discard_row_written_for_a_recordable_approval_is_ignored",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker"
+          },
+          {
+            "id": "shared/tests/test_campaign_review_recovery_integration.py::test_a_unit_with_an_ignored_spec_is_bound_reviewed_and_cleared",
+            "path": "shared/tests/test_campaign_review_recovery_integration.py::test_a_unit_with_an_ignored_spec_is_bound_reviewed_and_cleared",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC144"
+          },
+          {
             "id": "shared/tests/test_campaign_review_reentry.py::test_campaign_reentry_preserves_spec_and_advances_code",
             "path": "shared/tests/test_campaign_review_reentry.py::test_campaign_reentry_preserves_spec_and_advances_code",
             "layer": "unit",
@@ -135190,6 +135947,195 @@
             "executed": "not_run",
             "tag_source": "pytest_marker",
             "ac_id": "AC32"
+          },
+          {
+            "id": "shared/tests/test_operator_unit_commands.py::test_confirmed_size_replaces_the_wording_estimate",
+            "path": "shared/tests/test_operator_unit_commands.py::test_confirmed_size_replaces_the_wording_estimate",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC146"
+          },
+          {
+            "id": "shared/tests/test_operator_unit_commands.py::test_declared_level_and_body_text_are_not_overridden",
+            "path": "shared/tests/test_operator_unit_commands.py::test_declared_level_and_body_text_are_not_overridden",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC146"
+          },
+          {
+            "id": "shared/tests/test_operator_unit_commands.py::test_refusals_leave_the_spec_alone",
+            "path": "shared/tests/test_operator_unit_commands.py::test_refusals_leave_the_spec_alone",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC146"
+          },
+          {
+            "id": "shared/tests/test_operator_unit_commands.py::test_a_second_confirmation_replaces_the_first",
+            "path": "shared/tests/test_operator_unit_commands.py::test_a_second_confirmation_replaces_the_first",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC146"
+          },
+          {
+            "id": "shared/tests/test_operator_unit_commands.py::test_hand_merge_is_recorded_with_the_review_state",
+            "path": "shared/tests/test_operator_unit_commands.py::test_hand_merge_is_recorded_with_the_review_state",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC147"
+          },
+          {
+            "id": "shared/tests/test_operator_unit_commands.py::test_open_pull_request_is_refused",
+            "path": "shared/tests/test_operator_unit_commands.py::test_open_pull_request_is_refused",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC147"
+          },
+          {
+            "id": "shared/tests/test_operator_unit_commands.py::test_another_units_pull_request_is_refused",
+            "path": "shared/tests/test_operator_unit_commands.py::test_another_units_pull_request_is_refused",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC147"
+          },
+          {
+            "id": "shared/tests/test_operator_unit_commands.py::test_without_a_terminal_nothing_is_confirmed",
+            "path": "shared/tests/test_operator_unit_commands.py::test_without_a_terminal_nothing_is_confirmed",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC146"
+          },
+          {
+            "id": "shared/tests/test_operator_unit_commands.py::test_only_header_confirmations_are_replaced_and_the_reason_raises_nothing",
+            "path": "shared/tests/test_operator_unit_commands.py::test_only_header_confirmations_are_replaced_and_the_reason_raises_nothing",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC146"
+          },
+          {
+            "id": "shared/tests/test_operator_unit_commands.py::test_unit_id_in_another_case_still_checks_the_branch",
+            "path": "shared/tests/test_operator_unit_commands.py::test_unit_id_in_another_case_still_checks_the_branch",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC147"
+          },
+          {
+            "id": "shared/tests/test_operator_unit_commands.py::test_unreadable_merge_commit_is_unknown_not_missing",
+            "path": "shared/tests/test_operator_unit_commands.py::test_unreadable_merge_commit_is_unknown_not_missing",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC147"
+          },
+          {
+            "id": "shared/tests/test_operator_unit_commands.py::test_a_finalized_campaign_claims_the_next_unit_after_a_hand_merge",
+            "path": "shared/tests/test_operator_unit_commands.py::test_a_finalized_campaign_claims_the_next_unit_after_a_hand_merge",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC147"
+          },
+          {
+            "id": "shared/tests/test_operator_unit_commands.py::test_a_stopped_attempt_with_work_is_never_removed",
+            "path": "shared/tests/test_operator_unit_commands.py::test_a_stopped_attempt_with_work_is_never_removed",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC146"
+          },
+          {
+            "id": "shared/tests/test_operator_unit_commands.py::test_confirm_refuses_a_busy_campaign_another_spec_and_a_built_unit",
+            "path": "shared/tests/test_operator_unit_commands.py::test_confirm_refuses_a_busy_campaign_another_spec_and_a_built_unit",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC146"
+          },
+          {
+            "id": "shared/tests/test_operator_unit_commands.py::test_a_unit_left_behind_is_named",
+            "path": "shared/tests/test_operator_unit_commands.py::test_a_unit_left_behind_is_named",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC147"
+          },
+          {
+            "id": "shared/tests/test_operator_unit_recovery.py::test_a_real_risk_in_the_spec_still_raises_a_confirmed_unit",
+            "path": "shared/tests/test_operator_unit_recovery.py::test_a_real_risk_in_the_spec_still_raises_a_confirmed_unit",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC146"
+          },
+          {
+            "id": "shared/tests/test_operator_unit_recovery.py::test_a_failed_blocker_clear_exits_nonzero_and_a_rerun_recovers",
+            "path": "shared/tests/test_operator_unit_recovery.py::test_a_failed_blocker_clear_exits_nonzero_and_a_rerun_recovers",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC147"
+          },
+          {
+            "id": "shared/tests/test_operator_unit_recovery.py::test_a_unit_that_moved_while_the_person_typed_is_not_requeued",
+            "path": "shared/tests/test_operator_unit_recovery.py::test_a_unit_that_moved_while_the_person_typed_is_not_requeued",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC146"
+          },
+          {
+            "id": "shared/tests/test_operator_unit_recovery.py::test_a_hand_merge_is_refused_when_the_campaign_moved_at_the_prompt",
+            "path": "shared/tests/test_operator_unit_recovery.py::test_a_hand_merge_is_refused_when_the_campaign_moved_at_the_prompt",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC147"
+          },
+          {
+            "id": "shared/tests/test_operator_unit_recovery.py::test_a_recorded_blocker_is_really_gone_after_a_hand_merge",
+            "path": "shared/tests/test_operator_unit_recovery.py::test_a_recorded_blocker_is_really_gone_after_a_hand_merge",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC147"
+          },
+          {
+            "id": "shared/tests/test_operator_unit_recovery.py::test_one_incomplete_record_among_several_is_reported",
+            "path": "shared/tests/test_operator_unit_recovery.py::test_one_incomplete_record_among_several_is_reported",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC147"
           },
           {
             "id": "shared/tests/test_pinned_review_reply.py::test_record_does_not_select_a_quoted_pass_from_multiple_answers",
@@ -135843,6 +136789,141 @@
                 "ac_id": "AC11"
               },
               {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_spec_only_the_campaign_worktree_holds_is_copied_and_bound",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_spec_only_the_campaign_worktree_holds_is_copied_and_bound",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC11"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_different_spec_already_in_the_unit_worktree_is_refused",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_different_spec_already_in_the_unit_worktree_is_refused",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC11"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_spec_from_outside_this_repository_is_refused",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_spec_from_outside_this_repository_is_refused",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC11"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_pass_replaced_after_a_fix_stays_recorded",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_pass_replaced_after_a_fix_stays_recorded",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC11"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_an_overwritten_canonical_reply_is_recovered_from_the_saved_candidate",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_an_overwritten_canonical_reply_is_recovered_from_the_saved_candidate",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC11"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_removal_unit_may_add_only_its_own_specification",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_removal_unit_may_add_only_its_own_specification",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC11"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_discarding_needs_a_person_who_confirms",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_discarding_needs_a_person_who_confirms",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC11"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_an_unusable_reply_can_be_set_aside_and_stops_blocking",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_an_unusable_reply_can_be_set_aside_and_stops_blocking",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC11"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_readable_rejection_can_never_be_discarded",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_readable_rejection_can_never_be_discarded",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC11"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_rejection_without_a_commit_can_never_be_discarded",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_rejection_without_a_commit_can_never_be_discarded",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC11"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_an_approval_that_names_no_commit_can_be_set_aside",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_an_approval_that_names_no_commit_can_be_set_aside",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC11"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_an_approval_whose_minor_finding_mentions_rejecting_can_be_set_aside",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_an_approval_whose_minor_finding_mentions_rejecting_can_be_set_aside",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC11"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_discard_row_written_for_a_rejection_is_ignored",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_discard_row_written_for_a_rejection_is_ignored",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC11"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_committed_copy_checked_out_with_crlf_is_the_same_spec",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_committed_copy_checked_out_with_crlf_is_the_same_spec",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC11"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_discard_row_written_for_a_recordable_approval_is_ignored",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_discard_row_written_for_a_recordable_approval_is_ignored",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC11"
+              },
+              {
                 "id": "shared/tests/test_campaign_review_reentry.py::test_campaign_reentry_preserves_spec_and_advances_code",
                 "path": "shared/tests/test_campaign_review_reentry.py::test_campaign_reentry_preserves_spec_and_advances_code",
                 "layer": "unit",
@@ -136331,6 +137412,141 @@
               {
                 "id": "shared/tests/test_campaign_review_receipt_rollback.py::test_receipt_cannot_reapprove_a_partial_rollback",
                 "path": "shared/tests/test_campaign_review_receipt_rollback.py::test_receipt_cannot_reapprove_a_partial_rollback",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC13"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_spec_only_the_campaign_worktree_holds_is_copied_and_bound",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_spec_only_the_campaign_worktree_holds_is_copied_and_bound",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC13"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_different_spec_already_in_the_unit_worktree_is_refused",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_different_spec_already_in_the_unit_worktree_is_refused",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC13"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_spec_from_outside_this_repository_is_refused",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_spec_from_outside_this_repository_is_refused",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC13"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_pass_replaced_after_a_fix_stays_recorded",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_pass_replaced_after_a_fix_stays_recorded",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC13"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_an_overwritten_canonical_reply_is_recovered_from_the_saved_candidate",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_an_overwritten_canonical_reply_is_recovered_from_the_saved_candidate",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC13"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_removal_unit_may_add_only_its_own_specification",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_removal_unit_may_add_only_its_own_specification",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC13"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_discarding_needs_a_person_who_confirms",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_discarding_needs_a_person_who_confirms",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC13"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_an_unusable_reply_can_be_set_aside_and_stops_blocking",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_an_unusable_reply_can_be_set_aside_and_stops_blocking",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC13"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_readable_rejection_can_never_be_discarded",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_readable_rejection_can_never_be_discarded",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC13"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_rejection_without_a_commit_can_never_be_discarded",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_rejection_without_a_commit_can_never_be_discarded",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC13"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_an_approval_that_names_no_commit_can_be_set_aside",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_an_approval_that_names_no_commit_can_be_set_aside",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC13"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_an_approval_whose_minor_finding_mentions_rejecting_can_be_set_aside",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_an_approval_whose_minor_finding_mentions_rejecting_can_be_set_aside",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC13"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_discard_row_written_for_a_rejection_is_ignored",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_discard_row_written_for_a_rejection_is_ignored",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC13"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_committed_copy_checked_out_with_crlf_is_the_same_spec",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_committed_copy_checked_out_with_crlf_is_the_same_spec",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC13"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_discard_row_written_for_a_recordable_approval_is_ignored",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_discard_row_written_for_a_recordable_approval_is_ignored",
                 "layer": "unit",
                 "status": "enabled",
                 "executed": "not_run",
@@ -137920,6 +139136,510 @@
                 "executed": "not_run",
                 "tag_source": "pytest_marker",
                 "ac_id": "AC143"
+              }
+            ]
+          },
+          "coverage": {
+            "unit": "MISSING"
+          }
+        },
+        "AC144": {
+          "tests": {
+            "unit": [
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_spec_only_the_campaign_worktree_holds_is_copied_and_bound",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_spec_only_the_campaign_worktree_holds_is_copied_and_bound",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC144"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_different_spec_already_in_the_unit_worktree_is_refused",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_different_spec_already_in_the_unit_worktree_is_refused",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC144"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_spec_from_outside_this_repository_is_refused",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_spec_from_outside_this_repository_is_refused",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC144"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_pass_replaced_after_a_fix_stays_recorded",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_pass_replaced_after_a_fix_stays_recorded",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC144"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_an_overwritten_canonical_reply_is_recovered_from_the_saved_candidate",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_an_overwritten_canonical_reply_is_recovered_from_the_saved_candidate",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC144"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_removal_unit_may_add_only_its_own_specification",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_removal_unit_may_add_only_its_own_specification",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC144"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_discarding_needs_a_person_who_confirms",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_discarding_needs_a_person_who_confirms",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC144"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_an_unusable_reply_can_be_set_aside_and_stops_blocking",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_an_unusable_reply_can_be_set_aside_and_stops_blocking",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC144"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_readable_rejection_can_never_be_discarded",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_readable_rejection_can_never_be_discarded",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC144"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_rejection_without_a_commit_can_never_be_discarded",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_rejection_without_a_commit_can_never_be_discarded",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC144"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_an_approval_that_names_no_commit_can_be_set_aside",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_an_approval_that_names_no_commit_can_be_set_aside",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC144"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_an_approval_whose_minor_finding_mentions_rejecting_can_be_set_aside",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_an_approval_whose_minor_finding_mentions_rejecting_can_be_set_aside",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC144"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_discard_row_written_for_a_rejection_is_ignored",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_discard_row_written_for_a_rejection_is_ignored",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC144"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_committed_copy_checked_out_with_crlf_is_the_same_spec",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_committed_copy_checked_out_with_crlf_is_the_same_spec",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC144"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_discard_row_written_for_a_recordable_approval_is_ignored",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_discard_row_written_for_a_recordable_approval_is_ignored",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC144"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery_integration.py::test_a_unit_with_an_ignored_spec_is_bound_reviewed_and_cleared",
+                "path": "shared/tests/test_campaign_review_recovery_integration.py::test_a_unit_with_an_ignored_spec_is_bound_reviewed_and_cleared",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC144"
+              }
+            ]
+          },
+          "coverage": {
+            "unit": "MISSING"
+          }
+        },
+        "AC145": {
+          "tests": {
+            "unit": [
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_spec_only_the_campaign_worktree_holds_is_copied_and_bound",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_spec_only_the_campaign_worktree_holds_is_copied_and_bound",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC145"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_different_spec_already_in_the_unit_worktree_is_refused",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_different_spec_already_in_the_unit_worktree_is_refused",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC145"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_spec_from_outside_this_repository_is_refused",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_spec_from_outside_this_repository_is_refused",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC145"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_pass_replaced_after_a_fix_stays_recorded",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_pass_replaced_after_a_fix_stays_recorded",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC145"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_an_overwritten_canonical_reply_is_recovered_from_the_saved_candidate",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_an_overwritten_canonical_reply_is_recovered_from_the_saved_candidate",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC145"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_removal_unit_may_add_only_its_own_specification",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_removal_unit_may_add_only_its_own_specification",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC145"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_discarding_needs_a_person_who_confirms",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_discarding_needs_a_person_who_confirms",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC145"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_an_unusable_reply_can_be_set_aside_and_stops_blocking",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_an_unusable_reply_can_be_set_aside_and_stops_blocking",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC145"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_readable_rejection_can_never_be_discarded",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_readable_rejection_can_never_be_discarded",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC145"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_rejection_without_a_commit_can_never_be_discarded",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_rejection_without_a_commit_can_never_be_discarded",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC145"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_an_approval_that_names_no_commit_can_be_set_aside",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_an_approval_that_names_no_commit_can_be_set_aside",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC145"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_an_approval_whose_minor_finding_mentions_rejecting_can_be_set_aside",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_an_approval_whose_minor_finding_mentions_rejecting_can_be_set_aside",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC145"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_discard_row_written_for_a_rejection_is_ignored",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_discard_row_written_for_a_rejection_is_ignored",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC145"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_committed_copy_checked_out_with_crlf_is_the_same_spec",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_committed_copy_checked_out_with_crlf_is_the_same_spec",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC145"
+              },
+              {
+                "id": "shared/tests/test_campaign_review_recovery.py::test_a_discard_row_written_for_a_recordable_approval_is_ignored",
+                "path": "shared/tests/test_campaign_review_recovery.py::test_a_discard_row_written_for_a_recordable_approval_is_ignored",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC145"
+              }
+            ]
+          },
+          "coverage": {
+            "unit": "MISSING"
+          }
+        },
+        "AC146": {
+          "tests": {
+            "unit": [
+              {
+                "id": "shared/tests/test_operator_unit_commands.py::test_confirmed_size_replaces_the_wording_estimate",
+                "path": "shared/tests/test_operator_unit_commands.py::test_confirmed_size_replaces_the_wording_estimate",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC146"
+              },
+              {
+                "id": "shared/tests/test_operator_unit_commands.py::test_declared_level_and_body_text_are_not_overridden",
+                "path": "shared/tests/test_operator_unit_commands.py::test_declared_level_and_body_text_are_not_overridden",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC146"
+              },
+              {
+                "id": "shared/tests/test_operator_unit_commands.py::test_refusals_leave_the_spec_alone",
+                "path": "shared/tests/test_operator_unit_commands.py::test_refusals_leave_the_spec_alone",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC146"
+              },
+              {
+                "id": "shared/tests/test_operator_unit_commands.py::test_a_second_confirmation_replaces_the_first",
+                "path": "shared/tests/test_operator_unit_commands.py::test_a_second_confirmation_replaces_the_first",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC146"
+              },
+              {
+                "id": "shared/tests/test_operator_unit_commands.py::test_without_a_terminal_nothing_is_confirmed",
+                "path": "shared/tests/test_operator_unit_commands.py::test_without_a_terminal_nothing_is_confirmed",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC146"
+              },
+              {
+                "id": "shared/tests/test_operator_unit_commands.py::test_only_header_confirmations_are_replaced_and_the_reason_raises_nothing",
+                "path": "shared/tests/test_operator_unit_commands.py::test_only_header_confirmations_are_replaced_and_the_reason_raises_nothing",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC146"
+              },
+              {
+                "id": "shared/tests/test_operator_unit_commands.py::test_a_stopped_attempt_with_work_is_never_removed",
+                "path": "shared/tests/test_operator_unit_commands.py::test_a_stopped_attempt_with_work_is_never_removed",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC146"
+              },
+              {
+                "id": "shared/tests/test_operator_unit_commands.py::test_confirm_refuses_a_busy_campaign_another_spec_and_a_built_unit",
+                "path": "shared/tests/test_operator_unit_commands.py::test_confirm_refuses_a_busy_campaign_another_spec_and_a_built_unit",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC146"
+              },
+              {
+                "id": "shared/tests/test_operator_unit_recovery.py::test_a_real_risk_in_the_spec_still_raises_a_confirmed_unit",
+                "path": "shared/tests/test_operator_unit_recovery.py::test_a_real_risk_in_the_spec_still_raises_a_confirmed_unit",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC146"
+              },
+              {
+                "id": "shared/tests/test_operator_unit_recovery.py::test_a_unit_that_moved_while_the_person_typed_is_not_requeued",
+                "path": "shared/tests/test_operator_unit_recovery.py::test_a_unit_that_moved_while_the_person_typed_is_not_requeued",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC146"
+              }
+            ]
+          },
+          "coverage": {
+            "unit": "MISSING"
+          }
+        },
+        "AC147": {
+          "tests": {
+            "unit": [
+              {
+                "id": "shared/tests/test_operator_unit_commands.py::test_hand_merge_is_recorded_with_the_review_state",
+                "path": "shared/tests/test_operator_unit_commands.py::test_hand_merge_is_recorded_with_the_review_state",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC147"
+              },
+              {
+                "id": "shared/tests/test_operator_unit_commands.py::test_open_pull_request_is_refused",
+                "path": "shared/tests/test_operator_unit_commands.py::test_open_pull_request_is_refused",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC147"
+              },
+              {
+                "id": "shared/tests/test_operator_unit_commands.py::test_another_units_pull_request_is_refused",
+                "path": "shared/tests/test_operator_unit_commands.py::test_another_units_pull_request_is_refused",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC147"
+              },
+              {
+                "id": "shared/tests/test_operator_unit_commands.py::test_unit_id_in_another_case_still_checks_the_branch",
+                "path": "shared/tests/test_operator_unit_commands.py::test_unit_id_in_another_case_still_checks_the_branch",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC147"
+              },
+              {
+                "id": "shared/tests/test_operator_unit_commands.py::test_unreadable_merge_commit_is_unknown_not_missing",
+                "path": "shared/tests/test_operator_unit_commands.py::test_unreadable_merge_commit_is_unknown_not_missing",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC147"
+              },
+              {
+                "id": "shared/tests/test_operator_unit_commands.py::test_a_finalized_campaign_claims_the_next_unit_after_a_hand_merge",
+                "path": "shared/tests/test_operator_unit_commands.py::test_a_finalized_campaign_claims_the_next_unit_after_a_hand_merge",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC147"
+              },
+              {
+                "id": "shared/tests/test_operator_unit_commands.py::test_a_unit_left_behind_is_named",
+                "path": "shared/tests/test_operator_unit_commands.py::test_a_unit_left_behind_is_named",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC147"
+              },
+              {
+                "id": "shared/tests/test_operator_unit_recovery.py::test_a_failed_blocker_clear_exits_nonzero_and_a_rerun_recovers",
+                "path": "shared/tests/test_operator_unit_recovery.py::test_a_failed_blocker_clear_exits_nonzero_and_a_rerun_recovers",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC147"
+              },
+              {
+                "id": "shared/tests/test_operator_unit_recovery.py::test_a_hand_merge_is_refused_when_the_campaign_moved_at_the_prompt",
+                "path": "shared/tests/test_operator_unit_recovery.py::test_a_hand_merge_is_refused_when_the_campaign_moved_at_the_prompt",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC147"
+              },
+              {
+                "id": "shared/tests/test_operator_unit_recovery.py::test_a_recorded_blocker_is_really_gone_after_a_hand_merge",
+                "path": "shared/tests/test_operator_unit_recovery.py::test_a_recorded_blocker_is_really_gone_after_a_hand_merge",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC147"
+              },
+              {
+                "id": "shared/tests/test_operator_unit_recovery.py::test_one_incomplete_record_among_several_is_reported",
+                "path": "shared/tests/test_operator_unit_recovery.py::test_one_incomplete_record_among_several_is_reported",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC147"
               }
             ]
           },
@@ -146106,6 +147826,50 @@
             "ac_id": "AC117"
           },
           {
+            "id": "shared/tests/test_doc_inbox_run_id_field.py::test_a_new_record_has_no_field_name_a_secret_scanner_flags",
+            "path": "shared/tests/test_doc_inbox_run_id_field.py::test_a_new_record_has_no_field_name_a_secret_scanner_flags",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC170"
+          },
+          {
+            "id": "shared/tests/test_doc_inbox_run_id_field.py::test_an_old_record_of_a_waiting_note_is_renamed_at_the_next_release",
+            "path": "shared/tests/test_doc_inbox_run_id_field.py::test_an_old_record_of_a_waiting_note_is_renamed_at_the_next_release",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC170"
+          },
+          {
+            "id": "shared/tests/test_doc_inbox_run_id_field.py::test_an_applied_note_stays_noted_under_either_field_name",
+            "path": "shared/tests/test_doc_inbox_run_id_field.py::test_an_applied_note_stays_noted_under_either_field_name",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC170"
+          },
+          {
+            "id": "shared/tests/test_doc_inbox_run_id_field.py::test_a_release_keeps_an_old_applied_record_while_its_decision_is_open",
+            "path": "shared/tests/test_doc_inbox_run_id_field.py::test_a_release_keeps_an_old_applied_record_while_its_decision_is_open",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker",
+            "ac_id": "AC170"
+          },
+          {
+            "id": "shared/tests/test_doc_inbox_run_id_field.py::test_an_applied_record_without_a_run_names_no_run",
+            "path": "shared/tests/test_doc_inbox_run_id_field.py::test_an_applied_record_without_a_run_names_no_run",
+            "layer": "unit",
+            "status": "enabled",
+            "executed": "not_run",
+            "tag_source": "pytest_marker"
+          },
+          {
             "id": "shared/tests/test_gitattributes_curated_docs.py::test_fresh_fragment_never_declares_union_for_the_curated_docs",
             "path": "shared/tests/test_gitattributes_curated_docs.py::test_fresh_fragment_never_declares_union_for_the_curated_docs",
             "layer": "unit",
@@ -149272,6 +151036,51 @@
                 "executed": "not_run",
                 "tag_source": "pytest_marker",
                 "ac_id": "AC147"
+              }
+            ]
+          },
+          "coverage": {
+            "unit": "MISSING"
+          }
+        },
+        "AC170": {
+          "tests": {
+            "unit": [
+              {
+                "id": "shared/tests/test_doc_inbox_run_id_field.py::test_a_new_record_has_no_field_name_a_secret_scanner_flags",
+                "path": "shared/tests/test_doc_inbox_run_id_field.py::test_a_new_record_has_no_field_name_a_secret_scanner_flags",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC170"
+              },
+              {
+                "id": "shared/tests/test_doc_inbox_run_id_field.py::test_an_old_record_of_a_waiting_note_is_renamed_at_the_next_release",
+                "path": "shared/tests/test_doc_inbox_run_id_field.py::test_an_old_record_of_a_waiting_note_is_renamed_at_the_next_release",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC170"
+              },
+              {
+                "id": "shared/tests/test_doc_inbox_run_id_field.py::test_an_applied_note_stays_noted_under_either_field_name",
+                "path": "shared/tests/test_doc_inbox_run_id_field.py::test_an_applied_note_stays_noted_under_either_field_name",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC170"
+              },
+              {
+                "id": "shared/tests/test_doc_inbox_run_id_field.py::test_a_release_keeps_an_old_applied_record_while_its_decision_is_open",
+                "path": "shared/tests/test_doc_inbox_run_id_field.py::test_a_release_keeps_an_old_applied_record_while_its_decision_is_open",
+                "layer": "unit",
+                "status": "enabled",
+                "executed": "not_run",
+                "tag_source": "pytest_marker",
+                "ac_id": "AC170"
               }
             ]
           },
@@ -159338,7 +161147,6 @@
     "shared/tests/test_ensure_shared_cache_repair_isolation.py::test_a_whole_cache_calls_copytree_ZERO_times",
     "shared/tests/test_ensure_shared_cache_repair_isolation.py::test_heal_plugins_skips_a_mirror_that_is_a_symlink",
     "shared/tests/test_ensure_shared_cache_repair_isolation.py::test_one_unwritable_mirror_does_not_block_the_others",
-    "shared/tests/test_ensure_shared_cache_ssot_pins.py::test_every_copy_site_passes_the_shared_ignore_callable",
     "shared/tests/test_ensure_shared_cache_ssot_pins.py::test_ignore_set_covers_every_cache_tree_compare_skip_dir",
     "shared/tests/test_ensure_shared_cache_ssot_pins.py::test_ignore_set_covers_every_name_the_PRODUCER_withholds",
     "shared/tests/test_ensure_shared_cache_ssot_pins.py::test_ignore_set_covers_the_cache_tree_compare_skip_suffixes",
@@ -159351,13 +161159,10 @@
     "shared/tests/test_ensure_shared_cache_vendored.py::test_consolidated_command_preserves_exact_ordered_targets",
     "shared/tests/test_ensure_shared_cache_vendored.py::test_exact_target_gate_rejects_omission_reorder_and_substitution",
     "shared/tests/test_ensure_shared_cache_vendored.py::test_forward_every_hook_bearing_plugin_has_identical_copy",
-    "shared/tests/test_ensure_shared_cache_vendored.py::test_forward_every_hook_bearing_plugin_has_identical_lock_helper",
-    "shared/tests/test_ensure_shared_cache_vendored.py::test_forward_every_hook_bearing_plugin_has_identical_ready_guard",
     "shared/tests/test_ensure_shared_cache_vendored.py::test_forward_registered_as_one_consolidated_session_start_command",
     "shared/tests/test_ensure_shared_cache_vendored.py::test_guard_shape_rejects_the_healer_as_a_target",
     "shared/tests/test_ensure_shared_cache_vendored.py::test_hook_bearing_set_is_discovered",
     "shared/tests/test_ensure_shared_cache_vendored.py::test_session_start_shape_rejects_an_unguarded_second_group",
-    "shared/tests/test_ensure_shared_cache_vendored_reverse.py::test_reverse_no_orphan_vendored_copies",
     "shared/tests/test_ensure_shared_cache_walk.py::test_delivered_drops_ignored_files_by_pattern",
     "shared/tests/test_ensure_shared_cache_walk.py::test_delivered_is_none_for_a_tree_that_is_not_there",
     "shared/tests/test_ensure_shared_cache_walk.py::test_delivered_is_none_when_a_subdirectory_fails_mid_walk",

@@ -1,10 +1,16 @@
 # Project Activity Dashboard
-> Updated: 2026-12-24 12:45 UTC | Release: v0.39.0 (changelog)
+> Updated: 2026-12-30 11:24 UTC | Release: v0.40.0 (changelog)
 
-## Recent Changes (1128 iterations, newest 20 shown)
+## Recent Changes (1134 iterations, newest 20 shown)
 
 | Type | Description | Tests | Commit | FRs | Date |
 |------|-------------|-------|--------|-----|------|
+| bug | Session-start self-heal refreshes stale plugin mirrors, links and shared/ by release | 20720/20801 (81 skipped) |  | FR-01.24 | 2026-12-30 |
+| bug | Routing records write run_id so secret scans pass | 120/120 |  | FR-01.32 | 2026-12-30 |
+| feature | Bash tests count for requirements | 34356/34464 (108 skipped) |  | FR-01.10 | 2026-12-25 |
+| bug | Two operator commands restart a stopped campaign | 34333/34441 (108 skipped) |  | FR-01.29 | 2026-12-25 |
+| bug | Campaign reviews survive an ignored unit spec and a replaced pass | 34305/34413 (108 skipped) |  | FR-01.29 | 2026-12-25 |
+| bug | Keep dates out of folded rules and review PRs above 300 files | 33184/33292 (108 skipped) |  | FR-01.09, FR-01.17 | 2026-12-25 |
 | bug | Give the compliance evidence regeneration 600 s instead of 60 s | 33170/33276 (106 skipped) |  | FR-01.09 | 2026-12-24 |
 | bug | Read the plain criterion bullets the adopt command writes (#1349) | 33169/33275 (106 skipped) |  | FR-01.11 | 2026-12-24 |
 | bug | release sync: operator-approved evidence shrink and own lock files | 34240/34347 (107 skipped) |  | FR-01.09 | 2026-12-24 |
@@ -19,12 +25,6 @@
 | bug | Python prose is not inline HTML for visual scope | 32883/32989 (106 skipped) |  | FR-01.11 | 2026-12-15 |
 | bug | Reject malformed acceptance criteria before freezing | 33914/34021 (107 skipped) |  | FR-01.11 | 2026-12-13 |
 | change | Separate project quality controls from audit-ready compliance evidence | 33661/33768 (107 skipped) |  | FR-01.10 | 2026-12-12 |
-| change | Separate decision records and curated agent guidance | 33851/33958 (107 skipped) |  | FR-01.11 | 2026-12-12 |
-| change | Separate local pre-finish test verification criteria | 33851/33958 (107 skipped) |  | FR-01.11 | 2026-12-12 |
-| change | Separate finished-change delivery criteria | 33650/33757 (107 skipped) |  | FR-01.11 | 2026-12-12 |
-| bug | Count passing browser cases in F11 without changing traceability identities. | 32786/32892 (106 skipped) |  | FR-01.11 | 2026-12-12 |
-| change | Give independent review of ongoing changes its own requirement without changing behavior or confirmed intent. | 33650/33757 (107 skipped) |  | FR-01.11 | 2026-12-12 |
-| change | Give unattended campaigns one requirement owner without changing behavior or confirmed intent. | 33840/33947 (107 skipped) |  | FR-01.11 | 2026-12-12 |
 
 ## Test Status
 Last run: 2026-12-05 | Unit: 19294/19347 | Smoke: not_run | (iterate)
@@ -38,6 +38,6 @@ Last run: 2026-12-05 | Unit: 19294/19347 | Smoke: not_run | (iterate)
 | plan | — | — |
 | build | — | — |
 | test | — | — |
-| changelog | complete | 2026-12-04 |
+| changelog | complete | 2026-12-25 |
 | compliance | — | — |
 | deploy | — | — |

@@ -1,8 +1,8 @@
 # Software Bill of Materials (SBOM)
 
-Generated: 2026-12-24T12:45:58.505455+00:00 (dependency versions resolved from uv.lock)
-Source-State: run=iterate-2026-12-24-compliance-regen-timeout base=791b107d4885 release=v0.39.0
-Consistency-audit: Audit for release v0.39.0 (base 791b107), ran 2026-12-25: 0 open findings; on demand: last run 2026-07-28 (149 days earlier) — FAIL
+Generated: 2026-12-30T11:24:17.827705+00:00 (dependency versions resolved from uv.lock)
+Source-State: run=iterate-2026-12-30-stale-plugin-mirrors base=51f19d1f687f release=v0.40.0
+Consistency-audit: Audit for release v0.40.0 (base 51f19d1), ran 2026-12-30: 0 open findings; on demand: last run 2026-07-28 (155 days earlier) — FAIL
 
 18 packages (10 runtime, 8 dev), each listed once per version; 35 duplicate entries merged.
 Licenses: 11 of 18 resolved, 7 unresolved, 0 copyleft.
